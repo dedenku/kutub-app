@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#14b8a6" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kutub App - Perpustakaan Kitab Kuning Interaktif</title>
+
+  <!-- Open Graph / Twitter Meta Tags for Previews -->
+  <meta name="description" content="Kutub App - Platform pembelajaran dan perpustakaan digital kitab kuning interaktif dengan metode sorogan, harakat, makna gandul pegon, dan rumus nahwu pesantren.">
+
+  <meta property="og:title" content="Kutub App - Perpustakaan Kitab Kuning Interaktif">
+  <meta name="twitter:title" content="Kutub App - Perpustakaan Kitab Kuning Interaktif">
+  <meta property="og:description" content="Platform pembelajaran dan perpustakaan digital kitab kuning interaktif dengan metode sorogan, makna gandul pegon, dan rumus logat nahwu.">
+  <meta name="twitter:description" content="Platform pembelajaran dan perpustakaan digital kitab kuning interaktif dengan metode sorogan, makna gandul pegon, dan rumus logat nahwu.">
+  <meta property="og:image" content="https://taqrib.pphijaz.net/thumbnail.png">
+  <meta name="twitter:image" content="https://taqrib.pphijaz.net/thumbnail.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Lateef:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;700&family=Scheherazade+New:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <!-- === GOOGLE ADSENSE AUTO-INJECTOR === -->
+  <!-- Script ini mencari app-config "enableAds: true" lalu memutarkan skrip AdSense di halaman Penuh -->
+  <!-- Silahkan Ganti ca-pub-XXXXXXXXXXXXXXXX menjadi nomor Publisher dari akun AdSense Anda -->
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('soroganAppSettings');
+        if (s) {
+          var j = JSON.parse(s);
+          if (j.enableAds === true) {
+            var tag = document.createElement('script');
+            tag.async = true;
+            tag.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX";
+            tag.crossOrigin = "anonymous";
+            document.head.appendChild(tag);
+          }
+        }
+      } catch (e) { }
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>

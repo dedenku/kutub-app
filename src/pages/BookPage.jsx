@@ -1,0 +1,571 @@
+import React, { useState, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { AppContext } from '../contexts/AppContext';
+import { useBookData } from '../hooks/useBookData';
+import { useLibrary } from '../hooks/useLibrary';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import { ScrollArea } from '../components/ui/scroll-area';
+import { Separator } from '../components/ui/separator';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
+import { Button } from '../components/ui/button';
+import { 
+    Menu, Settings, BookOpen, PlayCircle, Globe, Type, ChevronRight, 
+    ChevronLeft, RotateCcw, Home, ChevronDown, Library, ArrowLeft, ArrowUpDown
+} from 'lucide-react';
+
+import LessonContent from '../components/learning/LessonContent';
+import TasykilMode from '../components/learning/TasykilMode';
+import FullTranslation from '../components/learning/FullTranslation';
+import LearningToolbar from '../components/learning/LearningToolbar';
+import DisplaySettings from '../components/ui/DisplaySettings';
+import LessonSkeleton from '../components/skeletons/LessonSkeleton';
+import Tutorial from '../components/ui/Tutorial';
+import Quiz from '../components/learning/Quiz';
+import ThemeToggle from '../components/ui/ThemeToggle';
+import AdBanner from '../components/ui/AdBanner';
+import RumuzLogatTable from '../components/rumuz/RumuzLogatTable';
+
+// Komponen Daftar Isi per Kitab
+const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook }) => {
+    const [expandedGroups, setExpandedGroups] = useState({});
+    const [isBookSelectorOpen, setIsBookSelectorOpen] = useState(false);
+
+    useEffect(() => {
+        const activeCh = chapters.find(ch => ch.title === activeChapterTitle);
+        if (activeCh && activeCh.groupId) {
+            setExpandedGroups(prev => ({ ...prev, [activeCh.groupId]: true }));
+        }
+    }, [activeChapterTitle, chapters]);
+
+    const toggleGroup = (groupId, e) => {
+        e.stopPropagation();
+        setExpandedGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
+    };
+
+    return (
+        <div className="w-full h-full flex flex-col">
+            <div className="flex flex-col gap-2.5 mb-2 px-2 pb-3 border-b border-border">
+                {/* Tombol Kembali ke Perpustakaan */}
+                <Link to="/" className="w-full">
+                    <Button variant="outline" size="sm" className="w-full gap-2 text-foreground border-border hover:bg-accent hover:text-accent-foreground rounded-xl relative overflow-hidden group">
+                        <Library className="w-4 h-4 text-primary" />
+                        <span className="font-bold text-xs">Perpustakaan Kitab</span>
+                    </Button>
+                </Link>
+
+                {/* Quick Book Selector Dropdown */}
+                {books && books.length > 1 && (
+                    <div className="relative">
+                        <button
+                            onClick={() => setIsBookSelectorOpen(!isBookSelectorOpen)}
+                            className="w-full px-3 py-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl flex items-center justify-between text-xs font-bold transition-all"
+                        >
+                            <span className="truncate">{currentBook?.title || 'Pilih Kitab'}</span>
+                            <ArrowUpDown className="w-3.5 h-3.5 flex-shrink-0 ml-1 opacity-70" />
+                        </button>
+
+                        {isBookSelectorOpen && (
+                            <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border shadow-xl rounded-xl z-50 p-1.5 space-y-1 animate-in fade-in zoom-in-95">
+                                {books.map(b => (
+                                    <button
+                                        key={b.slug}
+                                        onClick={() => {
+                                            onSelectBook(b.slug);
+                                            setIsBookSelectorOpen(false);
+                                        }}
+                                        className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
+                                            (currentBook?.slug === b.slug) 
+                                                ? 'bg-primary text-primary-foreground' 
+                                                : 'hover:bg-muted text-foreground'
+                                        }`}
+                                    >
+                                        <span className="truncate">{b.title}</span>
+                                        <span className="font-arabic text-sm opacity-90">{b.titleArabic}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Judul & Toggle Bahasa Daftar Isi */}
+                <div className="flex items-center justify-between mt-1">
+                    <Link to={`/book/${currentBook?.slug}/daftar-isi`} className="flex items-center gap-2 group cursor-pointer" title="Buka Halaman Daftar Isi Lengkap">
+                        <BookOpen className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <h2 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">Daftar Isi</h2>
+                    </Link>
+
+                    {/* Toggle Bahasa Judul */}
+                    <div className="flex items-center bg-muted rounded-lg p-0.5">
+                        <button
+                            onClick={() => setLanguageMode('latin')}
+                            title="Tampilkan Latin"
+                            className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold transition-all ${languageMode === 'latin' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            A
+                        </button>
+                        <button
+                            onClick={() => setLanguageMode('arabic')}
+                            title="Tampilkan Arab"
+                            className={`w-7 h-7 rounded-md flex items-center justify-center text-sm font-arabic transition-all ${languageMode === 'arabic' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            ع
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <ScrollArea className="flex-1 w-full rounded-md mt-1">
+                <div className="flex flex-col gap-1 pr-3 pb-8">
+                    {chapters.map((chapter, index) => {
+                        const isActive = activeChapterTitle === chapter.title;
+                        const displayTitle = languageMode === 'arabic' ? (chapter.titleArabic || chapter.title) : chapter.title;
+
+                        const isSubChapter = chapter.isSubChapter;
+                        const isParent = chapter.isParent;
+                        const groupId = chapter.groupId;
+                        const isExpanded = expandedGroups[groupId] || false;
+
+                        if (isSubChapter && !isExpanded) return null;
+
+                        let subChapterStyles = '';
+                        if (isSubChapter) {
+                            subChapterStyles = languageMode === 'arabic'
+                                ? 'pr-6 text-xs opacity-90'
+                                : 'pl-6 text-xs opacity-90 relative before:content-[""] before:absolute before:left-2.5 before:top-1/2 before:w-2 before:h-px before:bg-border';
+                        } else {
+                            subChapterStyles = 'font-semibold text-xs mt-0.5';
+                        }
+
+                        return (
+                            <div key={chapter.id || index} className="relative w-full flex items-center justify-between group">
+                                <button
+                                    onClick={() => onChapterSelect(chapter.title)}
+                                    className={`w-full text-left px-2.5 py-2 rounded-lg transition-all duration-200 break-words ${isActive
+                                        ? 'bg-primary text-primary-foreground shadow-sm font-bold'
+                                        : 'hover:bg-accent hover:text-accent-foreground text-foreground/80'
+                                        } ${languageMode === 'arabic' ? 'font-arabic text-right text-base' : 'text-xs'} ${subChapterStyles} ${isParent ? (languageMode === 'arabic' ? 'pl-7' : 'pr-7') : ''}`}
+                                    dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
+                                >
+                                    <span className="line-clamp-2 leading-relaxed">{displayTitle}</span>
+                                </button>
+
+                                {isParent && (
+                                    <button
+                                        onClick={(e) => toggleGroup(groupId, e)}
+                                        className={`absolute flex items-center justify-center p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-200 ${languageMode === 'arabic' ? 'left-1.5' : 'right-1.5'} ${isExpanded ? 'rotate-180 text-foreground' : ''}`}
+                                    >
+                                        <ChevronDown size={14} />
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </ScrollArea>
+        </div>
+    );
+};
+
+const BookPage = ({ setSliderState }) => {
+    const { bookSlug } = useParams();
+    const navigate = useNavigate();
+
+    const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
+    const { books } = useLibrary();
+    const { settings, updateSettings, resetSettings, saveLastRead } = useContext(AppContext);
+
+    const [showFullTranslation, setShowFullTranslation] = useLocalStorage('kutub_showFullTranslation', false);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isToolbarOpen, setIsToolbarOpen] = useState(false);
+    const [isAdvancedSettingsOpen, setIsAdvancedSettingsOpen] = useState(false);
+
+    const [activeChapter, setActiveChapter] = useState(null);
+    const [isQuizMode, setQuizMode] = useState(false);
+    const [titleLanguageMode, setTitleLanguageMode] = useLocalStorage('kutub_titleLanguageMode', 'latin');
+
+    const [globalFocusId, setGlobalFocusId] = useState(null);
+
+    // Desktop collapsible sidebars
+    const [isLeftSidebarCollapsed, setIsLeftSidebarCollapsed] = useLocalStorage('kutub_leftSidebarCollapsed', false);
+    const [isRightSidebarCollapsed, setIsRightSidebarCollapsed] = useLocalStorage('kutub_rightSidebarCollapsed', false);
+
+    const observerRef = useRef(null);
+
+    const handleSmoothScroll = (title) => {
+        const elementId = title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+        const element = document.getElementById(elementId);
+        if (element) {
+            const yOffset = -80;
+            const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+        setIsSidebarOpen(false);
+    };
+
+    const handleSelectBook = (newBookSlug) => {
+        navigate(`/book/${newBookSlug}`);
+    };
+
+    // Mount Effect: Cek URL search params lalu local storage
+    useEffect(() => {
+        const queryParams = new URLSearchParams(window.location.search);
+        const babQuery = queryParams.get('bab');
+
+        if (babQuery) {
+            const chapterId = babQuery;
+            const found = allChapters.find(ch => ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === chapterId);
+            if (found) {
+                setTimeout(() => handleSmoothScroll(found.title), 300);
+                return;
+            }
+        } else if (window.location.hash) {
+            const chapterId = window.location.hash.substring(1);
+            const found = allChapters.find(ch => ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === chapterId);
+            if (found) {
+                window.history.replaceState(null, '', `?bab=${chapterId}`);
+                setTimeout(() => handleSmoothScroll(found.title), 300);
+                return;
+            }
+        }
+
+        window.scrollTo(0, 0);
+    }, [allChapters]);
+
+    // Intersection Observer untuk mendeteksi bab mana yang sedang dibaca
+    useEffect(() => {
+        if (!allChapters || allChapters.length === 0 || isQuizMode || settings.isTasykilMode) return;
+
+        if (!activeChapter) {
+            setActiveChapter(allChapters[0]);
+        }
+
+        const handleIntersect = (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    const chapterId = entry.target.id;
+                    const found = allChapters.find(ch => ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === chapterId);
+                    if (found) {
+                        setActiveChapter(found);
+                        saveLastRead(activeBookSlug, found.title, entry.target.id);
+                        window.history.replaceState(null, '', `?bab=${entry.target.id}`);
+                    }
+                }
+            });
+        };
+
+        observerRef.current = new IntersectionObserver(handleIntersect, {
+            root: null,
+            rootMargin: '-20% 0px -60% 0px',
+            threshold: 0,
+        });
+
+        const timeoutId = setTimeout(() => {
+            const articles = document.querySelectorAll('article[id]');
+            articles.forEach(el => {
+                if (observerRef.current) observerRef.current.observe(el);
+            });
+        }, 100);
+
+        return () => {
+            clearTimeout(timeoutId);
+            if (observerRef.current) {
+                observerRef.current.disconnect();
+            }
+        };
+    }, [allChapters, isQuizMode, settings.isTasykilMode, activeBookSlug]);
+
+    if (!allChapters || allChapters.length === 0) {
+        return <LessonSkeleton />;
+    }
+
+    if (isQuizMode && activeChapter) {
+        return (
+            <div className="fixed inset-0 z-[100] bg-background overflow-y-auto w-full h-full">
+                <Quiz
+                    lessonData={activeChapter}
+                    onFinishQuiz={() => {
+                        setQuizMode(false);
+                        window.scrollTo(0, 0);
+                    }}
+                    lessonId={activeChapter.id || activeChapter.title}
+                />
+            </div>
+        );
+    }
+
+    if (settings.isTasykilMode && activeChapter) {
+        return (
+            <div className="fixed inset-0 z-[100] bg-background overflow-y-auto w-full h-full">
+                <TasykilMode
+                    lessonData={activeChapter}
+                    setSliderState={setSliderState}
+                />
+            </div>
+        );
+    }
+
+    const stickyHeaderText = activeChapter
+        ? (titleLanguageMode === 'arabic' ? (activeChapter.titleArabic || activeChapter.title) : activeChapter.title)
+        : currentBook.title;
+
+    return (
+        <div className="flex flex-col md:flex-row min-h-screen w-full !pt-0">
+
+            {/* KIRI: Daftar Isi Sidebar (Desktop) */}
+            <div className={`hidden md:flex flex-col shrink-0 transition-all duration-300 ease-in-out sticky self-start h-[calc(100vh-2rem)] top-4 ${isLeftSidebarCollapsed ? 'w-0 border-transparent' : 'w-72 px-4 border-r border-border'}`}>
+                <button
+                    onClick={() => setIsLeftSidebarCollapsed(!isLeftSidebarCollapsed)}
+                    className="absolute right-0 translate-x-1/2 top-1/2 -translate-y-1/2 z-50 bg-background border border-border text-muted-foreground hover:text-foreground rounded-full p-1.5 shadow-sm flex items-center justify-center transition-transform hover:scale-110"
+                    title={isLeftSidebarCollapsed ? "Tampilkan Daftar Isi" : "Sembunyikan Daftar Isi"}
+                >
+                    {isLeftSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                </button>
+                <div className={`w-full h-full overflow-hidden transition-opacity duration-200 ${isLeftSidebarCollapsed ? 'opacity-0 invisible' : 'opacity-100 visible'}`}>
+                    <TableOfContents
+                        chapters={allChapters}
+                        currentBook={currentBook}
+                        books={books}
+                        onSelectBook={handleSelectBook}
+                        onChapterSelect={handleSmoothScroll}
+                        activeChapterTitle={activeChapter?.title}
+                        languageMode={titleLanguageMode}
+                        setLanguageMode={setTitleLanguageMode}
+                    />
+                </div>
+            </div>
+
+            {/* TENGAH: Area Baca Utama */}
+            <main className="flex-1 transition-all duration-300 ease-in-out px-4 md:px-8 max-w-5xl mx-auto min-w-0 pb-32">
+
+                {/* Sticky Header untuk Navigasi Cepat & Judul */}
+                <div className="sticky z-30 transition-all duration-300 ease-in-out bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border shadow-sm w-[calc(100%+2rem)] -ml-4 md:w-full md:ml-0 py-3 md:py-3.5 px-4 md:px-6 mb-4 md:mb-6 flex items-center justify-between rounded-none top-0">
+                    
+                    {/* Sisi Kiri: Breadcrumb / Mobile TOC */}
+                    <div className="flex items-center gap-2">
+                        <div className="md:hidden">
+                            <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+                                <SheetTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
+                                        <Menu className="h-5 w-5" />
+                                    </Button>
+                                </SheetTrigger>
+                                <SheetContent side="left" className="w-[300px] sm:w-[380px] flex flex-col pt-12">
+                                    <SheetTitle className="sr-only">Daftar Isi</SheetTitle>
+                                    <TableOfContents
+                                        chapters={allChapters}
+                                        currentBook={currentBook}
+                                        books={books}
+                                        onSelectBook={handleSelectBook}
+                                        onChapterSelect={handleSmoothScroll}
+                                        activeChapterTitle={activeChapter?.title}
+                                        languageMode={titleLanguageMode}
+                                        setLanguageMode={setTitleLanguageMode}
+                                    />
+                                </SheetContent>
+                            </Sheet>
+                        </div>
+
+                        {/* Breadcrumbs Desktop */}
+                        <div className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Link to="/" className="hover:text-primary transition-colors flex items-center gap-1 font-semibold">
+                                <Library className="w-3.5 h-3.5" />
+                                <span>Perpustakaan</span>
+                            </Link>
+                            <ChevronRight className="w-3 h-3 opacity-50" />
+                            <span className="font-bold text-foreground max-w-[140px] truncate">{currentBook?.title}</span>
+                        </div>
+                    </div>
+
+                    {/* Judul Bab Tengah */}
+                    <h1
+                        className={`text-base md:text-xl font-bold text-primary text-center flex-1 line-clamp-1 px-2 ${titleLanguageMode === 'arabic' ? 'font-arabic tracking-wide text-lg md:text-2xl' : 'tracking-tight'}`}
+                        dir={titleLanguageMode === 'arabic' ? "rtl" : "ltr"}
+                    >
+                        {stickyHeaderText}
+                    </h1>
+
+                    {/* Sisi Kanan: Mobile Settings */}
+                    <div className="md:hidden flex-none">
+                        <Sheet open={isToolbarOpen} onOpenChange={setIsToolbarOpen}>
+                            <SheetTrigger asChild>
+                                <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
+                                    <Settings className="h-5 w-5" />
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent side="right" className="w-[300px] sm:w-[380px] pt-12 overflow-y-auto">
+                                <SheetTitle className="sr-only">Pengaturan Baca</SheetTitle>
+
+                                <div className="flex items-center justify-between mb-6 border-b pb-2 border-border">
+                                    <h2 className="text-lg font-bold text-foreground">Pengaturan Baca</h2>
+                                    <ThemeToggle />
+                                </div>
+
+                                <div className="flex flex-col h-full">
+                                    {isAdvancedSettingsOpen ? (
+                                        <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300">
+                                            <button
+                                                onClick={() => setIsAdvancedSettingsOpen(false)}
+                                                className="flex items-center gap-2 mb-4 text-xs font-bold text-muted-foreground hover:text-primary transition-colors w-fit rounded-lg py-1 pr-2"
+                                            >
+                                                <ChevronLeft className="w-4 h-4" /> Kembali
+                                            </button>
+                                            <DisplaySettings settings={settings} updateSettings={updateSettings} onReset={resetSettings} inline={true} isOpen={true} lessonData={activeChapter || allChapters[0]} />
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col h-full animate-in fade-in slide-in-from-left-4 duration-300">
+                                            <LearningToolbar
+                                                settings={settings}
+                                                updateSettings={updateSettings}
+                                                onReset={resetSettings}
+                                                isSettingsOpen={true}
+                                                setSettingsOpen={() => { }}
+                                                lessonData={activeChapter || allChapters[0]}
+                                                showFullTranslation={showFullTranslation}
+                                                setShowFullTranslation={setShowFullTranslation}
+                                                compact={false}
+                                                onOpenAdvancedSettings={() => setIsAdvancedSettingsOpen(true)}
+                                            />
+
+                                            <div className="mt-6 flex flex-col gap-3">
+                                                {activeChapter?.textData?.some(p => p.some(w => w.tasykil_options?.length > 0)) && (
+                                                    <Button
+                                                        onClick={() => updateSettings({ isTasykilMode: true })}
+                                                        className="w-full gap-2 font-bold py-5 text-base rounded-xl"
+                                                    >
+                                                        <span className="font-arabic text-xl mb-0.5">شَ</span> Mulai Mode Tasykil
+                                                    </Button>
+                                                )}
+
+                                                {activeChapter?.quizData?.length > 0 && (
+                                                    <Button
+                                                        onClick={() => setQuizMode(true)}
+                                                        className="w-full gap-2 font-bold py-5 text-base rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                                                    >
+                                                        <PlayCircle className="w-5 h-5" /> Mulai Kuis Ujian
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </SheetContent>
+                        </Sheet>
+                    </div>
+                </div>
+
+                <AdBanner />
+
+                {/* Single Seamless Paper Container */}
+                <div className="bg-card text-card-foreground border border-border shadow-sm rounded-2xl p-6 md:p-10 min-h-[50vh] space-y-2 mt-4">
+                    {allChapters.map((chapter, index) => {
+                        const chapterId = chapter.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+
+                        if (chapter.isRumuzLogat) {
+                            return (
+                                <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-8">
+                                    <div className="text-center mb-8 border-b border-border/50 pb-6">
+                                        <h2 className="font-arabic text-3xl md:text-4xl text-primary font-bold mb-2">
+                                            {chapter.titleArabic || 'رُمُوزُ الْمَعَانِي'}
+                                        </h2>
+                                        <h3 className="text-xl md:text-2xl font-bold text-foreground">
+                                            {chapter.title}
+                                        </h3>
+                                        <div className="w-20 h-1 bg-primary mx-auto mt-4 rounded-full opacity-70"></div>
+                                    </div>
+
+                                    <div className="mt-4">
+                                        <RumuzLogatTable />
+                                    </div>
+
+                                    {index < allChapters.length - 1 && (
+                                        <div className="py-8">
+                                            <Separator className="mx-auto rounded-full w-1/3 bg-border h-[1px]" />
+                                        </div>
+                                    )}
+                                </article>
+                            );
+                        }
+
+                        return (
+                            <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-6">
+                                <div className="mt-2">
+                                    <LessonContent
+                                        lessonData={chapter}
+                                        setSliderState={setSliderState}
+                                        globalFocusId={globalFocusId}
+                                        setGlobalFocusId={setGlobalFocusId}
+                                        fullTranslationContent={
+                                            <div className={`mt-4 transition-opacity duration-300 ${settings.isFocusMode ? 'paragraph-unfocused' : ''}`}>
+                                                <FullTranslation text={chapter.fullTranslation || ''} isVisible={showFullTranslation} />
+                                            </div>
+                                        }
+                                    />
+                                </div>
+
+                                {index < allChapters.length - 1 && (
+                                    <div className="py-8">
+                                        <Separator className="mx-auto rounded-full w-1/3 bg-border h-[1px]" />
+                                    </div>
+                                )}
+                            </article>
+                        );
+                    })}
+                </div>
+            </main>
+
+            {/* KANAN: Bilah Toolbar Pengaturan Baca (Desktop) */}
+            <div className={`hidden md:flex flex-col shrink-0 transition-all duration-300 ease-in-out sticky self-start h-[calc(100vh-2rem)] top-4 ${isRightSidebarCollapsed ? 'w-0 border-transparent' : 'w-80 px-4 border-l border-border'}`}>
+                <button
+                    onClick={() => setIsRightSidebarCollapsed(!isRightSidebarCollapsed)}
+                    className="absolute left-0 -translate-x-1/2 top-1/2 -translate-y-1/2 z-50 bg-background border border-border text-muted-foreground hover:text-foreground rounded-full p-1.5 shadow-sm flex items-center justify-center transition-transform hover:scale-110"
+                    title={isRightSidebarCollapsed ? "Tampilkan Pengaturan Baca" : "Sembunyikan Pengaturan Baca"}
+                >
+                    {isRightSidebarCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                </button>
+                <div className={`w-full h-full overflow-y-auto transition-opacity duration-200 ${isRightSidebarCollapsed ? 'opacity-0 invisible' : 'opacity-100 visible'}`}>
+                    <div className="flex items-center justify-between mb-4 border-b pb-2 border-border">
+                        <h2 className="text-base font-bold text-foreground">Pengaturan Baca</h2>
+                        <ThemeToggle />
+                    </div>
+
+                    <LearningToolbar
+                        settings={settings}
+                        updateSettings={updateSettings}
+                        onReset={resetSettings}
+                        isSettingsOpen={true}
+                        setSettingsOpen={() => { }}
+                        lessonData={activeChapter || allChapters[0]}
+                        showFullTranslation={showFullTranslation}
+                        setShowFullTranslation={setShowFullTranslation}
+                        compact={false}
+                    />
+
+                    <div className="mt-4 flex flex-col gap-2.5 pb-8">
+                        {activeChapter?.textData?.some(p => p.some(w => w.tasykil_options?.length > 0)) && (
+                            <Button
+                                onClick={() => updateSettings({ isTasykilMode: true })}
+                                className="w-full gap-2 font-bold py-5 text-sm rounded-xl"
+                            >
+                                <span className="font-arabic text-xl mb-0.5">شَ</span> Mulai Mode Tasykil
+                            </Button>
+                        )}
+
+                        {activeChapter?.quizData?.length > 0 && (
+                            <Button
+                                onClick={() => setQuizMode(true)}
+                                className="w-full gap-2 font-bold py-5 text-sm rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                            >
+                                <PlayCircle className="w-5 h-5" /> Mulai Kuis Ujian
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <Tutorial />
+        </div>
+    );
+};
+
+export default BookPage;

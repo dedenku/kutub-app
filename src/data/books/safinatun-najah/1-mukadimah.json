@@ -1,0 +1,116 @@
+{
+  "title": "Mukadimah",
+  "titleArabic": "مُقَدِّمَةُ السَّفِينَةِ",
+  "fullTranslation": "Dengan nama Allah yang Maha Pengasih lagi Maha Penyayang. Segala puji bagi Allah Tuhan semesta alam, dan kepada-Nya kita memohon pertolongan atas urusan dunia dan akhirat.",
+  "reference": "Safinatun Najah - Mukadimah",
+  "textData": [
+    [
+      {
+        "berharakat": "بِسْمِ",
+        "gundul": "بسم",
+        "terjemahan": "Dengan nama",
+        "pegon": "kelawan nyebut asmane",
+        "irab": "جار ومجرور",
+        "kamus": "Bismillah adalah kalimat pembuka berkah",
+        "simbol_logat": [{ "symbol": "بِ", "position": "top-left" }],
+        "tasykil_options": ["بِسْمَ", "بِسْمِ", "بِسْمُ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "اللّٰهِ",
+        "gundul": "اللّه",
+        "terjemahan": "Allah",
+        "pegon": "Gusti Allah",
+        "irab": "مضاف إليه مجرور بالكسرة",
+        "kamus": "Lafadz Jalalah",
+        "simbol_logat": [{ "symbol": "مضف", "position": "top" }],
+        "tasykil_options": ["اللّٰهَ", "اللّٰهِ", "اللّٰهُ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "الرَّحْمَنِ",
+        "gundul": "الرحمن",
+        "terjemahan": "yang Maha Pengasih",
+        "pegon": "kang welas asih ing dalem dunya lan akhirat",
+        "irab": "نعت مجرور بالكسرة",
+        "kamus": "Ar-Rahman: Kasih sayang luas untuk seluruh makhluk",
+        "simbol_logat": [{ "symbol": "ن", "position": "top" }],
+        "tasykil_options": ["الرَّحْمَنَ", "الرَّحْمَنِ", "الرَّحْمَنُ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "الرَّحِيمِ",
+        "gundul": "الرحيم",
+        "terjemahan": "yang Maha Penyayang",
+        "pegon": "tur kang welas asih ing dalem akhirat bloko",
+        "irab": "نعت ثان مجرور بالكسرة",
+        "kamus": "Ar-Rahim: Kasih sayang khusus orang beriman",
+        "simbol_logat": [{ "symbol": "ن", "position": "top" }],
+        "tasykil_options": ["الرَّحِيمَ", "الرَّحِيمِ", "الرَّحِيمُ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      }
+    ],
+    [
+      {
+        "berharakat": "اَلْحَمْدُ",
+        "gundul": "الحمد",
+        "terjemahan": "Segala puji",
+        "pegon": "utawi sekabehane puji",
+        "irab": "مبتدأ مرفوع بالضمة",
+        "kamus": "Al-Hamdu: memuji dengan lisan atas kebaikan",
+        "simbol_logat": [{ "symbol": "م", "position": "top-right" }],
+        "tasykil_options": ["اَلْحَمْدَ", "اَلْحَمْدِ", "اَلْحَمْدُ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "لِلّٰهِ",
+        "gundul": "لله",
+        "terjemahan": "hanya milik Allah",
+        "pegon": "iku tetep kagungane Gusti Allah",
+        "irab": "جار ومجرور متعلق بمحذوف خبر",
+        "kamus": "Lillah: milik Allah semata",
+        "simbol_logat": [{ "symbol": "خ", "position": "top-right" }],
+        "tasykil_options": ["لِلّٰهِ", "لِلّٰهُ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "رَبِّ",
+        "gundul": "رب",
+        "terjemahan": "Tuhan",
+        "pegon": "kang mengerani",
+        "irab": "نعت مجرور",
+        "kamus": "Rabb: Pencipta, Pemelihara, Pengatur",
+        "simbol_logat": [{ "symbol": "ن", "position": "top" }],
+        "tasykil_options": ["رَبَّ", "رَبِّ", "رَبُّ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "الْعَالَمِينَ",
+        "gundul": "العالمين",
+        "terjemahan": "semesta alam",
+        "pegon": "sekabehane alam",
+        "irab": "مضاف إليه مجرور بالياء",
+        "kamus": "Al-'Alamin: Jamak dari 'alam",
+        "simbol_logat": [{ "symbol": "مضف", "position": "top" }],
+        "tasykil_options": ["الْعَالَمُونَ", "الْعَالَمِينَ"],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      }
+    ]
+  ],
+  "quizData": [
+    {
+      "question": "Apakah kedudukan I'rab dari kata 'اَلْحَمْدُ' dalam kalimat 'اَلْحَمْدُ لِلّٰهِ'?",
+      "options": ["Mubtada' (مبتدأ)", "Khabar (خبر)", "Fa'il (فاعل)", "Maf'ul Bih (مفعول به)"],
+      "correctAnswer": 0,
+      "explanation": "Kata 'اَلْحَمْدُ' adalah Isim Ma'rifah yang berada di awal kalimat, maka kedudukannya adalah Mubtada' marfu' dengan tanda dhommah."
+    }
+  ]
+}

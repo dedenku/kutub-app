@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "name": "Hamba Allah",
+    "avatar": "👳‍♂️",
+    "amount": 5000000,
+    "type": "sponsor",
+    "profileUrl": "#"
+  },
+  {
+    "id": 2,
+    "name": "Sponsor Dua",
+    "avatar": "😇",
+    "amount": 2500000,
+    "type": "sponsor",
+    "profileUrl": "#"
+  },
+  {
+    "id": 3,
+    "name": "Deden",
+    "avatar": "🧑‍💻",
+    "role": "Lead Developer & UI/UX",
+    "type": "developer",
+    "profileUrl": "#"
+  },
+  {
+    "id": 4,
+    "name": "Ka'bal",
+    "avatar": "👳",
+    "role": "Translator",
+    "type": "developer",
+    "profileUrl": "#"
+  },
+  {
+    "id": 5,
+    "name": "Umam",
+    "avatar": "👨‍🏫",
+    "role": "Editor",
+    "type": "developer",
+    "profileUrl": "#"
+  },
+  {
+    "id": 6,
+    "name": "Sponsor Tiga",
+    "avatar": "🧕",
+    "amount": 1000000,
+    "type": "sponsor",
+    "profileUrl": "#"
+  }
+]

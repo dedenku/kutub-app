@@ -1,0 +1,184 @@
+import React, { createContext, useEffect } from 'react';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import { appConfig } from '../config/app-config';
+
+export const AppContext = createContext();
+
+const defaultSettings = {
+  ...appConfig.defaultFeatures,
+  ...appConfig.defaultTextSettings
+};
+
+// Function to apply settings to the DOM
+const applySettingsToDOM = (settings) => {
+  document.documentElement.style.setProperty('--arabic-font-size', `${settings.arabicSize}rem`);
+  document.documentElement.style.setProperty('--tooltip-font-size', `${settings.tooltipSize}rem`);
+  document.documentElement.style.setProperty('--arabic-line-height', settings.lineHeight);
+  document.documentElement.style.setProperty('--word-spacing', `${settings.wordSpacing}rem`);
+  document.documentElement.style.setProperty('--irab-font-size', `${settings.irabSize}rem`);
+  
+  // Calculate nga-logat size proportional to arabic size using simbolLogatSizeScale
+  const symbolScale = settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : (appConfig.defaultTextSettings.simbolLogatSizeScale || 0.6);
+  const ngaLogatSize = settings.arabicSize * symbolScale;
+  document.documentElement.style.setProperty('--ngalogat-font-size', `${ngaLogatSize}rem`);
+
+  // Calculate pegon size proportional to arabic size scaling factor but keeping its base setting
+  const arabicScale = settings.arabicSize / defaultSettings.arabicSize;
+  const pegonRelSize = (settings.pegonSize || 0.9) * arabicScale;
+  document.documentElement.style.setProperty('--pegon-font-size', `${pegonRelSize}rem`);
+
+  // Accordion text sizes
+  document.documentElement.style.setProperty('--accordion-title-size', settings.accordionTitleSize);
+  document.documentElement.style.setProperty('--accordion-content-size', settings.accordionContentSize);
+
+  // Font Family
+  if (settings.arabicFontFamily) {
+    document.documentElement.style.setProperty('--arabic-font-family', settings.arabicFontFamily);
+  } else {
+    document.documentElement.style.setProperty('--arabic-font-family', '"Noto Naskh Arabic", serif');
+  }
+
+  // Layout Spacing
+  document.documentElement.style.setProperty('--toast-padding-top', appConfig.layout.pt_toast);
+  document.documentElement.style.setProperty('--toast-margin-bottom', appConfig.layout.mb_toast);
+  document.documentElement.style.setProperty('--word-hover-pt', appConfig.layout.pt_hover);
+  document.documentElement.style.setProperty('--word-hover-pb', appConfig.layout.pb_hover);
+};
+
+export const AppProvider = ({ children }) => {
+  const [theme, setTheme] = useLocalStorage('theme', 'light');
+  // completedLessons can be an object { [bookSlug]: [chapterIds] } or array for legacy
+  const [completedLessonsData, setCompletedLessonsData] = useLocalStorage('completedLessonsMap', {});
+  const [lastReadData, setLastReadData] = useLocalStorage('lastReadHistory', {});
+  const [settings, setSettings] = useLocalStorage('kutubAppSettings', defaultSettings);
+
+  // Apply theme on initial load and when it changes
+  useEffect(() => {
+    const root = window.document.documentElement;
+    root.classList.remove(theme === 'light' ? 'dark' : 'light');
+    root.classList.add(theme);
+
+    // Apply Shadcn color theme preset
+    const themeColors = ['theme-neutral', 'theme-blue', 'theme-green', 'theme-orange', 'theme-red', 'theme-rose', 'theme-violet', 'theme-yellow'];
+    root.classList.remove(...themeColors);
+
+    const activeThemeColor = appConfig.defaultFeatures.themeColor;
+    if (activeThemeColor && activeThemeColor !== 'neutral') {
+      root.classList.add(`theme-${activeThemeColor}`);
+    }
+  }, [theme]);
+
+  // Apply display settings on initial load and when they change
+  useEffect(() => {
+    applySettingsToDOM(settings);
+  }, [settings]);
+
+  // Set App Name to Document Title
+  useEffect(() => {
+    document.title = appConfig.appName;
+  }, []);
+
+  // Ensure new default settings are merged
+  useEffect(() => {
+    setSettings(prev => ({
+      ...defaultSettings,
+      ...prev
+    }));
+  }, []);
+
+  const toggleTheme = () => {
+    setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+  };
+
+  // Multi-kitab compatible toggle lesson complete
+  const toggleLessonComplete = (bookSlugOrLessonId, optionalLessonId) => {
+    let bookSlug = 'matan-taqrib';
+    let lessonId = bookSlugOrLessonId;
+
+    if (optionalLessonId) {
+        bookSlug = bookSlugOrLessonId;
+        lessonId = optionalLessonId;
+    }
+
+    setCompletedLessonsData(prev => {
+      const currentList = Array.isArray(prev[bookSlug]) ? prev[bookSlug] : [];
+      const updatedList = currentList.includes(lessonId)
+        ? currentList.filter(id => id !== lessonId)
+        : [...currentList, lessonId];
+      
+      return {
+        ...prev,
+        [bookSlug]: updatedList
+      };
+    });
+  };
+
+  const isLessonCompleted = (bookSlug, lessonId) => {
+    if (!bookSlug || !lessonId) return false;
+    const list = completedLessonsData[bookSlug];
+    return Array.isArray(list) && list.includes(lessonId);
+  };
+
+  const saveLastRead = (bookSlug, chapterTitle, chapterId) => {
+    if (!bookSlug || !chapterTitle) return;
+    setLastReadData(prev => ({
+      ...prev,
+      [bookSlug]: {
+        chapterTitle,
+        chapterId: chapterId || chapterTitle.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase(),
+        updatedAt: Date.now()
+      }
+    }));
+  };
+
+  const getLastRead = (bookSlug) => {
+    return lastReadData[bookSlug] || null;
+  };
+
+  const resetProgress = () => {
+    localStorage.removeItem('theme');
+    localStorage.removeItem('completedLessons');
+    localStorage.removeItem('completedLessonsMap');
+    localStorage.removeItem('lastReadHistory');
+    localStorage.removeItem('kutubAppSettings');
+    localStorage.removeItem('soroganAppSettings');
+    localStorage.removeItem('hasSeenTutorial');
+    window.location.reload();
+  };
+
+  const updateSettings = (newSettings) => {
+    setSettings(prev => {
+      const updated = { ...prev, ...newSettings };
+      return updated;
+    });
+  };
+
+  const [lastReset, setLastReset] = React.useState(Date.now());
+
+  const resetSettings = () => {
+    setSettings(defaultSettings);
+    setLastReset(Date.now());
+  };
+
+  const value = {
+    theme,
+    toggleTheme,
+    completedLessons: completedLessonsData,
+    toggleLessonComplete,
+    isLessonCompleted,
+    saveLastRead,
+    getLastRead,
+    lastReadHistory: lastReadData,
+    resetProgress,
+    settings,
+    updateSettings,
+    resetSettings,
+    lastReset,
+  };
+
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+    </AppContext.Provider>
+  );
+};

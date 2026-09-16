@@ -1,0 +1,151 @@
+// Konfigurasi Utama Aplikasi Sorogan
+// Berkas ini menyimpan setelan bawaan (default) dasar yang mengatur bagaimana
+// tampilan dan perilaku aplikasi Sorogan Anda sejak pertama kali dibuka.
+// 
+// Ubahlah nilai-nilai di bawah ini sesuai selera Anda.
+// *Catatan: Beberapa perubahan mungkin memerlukan Anda untuk menekan tombol
+// "Reset ke Default" di Pengaturan Lanjutan aplikasi agar efeknya menimpa
+// setelan lama yang sudah terlanjur tersimpan di komputer/peramban pengguna.
+
+export const appConfig = {
+    // ---------------------------------------------------------
+    // 1. IDENTITAS APLIKASI
+    // ---------------------------------------------------------
+
+    // Nama aplikasi ini akan tampil di bagian atas halaman dan di judul peramban (tab title).
+    appName: "Kutub App",
+    tagline: "Perpustakaan Kitab Kuning & Sorogan Interaktif",
+
+    // --- Integrasi Bab Rumus Logat (Rumuz al-Ma'ani) ke dalam Kitab ---
+    // true  = Kamus Rumus Logat otomatis dimasukkan sebagai bab terakhir di naskah kitab
+    //         dan tercantum pada urutan paling akhir di Daftar Isi.
+    // false = Kamus Rumus Logat tidak dimasukkan ke dalam naskah kitab / daftar isi.
+    includeRumuzLogatInBook: false,
+
+
+    // ---------------------------------------------------------
+    // 2. TIPOGRAFI & UKURAN TEKS STANDAR (dalam REM / PX)
+    //    (1 rem secara standar sama dengan 16px)
+    // ---------------------------------------------------------
+
+    defaultTextSettings: {
+        // --- Teks Arab Kitab ---
+        arabicSize: 1.35,       // Ukuran font teks Arab kitab utama.
+        lineHeight: 2.5,        // Jarak kerenggangan vertikal antar-baris teks Arab.
+        wordSpacing: 0.25,      // Jarak spasi horizontal antar-kata Arab.
+
+        // --- Terjemahan Latin (Tooltip / Toast) ---
+        tooltipSize: 0.6,       // Ukuran font kotak terjemahan Latin di bawah kata.
+
+        // --- Makna Gandul (Teks Pegon Miring) ---
+        pegonSize: 0.9,          // Ukuran font aksara Pegon miring.
+        pegonAngle: -35,         // Derajat kemiringan rotasi teks Pegon (misal: -35deg).
+        pegonSpacingScale: 0.5,  // Skala dorongan spasi kata ke kiri bila kalimat Pegon panjang (0 = tumpuk penuh, 1 = geser penuh).
+        pegonTranslateY: '-0.25rem', // Jarak vertikal Pegon terhadap kata Arab di atasnya (nilai minus menaikkan Pegon mendekati kata Arab).
+        pegonTranslateX: '-0.65rem', // Jarak horizontal awal Pegon (nilai minus menggeser ke kanan agar pas di sisi kanan kata RTL).
+        pegonMarginBottom: '0.15rem', // Jarak renggangan ruang dari bagian terbawah teks Pegon ke baris Arab selanjutnya di bawah.
+        pegonLineHeight: 1.25,    // Kerapatan antar-baris kalimat Pegon jika teks Pegon cukup panjang dan turun baris (wrap).
+        pegonMaxWrapWidth: 70,    // (px) Batas lebar maksimal satu baris Pegon sebelum kalimat dipaksa turun ke baris baru.
+
+        // --- Fitur Rumuz Pegon Kurung Siku [...] & Fallback ---
+        pegonBracketBold: true,           // true = Teks rumuz Pegon di dalam kurung [...] dicetak tebal (bold).
+        pegonHideBrackets: true,          // true = Tanda kurung siku [...] disembunyikan secara visual di layar.
+        pegonBracketUseSymbolColor: true, // true = Teks rumuz Pegon di dalam kurung [...] menggunakan warna utama Simbol Logat (var(--primary)).
+        pegonFallbackToLatin: true,       // true = Otomatis tampilkan terjemahan Latin jika teks Pegon pada kata tertentu belum diisi (false = jangan tampilkan terjemahan jika Pegon kosong).
+
+        // --- Simbol Logat Mikro dalam Makna Pegon {...} ---
+        pegonSymbolScale: 0.65,           // Skala ukuran simbol logat di dalam teks Pegon (misal: {م:top-right})
+        pegonSymbolOffsetY: '0.65em',     // Jarak vertikal simbol logat mikro terhadap kata Pegon
+        pegonSymbolUseColor: true,        // true = Menggunakan warna utama simbol logat (var(--primary))
+        pegonSymbolBold: false,           // true = Simbol logat mikro dicetak tebal
+
+        // --- Simbol Logat (Rumuz Nahwu) ---
+        simbolLogatOffsetY: '1.3em',       // Jarak vertikal simbol logat ke kata Arab (di atas / di bawah)
+        simbolLogatOffsetX: '-0.5em',      // Jarak horizontal simbol logat dari tepi kata (kiri / kanan)
+        simbolLogatSizeScale: 0.6,         // Skala ukuran simbol logat proporsional terhadap ukuran teks Arab (60%)
+
+        // --- Sistem Penomoran Angka Arab-India (٠-٩) Tradisi Pesantren ---
+        arabicTextUseArabicNumerals: true,  // true = Mengubah angka Latin (0-9) pada teks Arab materi & judul menjadi angka Arab-India (٠-٩)
+        pegonUseArabicNumerals: true,       // true = Mengubah angka Latin (0-9) pada teks Pegon menjadi angka Arab-India (٠-٩) khas tradisi pesantren
+        simbolLogatUseArabicNumerals: true, // true = Mengubah angka Latin (0-9) pada simbol logat menjadi angka Arab-India (٠-٩)
+
+        // --- Panel Penjelasan (I'rab & Kamus) ---
+        irabSize: 1.35,           // Ukuran teks pada pop-up penjelasan I'rab / Tarkib.
+        accordionTitleSize: '14px',   // Ukuran font judul pada lipatan "Penjelasan Tambahan / Kamus".
+        accordionContentSize: '14px', // Ukuran font isi teks penjelasan dalam fitur lipatan.
+
+        // --- Font Huruf Arab (Gaya Penulisan) ---
+        // Daftar pilihan populer:
+        // '"Noto Naskh Arabic", serif'   -> Standar, bersih dan proporsional.
+        // '"Amiri", serif'               -> Klasik, elegan, ala cetakan Mesir.
+        // '"Lateef", serif'              -> Lugas, sederhana dan bulat.
+        // '"Scheherazade New", serif'    -> Sangat tebal, cocok untuk layar sempit.
+        arabicFontFamily: '"Noto Naskh Arabic", serif'
+    },
+
+
+    // ---------------------------------------------------------
+    // 3. SPASI & TATA LETAK KHUSUS (LAYOUT)
+    // ---------------------------------------------------------
+
+    layout: {
+        // --- Jarak Terjemahan Latin (Toast) ---
+        // pt_toast: "padding-top" untuk kotak toast (semakin besar angkanya, semakin jauh kotak dari kata Arab di atasnya).
+        // mb_toast: "margin-bottom" untuk kotak toast (semakin besar angkanya, semakin merenggang baris Arab di bawahnya).
+        pt_toast: "0.5rem",
+        mb_toast: "1.25rem",
+
+        // --- Jarak Area Sorot Kata (Hover Highlight) ---
+        // pt_hover: Batas atas area abu-abu sorot saat kata disentuh/hover.
+        // pb_hover: Batas bawah area abu-abu sorot saat kata disentuh/hover (Gunakan nilai minus agar menaikkan batas bawah).
+        pt_hover: "-0.4em",
+        pb_hover: "-0.3em",
+    },
+
+
+    // ---------------------------------------------------------
+    // 4. SETELAN FITUR AWAL (AKTIF / NON-AKTIF)
+    //    (Gunakan nilai boolean: true = aktif, false = mati)
+    // ---------------------------------------------------------
+
+    defaultFeatures: {
+        isHarakatMode: true,           // true = Harakat standar menyala sejak awal.
+        isTranslationMode: false,      // true = Mode Terjemah Per Kata otomatis menyala di awal.
+        translationLang: 'indonesia',  // Bahasa Terjemahan Per Kata default: 'indonesia', 'pegon_id', 'pegon_su', atau 'pegon_jv'.
+        showAllTranslations: false,    // true = Semua terjemahan per-kata terbuka sekaligus sejak awal.
+        showAllHarakat: false,         // true = Semua harakat Tasykil terbuka sekaligus sejak awal.
+        isFocusMode: false,            // true = Mode Fokus layar penuh (tanpa bilah menu & toolbar).
+        isNgaLogatMode: false,         // true = Mode Simbol Logat (Rumuz Nahwu) aktif sejak awal.
+        showAllNgaLogat: false,        // true = Semua Simbol Logat terbuka sekaligus sejak awal.
+        isPegonMode: false,            // (Legacy) Mode sinkronisasi tampilan Pegon.
+        showAllPegon: false,           // (Legacy) Buka semua tulisan Pegon sekaligus sejak awal.
+
+        isTasykilMode: false,          // true = Mode interaktif latihan kuis Tasykil aktif sejak awal.
+        isSoundEnabled: true,          // true = Efek suara umpan balik interaksi tombol aktif.
+        includeRumuzLogatInBook: true, // true = Rumus Logat masuk ke naskah kitab & daftar isi akhir.
+        themeColor: "green",           // Preset warna aplikasi: neutral, blue, green, orange, red, rose, violet, yellow.
+        enableAds: false               // true = Menampilkan slot iklan Google AdSense pada aplikasi.
+    },
+
+    // ---------------------------------------------------------
+    // 5. SETELAN KHUSUS TABEL PANDUAN SIMBOL LOGAT (HALAMAN PANDUAN)
+    // ---------------------------------------------------------
+
+    guideTableSettings: {
+        // --- Tipografi Teks Arab Contoh Kalimat di Tabel Panduan ---
+        arabicSize: 1.35,                  // (rem) Ukuran standar huruf Arab teks contoh kalimat
+        wordSpacing: 0.75,                 // (rem) Jarak kerenggangan spasi antar-kata Arab
+        arabicFontFamily: '"Noto Naskh Arabic", serif', // Jenis font teks Arab di tabel panduan
+
+        // --- Simbol Logat Mengapung (Rumuz Nahwu di Tabel Panduan) ---
+        simbolLogatOffsetYTop: '1em',    // Jarak vertikal simbol logat ke kata Arab di bagian ATAS (fawqaha)
+        simbolLogatOffsetYBottom: '0.5em', // Jarak vertikal simbol logat ke kata Arab di bagian BAWAH (tahtaha)
+        simbolLogatOffsetXTop: '-0.5em',   // Jarak horizontal simbol logat di bagian ATAS dari tepi kata (kiri / kanan)
+        simbolLogatOffsetXBottom: '0em',// Jarak horizontal simbol logat di bagian BAWAH dari tepi kata (kiri / kanan)
+        simbolLogatSizeScale: 0.6,         // Skala ukuran simbol logat proporsional terhadap ukuran teks Arab
+        simbolLogatUseArabicNumerals: true, // true = Mengubah angka Latin (0-9) pada simbol menjadi angka Arab-India (٠-٩)
+
+        // --- Tombol Aksi Cetak / Download PDF A4 ---
+        showDownloadPdfButton: true        // true = Tampilkan tombol "Unduh / Cetak PDF (A4)" di bagian bawah tabel panduan
+    }
+};

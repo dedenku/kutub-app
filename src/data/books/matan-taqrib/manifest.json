@@ -1,0 +1,15 @@
+{
+  "id": "matan-taqrib",
+  "slug": "matan-taqrib",
+  "title": "Matan Taqrib",
+  "titleArabic": "مَتْنُ الْغَايَةِ وَالتَّقْرِيبِ",
+  "author": "Al-Qadhi Abu Syuja' al-Ashfahani",
+  "authorArabic": "القاضي أبو شجاع أحمد بن الحسين الأصفهاني",
+  "fan": "Fikih Syafi'i",
+  "fanCategory": "fiqh",
+  "level": "Ibtida’i",
+  "description": "Kitab ringkasan fiqih dasar madzhab Syafi'i yang sangat populer di pesantren, membahas thaharah, shalat, zakat, puasa, haji, muamalah hingga jinayat.",
+  "coverTheme": "green",
+  "accentColor": "#10b981",
+  "order": 1
+}

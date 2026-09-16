@@ -1,0 +1,126 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
+import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown } from 'lucide-react';
+
+const UserAuthMenu = () => {
+    const { user, profile, isPro, isSupabaseConfigured, signInWithGoogle, signOut, isLoading } = useAuth();
+    const [isOpen, setIsOpen] = useState(false);
+    const menuRef = useRef(null);
+
+    // Close dropdown on outside click
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    if (isLoading) {
+        return <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />;
+    }
+
+    if (!user) {
+        return (
+            <button
+                onClick={signInWithGoogle}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm active:scale-95"
+                title="Masuk dengan Google"
+            >
+                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                    <path
+                        fill="currentColor"
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    />
+                    <path
+                        fill="currentColor"
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    />
+                    <path
+                        fill="currentColor"
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                    />
+                    <path
+                        fill="currentColor"
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                    />
+                </svg>
+                <span>Masuk</span>
+            </button>
+        );
+    }
+
+    const displayName = profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Santri';
+    const avatarUrl = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
+
+    return (
+        <div className="relative" ref={menuRef}>
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className="flex items-center gap-1.5 p-1 rounded-full border border-border hover:border-primary/50 transition-all bg-card shadow-sm"
+                title={displayName}
+            >
+                {avatarUrl ? (
+                    <img
+                        src={avatarUrl}
+                        alt={displayName}
+                        className="w-7 h-7 rounded-full object-cover border border-primary/20"
+                    />
+                ) : (
+                    <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                        {displayName.charAt(0).toUpperCase()}
+                    </div>
+                )}
+                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground mr-1" />
+            </button>
+
+            {/* Dropdown Menu */}
+            {isOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-card border border-border shadow-xl z-50 p-2 text-foreground animate-in fade-in zoom-in-95">
+                    {/* User Info Header */}
+                    <div className="p-3 border-b border-border/60 mb-2">
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="font-bold text-sm text-foreground truncate">{displayName}</span>
+                            {isPro ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold border border-amber-500/30">
+                                    <Crown className="w-3 h-3" /> PRO
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[10px] font-semibold">
+                                    Santri
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    </div>
+
+                    {/* Status Akun */}
+                    <div className="px-3 py-2 bg-muted/40 rounded-xl mb-2 text-xs">
+                        <div className="flex items-center justify-between text-muted-foreground mb-1">
+                            <span>Status Akses:</span>
+                            <span className="font-bold text-foreground">
+                                {isPro ? 'Akses Penuh (VIP)' : 'Akses Standar'}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Logout Button */}
+                    <button
+                        onClick={() => {
+                            setIsOpen(false);
+                            signOut();
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center gap-2"
+                    >
+                        <LogOut className="w-4 h-4" />
+                        <span>Keluar Akun</span>
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default UserAuthMenu;

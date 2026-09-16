@@ -1,0 +1,15 @@
+{
+  "id": "al-ajurrumiyyah",
+  "slug": "al-ajurrumiyyah",
+  "title": "Al-Ajurrumiyyah",
+  "titleArabic": "مَتْنُ الْآجُرُّومِيَّةِ",
+  "author": "Ibnu Ajurrum ash-Shinhaji",
+  "authorArabic": "ابن آجروم الصنهاجي",
+  "fan": "Nahwu / Tata Bahasa Arab",
+  "fanCategory": "nahwu",
+  "level": "Ibtida’i",
+  "description": "Kitab matan kaidah tata bahasa Arab (Nahwu) paling mendasar dan legendaris di seluruh dunia Islam.",
+  "coverTheme": "violet",
+  "accentColor": "#8b5cf6",
+  "order": 3
+}

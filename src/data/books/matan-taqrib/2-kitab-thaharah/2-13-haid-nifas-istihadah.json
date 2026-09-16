@@ -1,0 +1,2137 @@
+{
+    "id": "import-1779807738918",
+    "title": "Pasal Menjelaskan Hukum Haid, Nifas, dan Istihadah",
+    "titleArabic": "فصل في بيان الحيض والنّفاس والإستحاضة",
+    "level": "Mutaqaddim",
+    "fullTranslation": "",
+    "reference": "",
+    "textData": [
+        [
+            {
+                "berharakat": "(فَصْلٌ)",
+                "gundul": "(فصل)",
+                "terjemahan": "Pasal",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَيَخْرُجُ",
+                "gundul": "ويخرج",
+                "terjemahan": "dan keluar",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "مِنَ",
+                "gundul": "من",
+                "terjemahan": "dari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْفَرْجِ",
+                "gundul": "الفرج",
+                "terjemahan": "kemaluan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "ثَلَاثَةُ",
+                "gundul": "ثلاثة",
+                "terjemahan": "tiga [jenis]",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ف",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "دِمَاءٍ",
+                "gundul": "دماء",
+                "terjemahan": "darah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ":",
+                "gundul": ":",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "دَمُ",
+                "gundul": "دم",
+                "terjemahan": "[yaitu] [1] darah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْحَيْضِ",
+                "gundul": "الحيض",
+                "terjemahan": "haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالنِّفَاسِ",
+                "gundul": "والنّفاس",
+                "terjemahan": "dan [2] nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالِاسْتِحَاضَةِ",
+                "gundul": "والاستحاضة",
+                "terjemahan": "dan [3] istihadah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "فَالْحَيْضُ",
+                "gundul": "فالحيض",
+                "terjemahan": "Maka [adapun] haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "هُوَ",
+                "gundul": "هو",
+                "terjemahan": "Ia",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الدَّمُ",
+                "gundul": "الدّم",
+                "terjemahan": "[adalah] darah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْخَارِجُ",
+                "gundul": "الخارج",
+                "terjemahan": "yang keluar",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "مِنْ",
+                "gundul": "من",
+                "terjemahan": "dari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "فَرْجِ",
+                "gundul": "فرج",
+                "terjemahan": "kemaluan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمَرْأَةِ",
+                "gundul": "المرأة",
+                "terjemahan": "perempuan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "عَلَى",
+                "gundul": "على",
+                "terjemahan": "atas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سَبِيلِ",
+                "gundul": "سبيل",
+                "terjemahan": "jalan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الصِّحَّةِ",
+                "gundul": "الصّحّة",
+                "terjemahan": "sehat",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "مِنْ",
+                "gundul": "من",
+                "terjemahan": "dari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "غَيْرِ",
+                "gundul": "غير",
+                "terjemahan": "tanpa",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سَبَبِ",
+                "gundul": "سبب",
+                "terjemahan": "sebab",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْوِلَادَةِ",
+                "gundul": "الولادة",
+                "terjemahan": "melahirkan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَلَوْنُهُ",
+                "gundul": "ولونه",
+                "terjemahan": "dan warnanya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَسْوَدُ",
+                "gundul": "أسود",
+                "terjemahan": "hitam",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "مُحْتَدِمٌ",
+                "gundul": "محتدم",
+                "terjemahan": "sangat pekat",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "لَذَّاعٌ",
+                "gundul": "لذّاع",
+                "terjemahan": "terasa panas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالنِّفَاسُ",
+                "gundul": "والنّفاس",
+                "terjemahan": "Dan [adapun] nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "هُوَ",
+                "gundul": "هو",
+                "terjemahan": "ia",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الدَّمُ",
+                "gundul": "الدّم",
+                "terjemahan": "[adalah] darah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْخَارِجُ",
+                "gundul": "الخارج",
+                "terjemahan": "yang keluar",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "عَقِبَ",
+                "gundul": "عقب",
+                "terjemahan": "mengiringi (setelah)",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ظ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْوِلَادَةِ",
+                "gundul": "الولادة",
+                "terjemahan": "melahirkan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالِاسْتِحَاضَةُ",
+                "gundul": "والاستحاضة",
+                "terjemahan": "Dan [adapun] istihadah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "هُوَ",
+                "gundul": "هو",
+                "terjemahan": "ia",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الدَّمُ",
+                "gundul": "الدّم",
+                "terjemahan": "[adalah] darah",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْخَارِجُ",
+                "gundul": "الخارج",
+                "terjemahan": "yang keluar",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "فِي",
+                "gundul": "في",
+                "terjemahan": "pada",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "غَيْرِ",
+                "gundul": "غير",
+                "terjemahan": "selain",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَيَّامِ",
+                "gundul": "أيّام",
+                "terjemahan": "hari-hari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْحَيْضِ",
+                "gundul": "الحيض",
+                "terjemahan": "haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالنِّفَاسِ",
+                "gundul": "والنّفاس",
+                "terjemahan": "dan nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَقَلُّ",
+                "gundul": "وأقلّ",
+                "terjemahan": "Dan paling sedikitnya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْحَيْضِ",
+                "gundul": "الحيض",
+                "terjemahan": "haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "يَوْمٌ",
+                "gundul": "يوم",
+                "terjemahan": "[itu] sehari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَلَيْلَةٌ",
+                "gundul": "وليلة",
+                "terjemahan": "dan semalam",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَكْثَرُهُ",
+                "gundul": "وأكثره",
+                "terjemahan": "dan paling banyaknya haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "خَمْسَةَ عَشَرَ",
+                "gundul": "خمسة عشر",
+                "terjemahan": "[itu] lima belas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "يَوْمًا",
+                "gundul": "يوما",
+                "terjemahan": "hari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "تم",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَغَالِبُهُ",
+                "gundul": "وغالبه",
+                "terjemahan": "Dan umumnya haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سِتٌّ",
+                "gundul": "ستّ",
+                "terjemahan": "[itu] enam [hari]",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَوْ",
+                "gundul": "أو",
+                "terjemahan": "atau",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سَبْعٌ",
+                "gundul": "سبع",
+                "terjemahan": "tujuh [hari]",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَقَلُّ",
+                "gundul": "وأقلّ",
+                "terjemahan": "Dan paling sedikitnya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "النِّفَاسِ",
+                "gundul": "النّفاس",
+                "terjemahan": "nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "لَحْظَةٌ",
+                "gundul": "لحظة",
+                "terjemahan": "[itu] sebentar",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَكْثَرُهُ",
+                "gundul": "وأكثره",
+                "terjemahan": "Dan paling banyaknya nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سِتُّونَ",
+                "gundul": "ستّون",
+                "terjemahan": "[itu] enam puluh",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "يَوْمًا",
+                "gundul": "يوما",
+                "terjemahan": "hari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "تم",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَغَالِبُهُ",
+                "gundul": "وغالبه",
+                "terjemahan": "Dan umumnya nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَرْبَعُونَ",
+                "gundul": "أربعون",
+                "terjemahan": "[itu] empat puluh",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "يَوْمًا",
+                "gundul": "يوما",
+                "terjemahan": "hari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَقَلُّ",
+                "gundul": "وأقلّ",
+                "terjemahan": "Dan paling sedikitnya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الطُّهْرِ",
+                "gundul": "الطّهر",
+                "terjemahan": "suci",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "بَيْنَ",
+                "gundul": "بين",
+                "terjemahan": "antara",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْحَيْضَتَيْنِ",
+                "gundul": "الحيضتين",
+                "terjemahan": "dua haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "خَمْسَةَ عَشَرَ",
+                "gundul": "خمسة عشر",
+                "terjemahan": "[itu] lima belas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "يَوْمًا",
+                "gundul": "يوما",
+                "terjemahan": "hari",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "تم",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَلَا",
+                "gundul": "ولا",
+                "terjemahan": "dan tidak ada",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "حَدَّ",
+                "gundul": "حدّ",
+                "terjemahan": "batasan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "لِأَكْثَرِهِ",
+                "gundul": "لأكثره",
+                "terjemahan": "bagi paling banyaknya [الطّهر]",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَقَلُّ",
+                "gundul": "وأقلّ",
+                "terjemahan": "Dan paling sedikitnya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "زَمَنٍ",
+                "gundul": "زمن",
+                "terjemahan": "masa",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "تَحِيضُ",
+                "gundul": "تحيض",
+                "terjemahan": "mengalamani haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "فِيهِ",
+                "gundul": "فيه",
+                "terjemahan": "di masa tersebut",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمَرْأَةُ",
+                "gundul": "المرأة",
+                "terjemahan": "[siapa] perempuan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "فا",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "تِسْعُ",
+                "gundul": "تسع",
+                "terjemahan": "[itu] sembilan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سِنِينَ",
+                "gundul": "سنين",
+                "terjemahan": "tahun",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَقَلُّ",
+                "gundul": "وأقلّ",
+                "terjemahan": "dan paling sedikitnya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْحَمْلِ",
+                "gundul": "الحمل",
+                "terjemahan": "kehamilan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سِتَّةُ",
+                "gundul": "ستّة",
+                "terjemahan": "[itu] enam",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَشْهُرٍ",
+                "gundul": "أشهر",
+                "terjemahan": "bulan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَأَكْثَرُهُ",
+                "gundul": "وأكثره",
+                "terjemahan": "dan paling banyaknya [الحمل]",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَرْبَعُ",
+                "gundul": "أربع",
+                "terjemahan": "[itu] empat",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "سِنِينَ،",
+                "gundul": "سنين،",
+                "terjemahan": "tahun",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَغَالِبُهُ",
+                "gundul": "وغالبه",
+                "terjemahan": "dan umumnya [الحمل]",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "تِسْعَةُ",
+                "gundul": "تسعة",
+                "terjemahan": "[itu] sembilan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَشْهُرٍ",
+                "gundul": "أشهر",
+                "terjemahan": "bulan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            }
+        ],
+        [
+            {
+                "berharakat": "وَيَحْرُمُ",
+                "gundul": "ويحرم",
+                "terjemahan": "Dan haram",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "بِالْحَيْضِ",
+                "gundul": "بالحيض",
+                "terjemahan": "sebab haid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالنِّفَاسِ",
+                "gundul": "والنّفاس",
+                "terjemahan": "dan nifas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "ثَمَانِيَةُ",
+                "gundul": "ثمانية",
+                "terjemahan": "delapan",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ف",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَشْيَاءَ",
+                "gundul": "أشياء",
+                "terjemahan": "perkara",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ":",
+                "gundul": ":",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الصَّلَاةُ",
+                "gundul": "الصّلاة",
+                "terjemahan": "[yaitu] [1] shalat",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالصَّوْمُ",
+                "gundul": "والصّوم",
+                "terjemahan": "dan [2] puasa",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَقِرَاءَةُ",
+                "gundul": "وقراءة",
+                "terjemahan": "dan [3] membaca",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْقُرْآنِ",
+                "gundul": "القرآن",
+                "terjemahan": "Alquran",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَمَسُّ",
+                "gundul": "ومسّ",
+                "terjemahan": "dan [4] menyentuh",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمُصْحَفِ",
+                "gundul": "المصحف",
+                "terjemahan": "mushaf",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَحَمْلُهُ",
+                "gundul": "وحمله",
+                "terjemahan": "juga membawanya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَدُخُولُ",
+                "gundul": "ودخول",
+                "terjemahan": "dan [5] memasuki",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمَسْجِدِ",
+                "gundul": "المسجد",
+                "terjemahan": "masjid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالطَّوَافُ",
+                "gundul": "والطّواف",
+                "terjemahan": "dan [6] tawaf",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالْوَطْءُ",
+                "gundul": "والوطء",
+                "terjemahan": "dan [7] bersetubuh",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالِاسْتِمْتَاعُ",
+                "gundul": "والاستمتاع",
+                "terjemahan": "dan [8] bersenang-senang",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "بِمَا",
+                "gundul": "بما",
+                "terjemahan": "dengan apa yang",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "بَيْنَ",
+                "gundul": "بين",
+                "terjemahan": "di antara",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "السُّرَّةِ",
+                "gundul": "السّرّة",
+                "terjemahan": "pusar",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالرُّكْبَةِ",
+                "gundul": "والرّكبة",
+                "terjemahan": "dan lutut",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            }
+        ],
+        [
+            {
+                "berharakat": "وَيَحْرُمُ",
+                "gundul": "ويحرم",
+                "terjemahan": "Dan Haram",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "عَلَى",
+                "gundul": "على",
+                "terjemahan": "bagi",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْجُنُبِ",
+                "gundul": "الجنب",
+                "terjemahan": "orang junub",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "خَمْسَةُ",
+                "gundul": "خمسة",
+                "terjemahan": "lima",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ف",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَشْيَاءَ",
+                "gundul": "أشياء",
+                "terjemahan": "perkara",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ":",
+                "gundul": ":",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الصَّلَاةُ",
+                "gundul": "الصّلاة",
+                "terjemahan": "[yaitu] [1] shalat",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَقِرَاءَةُ",
+                "gundul": "وقراءة",
+                "terjemahan": "dan [2] membaca",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْقُرْآنِ",
+                "gundul": "القرآن",
+                "terjemahan": "Alquran",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَمَسُّ",
+                "gundul": "ومسّ",
+                "terjemahan": "dan [3] menyentuh",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمُصْحَفِ",
+                "gundul": "المصحف",
+                "terjemahan": "mushaf",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَحَمْلُهُ",
+                "gundul": "وحمله",
+                "terjemahan": "juga membawanya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالطَّوَافُ",
+                "gundul": "والطّواف",
+                "terjemahan": "dan [4] tawaf",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَاللُّبْثُ",
+                "gundul": "واللّبث",
+                "terjemahan": "dan [5] berdiam diri",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "فِي",
+                "gundul": "في",
+                "terjemahan": "di",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمَسْجِدِ",
+                "gundul": "المسجد",
+                "terjemahan": "masjid",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            }
+        ],
+        [
+            {
+                "berharakat": "وَيَحْرُمُ",
+                "gundul": "ويحرم",
+                "terjemahan": "Dan haram",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "عَلَى",
+                "gundul": "على",
+                "terjemahan": "bagi",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمُحْدِثِ",
+                "gundul": "المحدث",
+                "terjemahan": "orang berhadas",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "ثَلَاثَةُ",
+                "gundul": "ثلاثة",
+                "terjemahan": "tiga",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "ف",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "أَشْيَاءَ",
+                "gundul": "أشياء",
+                "terjemahan": "perkara",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ":",
+                "gundul": ":",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الصَّلَاةُ",
+                "gundul": "الصّلاة",
+                "terjemahan": "[yaitu] [1] shalat",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَالطَّوَافُ",
+                "gundul": "والطّواف",
+                "terjemahan": "dan [2] tawaf",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَمَسُّ",
+                "gundul": "ومسّ",
+                "terjemahan": "dan [3] menyentuh",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "الْمُصْحَفِ",
+                "gundul": "المصحف",
+                "terjemahan": "mushaf",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": "وَحَمْلُهُ",
+                "gundul": "وحمله",
+                "terjemahan": "juga membawanya",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "irab": "",
+                "kamus": "",
+                "simbol_logat": [],
+                "tasykil_options": [],
+                "isTitle": false,
+                "isDecoratedTitle": false
+            }
+        ]
+    ],
+    "quizData": [],
+    "path": "data/3-mutaqaddim/3-pasal-menjelaskan-hukum-haid-nifas-dan-istihadah.json",
+    "preview": "(فصل) ويخرج من الفرج ثلاثة دماء : دم الحيض والنّفاس والاستحاضة . فالحيض هو الدّم الخارج من فرج المرأة على سبيل الصّحّة من غير سبب الولادة ، ولونه أسود..."
+}
