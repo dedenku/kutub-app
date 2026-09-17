@@ -2,16 +2,20 @@ import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
-import { BookOpen, ChevronDown, ChevronRight, Library, ArrowLeft, Layers } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { BookOpen, ChevronDown, ChevronRight, Library, ArrowLeft, Layers, Lock, LockOpen } from 'lucide-react';
 
 const DaftarIsiPage = () => {
     const { bookSlug: paramSlug } = useParams();
     const navigate = useNavigate();
     const { books } = useLibrary();
+    const { hasBookAccess } = useAuth();
 
     const [activeSlug, setActiveSlug] = useState(paramSlug || books[0]?.slug || 'matan-taqrib');
     const { allChapters, currentBook } = useBookData(activeSlug);
     const [collapsedGroups, setCollapsedGroups] = useState({});
+
+    const hasAccess = hasBookAccess(activeSlug, currentBook?.isFree);
 
     const toggleGroup = (groupId, e) => {
         e.stopPropagation();
@@ -25,7 +29,7 @@ const DaftarIsiPage = () => {
         <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8">
             {/* Top Navigation */}
             <div className="flex items-center justify-between">
-                <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-primary transition-colors bg-card px-3 py-2 rounded-xl border border-border">
+                <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-primary transition-colors bg-card px-3 py-2 rounded-xl border border-border shadow-sm">
                     <ArrowLeft className="w-4 h-4" />
                     <span>Kembali ke Perpustakaan</span>
                 </Link>
@@ -64,7 +68,18 @@ const DaftarIsiPage = () => {
 
             {/* Header */}
             <div className="text-center">
-                <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">{currentBook?.fan || 'Fikih'}</p>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-2 bg-primary/10 text-primary border border-primary/20">
+                    <span>{currentBook?.fan || 'Fikih'}</span>
+                    {hasAccess ? (
+                        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                            • <LockOpen className="w-3 h-3" /> Akses Terbuka
+                        </span>
+                    ) : (
+                        <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                            • <Lock className="w-3 h-3" /> Kitab Premium
+                        </span>
+                    )}
+                </div>
                 <h1 className="text-3xl md:text-4xl font-bold text-primary font-arabic mb-2">
                     {currentBook?.titleArabic || 'الفهرس'}
                 </h1>
@@ -88,6 +103,8 @@ const DaftarIsiPage = () => {
                         if (isSubChapter && isCollapsed) {
                             return null;
                         }
+
+                        const isChapterPremium = Boolean(chapter.isPremium);
 
                         return (
                             <div key={index} className="flex gap-2 items-center">
@@ -118,7 +135,39 @@ const DaftarIsiPage = () => {
                                             {chapter.title}
                                         </span>
                                     </div>
-                                    <BookOpen className={`w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0`} />
+
+                                    {/* Access Status & Lock/Unlock Icons */}
+                                    <div className="flex items-center gap-2.5 flex-shrink-0 ml-3">
+                                        {isChapterPremium ? (
+                                            hasAccess ? (
+                                                <div 
+                                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                                                    title="Akses Terbuka"
+                                                >
+                                                    <LockOpen className="w-3.5 h-3.5" />
+                                                    <span className="hidden sm:inline">Terbuka</span>
+                                                </div>
+                                            ) : (
+                                                <div 
+                                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-sm"
+                                                    title="Bab Premium - Perlu akses kitab"
+                                                >
+                                                    <Lock className="w-3.5 h-3.5" />
+                                                    <span className="hidden sm:inline">Terkunci</span>
+                                                </div>
+                                            )
+                                        ) : (
+                                            <div 
+                                                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                                                title="Bab Gratis"
+                                            >
+                                                <LockOpen className="w-3.5 h-3.5" />
+                                                <span className="hidden sm:inline">Gratis</span>
+                                            </div>
+                                        )}
+
+                                        <BookOpen className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity hidden md:block" />
+                                    </div>
                                 </button>
                             </div>
                         );

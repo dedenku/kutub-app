@@ -1,8 +1,8 @@
-import * as XLSX from 'xlsx';
+﻿import * as XLSX from 'xlsx';
 
 export function removeHarakat(text) {
     if (!text) return "";
-    return text.replace(/[ً-ِْ-ٰٟـ]/g, "");
+    return text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
 }
 
 export function downloadFile(content, fileName, contentType) {
@@ -31,7 +31,9 @@ export function exportLessonToXLSX(lessonData, fileName) {
             ["Judul Arab", lessonData.titleArabic || ""],
             ["Terjemahan Lengkap", lessonData.fullTranslation || ""],
             ["Referensi", lessonData.reference || lessonData.sumber || ""],
-            ["Tingkat", lessonData.level || "Ibtida’i"]
+            ["Tingkat", lessonData.level || "Ibtida'i"],
+            ["Premium", lessonData.isPremium ? "TRUE" : "FALSE"],
+            ["Kitab", lessonData.bookSlug || "matan-taqrib"]
         ];
         const infoSheet = XLSX.utils.aoa_to_sheet(infoRows);
         XLSX.utils.book_append_sheet(workbook, infoSheet, "Info");
@@ -62,7 +64,7 @@ export function exportLessonToXLSX(lessonData, fileName) {
 
                     const translation = word.terjemahan || "";
 
-                    // Format Simbol Logat: "م:top-right;خ:top-left" atau "[م]:top-right"
+                    // Format Simbol Logat: "م:top-right;فاعِل:top-left"
                     const simbolList = word.simbol_logat || [];
                     const simbolLogatStr = Array.isArray(simbolList)
                         ? simbolList
@@ -104,7 +106,7 @@ export function exportLessonToXLSX(lessonData, fileName) {
         const materiSheet = XLSX.utils.aoa_to_sheet(materiRows);
         XLSX.utils.book_append_sheet(workbook, materiSheet, "Materi");
 
-        // 3. Sheet Kuis (Evaluasi Pilihan Ganda - Selalu disertakan meski data kuis kosong)
+        // 3. Sheet Kuis (Evaluasi Pilihan Ganda)
         const quizRows = [
             ["question", "context", "opt1", "opt2", "opt3", "opt4", "correct", "explanation"]
         ];
@@ -149,25 +151,6 @@ export const copyToClipboard = async (text) => {
         console.error('Failed to copy: ', err);
         return false;
     }
-};
-
-export const readExcel = async (file) => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const workbook = XLSX.read(e.target.result, { type: 'binary' });
-                const sheetName = workbook.SheetNames[0];
-                const sheet = workbook.Sheets[sheetName];
-                const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 }); // Array of arrays
-                resolve(jsonData);
-            } catch (err) {
-                reject(err);
-            }
-        };
-        reader.onerror = (err) => reject(err);
-        reader.readAsBinaryString(file);
-    });
 };
 
 export const readWorkbook = async (file) => {

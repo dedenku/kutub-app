@@ -6,7 +6,6 @@ import Header from './components/layout/Header';
 import HomePage from './pages/HomePage';
 import BookPage from './pages/BookPage';
 import AboutUsPage from './pages/AboutUsPage';
-import SupportUsPage from './pages/SupportUsPage';
 import HowToUsePage from './pages/HowToUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
@@ -59,7 +58,7 @@ function App() {
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsOfServicePage />} />
                 <Route path="/tentang-kami" element={<AboutUsPage />} />
-                <Route path="/dukung-kami" element={<SupportUsPage />} />
+                <Route path="/dukung-kami" element={<Navigate to="/" replace />} />
               </Routes>
             </ScrollToTop>
           </Suspense>

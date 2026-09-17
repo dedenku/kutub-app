@@ -1,6 +1,10 @@
 ﻿# 📖 Panduan Ringkas Supabase & SQL: Kutub App
 
-Panduan ini berisi cara mengunggah data kitab ke Supabase, kumpulan query SQL siap pakai, dan panduan praktis Supabase Dashboard untuk mengelola pengguna, akses kitab berbayar (*satu kitab satu harga*), serta pemeliharaan data aplikasi **Kutub App**.
+Panduan ini berisi:
+1. **Cara Mengunggah Data Kitab ke Supabase**
+2. **SQL Migration Sistem Sewa & Proteksi Single Device (1 Akun = 1 Perangkat)**
+3. **Kumpulan Query SQL Siap Pakai untuk Manajemen Akses & Sewa**
+4. **Panduan Table Editor & Pemeliharaan Database**
 
 ---
 
@@ -15,169 +19,178 @@ Buka file `.env` di root project `kutub-app`, pastikan ada:
 ```env
 VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6...
-
-# Sangat disarankan: masukkan Service Role Key agar tidak terhalang policy RLS saat upload
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6...
 ```
-*(Service Role Key bisa didapatkan di Dashboard Supabase -> **Project Settings** -> **API** -> bagian `service_role secret`)*.
+*(Service Role Key didapatkan di Dashboard Supabase -> **Project Settings** -> **API** -> bagian `service_role secret`)*.
 
 #### 2. Jalankan Perintah Upload di Terminal
-Buka terminal/Command Prompt di folder `kutub-app`, lalu jalankan:
 ```bash
 node scripts/seed-to-supabase.js
 ```
 
-#### 3. Output yang Dihasilkan
-Terminal akan menampilkan proses upload secara *real-time*:
-```text
-🚀 Memulai proses seeding data kitab ke Supabase...
+---
 
-📚 Memproses Kitab: Matan Taqrib (matan-taqrib)...
-✅ Kitab Matan Taqrib tersimpan.
-   Ditemukan 15 file bab untuk diunggah...
-   ✨ [1/15] Mukadimah -> 🟢 Gratis
-   ✨ [2/15] Pembagian Air -> 🟢 Gratis
-   ...
-   ✨ [8/15] Pembatal Wudhu -> 🔒 Pro
-   ✨ [9/15] Mandi Wajib -> 🔒 Pro
+## 🛠️ 2. SQL Migration: Sistem Sewa & Proteksi Single Device
 
-🎉 Selesai! Seluruh data kitab berhasil diunggah ke Supabase.
+Jalankan script SQL berikut satu kali di **SQL Editor** Supabase untuk mengaktifkan seluruh fitur sewa berwaktu dan proteksi 1 akun 1 perangkat:
+
+```sql
+-- 1. Tambah kolom masa sewa & jenis paket di tabel user_book_access
+ALTER TABLE public.user_book_access 
+ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ DEFAULT NULL,
+ADD COLUMN IF NOT EXISTS rental_plan TEXT DEFAULT 'lifetime';
+
+-- 2. Tambah kolom masa berlaku VIP & Single Device Session di tabel profiles
+ALTER TABLE public.profiles 
+ADD COLUMN IF NOT EXISTS pro_expires_at TIMESTAMPTZ DEFAULT NULL,
+ADD COLUMN IF NOT EXISTS current_session_id TEXT DEFAULT NULL,
+ADD COLUMN IF NOT EXISTS last_device_info TEXT DEFAULT NULL;
+
+-- 3. Aktifkan Supabase Realtime untuk tabel profiles (agar deteksi logout instan)
+ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
+
+-- 4. Perbarui aturan keamanan (RLS Policy) agar otomatis mengecek tanggal kedaluwarsa
+DROP POLICY IF EXISTS "Chapters are viewable by free access or purchase" ON public.chapters;
+DROP POLICY IF EXISTS "Chapters are viewable by free access or active rental" ON public.chapters;
+
+CREATE POLICY "Chapters are viewable by free access or active rental"
+ON public.chapters FOR SELECT
+USING (
+    is_free = true
+    OR (
+        auth.uid() IS NOT NULL AND (
+            -- Akses VIP Semua Kitab (masih aktif)
+            EXISTS (
+                SELECT 1 FROM public.profiles 
+                WHERE profiles.id = auth.uid() 
+                  AND profiles.is_pro = true
+                  AND (profiles.pro_expires_at IS NULL OR profiles.pro_expires_at > now())
+            )
+            -- Akses Sewa Kitab Tertentu (masih aktif)
+            OR EXISTS (
+                SELECT 1 FROM public.user_book_access 
+                WHERE user_book_access.user_id = auth.uid() 
+                  AND user_book_access.book_slug = chapters.book_slug
+                  AND (user_book_access.expires_at IS NULL OR user_book_access.expires_at > now())
+            )
+        )
+    )
+);
 ```
 
-> **Catatan Penting:** 
-> - Skrip bersifat **Upsert** (Update or Insert). Anda bisa menjalankan perintah ini berulang kali dengan aman kapan pun Anda menambah bab baru atau mengedit teks kitab. Data yang sudah ada akan diperbarui secara otomatis.
+---
+
+## ⚡ 3. Kumpulan Query SQL Praktis untuk Manajemen Sewa & Pembelian
+
+Buka **SQL Editor** di Supabase -> tempel query yang sesuai:
 
 ---
 
-## 🗂️ 2. Struktur Tabel Utama di Supabase
+### A. Memberikan Akses Sewa Per-Kitab (Berdasarkan Email Google Santri)
 
-| Nama Tabel | Fungsi Utama |
-| :--- | :--- |
-| **`auth.users`** | Tabel bawaan Supabase yang menyimpan akun login Google. |
-| **`public.profiles`** | Profil santri/pengguna (nama, avatar, role). Terisi otomatis saat login. |
-| **`public.books`** | Daftar katalog kitab, slug, harga, dan fan ilmu. |
-| **`public.chapters`** | Konten bab kitab (teks Arab, makna gandul, terjemah, status `is_free`). |
-| **`public.user_book_access`** | Hak akses santri ke kitab berbayar (entitlement "satu kitab satu harga"). |
-
----
-
-## ⚡ 3. Kumpulan Query SQL Praktis (Siap Pakai)
-
-Buka dashboard Supabase Anda -> pilih menu **SQL Editor** -> klik **New Query** -> tempel perintah yang Anda butuhkan.
-
----
-
-### A. Mengelola Akses Kitab Pengguna (Entitlement)
-
-#### 1. Berikan Akses Kitab ke User Berdasarkan Email (Manual Grant)
-Gunakan ini saat santri telah menyelesaikan pembayaran (misal via transfer bank/QRIS manual):
+#### 1. Sewa 1 Hari (24 Jam) — Rp 3.000
 ```sql
--- Memberikan akses kitab 'matan-taqrib' ke santri
-INSERT INTO public.user_book_access (user_id, book_slug, status)
-SELECT id, 'matan-taqrib', 'active'
-FROM auth.users
-WHERE email = 'santri@gmail.com'
+INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
+SELECT id, 'matan-taqrib', 'success', '1_day', now() + INTERVAL '1 day'
+FROM auth.users WHERE email = 'santri@gmail.com'
 ON CONFLICT (user_id, book_slug) 
-DO UPDATE SET status = 'active', updated_at = timezone('utc'::text, now());
+DO UPDATE SET expires_at = now() + INTERVAL '1 day', rental_plan = '1_day', payment_status = 'success';
 ```
 
-#### 2. Berikan Akses SEMUA Kitab (Akses Guru / VIP / Pengurus)
+#### 2. Sewa 1 Minggu (7 Hari) — Rp 10.000
 ```sql
--- Memberikan akses ke semua kitab yang terdaftar di tabel books
-INSERT INTO public.user_book_access (user_id, book_slug, status)
-SELECT u.id, b.slug, 'active'
-FROM auth.users u
-CROSS JOIN public.books b
-WHERE u.email = 'guru@gmail.com'
+INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
+SELECT id, 'matan-taqrib', 'success', '1_week', now() + INTERVAL '7 days'
+FROM auth.users WHERE email = 'santri@gmail.com'
 ON CONFLICT (user_id, book_slug) 
-DO UPDATE SET status = 'active', updated_at = timezone('utc'::text, now());
+DO UPDATE SET expires_at = now() + INTERVAL '7 days', rental_plan = '1_week', payment_status = 'success';
 ```
 
-#### 3. Cabut / Nonaktifkan Akses Kitab dari User
+#### 3. Sewa 1 Bulan (30 Hari) — Rp 25.000
 ```sql
--- Menghapus akses kitab tertentu
-DELETE FROM public.user_book_access
-WHERE user_id = (SELECT id FROM auth.users WHERE email = 'santri@gmail.com')
-  AND book_slug = 'matan-taqrib';
+INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
+SELECT id, 'matan-taqrib', 'success', '1_month', now() + INTERVAL '30 days'
+FROM auth.users WHERE email = 'santri@gmail.com'
+ON CONFLICT (user_id, book_slug) 
+DO UPDATE SET expires_at = now() + INTERVAL '30 days', rental_plan = '1_month', payment_status = 'success';
+```
 
--- ATAU mengubah status menjadi nonaktif (history tetap tersimpan)
+#### 4. Beli Putus / Akses Selamanya (Lifetime)
+```sql
+INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
+SELECT id, 'matan-taqrib', 'success', 'lifetime', NULL
+FROM auth.users WHERE email = 'santri@gmail.com'
+ON CONFLICT (user_id, book_slug) 
+DO UPDATE SET expires_at = NULL, rental_plan = 'lifetime', payment_status = 'success';
+```
+
+---
+
+### B. Memberikan Akses SEMUA Kitab (All-Access VIP Pass)
+
+#### 1. VIP Semua Kitab (1 Bulan) — Rp 49.000
+```sql
+UPDATE public.profiles
+SET is_pro = true, pro_expires_at = now() + INTERVAL '30 days'
+WHERE email = 'santri@gmail.com';
+```
+
+#### 2. VIP Semua Kitab (Selamanya / Akun Guru & Pengurus)
+```sql
+UPDATE public.profiles
+SET is_pro = true, pro_expires_at = NULL
+WHERE email = 'guru@gmail.com';
+```
+
+---
+
+### C. Perpanjangan Sewa / Tambah Durasi
+
+Jika santri ingin memperpanjang masa sewa sebelum waktu sewanya habis, gunakan query ini agar durasi baru ditambahkan ke sisa hari yang sudah ada:
+
+```sql
+-- Menambah 30 hari lagi dari tanggal kedaluwarsa saat ini:
 UPDATE public.user_book_access
-SET status = 'inactive', updated_at = timezone('utc'::text, now())
+SET expires_at = GREATEST(expires_at, now()) + INTERVAL '30 days',
+    payment_status = 'success'
 WHERE user_id = (SELECT id FROM auth.users WHERE email = 'santri@gmail.com')
   AND book_slug = 'matan-taqrib';
 ```
 
 ---
 
-### B. Memantau & Menganalisis Pengguna
+### D. Memantau Status Sewa & Santri Aktif
 
-#### 1. Lihat Daftar Santri & Kitab yang Dimilikinya
+#### 1. Lihat Daftar Santri yang Sedang Aktif Menyewa Kitab
 ```sql
 SELECT 
-    p.full_name AS "Nama Santri",
+    COALESCE(p.full_name, u.email) AS "Nama Santri",
     u.email AS "Email Google",
-    uba.book_slug AS "Kitab yang Dibeli",
-    uba.status AS "Status Akses",
-    uba.created_at AS "Tanggal Akses"
+    uba.book_slug AS "Kitab",
+    uba.rental_plan AS "Paket",
+    CASE 
+        WHEN uba.expires_at IS NULL THEN '♾️ Selamanya (Lifetime)'
+        WHEN uba.expires_at > now() THEN '🟢 Aktif (Sisa: ' || ROUND(EXTRACT(epoch FROM (uba.expires_at - now()))/86400, 1) || ' Hari)'
+        ELSE '🔴 Kedaluwarsa'
+    END AS "Status Sewa",
+    uba.expires_at AS "Berlaku Sampai",
+    p.last_device_info AS "Perangkat Terakhir"
 FROM public.user_book_access uba
 JOIN auth.users u ON u.id = uba.user_id
 LEFT JOIN public.profiles p ON p.id = uba.user_id
-ORDER BY uba.created_at DESC;
+ORDER BY uba.purchased_at DESC;
 ```
 
-#### 2. Lihat Semua Pengguna yang Pernah Login Google
+#### 2. Cabut / Hapus Akses Kitab
 ```sql
-SELECT 
-    p.full_name AS "Nama",
-    u.email AS "Email",
-    u.created_at AS "Pertama Login",
-    u.last_sign_in_at AS "Terakhir Aktif"
-FROM auth.users u
-LEFT JOIN public.profiles p ON p.id = u.id
-ORDER BY u.last_sign_in_at DESC NULLS LAST;
-```
-
-#### 3. Hitung Jumlah Pembeli per Kitab
-```sql
-SELECT 
-    book_slug AS "Kitab",
-    COUNT(user_id) AS "Total Pembeli Aktif"
-FROM public.user_book_access
-WHERE status = 'active'
-GROUP BY book_slug
-ORDER BY "Total Pembeli Aktif" DESC;
+DELETE FROM public.user_book_access
+WHERE user_id = (SELECT id FROM auth.users WHERE email = 'santri@gmail.com')
+  AND book_slug = 'matan-taqrib';
 ```
 
 ---
 
-## 🖥️ 4. Cara Mengelola via Supabase Dashboard (Tanpa SQL)
+## 🔒 4. Ringkasan Keamanan & Proteksi Anti-Patungan
 
-Jika Anda lebih menyukai tampilan grafis (*klik-klik*):
-
-### Cara Input Manual Pembeli Baru via Table Editor:
-1. Masuk ke **Authentication** > **Users**, salin kolom **UID** dari email pembeli.
-2. Masuk ke **Table Editor** > pilih tabel **`user_book_access`**.
-3. Klik tombol **Insert row** di kanan atas.
-4. Isi data:
-   - `user_id`: Tempel UID tadi.
-   - `book_slug`: Ketik slug kitab (misal `matan-taqrib`).
-   - `status`: Pilih `active`.
-5. Klik **Save**. Pengguna langsung bisa membaca bab premium seketika.
-
----
-
-## 🔒 5. Ringkasan Keamanan & Tips Pemeliharaan
-
-1. **Prinsip RLS (Row Level Security):**
-   - Santri **hanya bisa membaca** data hak akses miliknya sendiri.
-   - Santri **tidak bisa mengubah** status akses sendiri dari browser.
-   - Hanya Anda (Admin/Service Role) yang bisa memodifikasi tabel `user_book_access`.
-
-2. **Daftar Slug Kitab Resmi:**
-   - `matan-taqrib` (Matan Al-Ghayah wat Taqrib - Fiqih Syafi'i)
-   - `safinatun-najah` (Safinatun Najah - Fiqih Dasar)
-   - `al-ajurrumiyyah` (Matan Al-Ajurrumiyyah - Nahwu)
-   *(Pastikan penulisan `book_slug` sama persis dengan yang ada di `manifest.json`)*.
-
-3. **Backup Database Rutin:**
-   - Di Supabase Dashboard, Anda dapat menuju menu **Project Settings** > **Database** > **Backups** untuk melihat pencadangan otomatis harian.
+1. **Proteksi Single Active Device (1 Akun = 1 Perangkat):** Jika seorang santri membagikan akunnya ke santri lain, saat santri kedua login di HP/laptop lain, santri pertama akan **otomatis ter-logout seketika** via Supabase Realtime dengan pesan peringatan.
+2. **Auto-Expire Tanpa Server Khusus:** RLS PostgreSQL secara mandiri memvalidasi kondisi `expires_at > now()`. Anda tidak perlu menjalankan cron-job untuk mencabut akses santri.

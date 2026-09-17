@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
+import { getBookPricing } from '../config/pricing-config';
 import { AppContext } from '../contexts/AppContext';
 import { 
   BookOpen, Search, Sparkles, Compass, CheckCircle2, 
@@ -241,22 +242,49 @@ const HomePage = () => {
               </div>
 
               {/* Card Bottom / Actions */}
-              <div className="p-4 bg-muted/30 border-t border-border flex items-center gap-2">
-                <button
-                  onClick={() => navigate(`/book/${book.slug}`)}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Buka Kitab</span>
-                </button>
-                <button
-                  onClick={() => navigate(`/book/${book.slug}/daftar-isi`)}
-                  className="py-2.5 px-3 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold transition-all flex items-center justify-center"
-                  title="Daftar Isi Lengkap"
-                >
-                  <Layers className="w-4 h-4 text-muted-foreground" />
-                </button>
-              </div>
+              {(() => {
+                const bookPricing = getBookPricing(book.slug);
+                return (
+                  <div className="p-4 bg-muted/30 border-t border-border flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground font-medium">
+                        {book.isFree ? 'Akses Baca:' : 'Harga Kitab:'}
+                      </span>
+                      {book.isFree ? (
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">Gratis Penuh</span>
+                      ) : (
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="font-extrabold text-foreground text-sm">
+                            {bookPricing.lifetime.priceFormatted}
+                          </span>
+                          {bookPricing.lifetime.originalPriceFormatted && (
+                            <span className="text-[10px] text-muted-foreground line-through">
+                              {bookPricing.lifetime.originalPriceFormatted}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => navigate(`/book/${book.slug}`)}
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Buka Kitab</span>
+                      </button>
+                      <button
+                        onClick={() => navigate(`/book/${book.slug}/daftar-isi`)}
+                        className="py-2.5 px-3 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold transition-all flex items-center justify-center"
+                        title="Daftar Isi Lengkap"
+                      >
+                        <Layers className="w-4 h-4 text-muted-foreground" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           );
         })}

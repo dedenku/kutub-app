@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { removeHarakat, copyToClipboard, downloadJSON, exportLessonToXLSX } from '../../utils/studioUtils';
 import { convertDigitsToArabic } from '../../lib/utils';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
+import { Lock, CheckCircle2, BookOpen, Save, Copy, Download, FileSpreadsheet, ArrowLeft } from 'lucide-react';
 
-const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
+const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSave }) => {
     const extractFileNumberFromPath = (path) => {
         if (!path) return '';
         const filename = path.split('/').pop().replace(/\.(json|xlsx|mdx)$/i, '');
@@ -15,7 +16,9 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
         const data = raw ? { ...raw } : {
             title: "",
             titleArabic: "",
-            level: "Ibtida’i",
+            bookSlug: availableBooks[0]?.slug || "matan-taqrib",
+            level: "Ibtida'i",
+            isPremium: false,
             textData: [],
             quizData: [],
             fullTranslation: "",
@@ -23,14 +26,18 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
             path: ""
         };
 
-        // Normalisasi textData jika berasal dari format legacy content.text
+        if (!data.bookSlug) {
+            data.bookSlug = availableBooks[0]?.slug || "matan-taqrib";
+        }
+
+        data.isPremium = Boolean(data.isPremium);
+
         if (!Array.isArray(data.textData) && Array.isArray(data.content?.text)) {
             data.textData = data.content.text;
         } else if (!Array.isArray(data.textData)) {
             data.textData = [];
         }
 
-        // Pastikan properti nga_logat dibersihkan dari setiap kata di textData
         if (Array.isArray(data.textData)) {
             data.textData = data.textData.map(paragraph => {
                 if (!Array.isArray(paragraph)) return paragraph;
@@ -45,7 +52,6 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
             });
         }
 
-        // Normalisasi quizData jika berasal dari format legacy content.quiz atau quiz
         if (!Array.isArray(data.quizData)) {
             if (Array.isArray(data.content?.quiz)) {
                 data.quizData = data.content.quiz;
@@ -56,7 +62,6 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
             }
         }
 
-        // Hapus pembungkus legacy content agar tidak mengotori output JSON
         delete data.content;
 
         const currentPath = data.path || lessonId || '';
@@ -67,7 +72,6 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
         return data;
     };
 
-    // State
     const [lessonData, setLessonData] = useState(() => normalizeLessonData(initialData));
     const [fullTextRaw, setFullTextRaw] = useState('');
     const [activeTab, setActiveTab] = useState('metadata');
@@ -87,7 +91,6 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
 
     const closeModal = () => setModal({ ...modal, isOpen: false });
 
-    // Handlers
     const handleChange = (field, value) => {
         setLessonData(prev => ({ ...prev, [field]: value }));
     };
@@ -177,7 +180,6 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
         });
     };
 
-    // Quiz Handlers
     const addQuiz = () => {
         setLessonData(prev => ({
             ...prev,
@@ -221,16 +223,14 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
         setLessonData(prev => ({ ...prev, quizData: newQuizData }));
     };
 
-
-
     const handleCopyJSON = async () => {
-        await copyToClipboard(JSON.stringify(lessonData, null, 2));
-        alert("JSON pelajaran berhasil disalin ke clipboard!");
+        const { fileNumber, content, ...cleanData } = lessonData;
+        await copyToClipboard(JSON.stringify(cleanData, null, 2));
+        alert("JSON bab berhasil disalin ke clipboard!");
     };
 
     const getFilename = () => {
-        const sanitizedTitle = lessonData.title.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
-
+        const sanitizedTitle = (lessonData.title || 'bab').toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
         if (lessonData.fileNumber) {
             return `${lessonData.fileNumber}-${sanitizedTitle}.json`;
         }
@@ -239,7 +239,6 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
 
     const handleDownloadJSON = () => {
         const fileName = getFilename();
-        // Remove fileNumber and legacy content wrapper from the downloaded JSON content
         const { fileNumber, content, ...cleanData } = lessonData;
         downloadJSON(cleanData, fileName);
     };
@@ -258,28 +257,20 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
 
     const handleSave = () => {
         const filename = getFilename();
-        // Remove fileNumber and legacy content from the saved data structure
         const { fileNumber, content, ...cleanData } = lessonData;
 
-        // Generate preview from textData (gundul)
         let previewText = "";
         if (lessonData.textData && lessonData.textData.length > 0) {
-            // Flatten all paragraphs and words, extract gundul text
-            const allWords = lessonData.textData.flatMap(paragraph => paragraph.map(word => word.gundul));
-            const fullText = allWords.join(' ');
-
-            // Truncate to ~150 chars, max 2 lines approx
-            if (fullText.length > 150) {
-                previewText = fullText.substring(0, 150) + "...";
-            } else {
-                previewText = fullText;
-            }
+            const allWords = lessonData.textData.flatMap(paragraph => (Array.isArray(paragraph) ? paragraph.map(word => word?.gundul || '') : []));
+            const fullText = allWords.join(' ').trim();
+            previewText = fullText.length > 150 ? fullText.substring(0, 150) + "..." : fullText;
         }
 
+        const bookSlug = lessonData.bookSlug || 'matan-taqrib';
         const updatedLesson = {
             ...cleanData,
-            preview: previewText, // Add preview field
-            path: lessonData.path || `data/${filename}`
+            preview: previewText,
+            path: lessonData.path || `data/books/${bookSlug}/${filename}`
         };
 
         if (onSave) {
@@ -288,393 +279,359 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
     };
 
     return (
-        <div className="p-6 pb-32">
+        <div className="max-w-7xl mx-auto pb-16">
             <ConfirmationModal
                 isOpen={modal.isOpen}
+                onClose={closeModal}
+                onConfirm={modal.onConfirm}
                 title={modal.title}
                 message={modal.message}
-                onConfirm={modal.onConfirm}
-                onCancel={closeModal}
                 confirmText={modal.confirmText}
-                type={modal.type}
+                confirmVariant={modal.type}
             />
-            <header className="flex justify-between items-center mb-6 sticky top-0 bg-white dark:bg-gray-800 z-10 py-4 border-b">
-                <div className="flex items-center space-x-4">
-                    <button onClick={onBack} className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200">&larr; Kembali</button>
-                    <h2 className="text-2xl font-bold text-teal-600 dark:text-teal-400">{lessonId ? 'Edit Pelajaran' : 'Tambah Pelajaran Baru'}</h2>
+
+            {/* Header & Actions */}
+            <header className="flex flex-wrap justify-between items-center gap-4 mb-6 sticky top-0 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur z-20 py-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex items-center space-x-3">
+                    <button
+                        onClick={onBack}
+                        className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-1.5 rounded-lg transition"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>Kembali</span>
+                    </button>
+                    <h2 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 truncate max-w-md">
+                        {lessonId ? (lessonData.title || 'Edit Bab') : 'Tambah Bab Baru'}
+                    </h2>
                 </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={handleSave}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold shadow transition-transform transform active:scale-95"
+                        className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-sm transition active:scale-95"
                     >
-                        💾 Simpan
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Simpan</span>
                     </button>
                     <button
                         onClick={handleCopyJSON}
-                        className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-bold shadow-sm transition"
+                        className="flex items-center gap-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 px-3 py-2 rounded-lg font-semibold text-xs shadow-sm transition"
                     >
-                        📋 Copy
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy JSON</span>
                     </button>
                     <button
                         onClick={handleDownloadJSON}
-                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-bold shadow transition-transform transform active:scale-95"
-                        title="Unduh berkas JSON"
+                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-sm transition active:scale-95"
+                        title="Unduh berkas JSON bab ini"
                     >
-                        ⬇️ Download JSON
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download JSON</span>
                     </button>
                     <button
                         onClick={handleDownloadXLSX}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold shadow transition-transform transform active:scale-95 flex items-center gap-1.5"
-                        title="Unduh berkas Excel (.xlsx) 3-Sheet (Info, Materi, Kuis)"
+                        className="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-sm transition active:scale-95"
+                        title="Unduh berkas Excel (.xlsx)"
                     >
-                        📊 Download XLSX
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        <span>Download XLSX</span>
                     </button>
                 </div>
             </header>
 
-            {/* Tabs */}
-            <div className="flex border-b mb-6 overflow-x-auto">
-                {['metadata', 'text', 'quiz'].map(tab => (
+            {/* Navigation Tabs */}
+            <div className="flex border-b border-slate-200 dark:border-slate-700 mb-6 overflow-x-auto gap-2">
+                {[
+                    { id: 'metadata', label: '1. Informasi & Status Akses' },
+                    { id: 'text', label: '2. Editor Teks & Logat' },
+                    { id: 'quiz', label: '3. Soal & Kuis' }
+                ].map(tab => (
                     <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        className={`px-6 py-3 font-semibold capitalize whitespace-nowrap transition-colors ${activeTab === tab ? 'border-b-2 border-teal-600 text-teal-600' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'}`}
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`px-5 py-2.5 font-bold text-sm whitespace-nowrap transition-colors rounded-t-lg border-b-2 ${
+                            activeTab === tab.id
+                                ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
+                                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
                     >
-                        {tab === 'metadata' ? 'Informasi Dasar' : tab === 'text' ? 'Editor Teks' : 'Kuis'}
+                        {tab.label}
                     </button>
                 ))}
             </div>
 
-            {/* METADATA TAB */}
+            {/* TAB 1: METADATA */}
             {activeTab === 'metadata' && (
                 <div className="space-y-6 max-w-4xl mx-auto">
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <label className="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Judul (Latin)</label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-lg p-3 dark:bg-gray-700 dark:border-gray-600"
-                                    value={lessonData.title}
-                                    onChange={(e) => handleChange('title', e.target.value)}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300 text-right">Judul (Arab)</label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-lg p-3 text-right font-arabic text-xl dark:bg-gray-700 dark:border-gray-600"
-                                    value={lessonData.titleArabic}
-                                    onChange={(e) => handleChange('titleArabic', e.target.value)}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Nomor Urut File (Opsional)</label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-lg p-3 dark:bg-gray-700 dark:border-gray-600"
-                                    value={lessonData.fileNumber || ''}
-                                    onChange={(e) => handleChange('fileNumber', e.target.value)}
-                                    placeholder="Contoh: 1, 2-1 (Kosongkan jika tidak perlu)"
-                                />
-                                <p className="text-xs text-gray-400 mt-1">Hanya untuk penamaan file: [No]-[Judul].json</p>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Preview Nama File</label>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        readOnly
-                                        className="w-full border rounded-lg p-3 bg-gray-50 text-gray-500 text-sm font-mono dark:bg-gray-800 dark:border-gray-600"
-                                        value={getFilename()}
-                                    />
-                                    <button
-                                        onClick={() => {
-                                            copyToClipboard(getFilename());
-                                        }}
-                                        className="bg-gray-200 hover:bg-gray-300 text-gray-600 px-3 rounded-lg dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-300"
-                                        title="Copy Nama File"
-                                    >
-                                        📋
-                                    </button>
+                    {/* Access Status Card (isPremium toggle) */}
+                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                            Status Akses Bab (Freemium Monetisasi)
+                        </label>
+                        <div
+                            onClick={() => handleChange('isPremium', !lessonData.isPremium)}
+                            className={`p-4 rounded-xl border-2 transition cursor-pointer flex items-center justify-between ${
+                                lessonData.isPremium
+                                    ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/30'
+                                    : 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/30'
+                            }`}
+                        >
+                            <div className="flex items-center gap-3.5">
+                                <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow-sm ${
+                                    lessonData.isPremium ? 'bg-amber-500 text-white' : 'bg-emerald-500 text-white'
+                                }`}>
+                                    {lessonData.isPremium ? <Lock className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-sm md:text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                        <span>{lessonData.isPremium ? 'Bab Premium / Berbayar (Kutub Pro)' : 'Bab Gratis (Pratinjau Bebas)'}</span>
+                                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${
+                                            lessonData.isPremium ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900'
+                                        }`}>
+                                            {lessonData.isPremium ? '"isPremium": true' : '"isPremium": false'}
+                                        </span>
+                                    </h4>
+                                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                                        {lessonData.isPremium
+                                            ? 'Bab ini akan terkunci (LockedChapterCard). Pembaca harus login dan memiliki akses kitab ini.'
+                                            : 'Bab ini bebas dibaca oleh semua pengunjung tanpa perlu membeli atau login.'}
+                                    </p>
                                 </div>
                             </div>
+
+                            {/* Switch Pill */}
+                            <div className={`w-12 h-6 flex items-center rounded-full p-1 duration-300 ${
+                                lessonData.isPremium ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'
+                            }`}>
+                                <div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+                                    lessonData.isPremium ? 'translate-x-6' : 'translate-x-0'
+                                }`} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Book & Basic Info */}
+                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            {/* Book Selector */}
                             <div>
-                                <label className="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Referensi</label>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                                    Pilih Kitab
+                                </label>
+                                <select
+                                    className="w-full border rounded-xl p-3 text-sm bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                    value={lessonData.bookSlug}
+                                    onChange={(e) => handleChange('bookSlug', e.target.value)}
+                                >
+                                    {availableBooks.length > 0 ? (
+                                        availableBooks.map(b => (
+                                            <option key={b.slug} value={b.slug}>{b.title} ({b.slug})</option>
+                                        ))
+                                    ) : (
+                                        <option value="matan-taqrib">Matan Al-Ghayah wat Taqrib (matan-taqrib)</option>
+                                    )}
+                                </select>
+                            </div>
+
+                            {/* Nomor Urut */}
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                                    Nomor Urut File (Prefix)
+                                </label>
                                 <input
                                     type="text"
-                                    className="w-full border rounded-lg p-3 dark:bg-gray-700 dark:border-gray-600"
-                                    value={lessonData.reference || ''}
-                                    onChange={(e) => handleChange('reference', e.target.value)}
+                                    className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                    value={lessonData.fileNumber || ''}
+                                    onChange={(e) => handleChange('fileNumber', e.target.value)}
+                                    placeholder="Contoh: 1, 2-1, 2-6 (Opsional)"
+                                />
+                            </div>
+
+                            {/* Judul Latin */}
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                                    Judul Bab (Latin / Indonesia)
+                                </label>
+                                <input
+                                    type="text"
+                                    className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                    value={lessonData.title}
+                                    onChange={(e) => handleChange('title', e.target.value)}
+                                    placeholder="Contoh: Pembatal Wudhu"
+                                />
+                            </div>
+
+                            {/* Judul Arab */}
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 text-right">
+                                    Judul Bab (Arab)
+                                </label>
+                                <input
+                                    type="text"
+                                    className="w-full border rounded-xl p-3 text-right font-arabic text-lg dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                    value={lessonData.titleArabic}
+                                    onChange={(e) => handleChange('titleArabic', e.target.value)}
+                                    placeholder="فصل في نواقض الوضوء"
+                                    dir="rtl"
                                 />
                             </div>
                         </div>
-                        <div className="mt-6">
-                            <label className="block text-sm font-bold mb-2 text-gray-700 dark:text-gray-300">Terjemahan Lengkap</label>
+
+                        {/* File Name & Path Preview */}
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                                Nama Berkas & Lokasi Simpan
+                            </label>
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    readOnly
+                                    className="w-full border rounded-xl p-3 bg-slate-50 text-slate-600 text-xs font-mono dark:bg-slate-900 dark:border-slate-700"
+                                    value={`src/data/books/${lessonData.bookSlug || 'matan-taqrib'}/${getFilename()}`}
+                                />
+                                <button
+                                    onClick={() => copyToClipboard(`src/data/books/${lessonData.bookSlug || 'matan-taqrib'}/${getFilename()}`)}
+                                    className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3.5 rounded-xl text-xs font-bold dark:bg-slate-700 dark:text-slate-200 transition"
+                                    title="Salin Path"
+                                >
+                                    Copy
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Terjemahan Lengkap */}
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                                Terjemahan Lengkap Bab (Paragraf Bebas)
+                            </label>
                             <textarea
-                                className="w-full border rounded-lg p-3 h-32 dark:bg-gray-700 dark:border-gray-600"
+                                rows={4}
+                                className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none leading-relaxed"
                                 value={lessonData.fullTranslation || ''}
                                 onChange={(e) => handleChange('fullTranslation', e.target.value)}
+                                placeholder="Masukkan terjemahan bahasa Indonesia lengkap untuk bab ini..."
+                            />
+                        </div>
+
+                        {/* Referensi / Kitab Asli */}
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                                Referensi / Catatan Kaki
+                            </label>
+                            <input
+                                type="text"
+                                className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                value={lessonData.reference || ''}
+                                onChange={(e) => handleChange('reference', e.target.value)}
+                                placeholder="Contoh: Matan Al-Ghayah wat Taqrib, Pasal Thaharah hal. 4"
                             />
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700">
-                        <h3 className="font-bold text-lg mb-2 text-teal-600">Input Teks Cepat</h3>
-                        <p className="text-sm text-gray-500 mb-4">Paste teks Arab berharakat di sini untuk diproses menjadi kata per kata.</p>
+                    {/* Raw Arab Text Processor */}
+                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-1">Konversi Cepat Teks Arab Mentah</h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                            Tempelkan teks Arab berharakat di bawah ini untuk otomatis dipecah menjadi kata per kata di Tab Editor Teks.
+                        </p>
                         <textarea
-                            className="w-full border rounded-lg p-4 h-48 font-arabic text-right text-2xl leading-loose dark:bg-gray-700 dark:border-gray-600"
+                            className="w-full border rounded-xl p-4 h-40 font-arabic text-right text-xl leading-loose dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                             value={fullTextRaw}
                             onChange={(e) => setFullTextRaw(e.target.value)}
-                            placeholder="Paste teks Arab di sini..."
+                            placeholder="والذي ينقض الوضوء ستة أشياء..."
+                            dir="rtl"
                         />
                         <button
                             onClick={handleProcessText}
-                            className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold shadow"
+                            className="mt-3 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl font-bold text-xs shadow-sm transition"
                         >
-                            Proses Teks &rarr;
+                            Proses Jadi Kata Per Kata →
                         </button>
                     </div>
                 </div>
             )}
 
-            {/* TEXT EDITOR TAB */}
+            {/* TAB 2: TEXT & LOGAT EDITOR */}
             {activeTab === 'text' && (
-                <div className="space-y-8 max-w-6xl mx-auto">
+                <div className="space-y-6 max-w-6xl mx-auto">
                     {lessonData.textData && lessonData.textData.map((paragraph, pIndex) => (
-                        <div key={pIndex} className="border border-gray-200 dark:border-gray-700 p-6 rounded-xl bg-white dark:bg-gray-800 shadow-sm">
-                            <div className="flex justify-between items-center mb-4 border-b pb-2">
-                                <h3 className="font-bold text-lg text-gray-700 dark:text-gray-300">Paragraf {pIndex + 1}</h3>
-                                <button onClick={() => removeParagraph(pIndex)} className="text-red-500 text-sm hover:underline">Hapus Paragraf</button>
+                        <div key={pIndex} className="border border-slate-200 dark:border-slate-700 p-5 rounded-2xl bg-white dark:bg-slate-800 shadow-sm">
+                            <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-700 pb-2">
+                                <h3 className="font-bold text-sm text-slate-700 dark:text-slate-300">
+                                    Paragraf {pIndex + 1} ({paragraph.length} Kata)
+                                </h3>
+                                <button onClick={() => removeParagraph(pIndex)} className="text-red-500 text-xs font-semibold hover:underline">
+                                    Hapus Paragraf
+                                </button>
                             </div>
 
                             <div className="space-y-3">
-                                {/* Header Row */}
-                                <div className="hidden md:grid grid-cols-12 gap-4 text-xs font-bold uppercase text-gray-500 tracking-wider mb-2">
+                                <div className="hidden md:grid grid-cols-12 gap-3 text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1">
                                     <div className="col-span-3 text-right">Teks Arab</div>
                                     <div className="col-span-3">Terjemahan</div>
                                     <div className="col-span-3 text-right">I'rab</div>
-                                    <div className="col-span-2">Kamus / Penjelasan</div>
+                                    <div className="col-span-2">Kamus / Makna</div>
                                     <div className="col-span-1 text-center">Aksi</div>
                                 </div>
-                                {paragraph.map((word, wIndex) => (
-                                    <div key={wIndex} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center py-4 md:py-2 border-b last:border-0 border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded px-2 transition-colors">
 
-                                        {/* Mobile Labels */}
-                                        <div className="md:hidden font-bold text-xs text-gray-400 mt-2">TEKS ARAB</div>
+                                {paragraph.map((word, wIndex) => (
+                                    <div key={wIndex} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start py-3 border-b last:border-0 border-slate-100 dark:border-slate-700/60 rounded px-1 transition-colors">
+                                        {/* Arab */}
                                         <div className="col-span-3">
                                             <input
-                                                className="w-full border rounded p-2 text-right font-arabic text-xl dark:bg-gray-700 dark:border-gray-600"
-                                                value={word.berharakat}
+                                                className="w-full border rounded-lg p-2 text-right font-arabic text-lg dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                                value={word.berharakat || ''}
                                                 onChange={(e) => handleWordChange(pIndex, wIndex, 'berharakat', e.target.value)}
+                                                dir="rtl"
                                             />
                                         </div>
 
-                                        <div className="md:hidden font-bold text-xs text-gray-400 mt-2">TERJEMAHAN</div>
+                                        {/* Terjemahan */}
                                         <div className="col-span-3">
                                             <input
-                                                className="w-full border rounded p-2 text-sm dark:bg-gray-700 dark:border-gray-600"
-                                                value={word.terjemahan}
-                                                placeholder="Terjemahan..."
+                                                className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                                value={word.terjemahan || ''}
+                                                placeholder="Arti kata..."
                                                 onChange={(e) => handleWordChange(pIndex, wIndex, 'terjemahan', e.target.value)}
                                             />
                                         </div>
 
-                                        <div className="md:hidden font-bold text-xs text-gray-400 mt-2">I'RAB</div>
+                                        {/* Irab */}
                                         <div className="col-span-3">
-                                            <textarea
-                                                className="w-full border rounded p-2 text-right font-arabic text-sm dark:bg-gray-700 dark:border-gray-600"
-                                                rows={1}
-                                                value={word.irab}
-                                                placeholder="I'rab..."
+                                            <input
+                                                className="w-full border rounded-lg p-2 text-right font-arabic text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                                value={word.irab || ''}
+                                                placeholder="فاعل مرفوع..."
                                                 onChange={(e) => handleWordChange(pIndex, wIndex, 'irab', e.target.value)}
+                                                dir="rtl"
                                             />
                                         </div>
 
-                                        <div className="md:hidden font-bold text-xs text-gray-400 mt-2">KAMUS</div>
+                                        {/* Kamus */}
                                         <div className="col-span-2">
-                                            <textarea
-                                                className="w-full border rounded p-2 text-xs text-gray-500 dark:bg-gray-700 dark:border-gray-600"
-                                                rows={1}
+                                            <input
+                                                className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
                                                 placeholder="Kamus/Penjelasan..."
                                                 value={word.kamus || ''}
                                                 onChange={(e) => handleWordChange(pIndex, wIndex, 'kamus', e.target.value)}
                                             />
                                         </div>
 
-                                        {/* New Fields: Nga-logat, Pegon & Tasykil */}
-                                        <div className="col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700/50">
-
-                                            {/* Simbol Logat Editor */}
-                                            <div className="bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg md:col-span-1">
-                                                <div className="flex justify-between items-center mb-2">
-                                                    <label className="text-[10px] font-bold uppercase text-gray-400">SIMBOL LOGAT</label>
-                                                    <button
-                                                        onClick={() => {
-                                                            const newData = [...lessonData.textData];
-                                                            const currentLogat = newData[pIndex][wIndex].simbol_logat || [];
-                                                            const updated = [...currentLogat, { symbol: "", position: "top-right" }];
-                                                            newData[pIndex][wIndex].simbol_logat = updated;
-                                                            setLessonData(prev => ({ ...prev, textData: newData }));
-                                                        }}
-                                                        className="text-[10px] bg-teal-100 text-teal-700 px-2 py-0.5 rounded hover:bg-teal-200"
-                                                    >
-                                                        + Simbol
-                                                    </button>
-                                                </div>
-
-                                                {(word.simbol_logat || []).map((logat, lIndex) => {
-                                                    const isBracketed = logat.symbol && logat.symbol.startsWith('[') && logat.symbol.endsWith(']');
-                                                    return (
-                                                        <div key={lIndex} className="flex flex-col xl:flex-row gap-2 mb-2 xl:items-center">
-                                                            <div className="flex gap-2 flex-1 items-center">
-                                                                {isBracketed && (
-                                                                    <span className="w-6 h-6 shrink-0 rounded-full border border-teal-500/50 text-teal-600 dark:text-teal-400 font-bold font-arabic text-xs inline-flex items-center justify-center bg-teal-50/50 dark:bg-teal-900/30 overflow-hidden" title="Preview Frame Lingkaran Hairline">
-                                                                        <span className="inline-block transform translate-y-[0.06em] leading-none">
-                                                                            {convertDigitsToArabic(logat.symbol.slice(1, -1))}
-                                                                        </span>
-                                                                    </span>
-                                                                )}
-                                                                <input
-                                                                    className="flex-1 border rounded p-1 text-center font-arabic text-sm dark:bg-gray-700 dark:border-gray-600"
-                                                                    placeholder="misal [م] atau م"
-                                                                    value={logat.symbol}
-                                                                    onChange={(e) => {
-                                                                        const newData = [...lessonData.textData];
-                                                                        const current = [...(newData[pIndex][wIndex].simbol_logat || [])];
-                                                                        current[lIndex] = { ...current[lIndex], symbol: e.target.value };
-                                                                        newData[pIndex][wIndex].simbol_logat = current;
-                                                                        setLessonData(prev => ({ ...prev, textData: newData }));
-                                                                    }}
-                                                                />
-                                                                <select
-                                                                    className="flex-1 border rounded p-1 text-xs dark:bg-gray-700 dark:border-gray-600"
-                                                                    value={logat.position}
-                                                                    onChange={(e) => {
-                                                                        const newData = [...lessonData.textData];
-                                                                        const current = [...(newData[pIndex][wIndex].simbol_logat || [])];
-                                                                        current[lIndex] = { ...current[lIndex], position: e.target.value };
-                                                                        newData[pIndex][wIndex].simbol_logat = current;
-                                                                        setLessonData(prev => ({ ...prev, textData: newData }));
-                                                                    }}
-                                                                >
-                                                                    <option value="top">Atas</option>
-                                                                    <option value="top-right">A-Kanan</option>
-                                                                    <option value="top-left">A-Kiri</option>
-                                                                    <option value="bottom">Bawah</option>
-                                                                    <option value="bottom-right">B-Kanan</option>
-                                                                    <option value="bottom-left">B-Kiri</option>
-                                                                </select>
-                                                                <button
-                                                                    onClick={() => {
-                                                                        const newData = [...lessonData.textData];
-                                                                        const current = [...(newData[pIndex][wIndex].simbol_logat || [])];
-                                                                        current.splice(lIndex, 1);
-                                                                        newData[pIndex][wIndex].simbol_logat = current;
-                                                                        setLessonData(prev => ({ ...prev, textData: newData }));
-                                                                    }}
-                                                                    className="text-red-500 hover:text-red-700 px-1"
-                                                                >
-                                                                    &times;
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                                {(word.simbol_logat || []).length === 0 ? (
-                                                    <p className="text-xs text-gray-400 italic text-center">Tidak ada simbol.</p>
-                                                ) : (
-                                                    <p className="text-[10px] text-gray-400 text-center">Gunakan <code className="text-teal-600 dark:text-teal-400">[...]</code> untuk frame lingkaran (contoh: <code>[م]</code>).</p>
-                                                )}
-                                            </div>
-
-                                            {/* Pegon Editor (3 Bahasa) */}
-                                            <div className="bg-orange-50 dark:bg-orange-900/10 p-3 rounded-lg md:col-span-1 space-y-2">
-                                                <div className="flex justify-between items-center mb-1">
-                                                    <label className="text-[10px] font-bold uppercase text-orange-400">PEGON (3 VARIAN BAHASA)</label>
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <div>
-                                                        <span className="text-[10px] text-gray-500 font-bold block">إندونيسيا (Indonesia)</span>
-                                                        <input
-                                                            className="w-full border rounded p-1 font-arabic text-sm text-right dark:bg-gray-700 dark:border-gray-600"
-                                                            placeholder="Pegon Indonesia..."
-                                                            value={word.pegon_id || word.pegon || ""}
-                                                            onChange={(e) => {
-                                                                const newData = [...lessonData.textData];
-                                                                newData[pIndex][wIndex].pegon_id = e.target.value;
-                                                                newData[pIndex][wIndex].pegon = e.target.value; // sync fallback
-                                                                setLessonData(prev => ({ ...prev, textData: newData }));
-                                                            }}
-                                                            dir="rtl"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <span className="text-[10px] text-gray-500 font-bold block">سوندا (Sunda)</span>
-                                                        <input
-                                                            className="w-full border rounded p-1 font-arabic text-sm text-right dark:bg-gray-700 dark:border-gray-600"
-                                                            placeholder="Pegon Sunda..."
-                                                            value={word.pegon_su || ""}
-                                                            onChange={(e) => {
-                                                                const newData = [...lessonData.textData];
-                                                                newData[pIndex][wIndex].pegon_su = e.target.value;
-                                                                setLessonData(prev => ({ ...prev, textData: newData }));
-                                                            }}
-                                                            dir="rtl"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <span className="text-[10px] text-gray-500 font-bold block">جاوا (Jawa)</span>
-                                                        <input
-                                                            className="w-full border rounded p-1 font-arabic text-sm text-right dark:bg-gray-700 dark:border-gray-600"
-                                                            placeholder="Pegon Jawa..."
-                                                            value={word.pegon_jv || ""}
-                                                            onChange={(e) => {
-                                                                const newData = [...lessonData.textData];
-                                                                newData[pIndex][wIndex].pegon_jv = e.target.value;
-                                                                setLessonData(prev => ({ ...prev, textData: newData }));
-                                                            }}
-                                                            dir="rtl"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Tasykil Options */}
-                                            <div className="md:col-span-2 bg-blue-50 dark:bg-blue-900/10 p-3 rounded-lg">
-                                                <label className="text-[10px] font-bold uppercase text-blue-400 block mb-1">OPSI TASYKIL (Kom dipisah)</label>
-                                                <input
-                                                    className="w-full border rounded p-2 font-arabic text-right dark:bg-gray-700 dark:border-gray-600"
-                                                    placeholder="Salah1, Salah2..."
-                                                    value={Array.isArray(word.tasykil_options) ? word.tasykil_options.join(', ') : (word.tasykil_options || '')}
-                                                    onChange={(e) => {
-                                                        const val = e.target.value;
-                                                        const arr = val ? val.split(',').map(s => s.trim()).filter(Boolean) : [];
-                                                        handleWordChange(pIndex, wIndex, 'tasykil_options', arr);
-                                                    }}
-                                                />
-                                                <p className="text-[10px] text-gray-400 mt-1">
-                                                    Masukkan jawaban pengecoh untuk mode kuis tasykil. Jawaban benar diambil dari teks asli.
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="col-span-1 flex space-x-2 justify-center mt-2 md:mt-0">
+                                        {/* Actions */}
+                                        <div className="col-span-1 flex items-center justify-center gap-1">
                                             <button
                                                 onClick={() => addWord(pIndex, wIndex)}
-                                                className="bg-green-100 text-green-600 rounded-lg w-8 h-8 flex items-center justify-center hover:bg-green-200 transition"
-                                                title="Tambah Baris"
+                                                className="p-1 text-emerald-600 hover:bg-emerald-50 rounded text-xs font-bold"
+                                                title="Sisipkan Kata Setelah Ini"
                                             >
                                                 +
                                             </button>
                                             <button
                                                 onClick={() => removeWord(pIndex, wIndex)}
-                                                className="bg-red-100 text-red-600 rounded-lg w-8 h-8 flex items-center justify-center hover:bg-red-200 transition"
-                                                title="Hapus Baris"
+                                                className="p-1 text-red-500 hover:bg-red-50 rounded text-xs"
+                                                title="Hapus Kata"
                                             >
-                                                &times;
+                                                ✕
                                             </button>
                                         </div>
                                     </div>
@@ -682,97 +639,88 @@ const StudioEditor = ({ initialData, lessonId, onBack, onSave }) => {
                             </div>
                         </div>
                     ))}
-                    {(!lessonData.textData || lessonData.textData.length === 0) && (
-                        <div className="text-center p-12 bg-gray-50 dark:bg-gray-800 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600">
-                            <p className="text-gray-500">Belum ada data teks.</p>
-                            <button onClick={() => setActiveTab('metadata')} className="text-teal-600 font-bold hover:underline mt-2">
-                                Proses teks di tab Informasi Dasar &rarr;
-                            </button>
-                        </div>
-                    )}
-                    <div className="text-center pt-8">
-                        <p className="text-sm text-gray-500 mb-4">Tips: Gunakan tombol Copy JSON di pojok kanan atas untuk menyimpan progress.</p>
+
+                    <div className="text-center pt-4">
+                        <button
+                            onClick={() => {
+                                setLessonData(prev => ({
+                                    ...prev,
+                                    textData: [...(prev.textData || []), [{ berharakat: "", gundul: "", terjemahan: "", irab: "", kamus: "", simbol_logat: [], tasykil_options: [] }]]
+                                }));
+                            }}
+                            className="bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 px-5 py-2.5 rounded-xl font-bold text-xs transition"
+                        >
+                            + Tambah Paragraf Baru
+                        </button>
                     </div>
                 </div>
             )}
 
-            {/* QUIZ EDITOR TAB */}
+            {/* TAB 3: QUIZ */}
             {activeTab === 'quiz' && (
-                <div className="space-y-8 max-w-4xl mx-auto">
-                    {(lessonData.quizData || []).map((quiz, qIndex) => (
-                        <div key={qIndex} className="border border-gray-200 dark:border-gray-700 p-6 rounded-xl bg-white dark:bg-gray-800 shadow-sm relative">
-                            <button
-                                onClick={() => removeQuiz(qIndex)}
-                                className="absolute top-4 right-4 bg-red-100 text-red-600 px-3 py-1 rounded text-xs font-bold hover:bg-red-200"
-                            >
-                                Hapus Pertanyaan
-                            </button>
-                            <h4 className="font-bold text-lg mb-4 text-teal-600">Pertanyaan {qIndex + 1}</h4>
+                <div className="space-y-6 max-w-4xl mx-auto">
+                    {lessonData.quizData && lessonData.quizData.map((quiz, qIndex) => (
+                        <div key={qIndex} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2">
+                                <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">Soal Evaluasi #{qIndex + 1}</h3>
+                                <button onClick={() => removeQuiz(qIndex)} className="text-red-500 text-xs font-semibold hover:underline">
+                                    Hapus Soal
+                                </button>
+                            </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="col-span-2">
-                                    <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Pertanyaan</label>
-                                    <input
-                                        className="w-full border rounded-lg p-3 dark:bg-gray-700 dark:border-gray-600"
-                                        value={quiz.question}
-                                        onChange={(e) => updateQuiz(qIndex, 'question', e.target.value)}
-                                        placeholder="Tulis pertanyaan..."
-                                    />
-                                </div>
-                                <div className="col-span-2">
-                                    <label className="block text-xs font-bold uppercase text-gray-500 mb-1 text-right">Konteks (Arab - Opsional)</label>
-                                    <input
-                                        className="w-full border rounded-lg p-3 text-right font-arabic text-lg dark:bg-gray-700 dark:border-gray-600"
-                                        value={quiz.context || ''}
-                                        onChange={(e) => updateQuiz(qIndex, 'context', e.target.value)}
-                                        placeholder="Konteks ayat/hadits..."
-                                    />
-                                </div>
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Pertanyaan</label>
+                                <input
+                                    type="text"
+                                    className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                    value={quiz.question || ''}
+                                    onChange={(e) => updateQuiz(qIndex, 'question', e.target.value)}
+                                    placeholder="Contoh: Apa hukum menyentuh mushaf tanpa wudhu?"
+                                />
+                            </div>
 
-                                <div className="col-span-2 md:col-span-1">
-                                    <label className="block text-xs font-bold uppercase text-gray-500 mb-2">Opsi Jawaban</label>
-                                    <div className="space-y-3">
-                                        {(quiz.options || ["", "", "", ""]).map((opt, oIndex) => (
-                                            <div key={oIndex} className={`flex items-center space-x-2 p-2 rounded border ${quiz.correctAnswer === oIndex ? 'border-green-500 bg-green-50 dark:bg-green-900/20' : 'border-transparent'}`}>
-                                                <input
-                                                    type="radio"
-                                                    name={`correct-${qIndex}`}
-                                                    checked={quiz.correctAnswer === oIndex}
-                                                    onChange={() => updateQuiz(qIndex, 'correctAnswer', oIndex)}
-                                                    className="w-4 h-4 text-green-600 focus:ring-green-500"
-                                                />
-                                                <input
-                                                    className="flex-1 bg-transparent border-b border-gray-300 focus:border-teal-500 focus:outline-none p-1"
-                                                    value={opt}
-                                                    onChange={(e) => updateQuizOption(qIndex, oIndex, e.target.value)}
-                                                    placeholder={`Opsi ${oIndex + 1}`}
-                                                />
-                                            </div>
-                                        ))}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {quiz.options?.map((opt, oIndex) => (
+                                    <div key={oIndex} className="flex items-center gap-2">
+                                        <input
+                                            type="radio"
+                                            name={`correct-${qIndex}`}
+                                            checked={quiz.correctAnswer === oIndex}
+                                            onChange={() => updateQuiz(qIndex, 'correctAnswer', oIndex)}
+                                            className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
+                                        />
+                                        <input
+                                            type="text"
+                                            className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                            value={opt || ''}
+                                            onChange={(e) => updateQuizOption(qIndex, oIndex, e.target.value)}
+                                            placeholder={`Pilihan ${String.fromCharCode(65 + oIndex)}`}
+                                        />
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-2">*Pilih radio button untuk menandai jawaban benar.</p>
-                                </div>
+                                ))}
+                            </div>
 
-                                <div className="col-span-2 md:col-span-1">
-                                    <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Penjelasan (Opsional)</label>
-                                    <textarea
-                                        className="w-full border rounded-lg p-3 h-40 dark:bg-gray-700 dark:border-gray-600"
-                                        value={quiz.explanation || ''}
-                                        onChange={(e) => updateQuiz(qIndex, 'explanation', e.target.value)}
-                                        placeholder="Penjelasan jawaban benar..."
-                                    />
-                                </div>
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Penjelasan / Pembahasan</label>
+                                <textarea
+                                    rows={2}
+                                    className="w-full border rounded-xl p-2.5 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
+                                    value={quiz.explanation || ''}
+                                    onChange={(e) => updateQuiz(qIndex, 'explanation', e.target.value)}
+                                    placeholder="Penjelasan mengapa jawaban tersebut benar..."
+                                />
                             </div>
                         </div>
                     ))}
 
-                    <button
-                        onClick={addQuiz}
-                        className="w-full py-6 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl text-gray-500 font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors flex flex-col items-center justify-center gap-2"
-                    >
-                        <span className="text-2xl">+</span>
-                        <span>Tambah Pertanyaan Baru</span>
-                    </button>
+                    <div className="text-center pt-2">
+                        <button
+                            onClick={addQuiz}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition"
+                        >
+                            + Tambah Soal Kuis
+                        </button>
+                    </div>
                 </div>
             )}
         </div>

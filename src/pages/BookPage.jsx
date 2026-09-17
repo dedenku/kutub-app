@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/
 import { Button } from '../components/ui/button';
 import { 
     Menu, Settings, BookOpen, PlayCircle, Globe, Type, ChevronRight, 
-    ChevronLeft, RotateCcw, Home, ChevronDown, Library, ArrowLeft, ArrowUpDown
+    ChevronLeft, RotateCcw, Home, ChevronDown, Library, ArrowLeft, ArrowUpDown, Clock
 } from 'lucide-react';
 
 import LessonContent from '../components/learning/LessonContent';
@@ -26,10 +26,10 @@ import AdBanner from '../components/ui/AdBanner';
 import RumuzLogatTable from '../components/rumuz/RumuzLogatTable';
 import LockedChapterCard from '../components/learning/LockedChapterCard';
 import { useAuth } from '../contexts/AuthContext';
-import { Lock } from 'lucide-react';
+import { Lock, LockOpen } from 'lucide-react';
 
 // Komponen Daftar Isi per Kitab
-const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook }) => {
+const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook, hasAccess }) => {
     const [expandedGroups, setExpandedGroups] = useState({});
     const [isBookSelectorOpen, setIsBookSelectorOpen] = useState(false);
 
@@ -152,8 +152,14 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                                 >
                                     <span className="line-clamp-2 leading-relaxed flex items-center justify-between gap-1.5">
                                         <span>{displayTitle}</span>
-                                        {chapter.isPremium && (
-                                            <Lock className="w-3 h-3 text-amber-500 opacity-80 flex-shrink-0" />
+                                        {chapter.isPremium ? (
+                                            hasAccess ? (
+                                                <LockOpen className="w-3 h-3 text-emerald-500 opacity-90 flex-shrink-0" title="Akses Terbuka" />
+                                            ) : (
+                                                <Lock className="w-3 h-3 text-amber-500 opacity-80 flex-shrink-0" title="Terkunci" />
+                                            )
+                                        ) : (
+                                            <LockOpen className="w-3 h-3 text-blue-500/70 opacity-70 flex-shrink-0" title="Gratis" />
                                         )}
                                     </span>
                                 </button>
@@ -182,7 +188,8 @@ const BookPage = ({ setSliderState }) => {
     const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
     const { books } = useLibrary();
     const { settings, updateSettings, resetSettings, saveLastRead } = useContext(AppContext);
-    const { hasBookAccess, isPro } = useAuth();
+    const { hasBookAccess, isPro, getRentalStatus } = useAuth();
+    const rentalStatus = getRentalStatus(activeBookSlug);
     const hasAccess = hasBookAccess(activeBookSlug, currentBook?.isFree);
 
     const [showFullTranslation, setShowFullTranslation] = useLocalStorage('kutub_showFullTranslation', false);
@@ -341,6 +348,7 @@ const BookPage = ({ setSliderState }) => {
                         activeChapterTitle={activeChapter?.title}
                         languageMode={titleLanguageMode}
                         setLanguageMode={setTitleLanguageMode}
+                        hasAccess={hasAccess}
                     />
                 </div>
             </div>
@@ -363,15 +371,16 @@ const BookPage = ({ setSliderState }) => {
                                 <SheetContent side="left" className="w-[300px] sm:w-[380px] flex flex-col pt-12">
                                     <SheetTitle className="sr-only">Daftar Isi</SheetTitle>
                                     <TableOfContents
-                                        chapters={allChapters}
-                                        currentBook={currentBook}
-                                        books={books}
-                                        onSelectBook={handleSelectBook}
-                                        onChapterSelect={handleSmoothScroll}
-                                        activeChapterTitle={activeChapter?.title}
-                                        languageMode={titleLanguageMode}
-                                        setLanguageMode={setTitleLanguageMode}
-                                    />
+                        chapters={allChapters}
+                        currentBook={currentBook}
+                        books={books}
+                        onSelectBook={handleSelectBook}
+                        onChapterSelect={handleSmoothScroll}
+                        activeChapterTitle={activeChapter?.title}
+                        languageMode={titleLanguageMode}
+                        setLanguageMode={setTitleLanguageMode}
+                        hasAccess={hasAccess}
+                    />
                                 </SheetContent>
                             </Sheet>
                         </div>
@@ -466,6 +475,19 @@ const BookPage = ({ setSliderState }) => {
 
                 <AdBanner />
 
+                {/* Rental Countdown Banner */}
+                {rentalStatus?.hasAccess && !currentBook?.isFree && !rentalStatus?.isLifetime && (
+                    <div className="flex items-center justify-between px-4 py-2.5 mb-2 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 rounded-xl text-xs font-semibold animate-in fade-in">
+                        <div className="flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span>Status Akses: <strong className="font-bold text-amber-900 dark:text-amber-100">{rentalStatus.badgeText}</strong></span>
+                        </div>
+                        <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded-full font-bold">
+                            Kutub Pro
+                        </span>
+                    </div>
+                )}
+
                 {/* Single Seamless Paper Container */}
                 <div className="bg-card text-card-foreground border border-border shadow-sm rounded-2xl p-6 md:p-10 min-h-[50vh] space-y-2 mt-4">
                     {allChapters.map((chapter, index) => {
@@ -511,9 +533,9 @@ const BookPage = ({ setSliderState }) => {
                                         </h3>
                                     </div>
                                     <LockedChapterCard
+                                        bookSlug={activeBookSlug}
                                         bookTitle={currentBook?.title}
                                         chapterTitle={chapter.title}
-                                        onUnlock={() => alert('Fitur pembayaran QRIS otomatis sedang disiapkan. Hubungi admin untuk akses Pro.')}
                                     />
                                     {index < allChapters.length - 1 && (
                                         <div className="py-8">

@@ -49,8 +49,7 @@ const Footer = () => {
           <div>
             <h4 className="font-bold text-foreground mb-6 uppercase tracking-wider text-xs">Perusahaan</h4>
             <ul className="space-y-4">
-              <li><Link to="/tentang-kami" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Tentang Kami</Link></li>
-              <li><Link to="/dukung-kami" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Dukung Kami / Donasi</Link></li>
+              <li><Link to="/tentang-kami" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Tentang Kami</Link></li>
               <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Kontak Tim</a></li>
               <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Karier</a></li>
             </ul>

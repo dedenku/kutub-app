@@ -146,6 +146,63 @@ export const appConfig = {
         simbolLogatUseArabicNumerals: true, // true = Mengubah angka Latin (0-9) pada simbol menjadi angka Arab-India (٠-٩)
 
         // --- Tombol Aksi Cetak / Download PDF A4 ---
-        showDownloadPdfButton: true        // true = Tampilkan tombol "Unduh / Cetak PDF (A4)" di bagian bawah tabel panduan
+        showDownloadPdfButton: true // true = Tampilkan tombol "Unduh / Cetak PDF (A4)" di bagian bawah tabel panduan
+    },
+
+    // ---------------------------------------------------------
+    // 6. KONFIGURASI SEWA & PEMBELIAN (WHATSAPP ADMIN)
+    // ---------------------------------------------------------
+    monetization: {
+        adminWhatsApp: '6281234567890', // Nomor WhatsApp Admin (format internasional 628...)
+        adminName: 'Admin Kutub App',
+        currencySymbol: 'Rp',
+        plans: [
+            {
+                id: 'lifetime',
+                isLifetime: true,
+                label: 'Beli Kitab Ini (Akses Selamanya)',
+                badge: 'Akses Permanen',
+                price: 49000,
+                priceFormatted: 'Rp 49.000',
+                description: 'Beli 1x untuk akses penuh kitab ini selamanya tanpa batas waktu.'
+            },
+            {
+                id: '1_day',
+                durationDays: 1,
+                label: 'Sewa 1 Hari (24 Jam)',
+                badge: 'Murajaah Kilat',
+                price: 3000,
+                priceFormatted: 'Rp 3.000',
+                description: 'Akses penuh seluruh bab kitab ini selama 24 jam.'
+            },
+            {
+                id: '1_week',
+                durationDays: 7,
+                label: 'Sewa 1 Minggu (7 Hari)',
+                badge: 'Paling Populer',
+                price: 10000,
+                priceFormatted: 'Rp 10.000',
+                description: 'Akses penuh seluruh bab kitab ini selama 7 hari kalender.'
+            },
+            {
+                id: '1_month',
+                durationDays: 30,
+                label: 'Sewa 1 Bulan (30 Hari)',
+                badge: 'Paling Hemat',
+                price: 25000,
+                priceFormatted: 'Rp 25.000',
+                description: 'Akses penuh seluruh bab kitab ini selama 30 hari kalender.'
+            },
+            {
+                id: 'all_books_month',
+                durationDays: 30,
+                isAllBooks: true,
+                label: 'Akses Semua Kitab (1 Bulan VIP)',
+                badge: 'Akses Perpustakaan Penuh',
+                price: 49000,
+                priceFormatted: 'Rp 49.000',
+                description: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
+            }
+        ]
     }
 };

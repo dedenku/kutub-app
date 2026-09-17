@@ -1,15 +1,60 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 export const AuthContext = createContext();
 
+// Helper untuk membuat ID Sesi Perangkat acak
+const getOrCreateDeviceSessionId = () => {
+    let sessionId = localStorage.getItem('kutub_device_session_id');
+    if (!sessionId) {
+        sessionId = 'session_' + Math.random().toString(36).substring(2, 15) + '_' + Date.now().toString(36);
+        localStorage.setItem('kutub_device_session_id', sessionId);
+    }
+    return sessionId;
+};
+
+// Helper deskripsi singkat perangkat
+const getDeviceInfo = () => {
+    const ua = navigator.userAgent;
+    let device = 'Browser Web';
+    if (/Android/i.test(ua)) device = 'Ponsel Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) device = 'Apple iOS';
+    else if (/Windows/i.test(ua)) device = 'Windows PC';
+    else if (/Mac/i.test(ua)) device = 'MacBook/macOS';
+    return device;
+};
+
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [profile, setProfile] = useState(null);
+    const [userPurchases, setUserPurchases] = useState([]);
     const [unlockedBooks, setUnlockedBooks] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [kickedModal, setKickedModal] = useState({ isOpen: false, message: '' });
 
-    // Fetch user profile & user purchases
+    const localSessionIdRef = useRef(getOrCreateDeviceSessionId());
+
+    // Register active device session to Supabase
+    const registerDeviceSession = async (userId) => {
+        if (!supabase || !userId) return;
+        try {
+            const currentSessionId = localSessionIdRef.current;
+            const deviceInfo = getDeviceInfo();
+
+            await supabase
+                .from('profiles')
+                .update({
+                    current_session_id: currentSessionId,
+                    last_device_info: deviceInfo,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', userId);
+        } catch (err) {
+            console.warn('Gagal mendaftarkan sesi perangkat aktif:', err);
+        }
+    };
+
+    // Fetch user profile & user purchases/rentals
     const fetchUserData = async (userId) => {
         if (!supabase || !userId) return;
 
@@ -23,21 +68,80 @@ export const AuthProvider = ({ children }) => {
 
             if (profileData && !profileErr) {
                 setProfile(profileData);
+
+                // Cek apakah sesi saat ini berbeda dengan yang tersimpan di Supabase
+                // (Jika ada perangkat lain yang baru saja login lebih dulu)
+                if (profileData.current_session_id && profileData.current_session_id !== localSessionIdRef.current) {
+                    // Update sesi lokal kita sebagai sesi aktif yang baru
+                    await registerDeviceSession(userId);
+                } else if (!profileData.current_session_id) {
+                    await registerDeviceSession(userId);
+                }
             }
 
-            // 2. Ambil data kitab yang sudah dibeli / dibuka aksesnya
+            // 2. Ambil data akses kitab (termasuk expires_at & rental_plan)
             const { data: purchases, error: purchaseErr } = await supabase
                 .from('user_book_access')
-                .select('book_slug')
+                .select('book_slug, payment_status, rental_plan, expires_at, purchased_at')
                 .eq('user_id', userId);
 
             if (purchases && !purchaseErr) {
-                setUnlockedBooks(purchases.map(p => p.book_slug));
+                setUserPurchases(purchases);
+
+                const now = new Date();
+                const activeBookSlugs = purchases
+                    .filter(p => !p.expires_at || new Date(p.expires_at) > now)
+                    .map(p => p.book_slug);
+
+                setUnlockedBooks(activeBookSlugs);
             }
         } catch (err) {
             console.warn('Gagal memuat profil pengguna dari Supabase:', err);
         }
     };
+
+    // Dengarkan perubahan sesi di Supabase Realtime (Cegah Multi-Device)
+    useEffect(() => {
+        if (!supabase || !user?.id) return;
+
+        const channel = supabase
+            .channel(`profile_device_guard_${user.id}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'profiles',
+                    filter: `id=eq.${user.id}`
+                },
+                (payload) => {
+                    const newSessionId = payload.new?.current_session_id;
+                    const localSessionId = localSessionIdRef.current;
+
+                    // Jika sesi di database berubah dan BUKAN dari perangkat ini
+                    if (newSessionId && newSessionId !== localSessionId) {
+                        console.warn('⚠️ Sesi perangkat baru terdeteksi. Mengeluarkan perangkat ini...');
+                        
+                        // Paksa logout di perangkat ini
+                        supabase.auth.signOut().then(() => {
+                            setUser(null);
+                            setProfile(null);
+                            setUserPurchases([]);
+                            setUnlockedBooks([]);
+                            setKickedModal({
+                                isOpen: true,
+                                message: `Akun Anda baru saja masuk di perangkat lain (${payload.new?.last_device_info || 'Perangkat Baru'}). Anda telah dikeluarkan secara otomatis demi keamanan.`
+                            });
+                        });
+                    }
+                }
+            )
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    }, [user?.id]);
 
     useEffect(() => {
         if (!isSupabaseConfigured || !supabase) {
@@ -60,9 +164,15 @@ export const AuthProvider = ({ children }) => {
             const currentUser = session?.user || null;
             setUser(currentUser);
             if (currentUser) {
+                if (event === 'SIGNED_IN') {
+                    // Buat session ID baru saat login fresh
+                    localSessionIdRef.current = getOrCreateDeviceSessionId();
+                    await registerDeviceSession(currentUser.id);
+                }
                 await fetchUserData(currentUser.id);
             } else {
                 setProfile(null);
+                setUserPurchases([]);
                 setUnlockedBooks([]);
             }
             setIsLoading(false);
@@ -81,6 +191,10 @@ export const AuthProvider = ({ children }) => {
         }
 
         try {
+            // Generate session ID baru sebelum redirect OAuth
+            localSessionIdRef.current = 'session_' + Math.random().toString(36).substring(2, 15) + '_' + Date.now().toString(36);
+            localStorage.setItem('kutub_device_session_id', localSessionIdRef.current);
+
             const { error } = await supabase.auth.signInWithOAuth({
                 provider: 'google',
                 options: {
@@ -101,37 +215,157 @@ export const AuthProvider = ({ children }) => {
             await supabase.auth.signOut();
             setUser(null);
             setProfile(null);
+            setUserPurchases([]);
             setUnlockedBooks([]);
         } catch (error) {
             console.error('Error saat logout:', error);
         }
     };
 
-    // Helper pengecekan hak akses buku
-    const isPro = Boolean(profile?.is_pro);
+    // Cek apakah akun memiliki status VIP Pro aktif
+    const now = new Date();
+    const isProActive = Boolean(
+        profile?.is_pro && 
+        (!profile.pro_expires_at || new Date(profile.pro_expires_at) > now)
+    );
 
+    // Helper pengecekan hak akses buku (memperhitungkan masa sewa time-based)
     const hasBookAccess = (bookSlug, isBookFree = false) => {
         if (isBookFree) return true;
-        if (isPro) return true;
-        if (unlockedBooks.includes(bookSlug)) return true;
-        return false;
+        if (isProActive) return true;
+
+        const purchase = userPurchases.find(p => p.book_slug === bookSlug);
+        if (!purchase) return false;
+
+        // Jika tidak ada expires_at -> Akses seumur hidup (Lifetime)
+        if (!purchase.expires_at) return true;
+
+        // Jika ada expires_at -> Harus lebih besar dari waktu sekarang
+        return new Date(purchase.expires_at) > new Date();
+    };
+
+    // Helper untuk mengambil detail status sewa & sisa waktu
+    const getRentalStatus = (bookSlug) => {
+        const currentDate = new Date();
+
+        // 1. Cek VIP All-Access
+        if (profile?.is_pro) {
+            if (!profile.pro_expires_at) {
+                return {
+                    hasAccess: true,
+                    isVIP: true,
+                    isLifetime: true,
+                    badgeText: 'VIP Akses Penuh (Selamanya)',
+                    daysRemaining: 9999,
+                    isExpiringSoon: false
+                };
+            }
+            const vipExpires = new Date(profile.pro_expires_at);
+            if (vipExpires > currentDate) {
+                const diffMs = vipExpires - currentDate;
+                const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                const badgeText = diffHours <= 24 
+                    ? `VIP Aktif (Sisa ${diffHours} jam)` 
+                    : `VIP Aktif (Sisa ${diffDays} hari)`;
+                return {
+                    hasAccess: true,
+                    isVIP: true,
+                    isLifetime: false,
+                    expiresAt: vipExpires,
+                    badgeText,
+                    daysRemaining: diffDays,
+                    hoursRemaining: diffHours,
+                    isExpiringSoon: diffDays <= 2
+                };
+            }
+        }
+
+        // 2. Cek Sewa Spesifik Kitab
+        const purchase = userPurchases.find(p => p.book_slug === bookSlug);
+        if (!purchase) {
+            return { hasAccess: false, badgeText: null };
+        }
+
+        if (!purchase.expires_at) {
+            return {
+                hasAccess: true,
+                isVIP: false,
+                isLifetime: true,
+                badgeText: 'Akses Penuh Selamanya',
+                daysRemaining: 9999,
+                isExpiringSoon: false
+            };
+        }
+
+        const expiresDate = new Date(purchase.expires_at);
+        if (expiresDate > currentDate) {
+            const diffMs = expiresDate - currentDate;
+            const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+            const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+            const badgeText = diffHours <= 24 
+                ? `Sisa Sewa: ${diffHours} jam lagi` 
+                : `Sisa Sewa: ${diffDays} hari lagi`;
+
+            return {
+                hasAccess: true,
+                isVIP: false,
+                isLifetime: false,
+                expiresAt: expiresDate,
+                badgeText,
+                daysRemaining: diffDays,
+                hoursRemaining: diffHours,
+                isExpiringSoon: diffDays <= 2
+            };
+        }
+
+        return {
+            hasAccess: false,
+            isExpired: true,
+            expiresAt: expiresDate,
+            badgeText: 'Masa Sewa Telah Berakhir'
+        };
     };
 
     const value = {
         user,
         profile,
+        userPurchases,
         unlockedBooks,
-        isPro,
+        isPro: isProActive,
         isLoading,
         isSupabaseConfigured,
         signInWithGoogle,
         signOut,
         hasBookAccess,
+        getRentalStatus,
+        refreshUserData: () => user && fetchUserData(user.id)
     };
 
     return (
         <AuthContext.Provider value={value}>
             {children}
+
+            {/* Modal Peringatan Login di Perangkat Lain */}
+            {kickedModal.isOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+                    <div className="bg-card text-card-foreground border border-border max-w-sm w-full p-6 rounded-2xl shadow-2xl text-center space-y-4">
+                        <div className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center text-2xl font-bold">
+                            ⚠️
+                        </div>
+                        <h3 className="text-lg font-bold text-foreground">Sesi Berpindah Perangkat</h3>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                            {kickedModal.message}
+                        </p>
+                        <button
+                            onClick={() => setKickedModal({ isOpen: false, message: '' })}
+                            className="w-full py-2.5 px-4 bg-primary text-primary-foreground text-xs font-bold rounded-xl hover:bg-primary/90 transition"
+                        >
+                            Saya Mengerti
+                        </button>
+                    </div>
+                </div>
+            )}
         </AuthContext.Provider>
     );
 };

@@ -6,10 +6,8 @@ import { appConfig } from '../../config/app-config';
 
 const navLinks = [
   { path: '/', label: 'Perpustakaan' },
-  { path: '/rumus-logat', label: 'Kamus Rumus' },
   { path: '/panduan-penggunaan', label: 'Panduan' },
-  { path: '/tentang-kami', label: 'Tentang Kami' },
-  { path: '/dukung-kami', label: 'Dukung Kami' },
+  { path: '/tentang-kami', label: 'Tentang Kami' },
 ];
 
 const Header = () => {

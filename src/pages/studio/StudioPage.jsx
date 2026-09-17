@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import StudioDashboard from './StudioDashboard';
 import StudioEditor from './StudioEditor';
 
@@ -44,13 +44,33 @@ const StudioPage = () => {
     const [editingLessonId, setEditingLessonId] = useState(null);
     const [currentLessonData, setCurrentLessonData] = useState(null);
     const [localMasterIndex, setLocalMasterIndex] = useState([]);
+    const [availableBooks, setAvailableBooks] = useState([]);
     const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
 
-    // Load all lesson data on mount using import.meta.glob (eager)
-    // Load all lesson data on mount using import.meta.glob (lazy/dynamic for better error handling)
+    // Load all manifests & lesson data on mount
     useEffect(() => {
         const loadLessons = async () => {
             try {
+                // 1. Load Manifests
+                const manifestModules = import.meta.glob('/src/data/books/*/manifest.json', { eager: true });
+                const booksList = Object.keys(manifestModules).map(mPath => {
+                    const manifest = manifestModules[mPath].default || manifestModules[mPath];
+                    const parts = mPath.split('/');
+                    const folder = parts[parts.length - 2];
+                    const slug = manifest.slug || manifest.id || folder;
+                    return {
+                        slug,
+                        folder,
+                        title: manifest.title || folder,
+                        titleArabic: manifest.titleArabic || '',
+                        fan: manifest.fan || 'Kitab Kuning',
+                        price: manifest.price || 0,
+                        isFree: Boolean(manifest.isFree)
+                    };
+                });
+                setAvailableBooks(booksList);
+
+                // 2. Load Chapters & MDX
                 const ignoreFiles = ['master-index.json', 'ngalogat-symbol-colors.json', 'sponsors-contributors.json', 'rumus-logat.json', 'manifest.json'];
                 const modules = import.meta.glob('/src/data/**/*.{json,mdx}');
                 const keys = Object.keys(modules).filter(path => {
@@ -69,8 +89,9 @@ const StudioPage = () => {
                             data = {
                                 title: mod.frontmatter?.title || filename.replace('.mdx', '').replace(/^\d+-?/, '').replace(/-/g, ' '),
                                 titleArabic: mod.frontmatter?.titleArabic || '',
-                                level: mod.frontmatter?.level || 'Ibtida’i',
+                                level: mod.frontmatter?.level || 'Ibtida\'i',
                                 isMdx: true,
+                                isPremium: false,
                                 textData: []
                             };
                         }
@@ -92,7 +113,7 @@ const StudioPage = () => {
 
                 setLessonsMap(loadedLessons);
 
-                // Build index dynamically
+                // Build index dynamically with Multi-Kitab & Premium detection
                 const generatedIndex = Object.keys(loadedLessons).map(path => {
                     const data = loadedLessons[path];
                     const filename = path.split('/').pop();
@@ -102,19 +123,33 @@ const StudioPage = () => {
                     dirSplit.pop(); // remove filename
                     const dirPath = dirSplit.join('/') || 'data';
 
+                    // Detect Book Slug
+                    // Pattern: data/books/[bookSlug]/...
+                    let bookSlug = 'matan-taqrib';
+                    const bookMatch = path.match(/\/books\/([^\/]+)\//);
+                    if (bookMatch) {
+                        bookSlug = bookMatch[1];
+                    }
+
+                    const bookObj = booksList.find(b => b.slug === bookSlug || b.folder === bookSlug);
+                    const bookTitle = bookObj ? bookObj.title : bookSlug.replace(/-/g, ' ').toUpperCase();
+
                     // Group name based on folder name or book name
-                    let groupName = 'Materi Utama';
-                    if (dirSplit.length > 1) {
+                    let groupName = bookTitle;
+                    if (dirSplit.length > 2) {
                         const lastFolder = dirSplit[dirSplit.length - 1];
                         groupName = lastFolder.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                     }
 
                     return {
-                        id: path, // Use path as unique ID since we don't have master index ID
+                        id: path,
                         title: data.title || filename,
                         titleArabic: data.titleArabic || "",
-                        level: data.level || "Ibtida’i",
-                        path: relativePath, // Provide relative path for consistency
+                        level: data.level || "Ibtida'i",
+                        path: relativePath,
+                        bookSlug,
+                        bookTitle,
+                        isPremium: Boolean(data.isPremium),
                         preview: data.preview || (data.textData?.[0]?.[0]?.terjemahan || "").substring(0, 100) + "...",
                         lastModified: data.lastModified || new Date().toISOString(),
                         dirPath,
@@ -123,16 +158,16 @@ const StudioPage = () => {
                     };
                 });
 
-                // Urutkan dengan Natural Sort (2-1, 2-2, ..., 2-10)
+                // Natural sort by file path
                 generatedIndex.sort((a, b) => {
                     return a.path.localeCompare(b.path, undefined, { numeric: true, sensitivity: 'base' });
                 });
 
-                // Detect hierarchy just like in useBookData
+                // Detect hierarchy inside sub-folders
                 let currentDir = null;
                 generatedIndex.forEach((chapter) => {
                     const dirPath = chapter.path.substring(0, chapter.path.lastIndexOf('/'));
-                    const isSubFolder = dirPath.split('/').length > 1;
+                    const isSubFolder = dirPath.split('/').length > 2;
 
                     if (isSubFolder) {
                         if (currentDir !== dirPath) {
@@ -164,32 +199,31 @@ const StudioPage = () => {
     }, []);
 
     const handleEditLesson = (lessonId) => {
-        // Find in local index first
         const lessonIndex = localMasterIndex.find(l => l.id === lessonId);
         if (!lessonIndex) {
             alert("Pelajaran tidak ditemukan di indeks.");
             return;
         }
 
-        const fullPath = lessonId; // We used full path as ID
+        const fullPath = lessonId;
         const lessonData = lessonsMap[fullPath];
 
         if (lessonData) {
-            const dataCopy = JSON.parse(JSON.stringify(lessonData)); // Deep copy
+            const dataCopy = JSON.parse(JSON.stringify(lessonData));
             dataCopy.path = lessonIndex.path || fullPath;
+            dataCopy.bookSlug = lessonIndex.bookSlug || 'matan-taqrib';
+            dataCopy.isPremium = lessonIndex.isPremium || Boolean(dataCopy.isPremium);
             setCurrentLessonData(dataCopy);
             setEditingLessonId(lessonId);
             setView('editor');
         } else {
             console.error("Loaded map keys:", Object.keys(lessonsMap));
-            console.error("Looking for:", fullPath);
             alert(`Gagal memuat data pelajaran studio. Path: ${fullPath}`);
         }
     };
 
     const handleCreateLesson = (newLessonData) => {
         if (newLessonData) {
-            // Logic when importing from Excel
             setCurrentLessonData(newLessonData);
             setEditingLessonId(null);
             setView('editor');
@@ -199,7 +233,9 @@ const StudioPage = () => {
         setCurrentLessonData({
             title: "",
             titleArabic: "",
-            level: "Ibtida’i",
+            bookSlug: availableBooks[0]?.slug || "matan-taqrib",
+            level: "Ibtida'i",
+            isPremium: false,
             textData: [[]],
             quizData: [],
             fullTranslation: "",
@@ -218,29 +254,30 @@ const StudioPage = () => {
     };
 
     const handleSaveLesson = (lessonId, updatedData) => {
-        // 1. Construct Metadata for Master Index
+        const bookSlug = updatedData.bookSlug || 'matan-taqrib';
+        const fileNumber = updatedData.fileNumber || '1';
+        const slugTitle = (updatedData.title || 'bab').toLowerCase().replace(/[^a-z0-9]/g, '-');
+        
         const metadata = {
             id: lessonId || `lesson-${Date.now()}`,
             title: updatedData.title,
             titleArabic: updatedData.titleArabic,
-            level: updatedData.level,
-            path: updatedData.path || `data/${updatedData.level === 'Ibtida’i' ? '1-ibtidai' : updatedData.level === 'Mutawassit' ? '2-mutawassit' : '3-mutaqaddim'}/${updatedData.fileNumber || 'x'}-${updatedData.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}.json`,
+            bookSlug: bookSlug,
+            level: updatedData.level || "Ibtida'i",
+            isPremium: Boolean(updatedData.isPremium),
+            path: updatedData.path || `data/books/${bookSlug}/${fileNumber}-${slugTitle}.json`,
             preview: updatedData.preview || (updatedData.textData?.[0]?.[0]?.terjemahan || "").substring(0, 100) + "...",
             lastModified: new Date().toISOString()
         };
 
-        // 2. Update Master Index State
         if (lessonId && lessonId.startsWith('/src/')) {
-            // It's an edit of an existing file (lessonId is the path)
             setLocalMasterIndex(prev => prev.map(l => l.id === lessonId ? { ...l, ...metadata } : l));
         } else {
-            // It's a newly created file, or an imported one
             setLocalMasterIndex(prev => [...prev, metadata]);
             setEditingLessonId(metadata.id);
         }
 
-        // 3. Update In-Memory Cache (lessonsMap)
-        const fullPath = `/src/${metadata.path}`;
+        const fullPath = metadata.path.startsWith('/src/') ? metadata.path : `/src/${metadata.path}`;
         setLessonsMap(prev => ({
             ...prev,
             [fullPath]: updatedData
@@ -248,58 +285,74 @@ const StudioPage = () => {
 
         setCurrentLessonData(updatedData);
 
-        // Show Toast instead of Alert
         setToast({
             show: true,
-            message: "Data tersimpan sementara di browser! Jangan lupa download JSON & Index.",
+            message: "Perubahan tersimpan sementara di Studio! Klik 'Download JSON' untuk menyimpan file ke folder proyek.",
             type: 'success'
         });
 
-        // Auto hide toast
-        setTimeout(() => setToast({ ...toast, show: false }), 4000);
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
     };
 
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-sans">
-            <div className="container mx-auto p-4 md:p-8 max-w-7xl">
-                <header className="mb-8 flex justify-between items-center">
-                    <div>
-                        <h1 className="text-3xl font-bold text-teal-600 dark:text-teal-400">Sorogan Studio</h1>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Internal Content Management System</p>
-                    </div>
-                </header>
+        <ErrorBoundary>
+            <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans">
+                <div className="container mx-auto p-4 md:p-8 max-w-7xl">
+                    <header className="mb-6 flex flex-wrap justify-between items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20">
+                                📚
+                            </div>
+                            <div>
+                                <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+                                    Kutub Studio
+                                </h1>
+                                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
+                                    Content Management System & Editor Kitab Digital
+                                </p>
+                            </div>
+                        </div>
 
-                {/* Toast Notification */}
-                {toast.show && (
-                    <div className={`fixed bottom-8 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full shadow-2xl flex items-center space-x-4 z-50 animate-bounce transition-all duration-300 ${toast.type === 'success' ? 'bg-green-600 text-white' :
-                        toast.type === 'warning' ? 'bg-orange-600 text-white' : 'bg-gray-800 text-white'
+                        <a 
+                            href="/"
+                            className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        >
+                            ← Kembali ke Perpustakaan
+                        </a>
+                    </header>
+
+                    {toast.show && (
+                        <div className={`mb-6 p-4 rounded-xl text-sm font-medium shadow-md border animate-fade-in ${
+                            toast.type === 'success' 
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' 
+                                : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800'
                         }`}>
-                        <span className="font-medium">{toast.message}</span>
-                    </div>
-                )}
+                            {toast.message}
+                        </div>
+                    )}
 
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl min-h-[600px] border border-gray-200 dark:border-gray-700">
-                    <ErrorBoundary>
-                        {view === 'dashboard' ? (
-                            <StudioDashboard
-                                lessons={localMasterIndex}
-                                lessonsMap={lessonsMap}
-                                onEdit={handleEditLesson}
-                                onCreate={handleCreateLesson}
-                                onDelete={handleDeleteLesson}
-                            />
-                        ) : (
-                            <StudioEditor
-                                initialData={currentLessonData}
-                                lessonId={editingLessonId}
-                                onBack={() => setView('dashboard')}
-                                onSave={handleSaveLesson}
-                            />
-                        )}
-                    </ErrorBoundary>
+                    {view === 'dashboard' ? (
+                        <StudioDashboard
+                            lessons={localMasterIndex}
+                            lessonsMap={lessonsMap}
+                            availableBooks={availableBooks}
+                            onEdit={handleEditLesson}
+                            onCreate={handleCreateLesson}
+                            onDelete={handleDeleteLesson}
+                            onUpdateOrder={handleUpdateOrder}
+                        />
+                    ) : (
+                        <StudioEditor
+                            initialData={currentLessonData}
+                            lessonId={editingLessonId}
+                            availableBooks={availableBooks}
+                            onBack={() => setView('dashboard')}
+                            onSave={handleSaveLesson}
+                        />
+                    )}
                 </div>
             </div>
-        </div>
+        </ErrorBoundary>
     );
 };
 
