@@ -47,12 +47,13 @@ const applySettingsToDOM = (settings) => {
 
 export const AppProvider = ({ children }) => {
   const [theme, setTheme] = useLocalStorage('theme', 'light');
+  const [themeColor, setThemeColor] = useLocalStorage('themeColor', appConfig?.defaultFeatures?.themeColor || 'green');
   // completedLessons can be an object { [bookSlug]: [chapterIds] } or array for legacy
   const [completedLessonsData, setCompletedLessonsData] = useLocalStorage('completedLessonsMap', {});
   const [lastReadData, setLastReadData] = useLocalStorage('lastReadHistory', {});
   const [settings, setSettings] = useLocalStorage('kutubAppSettings', defaultSettings);
 
-  // Apply theme on initial load and when it changes
+  // Apply theme & accent color on initial load and when they change
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove(theme === 'light' ? 'dark' : 'light');
@@ -62,11 +63,11 @@ export const AppProvider = ({ children }) => {
     const themeColors = ['theme-neutral', 'theme-blue', 'theme-green', 'theme-orange', 'theme-red', 'theme-rose', 'theme-violet', 'theme-yellow'];
     root.classList.remove(...themeColors);
 
-    const activeThemeColor = appConfig.defaultFeatures.themeColor;
+    const activeThemeColor = themeColor || appConfig?.defaultFeatures?.themeColor || 'green';
     if (activeThemeColor && activeThemeColor !== 'neutral') {
       root.classList.add(`theme-${activeThemeColor}`);
     }
-  }, [theme]);
+  }, [theme, themeColor]);
 
   // Apply display settings on initial load and when they change
   useEffect(() => {
@@ -162,7 +163,10 @@ export const AppProvider = ({ children }) => {
 
   const value = {
     theme,
+    setTheme,
     toggleTheme,
+    themeColor,
+    setThemeColor,
     completedLessons: completedLessonsData,
     toggleLessonComplete,
     isLessonCompleted,

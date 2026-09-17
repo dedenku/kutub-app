@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import ThemeToggle from '../ui/ThemeToggle';
+import { Palette } from 'lucide-react';
 import UserAuthMenu from './UserAuthMenu';
+import GeneralSettingsModal from '../ui/GeneralSettingsModal';
 import { appConfig } from '../../config/app-config';
 
 const navLinks = [
   { path: '/', label: 'Perpustakaan' },
   { path: '/katalog', label: 'Katalog & Harga' },
   { path: '/panduan-penggunaan', label: 'Panduan' },
-  { path: '/tentang-kami', label: 'Tentang Kami' },
+  { path: '/tentang-kami', label: 'Tentang Kami' },
 ];
 
 const Header = () => {
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -22,7 +24,6 @@ const Header = () => {
   // Efek untuk deteksi scroll di homepage
   useEffect(() => {
     const handleScroll = () => {
-      // Logika scroll untuk efek sticky (aktif bila di atas 50px)
       setIsScrolled(window.scrollY > 50);
     };
 
@@ -51,10 +52,8 @@ const Header = () => {
       ? 'text-foreground/70 hover:text-foreground'
       : 'text-foreground/60 hover:text-foreground';
 
-    // Di halaman belajar, semua link dianggap tidak aktif
     if (isOnLearningPage) return `${baseClasses} ${inactiveClasses} `;
 
-    // Logika khusus untuk link 'Pelajaran'
     if (path === '/#lessons-anchor') {
       const isPelajaranActive = isOnHomepage && isScrolled;
       return `${baseClasses} ${isPelajaranActive ? activeClasses : inactiveClasses} `;
@@ -63,10 +62,8 @@ const Header = () => {
     return `${baseClasses} ${isActive ? activeClasses : inactiveClasses} `;
   };
 
-  // Jika berada di halaman belajar, jangan render header utama sama sekali
   if (isOnLearningPage) return null;
 
-  // Kelas untuk kontainer header
   const headerContainerClasses = `
     sticky top-0 z-[60] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300 ease-in-out
   `;
@@ -99,11 +96,28 @@ const Header = () => {
               <div className="h-4 w-[1px] bg-border mx-1" />
 
               <UserAuthMenu />
-              <ThemeToggle />
+
+              {/* Tombol Pengaturan Tema & Warna */}
+              <button
+                onClick={() => setIsSettingsOpen(true)}
+                className="p-2 rounded-xl text-foreground/80 hover:text-primary hover:bg-muted border border-border/60 transition-all flex items-center justify-center shadow-sm group"
+                title="Pengaturan Warna & Tema Tampilan"
+                aria-label="Pengaturan Warna & Tema Tampilan"
+              >
+                <Palette className="w-4 h-4 text-foreground/80 group-hover:scale-110 group-hover:rotate-12 transition-transform duration-200" />
+              </button>
             </div>
 
             {/* Tombol Menu Mobile & Auth */}
             <div className="md:hidden flex items-center gap-1.5">
+              <button
+                onClick={() => setIsSettingsOpen(true)}
+                className="p-2 rounded-xl text-foreground/80 hover:text-primary hover:bg-muted border border-border/60 transition-all flex items-center justify-center shadow-sm"
+                title="Pengaturan Tema & Warna"
+                aria-label="Pengaturan Tema & Warna"
+              >
+                <Palette className="w-4 h-4 text-primary" />
+              </button>
               <UserAuthMenu />
               <button
                 className="p-2 text-foreground"
@@ -117,6 +131,9 @@ const Header = () => {
             </div>
           </div>
         </nav>
+
+        {/* Modal Pengaturan Tampilan & Warna */}
+        <GeneralSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </header>
 
       {/* Overlay Menu Mobile */}
@@ -126,12 +143,12 @@ const Header = () => {
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <div
-            className="absolute top-0 right-0 bottom-0 w-64 bg-white/95 dark:bg-slate-800/95 shadow-xl p-6 flex flex-col"
+            className="absolute top-0 right-0 bottom-0 w-64 bg-background border-l border-border shadow-xl p-6 flex flex-col"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex justify-end mb-8">
               <button onClick={() => setIsMobileMenuOpen(false)} aria-label="Tutup menu">
-                <svg className="h-7 w-7 text-gray-800 dark:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-7 w-7 text-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -147,8 +164,17 @@ const Header = () => {
                 </NavLink>
               ))}
             </nav>
-            <div className="mt-8 flex justify-center">
-              <ThemeToggle />
+            <div className="mt-8 pt-4 border-t border-border flex justify-center">
+              <button
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsSettingsOpen(true);
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-semibold text-xs border border-border shadow-sm transition-colors"
+              >
+                <Palette className="w-4 h-4 text-primary" />
+                <span>Pengaturan Tema & Warna</span>
+              </button>
             </div>
           </div>
         </div>
