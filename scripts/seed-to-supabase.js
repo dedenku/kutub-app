@@ -1,12 +1,8 @@
-/**
+﻿/**
  * SKRIP SEEDER SUPABASE UNTUK KUTUB APP
  * 
  * Skrip ini membaca seluruh data kitab dan bab lokal dari folder `src/data/books/`
  * lalu mengunggahnya secara otomatis ke tabel `books` dan `chapters` di Supabase.
- * 
- * CARA MENGGUNAKAN:
- * 1. Pastikan file `.env` sudah diisi dengan VITE_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY
- * 2. Jalankan: node scripts/seed-to-supabase.js
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -18,27 +14,36 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-// Baca .env file sederhana
+// Baca file .env lokal
 const envPath = path.join(rootDir, '.env');
 const envContent = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
 const env = {};
-envContent.split('\n').forEach(line => {
-    const [k, ...v] = line.split('=');
-    if (k && v.length) env[k.trim()] = v.join('=').trim();
+envContent.split(/\r?\n/).forEach(line => {
+    const trimmed = line.trim();
+    if (trimmed && !trimmed.startsWith('#')) {
+        const [k, ...v] = trimmed.split('=');
+        if (k && v.length) env[k.trim()] = v.join('=').trim().replace(/^["']|["']$/g, '');
+    }
 });
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL;
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
+// Prioritaskan SERVICE_ROLE_KEY untuk bypass RLS saat seeder
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
 
 if (!SUPABASE_URL || !SUPABASE_KEY || SUPABASE_URL.includes('your-project-id')) {
-    console.error('❌ Harap isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di file .env sebelum menjalankan seeder!');
+    console.error('❌ Harap isi VITE_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di file .env sebelum menjalankan seeder!');
     process.exit(1);
+}
+
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY && !env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.warn('⚠️ PERINGATAN: Anda menjalankan seeder menggunakan ANON KEY.');
+    console.warn('   Jika muncul error "violates row-level security policy", tambahkan SUPABASE_SERVICE_ROLE_KEY di file .env');
 }
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function seedData() {
-    console.log('🚀 Memulai proses seeding ke Supabase:', SUPABASE_URL);
+    console.log('🚀 Memulai proses seeding data kitab ke Supabase:', SUPABASE_URL);
 
     const booksDir = path.join(rootDir, 'src', 'data', 'books');
     if (!fs.existsSync(booksDir)) {
@@ -73,7 +78,7 @@ async function seedData() {
                 author_arabic: manifest.authorArabic || '',
                 fan: manifest.fan || 'Kitab Kuning',
                 fan_category: manifest.fanCategory || 'fiqh',
-                level: manifest.level || 'Ibtida’i',
+                level: manifest.level || 'Ibtida\'i',
                 description: manifest.description || '',
                 cover_theme: manifest.coverTheme || 'green',
                 accent_color: manifest.accentColor || '#10b981',
@@ -86,11 +91,11 @@ async function seedData() {
             .single();
 
         if (bookError) {
-            console.error(`❌ Gagal menyimpan kitab ${manifest.title}:`, bookError.message);
+            console.error(`❌ Gagal menyimpan metadata kitab ${manifest.title}:`, bookError.message);
             continue;
         }
 
-        console.log(`✅ Kitab ${manifest.title} tersimpan (ID: ${bookRecord.id})`);
+        console.log(`✅ Kitab ${manifest.title} tersimpan.`);
 
         // 2. Scan and Insert Chapters
         const getFilesRecursively = (dir) => {
@@ -120,7 +125,15 @@ async function seedData() {
 
             try {
                 const chapterContent = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-                const isFreeChapter = i < (manifest.freeChaptersCount || 3) || Boolean(manifest.isFree);
+                
+                let isFreeChapter = true;
+                if (chapterContent.isPremium === true) {
+                    isFreeChapter = false;
+                } else if (chapterContent.isPremium === false) {
+                    isFreeChapter = true;
+                } else {
+                    isFreeChapter = i < (manifest.freeChaptersCount || 3) || Boolean(manifest.isFree);
+                }
 
                 const { error: chapterError } = await supabase
                     .from('chapters')
@@ -141,7 +154,7 @@ async function seedData() {
                 if (chapterError) {
                     console.error(`   ❌ Gagal unggah bab ${chapterSlug}:`, chapterError.message);
                 } else {
-                    console.log(`   ✓ Bab [${i + 1}/${chapterFiles.length}] ${chapterContent.title || chapterSlug} (${isFreeChapter ? 'Gratis' : 'Premium'})`);
+                    console.log(`   ✨ [${i + 1}/${chapterFiles.length}] ${chapterContent.title || chapterSlug} -> ${isFreeChapter ? '🟢 Gratis' : '🔒 Pro'}`);
                 }
             } catch (err) {
                 console.error(`   ❌ Format file JSON rusak di ${filePath}:`, err.message);
@@ -149,7 +162,7 @@ async function seedData() {
         }
     }
 
-    console.log('\n🎉 Selesai! Seluruh data berhasil di-seed ke Supabase.');
+    console.log('\n🎉 Selesai! Seluruh data kitab berhasil diunggah ke Supabase.');
 }
 
 seedData();

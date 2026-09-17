@@ -24,6 +24,9 @@ import Quiz from '../components/learning/Quiz';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdBanner from '../components/ui/AdBanner';
 import RumuzLogatTable from '../components/rumuz/RumuzLogatTable';
+import LockedChapterCard from '../components/learning/LockedChapterCard';
+import { useAuth } from '../contexts/AuthContext';
+import { Lock } from 'lucide-react';
 
 // Komponen Daftar Isi per Kitab
 const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook }) => {
@@ -147,7 +150,12 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                                         } ${languageMode === 'arabic' ? 'font-arabic text-right text-base' : 'text-xs'} ${subChapterStyles} ${isParent ? (languageMode === 'arabic' ? 'pl-7' : 'pr-7') : ''}`}
                                     dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
                                 >
-                                    <span className="line-clamp-2 leading-relaxed">{displayTitle}</span>
+                                    <span className="line-clamp-2 leading-relaxed flex items-center justify-between gap-1.5">
+                                        <span>{displayTitle}</span>
+                                        {chapter.isPremium && (
+                                            <Lock className="w-3 h-3 text-amber-500 opacity-80 flex-shrink-0" />
+                                        )}
+                                    </span>
                                 </button>
 
                                 {isParent && (
@@ -174,6 +182,8 @@ const BookPage = ({ setSliderState }) => {
     const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
     const { books } = useLibrary();
     const { settings, updateSettings, resetSettings, saveLastRead } = useContext(AppContext);
+    const { hasBookAccess, isPro } = useAuth();
+    const hasAccess = hasBookAccess(activeBookSlug, currentBook?.isFree);
 
     const [showFullTranslation, setShowFullTranslation] = useLocalStorage('kutub_showFullTranslation', false);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -478,6 +488,33 @@ const BookPage = ({ setSliderState }) => {
                                         <RumuzLogatTable />
                                     </div>
 
+                                    {index < allChapters.length - 1 && (
+                                        <div className="py-8">
+                                            <Separator className="mx-auto rounded-full w-1/3 bg-border h-[1px]" />
+                                        </div>
+                                    )}
+                                </article>
+                            );
+                        }
+
+                        const isLockedChapter = Boolean(chapter.isPremium) && !hasAccess;
+
+                        if (isLockedChapter) {
+                            return (
+                                <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-6">
+                                    <div className="text-center mb-6">
+                                        <h2 className="font-arabic text-2xl md:text-3xl text-primary font-bold mb-1">
+                                            {chapter.titleArabic || chapter.title}
+                                        </h2>
+                                        <h3 className="text-lg md:text-xl font-bold text-foreground">
+                                            {chapter.title}
+                                        </h3>
+                                    </div>
+                                    <LockedChapterCard
+                                        bookTitle={currentBook?.title}
+                                        chapterTitle={chapter.title}
+                                        onUnlock={() => alert('Fitur pembayaran QRIS otomatis sedang disiapkan. Hubungi admin untuk akses Pro.')}
+                                    />
                                     {index < allChapters.length - 1 && (
                                         <div className="py-8">
                                             <Separator className="mx-auto rounded-full w-1/3 bg-border h-[1px]" />

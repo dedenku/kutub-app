@@ -4,7 +4,7 @@ import { useLibrary } from '../hooks/useLibrary';
 import { AppContext } from '../contexts/AppContext';
 import { 
   BookOpen, Search, Sparkles, Compass, CheckCircle2, 
-  ArrowRight, Layers, GraduationCap, ChevronRight, Bookmark
+  ArrowRight, Layers, GraduationCap, ChevronRight, Bookmark, Crown, Lock
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
 
@@ -187,9 +187,20 @@ const HomePage = () => {
                   <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}>
                     {book.fan || 'Kitab'}
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-muted text-muted-foreground">
-                    {book.level || 'Ibtida’i'}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {book.isFree === false ? (
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                        <Crown className="w-3 h-3" /> PRO
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        GRATIS
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-medium bg-muted text-muted-foreground">
+                      {book.level || 'Ibtida’i'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Arabic Title */}

@@ -1,157 +1,159 @@
 {
-    "id": "import-1779509067128",
-    "title": "Pasal Menjelaskan Wadah dari Emas dan Perak",
-    "titleArabic": "فصل في أواني الذّهب والفضّة",
-    "level": "Mutaqaddim",
-    "fullTranslation": "",
-    "reference": "",
-    "textData": [
-        [
-            {
-                "berharakat": "(فَصْلٌ)",
-                "gundul": "(فصل)",
-                "terjemahan": "Pasal",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "وَلَا يَجُوزُ",
-                "gundul": "ولا يجوز",
-                "terjemahan": "Dan tidak boleh",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "اسْتِعْمَالُ",
-                "gundul": "استعمال",
-                "terjemahan": "menggunakan",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [
-                    {
-                        "symbol": "فا",
-                        "position": "top-right"
-                    }
-                ],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "أَوَانِي",
-                "gundul": "أواني",
-                "terjemahan": "wadah-wadah",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "الذَّهَبِ",
-                "gundul": "الذّهب",
-                "terjemahan": "emas",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "وَالْفِضَّةِ",
-                "gundul": "والفضّة",
-                "terjemahan": "dan perak",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "وَيَجُوزُ",
-                "gundul": "ويجوز",
-                "terjemahan": "dan boleh",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "اسْتِعْمَالُ",
-                "gundul": "استعمال",
-                "terjemahan": "menggunakan",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [
-                    {
-                        "symbol": "فا",
-                        "position": "top-right"
-                    }
-                ],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "غَيْرِهِمَا",
-                "gundul": "غيرهما",
-                "terjemahan": "selain keduanya",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "مِنَ",
-                "gundul": "من",
-                "terjemahan": "dari",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": "الْأَوَانِي",
-                "gundul": "الأواني",
-                "terjemahan": "wadah-wadah",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            },
-            {
-                "berharakat": ".",
-                "gundul": ".",
-                "terjemahan": "",
-                "irab": "",
-                "kamus": "",
-                "simbol_logat": [],
-                "tasykil_options": [],
-                "isTitle": false,
-                "isDecoratedTitle": false
-            }
-        ]
-    ],
-    "quizData": [],
-    "path": "data/3-mutaqaddim/3-pasal-menjelaskanwadah-dari-emas-dan-perak.json",
-    "preview": "(فصل) ولا يجوز استعمال أواني الذّهب والفضّة ويجوز استعمال غيرهما من الأواني ."
+  "id": "import-1779509067128",
+  "title": "Pasal Menjelaskan Wadah dari Emas dan Perak",
+  "titleArabic": "فصل في أواني الذّهب والفضّة",
+  "level": "Mutaqaddim",
+  "fullTranslation": "",
+  "reference": "",
+  "textData": [
+    [
+      {
+        "berharakat": "(فَصْلٌ)",
+        "gundul": "(فصل)",
+        "terjemahan": "Pasal",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "وَلَا يَجُوزُ",
+        "gundul": "ولا يجوز",
+        "terjemahan": "Dan tidak boleh",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "اسْتِعْمَالُ",
+        "gundul": "استعمال",
+        "terjemahan": "menggunakan",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [
+          {
+            "symbol": "فا",
+            "position": "top-right"
+          }
+        ],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "أَوَانِي",
+        "gundul": "أواني",
+        "terjemahan": "wadah-wadah",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "الذَّهَبِ",
+        "gundul": "الذّهب",
+        "terjemahan": "emas",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "وَالْفِضَّةِ",
+        "gundul": "والفضّة",
+        "terjemahan": "dan perak",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "وَيَجُوزُ",
+        "gundul": "ويجوز",
+        "terjemahan": "dan boleh",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "اسْتِعْمَالُ",
+        "gundul": "استعمال",
+        "terjemahan": "menggunakan",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [
+          {
+            "symbol": "فا",
+            "position": "top-right"
+          }
+        ],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "غَيْرِهِمَا",
+        "gundul": "غيرهما",
+        "terjemahan": "selain keduanya",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "مِنَ",
+        "gundul": "من",
+        "terjemahan": "dari",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": "الْأَوَانِي",
+        "gundul": "الأواني",
+        "terjemahan": "wadah-wadah",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      },
+      {
+        "berharakat": ".",
+        "gundul": ".",
+        "terjemahan": "",
+        "irab": "",
+        "kamus": "",
+        "simbol_logat": [],
+        "tasykil_options": [],
+        "isTitle": false,
+        "isDecoratedTitle": false
+      }
+    ]
+  ],
+  "quizData": [],
+  "path": "data/3-mutaqaddim/3-pasal-menjelaskanwadah-dari-emas-dan-perak.json",
+  "preview": "(فصل) ولا يجوز استعمال أواني الذّهب والفضّة ويجوز استعمال غيرهما من الأواني .",
+  "isPremium": false,
+  "isFree": true
 }

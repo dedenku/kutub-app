@@ -8,8 +8,12 @@
   "fan": "Fikih Syafi'i",
   "fanCategory": "fiqh",
   "level": "Ibtida’i",
-  "description": "Kitab ringkasan fiqih dasar madzhab Syafi'i yang sangat populer di pesantren, membahas thaharah, shalat, zakat, puasa, haji, muamalah hingga jinayat.",
+  "description": "Kitab fikih dasar madzhab Syafi'i. Tersedia 8 Bab Sampel Gratis (Mukadimah hingga Fardhu Wudhu & Istinja'), dan 8 Bab Lanjutan Khusus Kutub Pro.",
   "coverTheme": "green",
   "accentColor": "#10b981",
-  "order": 1
+  "order": 1,
+  "isFree": false,
+  "tier": "pro",
+  "price": 49000,
+  "freeChaptersCount": 8
 }
