@@ -24,6 +24,7 @@ export const pricingConfig = {
         label: 'Semua Kitab (1 Bulan VIP)',
         badge: 'Akses Perpustakaan Penuh',
         price: 49000,
+        originalPrice: 99000, // Menampilkan harga coret diskon 50%
         description: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
     },
 
@@ -31,12 +32,14 @@ export const pricingConfig = {
     defaultBookPricing: {
         lifetime: {
             price: 99000,
+            originalPrice: 149000,
             label: 'Beli Kitab Ini (Akses Selamanya)',
             badge: 'Akses Permanen',
             description: 'Beli 1x untuk akses penuh seluruh bab selamanya tanpa batas waktu.'
         },
         oneMonth: {
             price: 25000,
+            originalPrice: 40000,
             durationDays: 30,
             label: 'Sewa 1 Bulan (30 Hari)',
             badge: 'Paling Hemat',
@@ -44,6 +47,7 @@ export const pricingConfig = {
         },
         oneWeek: {
             price: 10000,
+            originalPrice: 15000,
             durationDays: 7,
             label: 'Sewa 1 Minggu (7 Hari)',
             badge: 'Paling Populer',
@@ -51,6 +55,7 @@ export const pricingConfig = {
         },
         oneDay: {
             price: 3000,
+            originalPrice: 5000,
             durationDays: 1,
             label: 'Sewa 1 Hari (24 Jam)',
             badge: 'Murajaah Kilat',
@@ -63,14 +68,14 @@ export const pricingConfig = {
         'matan-taqrib': {
             lifetime: {
                 price: 89000,
-                originalPrice: 149000, // Menampilkan harga coret promo
+                originalPrice: 149000,
                 label: 'Beli Kitab Ini (Akses Selamanya)',
                 badge: 'Akses Permanen',
                 description: 'Beli 1x untuk akses seluruh 15 bab Fiqih Thaharah selamanya.'
             },
-            oneMonth: { price: 25000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
-            oneWeek: { price: 10000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
-            oneDay: { price: 3000, durationDays: 1, label: 'Sewa 1 Hari (24 Jam)', badge: 'Murajaah Kilat' }
+            oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
+            oneWeek: { price: 10000, originalPrice: 15000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
+            oneDay: { price: 3000, originalPrice: 5000, durationDays: 1, label: 'Sewa 1 Hari (24 Jam)', badge: 'Murajaah Kilat' }
         },
 
         'safinatun-najah': {
@@ -81,9 +86,9 @@ export const pricingConfig = {
                 badge: 'Akses Permanen',
                 description: 'Beli 1x untuk akses penuh Kitab Safinatun Najah selamanya.'
             },
-            oneMonth: { price: 15000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
-            oneWeek: { price: 5000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
-            oneDay: { price: 2000, durationDays: 1, label: 'Sewa 1 Hari (24 Jam)', badge: 'Murajaah Kilat' }
+            oneMonth: { price: 15000, originalPrice: 25000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
+            oneWeek: { price: 5000, originalPrice: 10000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
+            oneDay: { price: 2000, originalPrice: 4000, durationDays: 1, label: 'Sewa 1 Hari (24 Jam)', badge: 'Murajaah Kilat' }
         },
 
         'al-ajurrumiyyah': {
@@ -94,9 +99,9 @@ export const pricingConfig = {
                 badge: 'Akses Permanen',
                 description: 'Beli 1x untuk akses penuh Kitab Matan Al-Ajurrumiyyah selamanya.'
             },
-            oneMonth: { price: 15000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
-            oneWeek: { price: 5000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
-            oneDay: { price: 2000, durationDays: 1, label: 'Sewa 1 Hari (24 Jam)', badge: 'Murajaah Kilat' }
+            oneMonth: { price: 15000, originalPrice: 25000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
+            oneWeek: { price: 5000, originalPrice: 10000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
+            oneDay: { price: 2000, originalPrice: 4000, durationDays: 1, label: 'Sewa 1 Hari (24 Jam)', badge: 'Murajaah Kilat' }
         }
     }
 };
@@ -132,7 +137,9 @@ export const getBookPricing = (bookSlug) => {
             label: oneMonthData.label,
             badge: oneMonthData.badge,
             price: oneMonthData.price,
+            originalPrice: oneMonthData.originalPrice,
             priceFormatted: formatRupiah(oneMonthData.price),
+            originalPriceFormatted: oneMonthData.originalPrice ? formatRupiah(oneMonthData.originalPrice) : null,
             description: oneMonthData.description || defaultPricing.oneMonth.description
         },
         {
@@ -141,7 +148,9 @@ export const getBookPricing = (bookSlug) => {
             label: oneWeekData.label,
             badge: oneWeekData.badge,
             price: oneWeekData.price,
+            originalPrice: oneWeekData.originalPrice,
             priceFormatted: formatRupiah(oneWeekData.price),
+            originalPriceFormatted: oneWeekData.originalPrice ? formatRupiah(oneWeekData.originalPrice) : null,
             description: oneWeekData.description || defaultPricing.oneWeek.description
         },
         {
@@ -150,7 +159,9 @@ export const getBookPricing = (bookSlug) => {
             label: oneDayData.label,
             badge: oneDayData.badge,
             price: oneDayData.price,
+            originalPrice: oneDayData.originalPrice,
             priceFormatted: formatRupiah(oneDayData.price),
+            originalPriceFormatted: oneDayData.originalPrice ? formatRupiah(oneDayData.originalPrice) : null,
             description: oneDayData.description || defaultPricing.oneDay.description
         },
         {
@@ -160,7 +171,9 @@ export const getBookPricing = (bookSlug) => {
             label: vipData.label,
             badge: vipData.badge,
             price: vipData.price,
+            originalPrice: vipData.originalPrice,
             priceFormatted: formatRupiah(vipData.price),
+            originalPriceFormatted: vipData.originalPrice ? formatRupiah(vipData.originalPrice) : null,
             description: vipData.description
         }
     ];

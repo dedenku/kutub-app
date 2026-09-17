@@ -4,6 +4,7 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Footer from './components/layout/Footer';
 import Header from './components/layout/Header';
 import HomePage from './pages/HomePage';
+import CatalogPage from './pages/CatalogPage';
 import BookPage from './pages/BookPage';
 import AboutUsPage from './pages/AboutUsPage';
 import HowToUsePage from './pages/HowToUsePage';
@@ -48,6 +49,8 @@ function App() {
             <ScrollToTop>
               <Routes>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/katalog" element={<CatalogPage />} />
+                <Route path="/katalog-kitab" element={<Navigate to="/katalog" replace />} />
                 <Route path="/daftar-isi" element={<DaftarIsiPage />} />
                 <Route path="/book/:bookSlug/daftar-isi" element={<DaftarIsiPage />} />
                 <Route path="/book/:bookSlug" element={<BookPage setSliderState={setSliderState} />} />

@@ -187,7 +187,7 @@ const BookPage = ({ setSliderState }) => {
 
     const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
     const { books } = useLibrary();
-    const { settings, updateSettings, resetSettings, saveLastRead } = useContext(AppContext);
+    const { settings, updateSettings, resetSettings, saveLastRead, getLastRead } = useContext(AppContext);
     const { hasBookAccess, isPro, getRentalStatus } = useAuth();
     const rentalStatus = getRentalStatus(activeBookSlug);
     const hasAccess = hasBookAccess(activeBookSlug, currentBook?.isFree);
@@ -244,10 +244,25 @@ const BookPage = ({ setSliderState }) => {
                 setTimeout(() => handleSmoothScroll(found.title), 300);
                 return;
             }
+        } else if (getLastRead) {
+            // Otomatis buka bab terakhir yang dipelajari dari localStorage jika tidak ada hash/query
+            const lastRead = getLastRead(activeBookSlug);
+            if (lastRead && (lastRead.chapterTitle || lastRead.chapterId)) {
+                const found = allChapters.find(ch => 
+                    ch.title === lastRead.chapterTitle || 
+                    ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === lastRead.chapterId
+                );
+                if (found) {
+                    const chapterId = lastRead.chapterId || found.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+                    window.history.replaceState(null, '', `?bab=${chapterId}`);
+                    setTimeout(() => handleSmoothScroll(found.title), 350);
+                    return;
+                }
+            }
         }
 
         window.scrollTo(0, 0);
-    }, [allChapters]);
+    }, [allChapters, activeBookSlug]);
 
     // Intersection Observer untuk mendeteksi bab mana yang sedang dibaca
     useEffect(() => {

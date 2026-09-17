@@ -6,6 +6,7 @@ import { appConfig } from '../../config/app-config';
 
 const navLinks = [
   { path: '/', label: 'Perpustakaan' },
+  { path: '/katalog', label: 'Katalog & Harga' },
   { path: '/panduan-penggunaan', label: 'Panduan' },
   { path: '/tentang-kami', label: 'Tentang Kami' },
 ];
