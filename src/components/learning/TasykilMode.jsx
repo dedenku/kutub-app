@@ -3,6 +3,16 @@ import { AppContext } from '../../contexts/AppContext';
 import useSoundEffect from '../../hooks/useSoundEffect';
 import ConfirmationModal from '../ui/ConfirmationModal';
 
+
+const normalizeTasykilOptions = (options) => {
+    if (!options) return [];
+    if (Array.isArray(options)) return options.filter(Boolean);
+    if (typeof options === 'string') {
+        return options.split(',').map(s => s.trim()).filter(Boolean);
+    }
+    return [];
+};
+
 const TasykilMode = ({ lessonData, setSliderState }) => {
     const { settings, updateSettings } = useContext(AppContext);
     const { playCorrect, playWrong } = useSoundEffect();
@@ -20,10 +30,12 @@ const TasykilMode = ({ lessonData, setSliderState }) => {
     // Flatten words to find interactive ones
     const interactiveWords = useMemo(() => {
         let words = [];
+        if (!lessonData?.textData) return words;
         lessonData.textData.forEach((paragraph, pIndex) => {
             paragraph.forEach((wordData, wIndex) => {
-                if (wordData.tasykil_options && wordData.tasykil_options.length > 0) {
-                    words.push({ ...wordData, pIndex, wIndex, id: `${pIndex}-${wIndex}` });
+                const options = normalizeTasykilOptions(wordData.tasykil_options);
+                if (options.length > 0) {
+                    words.push({ ...wordData, tasykil_options: options, pIndex, wIndex, id: `${pIndex}-${wIndex}` });
                 }
             });
         });
@@ -56,12 +68,15 @@ const TasykilMode = ({ lessonData, setSliderState }) => {
 
     // Update popover options when target changes
     const currentOptions = useMemo(() => {
-        if (!popoverTargetId) return [];
+        if (!popoverTargetId || !lessonData?.textData) return [];
         const [pIdx, wIdx] = popoverTargetId.split('-').map(Number);
-        const wordData = lessonData.textData[pIdx][wIdx];
-        if (!wordData || !wordData.tasykil_options) return [];
+        const wordData = lessonData.textData[pIdx]?.[wIdx];
+        if (!wordData) return [];
 
-        const allOptions = [wordData.berharakat, ...wordData.tasykil_options];
+        const options = normalizeTasykilOptions(wordData.tasykil_options);
+        if (options.length === 0) return [];
+
+        const allOptions = Array.from(new Set([wordData.berharakat, ...options]));
         return allOptions.sort(() => Math.random() - 0.5);
     }, [popoverTargetId, lessonData]);
 
@@ -321,7 +336,7 @@ const TasykilMode = ({ lessonData, setSliderState }) => {
                             <p key={pIndex} className="mb-8">
                                 {paragraph.map((wordData, wIndex) => {
                                     const wordId = `${pIndex}-${wIndex}`;
-                                    const isInteractive = wordData.tasykil_options && wordData.tasykil_options.length > 0;
+                                    const isInteractive = normalizeTasykilOptions(wordData.tasykil_options).length > 0;
                                     const wordResult = results[wordId];
                                     const isActiveTarget = activeWord && activeWord.id === wordId;
                                     const isPopoverTarget = showPopover && popoverTargetId === wordId;

@@ -4,7 +4,7 @@
   "fullTranslation": "",
   "reference": "Matan Safinah",
   "isPremium": false,
-  "bookSlug": "safinatun-najah",
+  "bookSlug": "al-ajurrumiyyah",
   "textData": [
     [
       {
@@ -35,7 +35,7 @@
         "irab": "",
         "kamus": "",
         "tasykil_options": [
-          "بِسْمِ"
+          "بِسْمُ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -52,7 +52,7 @@
         "irab": "",
         "kamus": "",
         "tasykil_options": [
-          "اللهِ"
+          "اللهٌ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -74,7 +74,7 @@
         "irab": "",
         "kamus": "",
         "tasykil_options": [
-          "الرَّحْمٰنِ"
+          "الرَّحْمٰنَ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -96,7 +96,7 @@
         "irab": "",
         "kamus": "",
         "tasykil_options": [
-          "الرَّحِيمِ"
+          "الرَّحِيمُ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -133,7 +133,7 @@
         "irab": "مُبْتَدَأٌ مَرْفُوعٌ بِالِابْتِدَاءِ وَعَلَامَةُ رَفْعِهِ ضَمَّةٌ ظَاهِرَةٌ فِي آخِرِهِ.",
         "kamus": "[contoh link](https://id.wikipedia.org/wiki/Safinatun_Najah)",
         "tasykil_options": [
-          "الْحَمْدُ"
+          "الْحَمْدِ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -155,7 +155,7 @@
         "irab": "(الْلَّامُ) حَرْفُ جَرٍّ مَبْنِيٌّ عَلَى الْكَسْرِ لَا مَحَلَّ لَهُ مِنَ الْإِعْرَابِ. (الله) مَجْرُورٌ بِحَرْفِ الْجَرِّ وَعَلَامَةُ جَرِّهِ كَسْرَةٌ ظَاهِرَةٌ فِي آخِرِهِ. وَالْجَارُّ وَالْمَجْرُورُ مُتَعَلِّقٌ بِمَحْذُوفٍ تَقْدِيرُهُ وَاجِبٌ أَوْ ثَابِتٌ فِي مَحَلِّ رَفْعٍ خَبَرُ الْمُبْتَدَإِ.",
         "kamus": "sasasasas",
         "tasykil_options": [
-          "لِلّٰهِ"
+          "لِلّٰهً"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -175,9 +175,9 @@
         "pegon_su": "سَي مَيْرِي كَرْمِي",
         "pegon_jv": "",
         "irab": "نَعْتٌ مَجْرُورٌ لِلْمَنْعُوتِ وَعَلَامَةُ جَرِّهِ كَسْرَةٌ ظَاهِرَةٌ فِي آخِرِهِ وَهُوَ مُضَافٌ.",
-        "kamus": "",
+        "kamus": "ابتبنمستيب;asdsadjlsdjadjasldjas",
         "tasykil_options": [
-          "رَبِّ"
+          "رَبَِ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -197,9 +197,9 @@
         "pegon_su": "سَكَابِيْهِيْڠ عَالم",
         "pegon_jv": "",
         "irab": "مُضَافٌ إِلَيْهِ مَجْرُورٌ بِالْيَاءِ لِأَنَّهُ جَمْعُ مُذَكَّرٍ سَالِمٌ، وَالنُّونُ عِوَضٌ عَنِ التَّنْوِينِ فِي الِاسْمِ الْمُفْرَدِ.",
-        "kamus": "",
+        "kamus": "dsadad",
         "tasykil_options": [
-          "الْعَالَمِينَ"
+          "الْعَالَمِينُ"
         ],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -229,7 +229,7 @@
         "pegon_su": "سَرْتَڠ كَا أَنْجِيْنْ-نَا",
         "pegon_jv": "",
         "irab": "(و) حَرْفُ إِسْتِئْنَافٍ. (الْبَاءُ) حَرْفُ جَرٍّ. (ـهِ) ضَمِيرٌ بَارِزٌ مُتَّصِلٌ مَبْنِيٌّ عَلَى الْكَسْرِ فِي مَحَلِّ جَرٍّ مُضَافٌ إِلَيْهِ.",
-        "kamus": "",
+        "kamus": "يابشاب ابمنشابشس با ميا",
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
@@ -681,7 +681,5 @@
       "correctAnswer": 1,
       "explanation": "Kata نُورٌ berarti cahaya."
     }
-  ],
-  "preview": "مقدمة بسم الله الرحمن الرحيم  الحمد لله رب العالمين ، و به نستعين على أمور الدنيا والدين . وصلى الله وسلم على سيدنا محمد خاتم النبيين ، وآله و صحبه أج...",
-  "path": "data/books/safinatun-najah/1-mukadimah.json"
+  ]
 }

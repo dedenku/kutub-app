@@ -45,7 +45,12 @@ const LearningToolbar = ({
 
   const hasTasykilData = useMemo(() => {
     return lessonData?.textData?.some(paragraph =>
-      paragraph.some(wordData => wordData.tasykil_options && wordData.tasykil_options.length > 0)
+      paragraph.some(wordData => {
+        if (!wordData?.tasykil_options) return false;
+        if (Array.isArray(wordData.tasykil_options)) return wordData.tasykil_options.length > 0;
+        if (typeof wordData.tasykil_options === 'string') return wordData.tasykil_options.trim().length > 0;
+        return false;
+      })
     );
   }, [lessonData]);
 

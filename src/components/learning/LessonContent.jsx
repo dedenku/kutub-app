@@ -128,30 +128,55 @@ const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFoc
     };
   }, [settings.showAllTranslations, settings.showAllPegon, settings.showAllNgaLogat]);
 
-  const handleWordClick = (pIndex, wIndex) => {
+  const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;
 
     if (setGlobalFocusId) {
       setGlobalFocusId(`${lessonData.id || lessonData.title}-${pIndex}`);
     }
 
+    let hasModeToggle = false;
     if (settings.isHarakatMode) {
       setHarakatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
     }
     if (settings.isTranslationMode) {
       setTranslationStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
     }
-    if (isNgaLogatMode) { // Conditionally toggle nga-logat visibility
+    if (isNgaLogatMode) {
       setNgaLogatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
     }
-    if (isPegonMode) { // Conditionally toggle pegon visibility
+    if (isPegonMode) {
       setPegonStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
+    }
+
+    // Jika dalam mode baca biasa (tidak ada toggle interaktif kata yang aktif),
+    // klik pada kata yang memiliki data irab atau kamus akan langsung membuka modal/slider:
+    if (!hasModeToggle && wordData && (wordData.irab || wordData.kamus)) {
+      setSliderState({
+        isOpen: true,
+        title: wordData.berharakat || wordData.gundul,
+        content: wordData.irab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null,
+        type: 'irab',
+        kamus: wordData.kamus,
+        terjemahan: wordData.terjemahan
+      });
     }
   };
 
   const handleWordDoubleClick = (wordData) => {
-    if (wordData.irab || wordData.kamus) {
-      setSliderState({ isOpen: true, title: wordData.berharakat, content: wordData.irab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null, type: 'irab', kamus: wordData.kamus });
+    if (wordData && (wordData.irab || wordData.kamus)) {
+      setSliderState({
+        isOpen: true,
+        title: wordData.berharakat || wordData.gundul,
+        content: wordData.irab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null,
+        type: 'irab',
+        kamus: wordData.kamus,
+        terjemahan: wordData.terjemahan
+      });
     }
   };
 
@@ -182,7 +207,7 @@ const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFoc
                       <div 
                         key={wIndex} 
                         className={`w-full text-center my-8 ${wordData.isDecoratedTitle ? 'py-6 relative flex flex-col justify-center items-center' : 'flex flex-col justify-center items-center'} ${settings.isHarakatMode || settings.isTranslationMode ? 'cursor-pointer' : ''}`}
-                        onClick={() => handleWordClick(pIndex, wIndex)}
+                        onClick={() => handleWordClick(pIndex, wIndex, wordData)}
                       >
                          {wordData.isDecoratedTitle && (
                            <>
@@ -218,7 +243,7 @@ const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFoc
                       isTranslationVisible={isTranslationVisible}
                       isNgaLogatVisible={isNgaLogatVisible} // New prop
                       isPegonVisible={isPegonVisible} // Pegon prop
-                      onClick={() => handleWordClick(pIndex, wIndex)}
+                      onClick={() => handleWordClick(pIndex, wIndex, wordData)}
                       onDoubleClick={() => handleWordDoubleClick(wordData)}
                     />
                   );
