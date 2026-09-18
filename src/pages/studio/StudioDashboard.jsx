@@ -1,5 +1,9 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
-import { ChevronDown, FileSpreadsheet, Lock, CheckCircle2, BookOpen, Layers } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  ChevronDown, ChevronRight, FileSpreadsheet, Lock, CheckCircle2, 
+  BookOpen, Layers, Plus, Search, Filter, HelpCircle, Download,
+  FolderOpen, Sparkles, BookMarked, Library, Trash2, Edit3
+} from 'lucide-react';
 import { copyToClipboard, downloadJSON, readWorkbook, sheetToJson, removeHarakat, exportLessonToXLSX } from '../../utils/studioUtils';
 import HelpImportExcel from '../../components/studio/HelpImportExcel';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
@@ -11,26 +15,70 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
     const [expandedGroups, setExpandedGroups] = useState({});
     const [selectedBookSlug, setSelectedBookSlug] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'free' | 'pro'
 
-    // Filter lessons based on selected book & search query
+    // Compute Book Metadata and Counts
+    const booksWithCounts = useMemo(() => {
+        const list = availableBooks.map(book => {
+            const bookLessons = lessons.filter(l => l.bookSlug === book.slug);
+            const proCount = bookLessons.filter(l => l.isPremium).length;
+            const freeCount = bookLessons.length - proCount;
+            return {
+                ...book,
+                totalLessons: bookLessons.length,
+                proCount,
+                freeCount
+            };
+        });
+        return list;
+    }, [availableBooks, lessons]);
+
+    // Filter lessons based on selected book, status, & search query
     const filteredLessons = useMemo(() => {
         return lessons.filter(l => {
             const matchesBook = selectedBookSlug === 'all' || l.bookSlug === selectedBookSlug;
-            const matchesSearch = !searchQuery.trim() || 
-                (l.title && l.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
-                (l.titleArabic && l.titleArabic.includes(searchQuery));
-            return matchesBook && matchesSearch;
+            const matchesStatus = statusFilter === 'all' || 
+                (statusFilter === 'pro' && l.isPremium) ||
+                (statusFilter === 'free' && !l.isPremium);
+            const q = searchQuery.toLowerCase().trim();
+            const matchesSearch = !q || 
+                (l.title && l.title.toLowerCase().includes(q)) ||
+                (l.titleArabic && l.titleArabic.includes(q)) ||
+                (l.path && l.path.toLowerCase().includes(q));
+            return matchesBook && matchesStatus && matchesSearch;
         });
-    }, [lessons, selectedBookSlug, searchQuery]);
+    }, [lessons, selectedBookSlug, statusFilter, searchQuery]);
 
-    // Metric counts
+    // Group lessons by bookSlug for structured layout
+    const groupedByBook = useMemo(() => {
+        const groups = {};
+        filteredLessons.forEach(lesson => {
+            const slug = lesson.bookSlug || 'other';
+            if (!groups[slug]) {
+                const bookInfo = availableBooks.find(b => b.slug === slug) || {
+                    title: slug,
+                    titleArabic: '',
+                    slug: slug
+                };
+                groups[slug] = {
+                    book: bookInfo,
+                    lessons: []
+                };
+            }
+            groups[slug].lessons.push(lesson);
+        });
+        return groups;
+    }, [filteredLessons, availableBooks]);
+
+    // Overall & Active Metric counts
     const stats = useMemo(() => {
         const targetList = selectedBookSlug === 'all' ? lessons : lessons.filter(l => l.bookSlug === selectedBookSlug);
         const total = targetList.length;
         const premium = targetList.filter(l => l.isPremium).length;
         const free = total - premium;
-        return { total, premium, free };
-    }, [lessons, selectedBookSlug]);
+        const totalBooks = availableBooks.length;
+        return { total, premium, free, totalBooks };
+    }, [lessons, selectedBookSlug, availableBooks]);
 
     const toggleGroup = (groupId, e) => {
         if (e) e.stopPropagation();
@@ -39,32 +87,6 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
 
     const allGroupIds = [...new Set(filteredLessons.map(l => l.groupId).filter(Boolean))];
     const isAllExpanded = allGroupIds.length > 0 && allGroupIds.every(id => expandedGroups[id]);
-
-    const displayNumbers = useMemo(() => {
-        let mainNumber = 0;
-        let currentGroup = null;
-        let subNumber = 0;
-
-        return filteredLessons.map((lesson) => {
-            const groupId = lesson.groupId;
-
-            if (groupId) {
-                if (currentGroup !== groupId) {
-                    currentGroup = groupId;
-                    mainNumber++;
-                    subNumber = 0;
-                    return `${mainNumber}`;
-                } else {
-                    subNumber++;
-                    return `${mainNumber}.${subNumber}`;
-                }
-            } else {
-                currentGroup = null;
-                mainNumber++;
-                return `${mainNumber}`;
-            }
-        });
-    }, [filteredLessons]);
 
     const toggleExpandAll = () => {
         if (isAllExpanded) {
@@ -92,7 +114,7 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
     const confirmDelete = () => {
         if (deleteModal.lessonId) {
             onDelete(deleteModal.lessonId);
-            showToast("Pelajaran dihapus sementara.", "warning");
+            showToast("Pelajaran dihapus sementara dari studio.", "warning");
             setDeleteModal({ isOpen: false, lessonId: null });
         }
     };
@@ -251,258 +273,434 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
             const quizData = [];
             const kuisSheet = workbook.Sheets['Kuis'];
             if (kuisSheet) {
-                const rows = sheetToJson(kuisSheet);
-                for (let i = 1; i < rows.length; i++) {
-                    const row = rows[i];
-                    if (!row || !row[0]) continue;
+                const qRows = sheetToJson(kuisSheet);
+                for (let i = 1; i < qRows.length; i++) {
+                    const row = qRows[i];
+                    if (!row || row.length === 0 || !row[0]) continue;
 
-                    const question = row[0];
+                    const question = row[0] || "";
                     const context = row[1] || "";
-                    const options = [row[2], row[3], row[4], row[5]].filter(o => o !== undefined && o !== "");
-                    const correctAnswer = parseInt(row[6] || "0");
+                    const opt1 = row[2] || "";
+                    const opt2 = row[3] || "";
+                    const opt3 = row[4] || "";
+                    const opt4 = row[5] || "";
+                    const correctRaw = row[6] !== undefined ? row[6] : 0;
                     const explanation = row[7] || "";
+
+                    let correctAnswer = 0;
+                    if (typeof correctRaw === 'string') {
+                        const upper = correctRaw.trim().toUpperCase();
+                        if (upper === 'A') correctAnswer = 0;
+                        else if (upper === 'B') correctAnswer = 1;
+                        else if (upper === 'C') correctAnswer = 2;
+                        else if (upper === 'D') correctAnswer = 3;
+                        else {
+                            const parsed = parseInt(correctRaw, 10);
+                            if (!isNaN(parsed)) correctAnswer = parsed;
+                        }
+                    } else if (typeof correctRaw === 'number') {
+                        correctAnswer = correctRaw;
+                    }
 
                     quizData.push({
                         question,
                         context,
-                        options,
+                        options: [opt1, opt2, opt3, opt4].filter(o => o !== ""),
                         correctAnswer,
                         explanation
                     });
                 }
             }
 
-            const newLesson = {
-                title: lessonMetadata.title,
-                titleArabic: lessonMetadata.titleArabic,
-                fullTranslation: lessonMetadata.fullTranslation,
-                reference: lessonMetadata.reference,
-                isPremium: lessonMetadata.isPremium,
-                bookSlug: lessonMetadata.bookSlug,
-                textData: textData,
-                quizData: quizData
+            const completeLessonData = {
+                ...lessonMetadata,
+                textData,
+                quizData
             };
 
-            onCreate(newLesson);
-            showToast("Berhasil mengimpor pelajaran dari Excel!", "success");
-        } catch (error) {
-            console.error("Failed to import excel:", error);
-            showToast("Gagal mengimpor file Excel: " + error.message, "error");
+            onCreate(completeLessonData);
+            showToast("Materi Excel berhasil diimpor ke Editor!", "success");
+
+        } catch (err) {
+            console.error("Error reading excel file:", err);
+            alert("Gagal membaca file Excel. Pastikan format sesuai panduan.");
         }
+
+        e.target.value = '';
     };
 
-    const handleDownloadXLSX = (lessonItem) => {
-        const fullLesson = lessonsMap[lessonItem.id];
-        if (!fullLesson) {
-            showToast("Data bab lengkap tidak ditemukan.", "error");
-            return;
-        }
-
-        let baseName = '';
-        const sourcePath = lessonItem.path || lessonItem.id;
-        if (sourcePath) {
-            const lastPart = sourcePath.split('/').pop();
-            if (lastPart) {
-                baseName = lastPart.replace(/\.json$/i, '').replace(/\.xlsx$/i, '');
-            }
-        }
-
-        if (!baseName) {
-            baseName = (lessonItem.title || 'pelajaran').toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
-        }
-
-        const fileName = `${baseName}.xlsx`;
-        const success = exportLessonToXLSX({
-            ...fullLesson,
-            isPremium: lessonItem.isPremium,
-            bookSlug: lessonItem.bookSlug
-        }, fileName);
-
+    const handleDownloadXLSX = (lesson) => {
+        const rawLesson = lessonsMap[lesson.id] || lesson;
+        const jsonName = (lesson.title || 'materi').toLowerCase().replace(/[^a-z0-9]/g, '-') + '.xlsx';
+        const success = exportLessonToXLSX(rawLesson, jsonName);
         if (success) {
-            showToast(`Berhasil mengunduh ${fileName}`, "success");
+            showToast(`File Excel ${jsonName} berhasil diunduh!`, 'success');
         } else {
-            showToast("Gagal mengunduh file Excel.", "error");
+            alert("Gagal mengekspor file Excel.");
         }
     };
 
     return (
-        <div className="max-w-7xl mx-auto">
+        <div className="space-y-6">
             <ConfirmationModal
                 isOpen={deleteModal.isOpen}
                 onClose={() => setDeleteModal({ isOpen: false, lessonId: null })}
                 onConfirm={confirmDelete}
-                title="Hapus Pelajaran"
-                message="Apakah Anda yakin ingin menghapus pelajaran ini? Tindakan ini tidak dapat dibatalkan."
-                confirmText="Hapus"
+                title="Hapus Bab dari Studio"
+                message="Pelajaran ini akan dihapus dari daftar studio sementara. File JSON di direktori tidak akan terhapus."
+                confirmText="Hapus Bab"
                 confirmVariant="danger"
             />
 
             {/* Toast Notification */}
             {toast.show && (
-                <div className={`fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl text-white text-sm shadow-xl font-medium animate-fade-in ${
-                    toast.type === 'error' ? 'bg-red-600' :
-                    toast.type === 'success' ? 'bg-emerald-600' :
-                    toast.type === 'warning' ? 'bg-amber-600' : 'bg-teal-600'
+                <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold animate-in fade-in slide-in-from-bottom-5 text-white ${
+                    toast.type === 'success' ? 'bg-emerald-600' : toast.type === 'warning' ? 'bg-amber-600' : 'bg-blue-600'
                 }`}>
-                    {toast.message}
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{toast.message}</span>
                 </div>
             )}
 
-            {/* Top Stat Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4 mb-6">
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Kitab</p>
-                    <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{availableBooks.length}</p>
-                </div>
-                <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Bab</p>
-                    <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{stats.total}</p>
-                </div>
-                <div className="bg-emerald-50 dark:bg-emerald-950/40 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Bab Gratis</p>
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            {/* ========================================================================= */}
+            {/* 1. STATISTIK KONTEN STUDIO                                                */}
+            {/* ========================================================================= */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <Library className="w-5 h-5" />
                     </div>
-                    <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">{stats.free}</p>
-                </div>
-                <div className="bg-amber-50 dark:bg-amber-950/40 p-4 rounded-xl border border-amber-200 dark:border-amber-800/60 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Bab Premium (Pro)</p>
-                        <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <div>
+                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Kitab</span>
+                        <span className="text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100">{stats.totalBooks} Kitab</span>
                     </div>
-                    <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">{stats.premium}</p>
+                </div>
+
+                <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Bab / Fasal</span>
+                        <span className="text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100">{stats.total} Bab</span>
+                    </div>
+                </div>
+
+                <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <Lock className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Bab Pro (Berbayar)</span>
+                        <span className="text-xl md:text-2xl font-black text-amber-600 dark:text-amber-400">{stats.premium} Bab</span>
+                    </div>
+                </div>
+
+                <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Bab Gratis</span>
+                        <span className="text-xl md:text-2xl font-black text-teal-600 dark:text-teal-400">{stats.free} Bab</span>
+                    </div>
                 </div>
             </div>
 
-            {/* Book Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-2 mb-6">
-                <button
-                    onClick={() => setSelectedBookSlug('all')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        selectedBookSlug === 'all'
-                            ? 'bg-emerald-600 text-white shadow-sm'
-                            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                    }`}
-                >
-                    Semua Kitab ({lessons.length})
-                </button>
-                {availableBooks.map(book => {
-                    const count = lessons.filter(l => l.bookSlug === book.slug).length;
-                    return (
+            {/* ========================================================================= */}
+            {/* 2. TAB NAVIGATOR PILIHAN KITAB                                            */}
+            {/* ========================================================================= */}
+            <div className="bg-white dark:bg-slate-800 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between gap-2 mb-2 px-1">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <Library className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Pilih Kitab untuk Dikelola:</span>
+                    </span>
+                    {selectedBookSlug !== 'all' && (
                         <button
-                            key={book.slug}
-                            onClick={() => setSelectedBookSlug(book.slug)}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                                selectedBookSlug === book.slug
-                                    ? 'bg-emerald-600 text-white shadow-sm'
-                                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                            }`}
+                            onClick={() => setSelectedBookSlug('all')}
+                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
                         >
-                            <span>{book.title}</span>
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                                selectedBookSlug === book.slug 
-                                    ? 'bg-emerald-800 text-emerald-100' 
-                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
-                            }`}>
-                                {count}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-
-            {/* Action Bar & Search */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    <input
-                        type="text"
-                        placeholder="Cari judul bab..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-
-                    {allGroupIds.length > 0 && (
-                        <button
-                            onClick={toggleExpandAll}
-                            className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors border flex items-center gap-1.5 ${
-                                isAllExpanded 
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800' 
-                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
-                            }`}
-                        >
-                            <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isAllExpanded ? 'rotate-180' : ''}`} />
-                            <span>{isAllExpanded ? 'Ciutkan Semua' : 'Rentangkan Semua'}</span>
+                            Tampilkan Semua Kitab
                         </button>
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    {/* Tab Semua Kitab */}
+                    <button
+                        onClick={() => setSelectedBookSlug('all')}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 ${
+                            selectedBookSlug === 'all'
+                                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20'
+                                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300'
+                        }`}
+                    >
+                        <span>Semua Kitab</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+                            selectedBookSlug === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300'
+                        }`}>
+                            {lessons.length}
+                        </span>
+                    </button>
+
+                    {/* Tab Tiap Kitab */}
+                    {booksWithCounts.map(book => {
+                        const isActive = selectedBookSlug === book.slug;
+
+                        return (
+                            <button
+                                key={book.slug}
+                                onClick={() => setSelectedBookSlug(book.slug)}
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 ${
+                                    isActive
+                                        ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20'
+                                        : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300'
+                                }`}
+                            >
+                                <span className="truncate max-w-[180px]">{book.title}</span>
+                                {book.titleArabic && (
+                                    <span className="font-arabic text-sm opacity-80 hidden md:inline">
+                                        ({book.titleArabic})
+                                    </span>
+                                )}
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+                                    isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300'
+                                }`}>
+                                    {book.totalLessons}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* ========================================================================= */}
+            {/* 3. TOOLBAR PENCARIAN & AKSI UTAMA                                         */}
+            {/* ========================================================================= */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                {/* Search Bar */}
+                <div className="relative flex-1">
+                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Cari judul bab, teks Arab, atau nama file..."
+                        className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                </div>
+
+                {/* Filter & Action Buttons */}
+                <div className="flex flex-wrap items-center gap-2">
+                    {/* Filter Status Pro / Gratis */}
+                    <div className="flex items-center bg-slate-100 dark:bg-slate-700 p-1 rounded-xl text-xs font-semibold">
+                        <button
+                            onClick={() => setStatusFilter('all')}
+                            className={`px-2.5 py-1 rounded-lg transition ${
+                                statusFilter === 'all' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-300'
+                            }`}
+                        >
+                            Semua Status
+                        </button>
+                        <button
+                            onClick={() => setStatusFilter('pro')}
+                            className={`px-2.5 py-1 rounded-lg transition ${
+                                statusFilter === 'pro' ? 'bg-white dark:bg-slate-600 text-amber-600 dark:text-amber-400 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-300'
+                            }`}
+                        >
+                            Pro
+                        </button>
+                        <button
+                            onClick={() => setStatusFilter('free')}
+                            className={`px-2.5 py-1 rounded-lg transition ${
+                                statusFilter === 'free' ? 'bg-white dark:bg-slate-600 text-emerald-600 dark:text-emerald-400 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-300'
+                            }`}
+                        >
+                            Gratis
+                        </button>
+                    </div>
+
+                    {/* Expand All Subchapters */}
+                    {allGroupIds.length > 0 && (
+                        <button
+                            onClick={toggleExpandAll}
+                            className="px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition"
+                            title={isAllExpanded ? "Ciutkan Semua Sub-bab" : "Buka Semua Sub-bab"}
+                        >
+                            {isAllExpanded ? "Ciutkan Sub-bab" : "Buka Sub-bab"}
+                        </button>
+                    )}
+
+                    {/* Import Excel */}
                     <div className="relative">
                         <input
                             type="file"
                             accept=".xlsx, .xls"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                             onChange={handleImportExcel}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                            title="Import Materi dari Berkas Excel (.xlsx)"
                         />
-                        <button
-                            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg font-semibold text-xs shadow-sm transition"
-                        >
+                        <button className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-sm transition">
                             <FileSpreadsheet className="w-3.5 h-3.5" />
                             <span>Import Excel</span>
                         </button>
                     </div>
 
+                    {/* Help Guide */}
                     <button
                         onClick={() => setIsHelpOpen(true)}
-                        className="w-8 h-8 flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition dark:bg-slate-700 dark:text-slate-200"
+                        className="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition"
                         title="Panduan Format Excel"
                     >
-                        ?
+                        <HelpCircle className="w-4 h-4" />
                     </button>
 
+                    {/* Tambah Bab Baru */}
                     <button
-                        onClick={() => onCreate()}
-                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-xs shadow-sm transition"
+                        onClick={() => {
+                            const defaultBook = selectedBookSlug !== 'all' ? selectedBookSlug : (availableBooks[0]?.slug || 'matan-taqrib');
+                            onCreate({
+                                title: "",
+                                titleArabic: "",
+                                bookSlug: defaultBook,
+                                level: "Ibtida'i",
+                                isPremium: false,
+                                textData: [[]],
+                                quizData: [],
+                                fullTranslation: "",
+                                reference: ""
+                            });
+                        }}
+                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md transition active:scale-95"
                     >
-                        <span>+ Tambah Bab Baru</span>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Tambah Bab Baru</span>
                     </button>
                 </div>
             </div>
 
-            {/* List Render */}
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-2 md:p-4 mb-8">
-                <div className="flex flex-col space-y-1">
-                    {filteredLessons.map((lesson, index) => {
-                        const isSubChapter = lesson.isSubChapter;
-                        const isParent = lesson.isParent;
-                        const groupId = lesson.groupId;
-                        const isExpanded = expandedGroups[groupId] || false;
-
-                        if (isSubChapter && !isExpanded) return null;
+            {/* ========================================================================= */}
+            {/* 4. DAFTAR BAB TERSTRUKTUR PER KITAB                                       */}
+            {/* ========================================================================= */}
+            <div className="space-y-6">
+                {Object.keys(groupedByBook).length === 0 ? (
+                    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-12 text-center text-slate-400 space-y-3">
+                        <BookOpen className="w-10 h-10 mx-auto opacity-40 text-slate-400" />
+                        <h4 className="font-bold text-base text-slate-700 dark:text-slate-200">Tidak ada bab yang ditemukan</h4>
+                        <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                            Coba ubah kata kunci pencarian atau ganti filter status di atas.
+                        </p>
+                    </div>
+                ) : (
+                    Object.entries(groupedByBook).map(([slug, { book, lessons: bookLessons }]) => {
+                        let mainCounter = 0;
+                        let currentGroup = null;
+                        let subCounter = 0;
 
                         return (
-                            <LessonListItem
-                                key={lesson.id}
-                                lesson={lesson}
-                                displayNumber={displayNumbers[index]}
-                                isSubChapter={isSubChapter}
-                                isParent={isParent}
-                                isExpanded={isExpanded}
-                                showBookTag={selectedBookSlug === 'all'}
-                                onToggleGroup={(e) => toggleGroup(groupId, e)}
-                                onEdit={onEdit}
-                                onDownloadXLSX={handleDownloadXLSX}
-                                handleDeleteClick={handleDeleteClick}
-                            />
-                        );
-                    })}
-                </div>
+                            <div 
+                                key={slug}
+                                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden"
+                            >
+                                {/* Header Seksi Kitab */}
+                                <div className="bg-slate-50/80 dark:bg-slate-900/60 px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                                            📖
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+                                                    {book.title || slug}
+                                                </h3>
+                                                <span className="text-[11px] font-mono bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded text-slate-600 dark:text-slate-300">
+                                                    {slug}
+                                                </span>
+                                            </div>
+                                            {book.titleArabic && (
+                                                <p className="font-arabic text-sm text-slate-500 dark:text-slate-400" dir="rtl">
+                                                    {book.titleArabic}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
 
-                {filteredLessons.length === 0 && (
-                    <div className="text-center py-12 text-slate-400 text-sm">
-                        Tidak ada bab yang sesuai dengan filter atau pencarian.
-                    </div>
+                                    {/* Action Header Kitab */}
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-slate-400 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                                            {bookLessons.length} Bab Terdaftar
+                                        </span>
+                                        <button
+                                            onClick={() => {
+                                                onCreate({
+                                                    title: "",
+                                                    titleArabic: "",
+                                                    bookSlug: slug,
+                                                    level: "Ibtida'i",
+                                                    isPremium: false,
+                                                    textData: [[]],
+                                                    quizData: [],
+                                                    fullTranslation: "",
+                                                    reference: ""
+                                                });
+                                            }}
+                                            className="flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-300 dark:border-emerald-800 px-2.5 py-1 rounded-lg transition"
+                                            title={`Tambah Bab ke ${book.title}`}
+                                        >
+                                            <Plus className="w-3 h-3" />
+                                            <span>Tambah Bab</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* List Bab di dalam Kitab */}
+                                <div className="divide-y divide-slate-100 dark:divide-slate-700/60 p-2">
+                                    {bookLessons.map((lesson) => {
+                                        const isSubChapter = lesson.isSubChapter;
+                                        const isParent = lesson.isParent;
+                                        const groupId = lesson.groupId;
+                                        const isExpanded = expandedGroups[groupId] || false;
+
+                                        // Calculate Display Number
+                                        let displayNumber = '';
+                                        if (groupId) {
+                                            if (currentGroup !== groupId) {
+                                                currentGroup = groupId;
+                                                mainCounter++;
+                                                subCounter = 0;
+                                                displayNumber = `${mainCounter}`;
+                                            } else {
+                                                subCounter++;
+                                                displayNumber = `${mainCounter}.${subCounter}`;
+                                            }
+                                        } else {
+                                            currentGroup = null;
+                                            mainCounter++;
+                                            displayNumber = `${mainCounter}`;
+                                        }
+
+                                        if (isSubChapter && !isExpanded) return null;
+
+                                        return (
+                                            <StructuredLessonItem
+                                                key={lesson.id}
+                                                lesson={lesson}
+                                                displayNumber={displayNumber}
+                                                isSubChapter={isSubChapter}
+                                                isParent={isParent}
+                                                isExpanded={isExpanded}
+                                                onToggleGroup={(e) => toggleGroup(groupId, e)}
+                                                onEdit={onEdit}
+                                                onDownloadXLSX={handleDownloadXLSX}
+                                                handleDeleteClick={handleDeleteClick}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })
                 )}
             </div>
 
@@ -511,44 +709,42 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
     );
 };
 
-const LessonListItem = ({ lesson, displayNumber, isSubChapter, isParent, isExpanded, showBookTag, onToggleGroup, onEdit, onDownloadXLSX, handleDeleteClick }) => {
+const StructuredLessonItem = ({ 
+    lesson, displayNumber, isSubChapter, isParent, isExpanded, 
+    onToggleGroup, onEdit, onDownloadXLSX, handleDeleteClick 
+}) => {
     let subChapterStyles = '';
     if (isSubChapter) {
-        subChapterStyles = 'ml-6 pl-4 border-l-2 border-slate-200 dark:border-slate-700 w-[calc(100%-1.5rem)]';
+        subChapterStyles = 'ml-6 pl-4 border-l-2 border-emerald-500/40 bg-slate-50/50 dark:bg-slate-800/40 rounded-r-xl';
     }
 
     return (
         <div
-            className={`group flex items-center justify-between p-3 sm:p-3.5 bg-white dark:bg-slate-800 border-b last:border-0 border-slate-100 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer rounded-lg relative ${subChapterStyles}`}
+            className={`group flex items-center justify-between p-3 sm:p-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer rounded-xl relative ${subChapterStyles}`}
             onClick={() => onEdit(lesson.id)}
         >
             <div className="flex items-center space-x-3.5 flex-1 min-w-0">
-                <div className="flex shrink-0 items-center justify-center min-w-7 h-7 px-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-bold text-xs">
+                {/* Nomor Urut */}
+                <div className="flex shrink-0 items-center justify-center min-w-8 h-8 px-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-black text-xs border border-emerald-500/20">
                     {displayNumber}
                 </div>
 
                 <div className="flex-1 min-w-0 pr-4">
-                    <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                        <h4 className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 truncate">
-                            {lesson.title}
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <h4 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            {lesson.title || 'Bab Tanpa Judul'}
                         </h4>
 
                         {/* Status Badges */}
                         {lesson.isPremium ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
                                 <Lock className="w-2.5 h-2.5" />
                                 Pro
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                                 <CheckCircle2 className="w-2.5 h-2.5" />
                                 Gratis
-                            </span>
-                        )}
-
-                        {showBookTag && lesson.bookTitle && (
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {lesson.bookTitle}
                             </span>
                         )}
 
@@ -559,24 +755,25 @@ const LessonListItem = ({ lesson, displayNumber, isSubChapter, isParent, isExpan
                         )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
                         {lesson.titleArabic && (
-                            <span className="font-arabic text-sm text-slate-600 dark:text-slate-300 truncate max-w-[200px]" dir="rtl">
+                            <span className="font-arabic text-sm text-slate-600 dark:text-slate-300 font-bold truncate max-w-[250px]" dir="rtl">
                                 {lesson.titleArabic}
                             </span>
                         )}
-                        <span className="font-mono text-[11px] text-slate-400 truncate max-w-[250px] hidden sm:inline">
+                        <span className="font-mono text-[11px] text-slate-400 truncate max-w-[320px] hidden sm:inline">
                             {lesson.path}
                         </span>
                     </div>
                 </div>
             </div>
 
+            {/* Action Buttons */}
             <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                 {isParent && (
                     <button
                         onClick={onToggleGroup}
-                        className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 rounded-md transition"
+                        className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 rounded-lg transition"
                         title={isExpanded ? "Ciutkan sub-bab" : "Buka sub-bab"}
                     >
                         <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-emerald-600' : ''}`} />
@@ -585,18 +782,28 @@ const LessonListItem = ({ lesson, displayNumber, isSubChapter, isParent, isExpan
 
                 <button
                     onClick={() => onDownloadXLSX(lesson)}
-                    className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 text-emerald-600 dark:text-emerald-400 rounded-md transition"
-                    title="Unduh Excel (XLSX)"
+                    className="p-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-transparent hover:border-emerald-300 rounded-xl transition flex items-center gap-1 text-xs font-semibold"
+                    title="Unduh Berkas Excel (.xlsx) 3-Sheet"
                 >
                     <FileSpreadsheet className="w-4 h-4" />
+                    <span className="hidden md:inline">XLSX</span>
+                </button>
+
+                <button
+                    onClick={() => onEdit(lesson.id)}
+                    className="p-2 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-transparent hover:border-blue-300 rounded-xl transition flex items-center gap-1 text-xs font-semibold"
+                    title="Buka Editor Bab"
+                >
+                    <Edit3 className="w-4 h-4" />
+                    <span className="hidden md:inline">Edit</span>
                 </button>
 
                 <button
                     onClick={() => handleDeleteClick(lesson.id)}
-                    className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-500 rounded-md transition"
+                    className="p-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-500 hover:text-rose-600 rounded-xl transition"
                     title="Hapus Bab"
                 >
-                    ✕
+                    <Trash2 className="w-4 h-4" />
                 </button>
             </div>
         </div>
