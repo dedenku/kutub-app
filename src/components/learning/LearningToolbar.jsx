@@ -1,41 +1,59 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { 
+  BookOpen, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw, 
+  Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2
+} from 'lucide-react';
+
+const ARABIC_FONTS = [
+  { id: '"Noto Naskh Arabic", serif', name: 'Naskh', label: 'Standar' },
+  { id: '"Amiri", serif', name: 'Amiri', label: 'Klasik' },
+  { id: '"Lateef", serif', name: 'Lateef', label: 'Lugas' },
+  { id: '"Scheherazade New", serif', name: 'Schehe', label: 'Tebal' },
+];
+
+const TRANSLATION_LANGUAGES = [
+  { id: 'indonesia', name: 'Indonesia', label: 'Latin' },
+  { id: 'pegon_id', name: 'Pegon ID', label: 'إندونيسيا' },
+  { id: 'pegon_su', name: 'Sunda', label: 'سوندا' },
+  { id: 'pegon_jv', name: 'Jawa', label: 'جاوا' },
+];
 
 const LearningToolbar = ({
   settings,
   updateSettings,
   onReset,
-  isSettingsOpen,
-  setSettingsOpen,
   lessonData,
   showFullTranslation,
   setShowFullTranslation,
-  onOpenAdvancedSettings
+  onStartTasykil,
+  onStartQuiz,
+  isAdvancedOpen: controlledAdvancedOpen,
+  setIsAdvancedOpen: setControlledAdvancedOpen
 }) => {
+  const [activeTab, setActiveTab] = useState('display'); // 'display' | 'practice'
+  const [internalAdvancedOpen, setInternalAdvancedOpen] = useState(false);
 
-  const handleHarakatModeToggle = () => {
-    const newIsHarakatMode = !settings.isHarakatMode;
-    updateSettings({
-      isHarakatMode: newIsHarakatMode,
-      showAllHarakat: newIsHarakatMode ? settings.showAllHarakat : false
-    });
-  };
+  const isAdvancedOpen = controlledAdvancedOpen !== undefined ? controlledAdvancedOpen : internalAdvancedOpen;
+  const setIsAdvancedOpen = setControlledAdvancedOpen !== undefined ? setControlledAdvancedOpen : setInternalAdvancedOpen;
 
-  const handleTranslationModeToggle = () => {
-    const newIsTranslationMode = !settings.isTranslationMode;
-    const isPegon = (settings.translationLang || 'indonesia').startsWith('pegon_');
-    updateSettings({
-      isTranslationMode: newIsTranslationMode,
-      showAllTranslations: newIsTranslationMode ? settings.showAllTranslations : false,
-      isPegonMode: isPegon ? newIsTranslationMode : false,
-      showAllPegon: isPegon ? (newIsTranslationMode ? settings.showAllTranslations : false) : false
-    });
-  };
-
+  // Check data availability
   const hasNgaLogatData = useMemo(() => {
     return lessonData?.textData?.some(paragraph =>
       paragraph.some(wordData => wordData.simbol_logat && wordData.simbol_logat.length > 0)
     );
   }, [lessonData]);
+
+  const hasTasykilData = useMemo(() => {
+    return lessonData?.textData?.some(paragraph =>
+      paragraph.some(wordData => wordData.tasykil_options && wordData.tasykil_options.length > 0)
+    );
+  }, [lessonData]);
+
+  const hasQuizData = useMemo(() => {
+    return lessonData?.quizData && lessonData.quizData.length > 0;
+  }, [lessonData]);
+
+  const hasFullTranslation = Boolean(lessonData?.fullTranslation);
 
   const translationAvailability = useMemo(() => {
     if (!lessonData?.textData) {
@@ -63,7 +81,7 @@ const LearningToolbar = ({
     };
   }, [lessonData]);
 
-  // Otomatis berpindah kembali ke terjemah yang tersedia jika pilihan saat ini tidak tersedia pada bab ini
+  // Fallback translation lang if selected not available
   useEffect(() => {
     if (!lessonData?.textData) return;
     const currentLang = settings.translationLang || 'indonesia';
@@ -83,171 +101,423 @@ const LearningToolbar = ({
     }
   }, [lessonData, translationAvailability, settings.translationLang]);
 
-  // Tombol Toggle Interaktif Teks
-  const interactiveButtons = [
-    {
-      id: 'harakat',
-      isActive: settings.isHarakatMode,
-      onClick: handleHarakatModeToggle,
-      label: 'Harakat',
-      desc: 'Klik per kata',
-      icon: <span className="font-arabic text-xl">{settings.isHarakatMode ? 'حَ' : 'ح'}</span>
-    },
-    {
-      id: 'terjemahan',
-      isActive: settings.isTranslationMode,
-      onClick: handleTranslationModeToggle,
-      label: 'Terjemah',
-      desc: 'Klik per kata',
-      icon: (
-        <div className="relative w-6 h-6 flex items-center justify-center">
-          <span className="font-bold text-lg">T</span>
-          {!settings.isTranslationMode && <div className="absolute inset-0 w-full h-[2px] bg-red-500 rotate-45 top-1/2 -translate-y-1/2 rounded-full z-10"></div>}
-        </div>
-      )
-    }
-  ];
+  // Font size stepper helpers
+  const arabicSize = settings.arabicSize || 1.75;
+  const handleIncreaseFontSize = () => {
+    const nextSize = Math.min(3.0, Math.round((arabicSize + 0.125) * 1000) / 1000);
+    updateSettings({ arabicSize: nextSize });
+  };
+  const handleDecreaseFontSize = () => {
+    const nextSize = Math.max(1.25, Math.round((arabicSize - 0.125) * 1000) / 1000);
+    updateSettings({ arabicSize: nextSize });
+  };
 
-  if (hasNgaLogatData) {
-    interactiveButtons.push({
-      id: 'ngalogat',
-      isActive: settings.isNgaLogatMode,
-      onClick: () => updateSettings({ isNgaLogatMode: !settings.isNgaLogatMode, showAllNgaLogat: settings.isNgaLogatMode ? false : settings.showAllNgaLogat }),
-      label: 'Simbol Logat',
-      desc: 'Klik per kata',
-      icon: (
-        <svg width="24" height="24" viewBox="0 0 24 24" className="pointer-events-none">
-          {settings.isNgaLogatMode ? (
-            <g className="font-arabic">
-              {/* Mim on the right (x=17), preceding Ain in Arabic RTL order */}
-              <text x="17" y="9" textAnchor="middle" fontSize="0.65rem" fontWeight="bold" fill="currentColor">م</text>
-              <text x="9" y="19" textAnchor="middle" fontSize="1.25rem" fill="currentColor">ع</text>
-            </g>
-          ) : (
-            <text x="50%" y="17" textAnchor="middle" className="font-arabic" fontSize="1.4rem" fill="currentColor">ع</text>
-          )}
-        </svg>
-      )
-    });
-  }
-
-  // Cek apakah ada Full Translation
-  if (lessonData?.fullTranslation) {
-    interactiveButtons.push({
-      id: 'fulltrans',
-      isActive: showFullTranslation,
-      onClick: () => setShowFullTranslation(s => !s),
-      label: 'Terjemah Utuh',
-      desc: 'Paragraf utuh',
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
-          <path d="M2.5 0A2.5 2.5 0 0 0 0 2.5v11A2.5 2.5 0 0 0 2.5 16h11a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 13.5 0zM1 2.5A1.5 1.5 0 0 1 2.5 1h11A1.5 1.5 0 0 1 15 2.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 13.5z" />
-          <path d="M2 12h12v1h-12zm2-3h8v1h-8zm-2-3h12v1h-12zm2-3h8v1h-8z" />
-        </svg>
-      )
-    });
-  }
+  const hasPractice = hasTasykilData || hasQuizData;
 
   return (
-    <div className="flex flex-col gap-4 w-full">
-      {/* 1. Mode Interaksi Teks Utama */}
-      <div>
-        <div className="grid grid-cols-2 gap-2">
-          {interactiveButtons.map(btn => (
-            <button
-              key={btn.id}
-              id={`tour-${btn.id === 'terjemahan' ? 'translation' : btn.id === 'fulltrans' ? 'show-all' : btn.id}`}
-              onClick={btn.onClick}
-              title={btn.desc}
-              className={`flex flex-col items-center p-2 rounded-lg border transition-all duration-200 ${btn.isActive
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-input bg-background text-foreground/80 hover:bg-accent hover:text-accent-foreground'
-                }`}
-            >
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center mb-1 ${btn.isActive ? 'text-primary' : 'text-foreground/70 shadow-sm border border-border bg-background'}`}>
-                {btn.icon}
-              </div>
-              <span className="text-[11px] font-semibold text-center leading-tight">{btn.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. Pemilihan Bahasa Terjemah Per Kata */}
-      <div className="w-full">
-        <label htmlFor="translation-lang-select" className="block text-xs font-semibold text-muted-foreground mb-2">
-          Bahasa Terjemah Per Kata
-        </label>
-        <div className="relative">
-          <select
-            id="translation-lang-select"
-            value={settings.translationLang || 'indonesia'}
-            onChange={(e) => {
-              const selectedLang = e.target.value;
-              const isPegon = selectedLang.startsWith('pegon_');
-              updateSettings({
-                translationLang: selectedLang,
-                isPegonMode: isPegon ? settings.isTranslationMode : false
-              });
-            }}
-            className="w-full appearance-none bg-background border border-input text-foreground text-sm rounded-lg px-4 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-ring transition-colors font-medium"
-          >
-            <option value="indonesia" disabled={!translationAvailability.indonesia}>
-              Indonesia (Latin) {!translationAvailability.indonesia ? '(Belum Ada)' : ''}
-            </option>
-            <option value="pegon_id" disabled={!translationAvailability.pegon_id}>
-              إندونيسيا (Pegon Indonesia) {!translationAvailability.pegon_id ? '(Belum Ada)' : ''}
-            </option>
-            <option value="pegon_su" disabled={!translationAvailability.pegon_su}>
-              سوندا (Pegon Sunda) {!translationAvailability.pegon_su ? '(Belum Ada)' : ''}
-            </option>
-            <option value="pegon_jv" disabled={!translationAvailability.pegon_jv}>
-              جاوا (Pegon Jawa) {!translationAvailability.pegon_jv ? '(Belum Ada)' : ''}
-            </option>
-          </select>
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-muted-foreground">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Pemilihan Tipografi Arab */}
-      <div className="w-full">
-        <label htmlFor="arabic-font-select" className="block text-xs font-semibold text-muted-foreground mb-2">
-          Gaya Huruf Arab
-        </label>
-        <div className="relative">
-          <select
-            id="arabic-font-select"
-            value={settings.arabicFontFamily || '"Noto Naskh Arabic", serif'}
-            onChange={(e) => updateSettings({ arabicFontFamily: e.target.value })}
-            className="w-full appearance-none bg-background border border-input text-foreground text-sm rounded-lg px-4 py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-ring transition-colors font-medium"
-          >
-            <option value='"Noto Naskh Arabic", serif'>Noto Naskh (Standar)</option>
-            <option value='"Amiri", serif'>Amiri (Klasik)</option>
-            <option value='"Lateef", serif'>Lateef (Lugas)</option>
-            <option value='"Scheherazade New", serif'>Scheherazade (Tebal)</option>
-          </select>
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-muted-foreground">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Tombol Menuju Pengaturan Lanjut */}
-      <div className="w-full">
+    <div className="flex flex-col gap-3 w-full text-foreground select-none no-scrollbar">
+      {/* 1. Minimalist Top Tabs */}
+      <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/60">
         <button
-          id="tour-settings"
-          onClick={onOpenAdvancedSettings}
-          className="w-full flex items-center justify-center gap-2 p-3 text-sm font-medium text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+          type="button"
+          onClick={() => setActiveTab('display')}
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 ${
+            activeTab === 'display'
+              ? 'bg-background text-foreground shadow-sm border border-border/70'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z" />
-            <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z" />
-          </svg>
-          Pengaturan Lanjutan
+          <BookOpen className="w-3.5 h-3.5 text-primary" />
+          <span>Tampilan</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('practice')}
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 relative ${
+            activeTab === 'practice'
+              ? 'bg-background text-foreground shadow-sm border border-border/70'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <span>Latihan</span>
+          {hasPractice && (
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+          )}
         </button>
       </div>
+
+      {/* 2. TAB CONTENT */}
+      {activeTab === 'display' ? (
+        <div className="flex flex-col gap-4 animate-in fade-in duration-200">
+          {/* Mode Interaksi Kata (Quick Chips) */}
+          <div>
+            <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+              Mode Interaksi Kata
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {/* Harakat */}
+              <button
+                type="button"
+                onClick={() => {
+                  const newIsHarakat = !settings.isHarakatMode;
+                  updateSettings({
+                    isHarakatMode: newIsHarakat,
+                    showAllHarakat: newIsHarakat ? settings.showAllHarakat : false
+                  });
+                }}
+                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                  settings.isHarakatMode
+                    ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                    : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-arabic text-sm">
+                    {settings.isHarakatMode ? 'حَ' : 'ح'}
+                  </span>
+                  <span>Harakat</span>
+                </div>
+                {settings.isHarakatMode && <Check className="w-3.5 h-3.5" />}
+              </button>
+
+              {/* Terjemah */}
+              <button
+                type="button"
+                onClick={() => {
+                  const newIsTrans = !settings.isTranslationMode;
+                  const isPegon = (settings.translationLang || 'indonesia').startsWith('pegon_');
+                  updateSettings({
+                    isTranslationMode: newIsTrans,
+                    showAllTranslations: newIsTrans ? settings.showAllTranslations : false,
+                    isPegonMode: isPegon ? newIsTrans : false,
+                    showAllPegon: isPegon ? (newIsTrans ? settings.showAllTranslations : false) : false
+                  });
+                }}
+                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                  settings.isTranslationMode
+                    ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                    : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs">
+                    T
+                  </span>
+                  <span>Terjemah</span>
+                </div>
+                {settings.isTranslationMode && <Check className="w-3.5 h-3.5" />}
+              </button>
+
+              {/* Simbol Logat (Jika ada data) */}
+              {hasNgaLogatData && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateSettings({
+                      isNgaLogatMode: !settings.isNgaLogatMode,
+                      showAllNgaLogat: settings.isNgaLogatMode ? false : settings.showAllNgaLogat
+                    });
+                  }}
+                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                    settings.isNgaLogatMode
+                      ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                      : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-arabic text-sm">
+                      ع
+                    </span>
+                    <span>Logat</span>
+                  </div>
+                  {settings.isNgaLogatMode && <Check className="w-3.5 h-3.5" />}
+                </button>
+              )}
+
+              {/* Terjemah Utuh (Jika ada data) */}
+              {hasFullTranslation && (
+                <button
+                  type="button"
+                  onClick={() => setShowFullTranslation(prev => !prev)}
+                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                    showFullTranslation
+                      ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                      : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs">
+                      📄
+                    </span>
+                    <span>Teks Utuh</span>
+                  </div>
+                  {showFullTranslation && <Check className="w-3.5 h-3.5" />}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Stepper Ukuran Teks Arab */}
+          <div className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                Ukuran Teks Arab
+              </span>
+              <span className="text-xs font-extrabold text-primary">
+                {Math.round((arabicSize / 1.75) * 100)}%
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDecreaseFontSize}
+                disabled={arabicSize <= 1.25}
+                className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                title="Perkecil Ukuran Teks"
+              >
+                <span>A -</span>
+              </button>
+              <div className="px-3 py-1.5 rounded-xl bg-muted/30 border border-border/40 text-xs font-mono font-bold text-foreground">
+                {arabicSize.toFixed(2)}rem
+              </div>
+              <button
+                type="button"
+                onClick={handleIncreaseFontSize}
+                disabled={arabicSize >= 3.0}
+                className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                title="Perbesar Ukuran Teks"
+              >
+                <span>A +</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Gaya Huruf Arab (Segmented) */}
+          <div>
+            <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+              Gaya Huruf Arab
+            </span>
+            <div className="grid grid-cols-4 gap-1.5 p-1 bg-muted/60 rounded-xl border border-border/60">
+              {ARABIC_FONTS.map((font) => {
+                const isSelected = (settings.arabicFontFamily || '"Noto Naskh Arabic", serif') === font.id;
+                return (
+                  <button
+                    key={font.id}
+                    type="button"
+                    onClick={() => updateSettings({ arabicFontFamily: font.id })}
+                    className={`py-2 px-1 rounded-lg text-xs font-semibold transition-all duration-200 text-center truncate ${
+                      isSelected
+                        ? 'bg-background text-primary shadow-xs font-bold border border-border'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                    }`}
+                    title={font.name + ' (' + font.label + ')'}
+                  >
+                    {font.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bahasa Terjemahan Per Kata */}
+          <div>
+            <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+              Bahasa Terjemahan Kata
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TRANSLATION_LANGUAGES.map((lang) => {
+                const isAvailable = translationAvailability[lang.id];
+                const isSelected = (settings.translationLang || 'indonesia') === lang.id;
+                return (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    disabled={!isAvailable}
+                    onClick={() => {
+                      const isPegon = lang.id.startsWith('pegon_');
+                      updateSettings({
+                        translationLang: lang.id,
+                        isPegonMode: isPegon ? settings.isTranslationMode : false,
+                        showAllPegon: isPegon ? settings.showAllTranslations : false
+                      });
+                    }}
+                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 ${
+                      isSelected
+                        ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
+                        : isAvailable
+                        ? 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium'
+                        : 'bg-muted/30 border-border/30 text-muted-foreground/40 cursor-not-allowed'
+                    }`}
+                  >
+                    <span className="truncate">{lang.name}</span>
+                    <span className="text-[10px] opacity-70 font-mono">
+                      {isAvailable ? lang.label : 'Belum'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. Accordion Pengaturan Lanjutan */}
+          <div className="border-t border-border/80 pt-3">
+            <button
+              type="button"
+              onClick={() => setIsAdvancedOpen(!isAdvancedOpen)}
+              className="w-full flex items-center justify-between py-2 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors group"
+            >
+              <div className="flex items-center gap-2">
+                <Sliders className="w-3.5 h-3.5 text-primary group-hover:rotate-45 transition-transform" />
+                <span>Opsi Lanjutan & Preferensi</span>
+              </div>
+              {isAdvancedOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+
+            {isAdvancedOpen && (
+              <div className="mt-3 p-3.5 bg-muted/40 rounded-2xl border border-border/60 space-y-3.5 animate-in fade-in duration-200">
+                {/* Mode Fokus */}
+                <label className="flex items-center justify-between cursor-pointer">
+                  <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                    <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Mode Fokus</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.isFocusMode)}
+                    onChange={(e) => updateSettings({ isFocusMode: e.target.checked })}
+                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                  />
+                </label>
+
+                {/* Efek Suara */}
+                <label className="flex items-center justify-between cursor-pointer">
+                  <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                    {settings.isSoundEnabled ? (
+                      <Volume2 className="w-3.5 h-3.5 text-primary" />
+                    ) : (
+                      <VolumeX className="w-3.5 h-3.5 text-muted-foreground" />
+                    )}
+                    <span>Efek Suara</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.isSoundEnabled)}
+                    onChange={(e) => updateSettings({ isSoundEnabled: e.target.checked })}
+                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                  />
+                </label>
+
+                {/* Tampilkan Semua Harakat */}
+                <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-border/60">
+                  <span className="text-xs text-foreground">Buka Semua Harakat</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.showAllHarakat)}
+                    onChange={(e) => updateSettings({ showAllHarakat: e.target.checked })}
+                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                  />
+                </label>
+
+                {/* Tampilkan Semua Terjemah */}
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-xs text-foreground">Buka Semua Terjemah</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.showAllTranslations)}
+                    onChange={(e) => {
+                      const isChecked = e.target.checked;
+                      const isPegon = (settings.translationLang || 'indonesia').startsWith('pegon_');
+                      updateSettings({
+                        showAllTranslations: isChecked,
+                        showAllPegon: isPegon ? isChecked : false
+                      });
+                    }}
+                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                  />
+                </label>
+
+                {/* Tampilkan Semua Logat */}
+                {hasNgaLogatData && (
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span className="text-xs text-foreground">Buka Semua Simbol Logat</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings.showAllNgaLogat)}
+                      onChange={(e) => updateSettings({ showAllNgaLogat: e.target.checked })}
+                      className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                    />
+                  </label>
+                )}
+
+                {/* Reset Button */}
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="w-full mt-2 py-2 px-3 rounded-xl bg-background hover:bg-muted border border-border/80 text-[11px] font-bold text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Setelan ke Default</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* TAB 2: LATIHAN & UJIAN */
+        <div className="flex flex-col gap-3 animate-in fade-in duration-200">
+          {hasTasykilData && (
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 shadow-xs flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-arabic text-lg font-bold shadow-sm">
+                  شَ
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm text-foreground">Mode Latihan Tasykil</h4>
+                  <p className="text-[11px] text-muted-foreground">Tebak harakat akhir kata gundul</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onStartTasykil}
+                className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95"
+              >
+                <span>Mulai Latihan Tasykil</span>
+              </button>
+            </div>
+          )}
+
+          {hasQuizData && (
+            <div className="p-4 rounded-2xl bg-secondary/50 border border-border shadow-xs flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-secondary text-foreground border border-border flex items-center justify-center shadow-sm">
+                  <PlayCircle className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm text-foreground">Kuis Ujian Bab</h4>
+                  <p className="text-[11px] text-muted-foreground">{lessonData.quizData.length} Soal Pemahaman</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onStartQuiz}
+                className="w-full py-2.5 px-4 rounded-xl bg-foreground text-background font-bold text-xs hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95"
+              >
+                <PlayCircle className="w-3.5 h-3.5" />
+                <span>Mulai Ujian Pemahaman</span>
+              </button>
+            </div>
+          )}
+
+          {!hasPractice && (
+            <div className="p-6 text-center rounded-2xl border border-dashed border-border/80 bg-muted/20">
+              <Sparkles className="w-8 h-8 text-muted-foreground/50 mx-auto mb-2" />
+              <h4 className="font-bold text-xs text-foreground mb-1">Belum Ada Latihan</h4>
+              <p className="text-[11px] text-muted-foreground">Materi latihan tasykil dan kuis untuk bab ini akan segera ditambahkan.</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown } from 'lucide-react';
+import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown, Palette } from 'lucide-react';
+import GeneralSettingsModal from '../ui/GeneralSettingsModal';
 
 const UserAuthMenu = () => {
     const { user, profile, isPro, isSupabaseConfigured, signInWithGoogle, signOut, isLoading } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const menuRef = useRef(null);
 
     // Close dropdown on outside click
@@ -56,70 +58,91 @@ const UserAuthMenu = () => {
     const avatarUrl = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
 
     return (
-        <div className="relative" ref={menuRef}>
-            <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-1.5 p-1 rounded-full border border-border hover:border-primary/50 transition-all bg-card shadow-sm"
-                title={displayName}
-            >
-                {avatarUrl ? (
-                    <img
-                        src={avatarUrl}
-                        alt={displayName}
-                        className="w-7 h-7 rounded-full object-cover border border-primary/20"
-                    />
-                ) : (
-                    <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                        {displayName.charAt(0).toUpperCase()}
+        <>
+            <div className="relative" ref={menuRef}>
+                <button
+                    onClick={() => setIsOpen(!isOpen)}
+                    className="flex items-center gap-1.5 p-1 rounded-full border border-border hover:border-primary/50 transition-all bg-card shadow-sm"
+                    title={displayName}
+                >
+                    {avatarUrl ? (
+                        <img
+                            src={avatarUrl}
+                            alt={displayName}
+                            className="w-7 h-7 rounded-full object-cover border border-primary/20"
+                        />
+                    ) : (
+                        <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                            {displayName.charAt(0).toUpperCase()}
+                        </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 text-muted-foreground mr-1" />
+                </button>
+
+                {/* Dropdown Menu */}
+                {isOpen && (
+                    <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-card border border-border shadow-xl z-50 p-2 text-foreground animate-in fade-in zoom-in-95">
+                        {/* User Info Header */}
+                        <div className="p-3 border-b border-border/60 mb-2">
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="font-bold text-sm text-foreground truncate">{displayName}</span>
+                                {isPro ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold border border-amber-500/30">
+                                        <Crown className="w-3 h-3" /> PRO
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[10px] font-semibold">
+                                        Santri
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                        </div>
+
+                        {/* Status Akun */}
+                        <div className="px-3 py-2 bg-muted/40 rounded-xl mb-2 text-xs">
+                            <div className="flex items-center justify-between text-muted-foreground mb-1">
+                                <span>Status Akses:</span>
+                                <span className="font-bold text-foreground">
+                                    {isPro ? 'Akses Penuh (VIP)' : 'Akses Standar'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Tombol Pengaturan Tema & Warna */}
+                        <button
+                            onClick={() => {
+                                setIsOpen(false);
+                                setIsSettingsOpen(true);
+                            }}
+                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-border/40"
+                        >
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                                    <Palette className="w-3.5 h-3.5" />
+                                </div>
+                                <span>Tema & Warna Aplikasi</span>
+                            </div>
+                        </button>
+
+                        {/* Logout Button */}
+                        <button
+                            onClick={() => {
+                                setIsOpen(false);
+                                signOut();
+                            }}
+                            className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center gap-2"
+                        >
+                            <LogOut className="w-4 h-4" />
+                            <span>Keluar Akun</span>
+                        </button>
                     </div>
                 )}
-                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground mr-1" />
-            </button>
+            </div>
 
-            {/* Dropdown Menu */}
-            {isOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-card border border-border shadow-xl z-50 p-2 text-foreground animate-in fade-in zoom-in-95">
-                    {/* User Info Header */}
-                    <div className="p-3 border-b border-border/60 mb-2">
-                        <div className="flex items-center gap-2 mb-1">
-                            <span className="font-bold text-sm text-foreground truncate">{displayName}</span>
-                            {isPro ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold border border-amber-500/30">
-                                    <Crown className="w-3 h-3" /> PRO
-                                </span>
-                            ) : (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[10px] font-semibold">
-                                    Santri
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                    </div>
-
-                    {/* Status Akun */}
-                    <div className="px-3 py-2 bg-muted/40 rounded-xl mb-2 text-xs">
-                        <div className="flex items-center justify-between text-muted-foreground mb-1">
-                            <span>Status Akses:</span>
-                            <span className="font-bold text-foreground">
-                                {isPro ? 'Akses Penuh (VIP)' : 'Akses Standar'}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Logout Button */}
-                    <button
-                        onClick={() => {
-                            setIsOpen(false);
-                            signOut();
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center gap-2"
-                    >
-                        <LogOut className="w-4 h-4" />
-                        <span>Keluar Akun</span>
-                    </button>
-                </div>
-            )}
-        </div>
+            {/* Modal Pengaturan Tampilan & Warna */}
+            <GeneralSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+        </>
     );
 };
 

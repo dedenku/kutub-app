@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Palette } from 'lucide-react';
 import UserAuthMenu from './UserAuthMenu';
-import GeneralSettingsModal from '../ui/GeneralSettingsModal';
 import { appConfig } from '../../config/app-config';
 
 const navLinks = [
@@ -13,7 +11,6 @@ const navLinks = [
 ];
 
 const Header = () => {
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -96,28 +93,10 @@ const Header = () => {
               <div className="h-4 w-[1px] bg-border mx-1" />
 
               <UserAuthMenu />
-
-              {/* Tombol Pengaturan Tema & Warna */}
-              <button
-                onClick={() => setIsSettingsOpen(true)}
-                className="p-2 rounded-xl text-foreground/80 hover:text-primary hover:bg-muted border border-border/60 transition-all flex items-center justify-center shadow-sm group"
-                title="Pengaturan Warna & Tema Tampilan"
-                aria-label="Pengaturan Warna & Tema Tampilan"
-              >
-                <Palette className="w-4 h-4 text-foreground/80 group-hover:scale-110 group-hover:rotate-12 transition-transform duration-200" />
-              </button>
             </div>
 
             {/* Tombol Menu Mobile & Auth */}
-            <div className="md:hidden flex items-center gap-1.5">
-              <button
-                onClick={() => setIsSettingsOpen(true)}
-                className="p-2 rounded-xl text-foreground/80 hover:text-primary hover:bg-muted border border-border/60 transition-all flex items-center justify-center shadow-sm"
-                title="Pengaturan Tema & Warna"
-                aria-label="Pengaturan Tema & Warna"
-              >
-                <Palette className="w-4 h-4 text-primary" />
-              </button>
+            <div className="md:hidden flex items-center gap-2">
               <UserAuthMenu />
               <button
                 className="p-2 text-foreground"
@@ -131,9 +110,6 @@ const Header = () => {
             </div>
           </div>
         </nav>
-
-        {/* Modal Pengaturan Tampilan & Warna */}
-        <GeneralSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </header>
 
       {/* Overlay Menu Mobile */}
@@ -164,18 +140,6 @@ const Header = () => {
                 </NavLink>
               ))}
             </nav>
-            <div className="mt-8 pt-4 border-t border-border flex justify-center">
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setIsSettingsOpen(true);
-                }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-semibold text-xs border border-border shadow-sm transition-colors"
-              >
-                <Palette className="w-4 h-4 text-primary" />
-                <span>Pengaturan Tema & Warna</span>
-              </button>
-            </div>
           </div>
         </div>
       )}

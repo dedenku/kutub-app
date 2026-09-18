@@ -385,6 +385,7 @@ const BookPage = ({ setSliderState }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isToolbarOpen, setIsToolbarOpen] = useState(false);
     const [isAdvancedSettingsOpen, setIsAdvancedSettingsOpen] = useState(false);
+    const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
 
     const [activeChapter, setActiveChapter] = useState(null);
     const [isQuizMode, setQuizMode] = useState(false);
@@ -392,9 +393,42 @@ const BookPage = ({ setSliderState }) => {
 
     const [globalFocusId, setGlobalFocusId] = useState(null);
 
-    // Desktop collapsible sidebars
+    // Desktop collapsible & resizable left sidebar
+    const DEFAULT_LEFT_SIDEBAR_WIDTH = 290;
+    const [leftSidebarWidth, setLeftSidebarWidth] = useLocalStorage('kutub_left_sidebar_width', DEFAULT_LEFT_SIDEBAR_WIDTH);
+    const [isDraggingLeft, setIsDraggingLeft] = useState(false);
     const [isLeftSidebarCollapsed, setIsLeftSidebarCollapsed] = useLocalStorage('kutub_leftSidebarCollapsed', false);
     const [isRightSidebarCollapsed, setIsRightSidebarCollapsed] = useLocalStorage('kutub_rightSidebarCollapsed', false);
+
+    const handleResetAllSettings = () => {
+        resetSettings();
+        setLeftSidebarWidth(DEFAULT_LEFT_SIDEBAR_WIDTH);
+    };
+
+    const startResizingLeft = (mouseDownEvent) => {
+        mouseDownEvent.preventDefault();
+        setIsDraggingLeft(true);
+        const startX = mouseDownEvent.clientX;
+        const startWidth = typeof leftSidebarWidth === 'number' ? leftSidebarWidth : DEFAULT_LEFT_SIDEBAR_WIDTH;
+
+        const onMouseMove = (mouseMoveEvent) => {
+            const newWidth = Math.min(520, Math.max(220, startWidth + (mouseMoveEvent.clientX - startX)));
+            setLeftSidebarWidth(newWidth);
+        };
+
+        const onMouseUp = () => {
+            setIsDraggingLeft(false);
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onMouseUp);
+            document.body.style.cursor = 'default';
+            document.body.style.userSelect = 'auto';
+        };
+
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+    };
 
     const observerRef = useRef(null);
 
@@ -533,16 +567,55 @@ const BookPage = ({ setSliderState }) => {
     return (
         <div className="flex flex-col md:flex-row min-h-screen w-full !pt-0">
 
-            {/* KIRI: Daftar Isi Sidebar (Desktop) */}
-            <div className={`hidden md:flex flex-col shrink-0 transition-all duration-300 ease-in-out sticky self-start h-[calc(100vh-2rem)] top-4 ${isLeftSidebarCollapsed ? 'w-0 border-transparent' : 'w-72 px-4 border-r border-border'}`}>
+            {/* KIRI: Daftar Isi Sidebar (Desktop - Resizable & Collapsible) */}
+            <div 
+                style={{ width: isLeftSidebarCollapsed ? 0 : `${leftSidebarWidth || 290}px` }}
+                className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] top-4 relative overflow-visible z-20 ${
+                    isDraggingLeft ? '' : 'transition-[width] duration-300 ease-in-out'
+                } ${isLeftSidebarCollapsed ? 'border-transparent' : 'px-4 border-r border-border'}`}
+            >
+                {/* Collapse / Expand Toggle Button (Highly Visible) */}
                 <button
                     onClick={() => setIsLeftSidebarCollapsed(!isLeftSidebarCollapsed)}
-                    className="absolute right-0 translate-x-1/2 top-1/2 -translate-y-1/2 z-50 bg-background border border-border text-muted-foreground hover:text-foreground rounded-full p-1.5 shadow-sm flex items-center justify-center transition-transform hover:scale-110"
-                    title={isLeftSidebarCollapsed ? "Tampilkan Daftar Isi" : "Sembunyikan Daftar Isi"}
+                    className={`absolute top-1/2 -translate-y-1/2 z-50 transition-all duration-200 flex items-center justify-center shadow-md group ${
+                        isLeftSidebarCollapsed
+                            ? 'left-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-r-xl rounded-l-none py-3 px-1.5 border border-l-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
+                            : 'right-0 translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
+                    }`}
+                    title={isLeftSidebarCollapsed ? "Buka Daftar Isi" : "Sembunyikan Daftar Isi"}
+                    aria-label={isLeftSidebarCollapsed ? "Buka Daftar Isi" : "Sembunyikan Daftar Isi"}
                 >
-                    {isLeftSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                    {isLeftSidebarCollapsed ? (
+                        <div className="flex flex-col items-center gap-1">
+                            <ChevronRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
+                            <span className="[writing-mode:vertical-lr] rotate-180 text-[10px] font-bold tracking-wider uppercase">Daftar Isi</span>
+                        </div>
+                    ) : (
+                        <ChevronLeft size={16} />
+                    )}
                 </button>
-                <div className={`w-full h-full overflow-hidden transition-opacity duration-200 ${isLeftSidebarCollapsed ? 'opacity-0 invisible' : 'opacity-100 visible'}`}>
+
+                {/* Resizer Handle Bar (Hover / Drag with Enhanced Hit Area) */}
+                {!isLeftSidebarCollapsed && (
+                    <div
+                        onMouseDown={startResizingLeft}
+                        onDoubleClick={() => setLeftSidebarWidth(DEFAULT_LEFT_SIDEBAR_WIDTH)}
+                        style={{ cursor: 'col-resize', right: '-8px' }}
+                        className="absolute top-0 w-4 h-full z-40 group flex items-center justify-center select-none"
+                        title="Tarik untuk mengubah lebar (Klik 2x untuk reset ukuran)"
+                    >
+                        <div 
+                            style={{ cursor: 'col-resize' }}
+                            className={`w-[2px] h-full transition-all duration-150 group-hover:w-[3px] ${
+                                isDraggingLeft 
+                                    ? 'bg-primary w-[3px] shadow-sm' 
+                                    : 'bg-transparent group-hover:bg-primary/60'
+                            }`} 
+                        />
+                    </div>
+                )}
+
+                <div className={`w-full h-full overflow-hidden transition-opacity duration-200 ${isLeftSidebarCollapsed ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'}`}>
                     <TableOfContents
                         chapters={allChapters}
                         currentBook={currentBook}
@@ -559,10 +632,10 @@ const BookPage = ({ setSliderState }) => {
             </div>
 
             {/* TENGAH: Area Baca Utama */}
-            <main className="flex-1 transition-all duration-300 ease-in-out px-4 md:px-8 max-w-5xl mx-auto min-w-0 pb-32">
+            <main className="flex-1 transition-all duration-300 ease-in-out px-2 sm:px-4 md:px-8 max-w-5xl mx-auto min-w-0 pb-32 w-full">
 
                 {/* Sticky Header untuk Navigasi Cepat & Judul */}
-                <div className="sticky z-30 transition-all duration-300 ease-in-out bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border shadow-sm w-[calc(100%+2rem)] -ml-4 md:w-full md:ml-0 py-3 md:py-3.5 px-4 md:px-6 mb-4 md:mb-6 flex items-center justify-between rounded-none top-0">
+                <div className="sticky z-30 transition-all duration-300 ease-in-out bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border shadow-sm w-[calc(100%+1rem)] -ml-2 sm:w-full sm:ml-0 py-2.5 sm:py-3 md:py-3.5 px-3 sm:px-4 md:px-6 mb-3 sm:mb-4 md:mb-6 flex items-center justify-between rounded-none top-0">
 
                     {/* Sisi Kiri: Breadcrumb / Mobile TOC */}
                     <div className="flex items-center gap-2">
@@ -626,53 +699,23 @@ const BookPage = ({ setSliderState }) => {
                                     <ThemeToggle />
                                 </div>
 
-                                <div className="flex flex-col h-full">
-                                    {isAdvancedSettingsOpen ? (
-                                        <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-300">
-                                            <button
-                                                onClick={() => setIsAdvancedSettingsOpen(false)}
-                                                className="flex items-center gap-2 mb-4 text-xs font-bold text-muted-foreground hover:text-primary transition-colors w-fit rounded-lg py-1 pr-2"
-                                            >
-                                                <ChevronLeft className="w-4 h-4" /> Kembali
-                                            </button>
-                                            <DisplaySettings settings={settings} updateSettings={updateSettings} onReset={resetSettings} inline={true} isOpen={true} lessonData={activeChapter || allChapters[0]} />
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-col h-full animate-in fade-in slide-in-from-left-4 duration-300">
-                                            <LearningToolbar
-                                                settings={settings}
-                                                updateSettings={updateSettings}
-                                                onReset={resetSettings}
-                                                isSettingsOpen={true}
-                                                setSettingsOpen={() => { }}
-                                                lessonData={activeChapter || allChapters[0]}
-                                                showFullTranslation={showFullTranslation}
-                                                setShowFullTranslation={setShowFullTranslation}
-                                                compact={false}
-                                                onOpenAdvancedSettings={() => setIsAdvancedSettingsOpen(true)}
-                                            />
-
-                                            <div className="mt-6 flex flex-col gap-3">
-                                                {activeChapter?.textData?.some(p => p.some(w => w.tasykil_options?.length > 0)) && (
-                                                    <Button
-                                                        onClick={() => updateSettings({ isTasykilMode: true })}
-                                                        className="w-full gap-2 font-bold py-5 text-base rounded-xl"
-                                                    >
-                                                        <span className="font-arabic text-xl mb-0.5">شَ</span> Mulai Mode Tasykil
-                                                    </Button>
-                                                )}
-
-                                                {activeChapter?.quizData?.length > 0 && (
-                                                    <Button
-                                                        onClick={() => setQuizMode(true)}
-                                                        className="w-full gap-2 font-bold py-5 text-base rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                                                    >
-                                                        <PlayCircle className="w-5 h-5" /> Mulai Kuis Ujian
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
+                                <div className="flex flex-col h-full pb-8">
+                                    <LearningToolbar
+                                        settings={settings}
+                                        updateSettings={updateSettings}
+                                        onReset={handleResetAllSettings}
+                                        lessonData={activeChapter || allChapters[0]}
+                                        showFullTranslation={showFullTranslation}
+                                        setShowFullTranslation={setShowFullTranslation}
+                                        onStartTasykil={() => {
+                                            setIsToolbarOpen(false);
+                                            updateSettings({ isTasykilMode: true });
+                                        }}
+                                        onStartQuiz={() => {
+                                            setIsToolbarOpen(false);
+                                            setQuizMode(true);
+                                        }}
+                                    />
                                 </div>
                             </SheetContent>
                         </Sheet>
@@ -695,7 +738,7 @@ const BookPage = ({ setSliderState }) => {
                 )}
 
                 {/* Single Seamless Paper Container */}
-                <div className="bg-card text-card-foreground border border-border shadow-sm rounded-2xl p-6 md:p-10 min-h-[50vh] space-y-2 mt-4">
+                <div className="bg-card text-card-foreground border border-border shadow-sm rounded-xl sm:rounded-2xl p-3 sm:p-6 md:p-10 min-h-[50vh] space-y-2 mt-2 sm:mt-4">
                     {allChapters.map((chapter, index) => {
                         const chapterId = chapter.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
 
@@ -780,50 +823,57 @@ const BookPage = ({ setSliderState }) => {
             </main>
 
             {/* KANAN: Bilah Toolbar Pengaturan Baca (Desktop) */}
-            <div className={`hidden md:flex flex-col shrink-0 transition-all duration-300 ease-in-out sticky self-start h-[calc(100vh-2rem)] top-4 ${isRightSidebarCollapsed ? 'w-0 border-transparent' : 'w-80 px-4 border-l border-border'}`}>
+            <div className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] top-4 relative overflow-visible z-20 transition-all duration-300 ease-in-out ${
+                isRightSidebarCollapsed 
+                    ? 'w-0 border-transparent px-0' 
+                    : 'w-80 px-4 border-l border-border'
+            }`}>
+                {/* Collapse / Expand Toggle Button (Highly Visible) */}
                 <button
                     onClick={() => setIsRightSidebarCollapsed(!isRightSidebarCollapsed)}
-                    className="absolute left-0 -translate-x-1/2 top-1/2 -translate-y-1/2 z-50 bg-background border border-border text-muted-foreground hover:text-foreground rounded-full p-1.5 shadow-sm flex items-center justify-center transition-transform hover:scale-110"
-                    title={isRightSidebarCollapsed ? "Tampilkan Pengaturan Baca" : "Sembunyikan Pengaturan Baca"}
+                    className={`absolute top-1/2 -translate-y-1/2 z-50 transition-all duration-200 flex items-center justify-center shadow-md group ${
+                        isRightSidebarCollapsed
+                            ? 'right-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-l-xl rounded-r-none py-3 px-1.5 border border-r-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
+                            : 'left-0 -translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
+                    }`}
+                    title={isRightSidebarCollapsed ? "Buka Pengaturan Baca" : "Sembunyikan Pengaturan Baca"}
+                    aria-label={isRightSidebarCollapsed ? "Buka Pengaturan Baca" : "Sembunyikan Pengaturan Baca"}
                 >
-                    {isRightSidebarCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                    {isRightSidebarCollapsed ? (
+                        <div className="flex flex-col items-center gap-1">
+                            <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
+                            <span className="[writing-mode:vertical-lr] text-[10px] font-bold tracking-wider uppercase">Pengaturan</span>
+                        </div>
+                    ) : (
+                        <ChevronRight size={16} />
+                    )}
                 </button>
-                <div className={`w-full h-full overflow-y-auto transition-opacity duration-200 ${isRightSidebarCollapsed ? 'opacity-0 invisible' : 'opacity-100 visible'}`}>
+
+                <div className={`w-full h-full transition-opacity duration-200 ${
+                    isRightSidebarCollapsed 
+                        ? 'opacity-0 invisible overflow-hidden pointer-events-none' 
+                        : 'opacity-100 visible'
+                } ${
+                    isAdvancedOpen ? 'overflow-y-auto sleek-scrollbar pr-1' : 'overflow-y-auto no-scrollbar'
+                }`}>
                     <div className="flex items-center justify-between mb-4 border-b pb-2 border-border">
                         <h2 className="text-base font-bold text-foreground">Pengaturan Baca</h2>
                         <ThemeToggle />
                     </div>
 
-                    <LearningToolbar
-                        settings={settings}
-                        updateSettings={updateSettings}
-                        onReset={resetSettings}
-                        isSettingsOpen={true}
-                        setSettingsOpen={() => { }}
-                        lessonData={activeChapter || allChapters[0]}
-                        showFullTranslation={showFullTranslation}
-                        setShowFullTranslation={setShowFullTranslation}
-                        compact={false}
-                    />
-
-                    <div className="mt-4 flex flex-col gap-2.5 pb-8">
-                        {activeChapter?.textData?.some(p => p.some(w => w.tasykil_options?.length > 0)) && (
-                            <Button
-                                onClick={() => updateSettings({ isTasykilMode: true })}
-                                className="w-full gap-2 font-bold py-5 text-sm rounded-xl"
-                            >
-                                <span className="font-arabic text-xl mb-0.5">شَ</span> Mulai Mode Tasykil
-                            </Button>
-                        )}
-
-                        {activeChapter?.quizData?.length > 0 && (
-                            <Button
-                                onClick={() => setQuizMode(true)}
-                                className="w-full gap-2 font-bold py-5 text-sm rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                            >
-                                <PlayCircle className="w-5 h-5" /> Mulai Kuis Ujian
-                            </Button>
-                        )}
+                    <div className="pb-4">
+                        <LearningToolbar
+                            settings={settings}
+                            updateSettings={updateSettings}
+                            onReset={handleResetAllSettings}
+                            lessonData={activeChapter || allChapters[0]}
+                            showFullTranslation={showFullTranslation}
+                            setShowFullTranslation={setShowFullTranslation}
+                            onStartTasykil={() => updateSettings({ isTasykilMode: true })}
+                            onStartQuiz={() => setQuizMode(true)}
+                            isAdvancedOpen={isAdvancedOpen}
+                            setIsAdvancedOpen={setIsAdvancedOpen}
+                        />
                     </div>
                 </div>
             </div>
