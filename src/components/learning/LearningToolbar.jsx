@@ -1,6 +1,7 @@
+import { appConfig } from '../../config/app-config';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
-  BookOpen, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw, 
+  BookOpen, FileText, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw, 
   Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2
 } from 'lucide-react';
 
@@ -23,6 +24,7 @@ const LearningToolbar = ({
   updateSettings,
   onReset,
   lessonData,
+  allChapters = [],
   showFullTranslation,
   setShowFullTranslation,
   onStartTasykil,
@@ -58,7 +60,7 @@ const LearningToolbar = ({
     return lessonData?.quizData && lessonData.quizData.length > 0;
   }, [lessonData]);
 
-  const hasFullTranslation = Boolean(lessonData?.fullTranslation);
+  const hasFullTranslation = Boolean(lessonData?.fullTranslation) || allChapters?.some(c => Boolean(c.fullTranslation));
 
   const translationAvailability = useMemo(() => {
     if (!lessonData?.textData) {
@@ -106,15 +108,34 @@ const LearningToolbar = ({
     }
   }, [lessonData, translationAvailability, settings.translationLang]);
 
-  // Font size stepper helpers
-  const arabicSize = settings.arabicSize || 1.75;
+  // Font size stepper helpers (independen untuk Mode Arab & Mode Terjemahan Lengkap)
+  const arabicSize = settings.arabicSize || (appConfig.defaultTextSettings?.arabicSize || 1.35);
+  const fullTranslationSize = settings.fullTranslationSize || (appConfig.defaultTextSettings?.fullTranslationSize || 1.05);
+
+  const currentSize = showFullTranslation ? fullTranslationSize : arabicSize;
+  const defaultBaseSize = showFullTranslation ? (appConfig.defaultTextSettings?.fullTranslationSize || 1.05) : (appConfig.defaultTextSettings?.arabicSize || 1.35);
+  const minSize = showFullTranslation ? 0.75 : 1.25;
+  const maxSize = showFullTranslation ? 2.25 : 3.0;
+  const step = showFullTranslation ? 0.05 : 0.125;
+
   const handleIncreaseFontSize = () => {
-    const nextSize = Math.min(3.0, Math.round((arabicSize + 0.125) * 1000) / 1000);
-    updateSettings({ arabicSize: nextSize });
+    if (showFullTranslation) {
+      const nextSize = Math.min(maxSize, Math.round((fullTranslationSize + step) * 1000) / 1000);
+      updateSettings({ fullTranslationSize: nextSize });
+    } else {
+      const nextSize = Math.min(maxSize, Math.round((arabicSize + step) * 1000) / 1000);
+      updateSettings({ arabicSize: nextSize });
+    }
   };
+
   const handleDecreaseFontSize = () => {
-    const nextSize = Math.max(1.25, Math.round((arabicSize - 0.125) * 1000) / 1000);
-    updateSettings({ arabicSize: nextSize });
+    if (showFullTranslation) {
+      const nextSize = Math.max(minSize, Math.round((fullTranslationSize - step) * 1000) / 1000);
+      updateSettings({ fullTranslationSize: nextSize });
+    } else {
+      const nextSize = Math.max(minSize, Math.round((arabicSize - step) * 1000) / 1000);
+      updateSettings({ arabicSize: nextSize });
+    }
   };
 
   const hasPractice = hasTasykilData || hasQuizData;
@@ -240,7 +261,7 @@ const LearningToolbar = ({
                 </button>
               )}
 
-              {/* Terjemah Utuh (Jika ada data) */}
+              {/* Terjemah Lengkap / Teks Utuh */}
               {hasFullTranslation && (
                 <button
                   type="button"
@@ -252,10 +273,10 @@ const LearningToolbar = ({
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs">
-                      📄
+                    <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs text-primary">
+                      <FileText className="w-3.5 h-3.5" />
                     </span>
-                    <span>Teks Utuh</span>
+                    <span>Terjemah Lengkap</span>
                   </div>
                   {showFullTranslation && <Check className="w-3.5 h-3.5" />}
                 </button>
@@ -267,29 +288,29 @@ const LearningToolbar = ({
           <div className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Ukuran Teks Arab
+                {showFullTranslation ? 'Ukuran Teks Terjemah' : 'Ukuran Teks Arab'}
               </span>
               <span className="text-xs font-extrabold text-primary">
-                {Math.round((arabicSize / 1.75) * 100)}%
+                {Math.round((currentSize / defaultBaseSize) * 100)}%
               </span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleDecreaseFontSize}
-                disabled={arabicSize <= 1.25}
+                disabled={currentSize <= minSize}
                 className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
                 title="Perkecil Ukuran Teks"
               >
                 <span>A -</span>
               </button>
               <div className="px-3 py-1.5 rounded-xl bg-muted/30 border border-border/40 text-xs font-mono font-bold text-foreground">
-                {arabicSize.toFixed(2)}rem
+                {currentSize.toFixed(2)}rem
               </div>
               <button
                 type="button"
                 onClick={handleIncreaseFontSize}
-                disabled={arabicSize >= 3.0}
+                disabled={currentSize >= maxSize}
                 className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
                 title="Perbesar Ukuran Teks"
               >
@@ -423,6 +444,19 @@ const LearningToolbar = ({
                     className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
                   />
                 </label>
+
+                {/* Tampilkan Terjemah Lengkap */}
+                {hasFullTranslation && (
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span className="text-xs text-foreground">Buka Terjemah Lengkap</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(showFullTranslation)}
+                      onChange={(e) => setShowFullTranslation(e.target.checked)}
+                      className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                    />
+                  </label>
+                )}
 
                 {/* Tampilkan Semua Terjemah */}
                 <label className="flex items-center justify-between cursor-pointer">

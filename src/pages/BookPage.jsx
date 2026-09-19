@@ -740,6 +740,7 @@ const BookPage = ({ setSliderState }) => {
                                         updateSettings={updateSettings}
                                         onReset={handleResetAllSettings}
                                         lessonData={activeChapter || allChapters[0]}
+                                        allChapters={allChapters}
                                         showFullTranslation={showFullTranslation}
                                         setShowFullTranslation={setShowFullTranslation}
                                         onStartTasykil={() => {
@@ -838,11 +839,7 @@ const BookPage = ({ setSliderState }) => {
                                         setSliderState={setSliderState}
                                         globalFocusId={globalFocusId}
                                         setGlobalFocusId={setGlobalFocusId}
-                                        fullTranslationContent={
-                                            <div className={`mt-4 transition-opacity duration-300 ${settings.isFocusMode ? 'paragraph-unfocused' : ''}`}>
-                                                <FullTranslation text={chapter.fullTranslation || ''} isVisible={showFullTranslation} />
-                                            </div>
-                                        }
+                                        showFullTranslation={showFullTranslation}
                                     />
                                 </div>
 
@@ -898,6 +895,7 @@ const BookPage = ({ setSliderState }) => {
                             updateSettings={updateSettings}
                             onReset={handleResetAllSettings}
                             lessonData={activeChapter || allChapters[0]}
+                            allChapters={allChapters}
                             showFullTranslation={showFullTranslation}
                             setShowFullTranslation={setShowFullTranslation}
                             onStartTasykil={() => updateSettings({ isTasykilMode: true })}

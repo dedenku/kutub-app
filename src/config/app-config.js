@@ -37,6 +37,9 @@ export const appConfig = {
         // --- Terjemahan Latin (Tooltip / Toast) ---
         tooltipSize: 0.6,       // Ukuran font kotak terjemahan Latin di bawah kata.
 
+        // --- Terjemahan Lengkap (Mode Buku Terjemah) ---
+        fullTranslationSize: 1, // (rem) Ukuran font teks terjemahan pada Mode Buku Terjemahan Lengkap.
+
         // --- Makna Gandul (Teks Pegon Miring) ---
         pegonSize: 0.9,          // Ukuran font aksara Pegon miring.
         pegonAngle: -35,         // Derajat kemiringan rotasi teks Pegon (misal: -35deg).
@@ -70,7 +73,7 @@ export const appConfig = {
         simbolLogatUseArabicNumerals: true, // true = Mengubah angka Latin (0-9) pada simbol logat menjadi angka Arab-India (٠-٩)
 
         // --- Panel Penjelasan (I'rab & Kamus) ---
-        irabSize: 1.35,           // Ukuran teks pada pop-up penjelasan I'rab / Tarkib.
+        irabSize: 1.25,           // Ukuran teks pada pop-up penjelasan I'rab / Tarkib.
         accordionTitleSize: '14px',   // Ukuran font judul pada lipatan "Penjelasan Tambahan / Kamus".
         accordionContentSize: '14px', // Ukuran font isi teks penjelasan dalam fitur lipatan.
 
@@ -111,7 +114,7 @@ export const appConfig = {
     defaultFeatures: {
         isHarakatMode: true,           // true = Harakat standar menyala sejak awal.
         isTranslationMode: false,      // true = Mode Terjemah Per Kata otomatis menyala di awal.
-        translationLang: 'indonesia',  // Bahasa Terjemahan Per Kata default: 'indonesia', 'pegon_id', 'pegon_su', atau 'pegon_jv'.
+        translationLang: 'Indonesia',  // Bahasa Terjemahan Per Kata default: 'indonesia', 'pegon_id', 'pegon_su', atau 'pegon_jv'.
         showAllTranslations: false,    // true = Semua terjemahan per-kata terbuka sekaligus sejak awal.
         showAllHarakat: false,         // true = Semua harakat Tasykil terbuka sekaligus sejak awal.
         isFocusMode: false,            // true = Mode Fokus layar penuh (tanpa bilah menu & toolbar).
@@ -163,7 +166,7 @@ export const appConfig = {
     // 7. KONFIGURASI SEWA & PEMBELIAN (WHATSAPP ADMIN)
     // ---------------------------------------------------------
     monetization: {
-        adminWhatsApp: '6281234567890', // Nomor WhatsApp Admin (format internasional 628...)
+        adminWhatsApp: '6283116969991', // Nomor WhatsApp Admin (format internasional 628...)
         adminName: 'Admin Kutub App',
         currencySymbol: 'Rp',
         plans: [

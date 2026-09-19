@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import UserBadge from '../components/ui/UserBadge';
 import data from '../data/sponsors-contributors.json';
 import { appConfig } from '../config/app-config';
-import { 
-    BookOpen, Sparkles, Compass, GraduationCap, 
-    ShieldCheck, HeartHandshake, Layers, ArrowLeft, ArrowRight 
+import {
+    BookOpen, Sparkles, Compass, GraduationCap,
+    ShieldCheck, HeartHandshake, Layers, ArrowLeft, ArrowRight
 } from 'lucide-react';
 
 const AboutUsPage = () => {
@@ -13,7 +13,7 @@ const AboutUsPage = () => {
 
     return (
         <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-12 animate-fade-in">
-            
+
             {/* Header / Hero */}
             <div className="text-center max-w-3xl mx-auto space-y-4">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold border border-primary/20 shadow-sm">
@@ -114,7 +114,7 @@ const AboutUsPage = () => {
                         <HeartHandshake className="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 className="text-lg font-bold text-foreground">Tim Pengembang & Editor</h3>
+                        <h3 className="text-lg font-bold text-foreground">Tim Pengembang</h3>
                         <p className="text-xs text-muted-foreground">Sosok di balik digitalisasi teks, penyusunan makna, dan pengembangan antarmuka</p>
                     </div>
                 </div>

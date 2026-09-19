@@ -1,50 +1,42 @@
 [
   {
     "id": 1,
-    "name": "Hamba Allah",
-    "avatar": "👳‍♂️",
-    "amount": 5000000,
-    "type": "sponsor",
+    "name": "Deden",
+    "avatar": "😎",
+    "role": "CEO",
+    "type": "developer",
     "profileUrl": "#"
   },
   {
     "id": 2,
-    "name": "Sponsor Dua",
-    "avatar": "😇",
-    "amount": 2500000,
-    "type": "sponsor",
+    "name": "Ka'bal",
+    "avatar": "🧑‍💻",
+    "role": "CTO",
+    "type": "developer",
     "profileUrl": "#"
   },
   {
     "id": 3,
-    "name": "Deden",
-    "avatar": "🧑‍💻",
-    "role": "Lead Developer & UI/UX",
+    "name": "Umam",
+    "avatar": "👨‍🏫",
+    "role": "Product Manager",
     "type": "developer",
     "profileUrl": "#"
   },
   {
     "id": 4,
-    "name": "Ka'bal",
-    "avatar": "👳",
-    "role": "Translator",
+    "name": "Teti",
+    "avatar": "🧕",
+    "role": "Chief Financial Officer",
     "type": "developer",
     "profileUrl": "#"
   },
   {
     "id": 5,
-    "name": "Umam",
-    "avatar": "👨‍🏫",
-    "role": "Editor",
+    "name": "Anjani",
+    "avatar": "😇",
+    "role": "Operational Lead",
     "type": "developer",
-    "profileUrl": "#"
-  },
-  {
-    "id": 6,
-    "name": "Sponsor Tiga",
-    "avatar": "🧕",
-    "amount": 1000000,
-    "type": "sponsor",
     "profileUrl": "#"
   }
 ]

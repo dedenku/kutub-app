@@ -1,3 +1,4 @@
+import FullTranslation from './FullTranslation';
 import React, { useState, useEffect, useContext } from 'react';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
@@ -10,7 +11,8 @@ const LessonContent = ({
   setSliderState, 
   fullTranslationContent, 
   globalFocusId, 
-  setGlobalFocusId 
+  setGlobalFocusId,
+  showFullTranslation = false
 }) => {
   const { settings, isNgaLogatMode, showAllNgaLogat, isPegonMode, showAllPegon } = useContext(AppContext);
   const [harakatStates, setHarakatStates] = useState({});
@@ -25,7 +27,7 @@ const LessonContent = ({
     setTranslationStates({});
     setNgaLogatStates({});
     setPegonStates({});
-  }, [lessonData.id]);
+  }, [lessonData?.id, lessonData?._path, lessonData?.title]);
 
   // Auto-Reset cerdas: Bersihkan status klik kata individual saat switch 'Tampilkan Semua' atau 'Mode Interaktif' diubah/dimatikan
   useEffect(() => {
@@ -249,66 +251,79 @@ const LessonContent = ({
 
   return (
     <div className="flex flex-col w-full">
-      {lessonData.textData && (
-        <div id="text-container" className="text-right leading-loose font-arabic select-none" dir="rtl" style={{ fontSize: 'var(--arabic-font-size)', lineHeight: 'var(--arabic-line-height)' }}>
-          {lessonData.textData.map((paragraph, pIndex) => {
-            const paragraphId = `${lessonData.id || lessonData.title}-${pIndex}`;
-            const isUnfocused = settings.isFocusMode && globalFocusId && globalFocusId !== paragraphId;
-            const items = processParagraphItems(paragraph);
-
-            return (
-              <div key={pIndex} className={`mb-6 transition-opacity duration-300 paragraph-container ${isUnfocused ? 'paragraph-unfocused' : ''}`}>
-                {items.map((item, iIdx) => {
-                  if (item.type === 'prose') {
-                    return (
-                      <React.Fragment key={iIdx}>
-                        {item.words.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
-                      </React.Fragment>
-                    );
-                  } else if (item.type === 'syair') {
-                    return (
-                      <div 
-                        key={iIdx} 
-                        className="w-full max-w-4xl mx-auto my-6 md:my-8 px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-4 md:gap-5 rounded-2xl bg-primary/[0.03] dark:bg-primary/[0.06] border border-primary/20 shadow-xs"
-                      >
-                        {item.stanzas.map((stanza, sIdx) => (
-                          <div
-                            key={sIdx}
-                            className="relative w-full grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10 lg:gap-14 items-baseline border-b border-border/50 pb-3.5 last:border-b-0 last:pb-0"
-                          >
-                            {/* Right Column (RTL): Shadr (Paruh Awal Bait) */}
-                            <div className="w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2" dir="rtl">
-                              {stanza.shadr.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
-                            </div>
-
-                            {/* Left Column (RTL): 'Ajuz (Paruh Akhir Bait - Menjorok ke kiri di HP) */}
-                            <div className={`w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2 md:pr-0 ${showMobileBorder ? 'pr-4 border-r-2 border-primary/30 md:border-r-0' : ''}`} dir="rtl">
-                              {stanza.ajuz.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
-                            </div>
-
-                            {/* Ornamen Pemisah Tengah di Desktop (Dapat diubah di app-config.js) */}
-                            {showOrnament && (
-                              <div
-                                className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-primary/70 dark:text-primary/80 font-bold pointer-events-none select-none transition-all duration-200"
-                                style={{ fontSize: `calc(var(--arabic-font-size) * ${ornamentScale})` }}
-                              >
-                                {ornamentSymbol}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  }
-                  return null;
-                })}
-              </div>
-            );
-          })}
+      {/* Tampilan Mode Buku Terjemah (Hanya teks terjemahan jika mode aktif & tersedia) */}
+      {showFullTranslation && lessonData.fullTranslation ? (
+        <div className="w-full my-2 animate-in fade-in duration-300">
+          <FullTranslation text={lessonData.fullTranslation} isVisible={true} isBookMode={true} />
         </div>
+      ) : (
+        <>
+          {showFullTranslation && !lessonData.fullTranslation && lessonData.textData && (
+            <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between">
+              <span>ℹ️ Terjemahan lengkap untuk bab ini belum tersedia. Menampilkan naskah Arab.</span>
+            </div>
+          )}
+
+          {lessonData.textData && (
+            <div id="text-container" className="text-right leading-loose font-arabic select-none" dir="rtl" style={{ fontSize: 'var(--arabic-font-size)', lineHeight: 'var(--arabic-line-height)' }}>
+              {lessonData.textData.map((paragraph, pIndex) => {
+                const paragraphId = `${lessonData.id || lessonData.title}-${pIndex}`;
+                const isUnfocused = settings.isFocusMode && globalFocusId && globalFocusId !== paragraphId;
+                const items = processParagraphItems(paragraph);
+
+                return (
+                  <div key={pIndex} className={`mb-6 transition-opacity duration-300 paragraph-container ${isUnfocused ? 'paragraph-unfocused' : ''}`}>
+                    {items.map((item, iIdx) => {
+                      if (item.type === 'prose') {
+                        return (
+                          <React.Fragment key={iIdx}>
+                            {item.words.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                          </React.Fragment>
+                        );
+                      } else if (item.type === 'syair') {
+                        return (
+                          <div 
+                            key={iIdx} 
+                            className="w-full max-w-4xl mx-auto my-6 md:my-8 px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-4 md:gap-5 rounded-2xl bg-primary/[0.03] dark:bg-primary/[0.06] border border-primary/20 shadow-xs"
+                          >
+                            {item.stanzas.map((stanza, sIdx) => (
+                              <div
+                                key={sIdx}
+                                className="relative w-full grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10 lg:gap-14 items-baseline border-b border-border/50 pb-3.5 last:border-b-0 last:pb-0"
+                              >
+                                {/* Right Column (RTL): Shadr (Paruh Awal Bait) */}
+                                <div className="w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2" dir="rtl">
+                                  {stanza.shadr.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                                </div>
+
+                                {/* Left Column (RTL): 'Ajuz (Paruh Akhir Bait - Menjorok ke kiri di HP) */}
+                                <div className={`w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2 md:pr-0 ${showMobileBorder ? 'pr-4 border-r-2 border-primary/30 md:border-r-0' : ''}`} dir="rtl">
+                                  {stanza.ajuz.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                                </div>
+
+                                {/* Ornamen Pemisah Tengah di Desktop (Dapat diubah di app-config.js) */}
+                                {showOrnament && (
+                                  <div
+                                    className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-primary/70 dark:text-primary/80 font-bold pointer-events-none select-none transition-all duration-200"
+                                    style={{ fontSize: `calc(var(--arabic-font-size) * ${ornamentScale})` }}
+                                  >
+                                    {ornamentSymbol}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
-      
-      {fullTranslationContent}
 
       {lessonData.MdxComponent && (
         <div className={`transition-all duration-300 mb-8 ${!isStandaloneMdx ? 'mt-8 border border-border rounded-xl bg-muted/30 overflow-hidden' : ''}`}>

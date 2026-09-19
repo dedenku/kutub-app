@@ -3,7 +3,7 @@ import masterIndex from '../data/master-index.json';
 
 // Vite's import.meta.glob provides a map of paths to dynamic import functions.
 // We use an absolute path from the project root to avoid ambiguity.
-const lessonModules = import.meta.glob('/src/data/**/*.json');
+const lessonModules = import.meta.glob('../data/**/*.json');
 
 export function useLesson(lessonId) {
   const [lessonData, setLessonData] = useState(null);

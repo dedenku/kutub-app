@@ -16,6 +16,7 @@ const applySettingsToDOM = (settings) => {
   document.documentElement.style.setProperty('--arabic-line-height', settings.lineHeight);
   document.documentElement.style.setProperty('--word-spacing', `${settings.wordSpacing}rem`);
   document.documentElement.style.setProperty('--irab-font-size', `${settings.irabSize}rem`);
+  document.documentElement.style.setProperty('--full-translation-size', `${settings.fullTranslationSize || 1.05}rem`);
   
   // Calculate nga-logat size proportional to arabic size using simbolLogatSizeScale
   const symbolScale = settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : (appConfig.defaultTextSettings.simbolLogatSizeScale || 0.6);

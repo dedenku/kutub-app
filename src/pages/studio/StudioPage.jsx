@@ -52,7 +52,7 @@ const StudioPage = () => {
         const loadLessons = async () => {
             try {
                 // 1. Load Manifests
-                const manifestModules = import.meta.glob('/src/data/books/*/manifest.json', { eager: true });
+                const manifestModules = import.meta.glob('../../data/books/*/manifest.json', { eager: true });
                 const booksList = Object.keys(manifestModules).map(mPath => {
                     const manifest = manifestModules[mPath].default || manifestModules[mPath];
                     const parts = mPath.split('/');
@@ -75,7 +75,7 @@ const StudioPage = () => {
 
                 // 2. Load Chapters & MDX
                 const ignoreFiles = ['master-index.json', 'ngalogat-symbol-colors.json', 'sponsors-contributors.json', 'rumus-logat.json', 'manifest.json'];
-                const modules = import.meta.glob('/src/data/**/*.{json,mdx}');
+                const modules = import.meta.glob('../../data/**/*.{json,mdx}');
                 const keys = Object.keys(modules).filter(path => {
                     const filename = path.split('/').pop();
                     return !ignoreFiles.includes(filename);

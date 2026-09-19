@@ -1,10 +1,10 @@
 {
   "title": "Mukadimah",
   "titleArabic": "مقدّمة",
-  "fullTranslation": "",
+  "fullTranslation": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang\r\nSegala puji hanya kepada Allah Tuhan semesta alam, dan kepadaNya jualah kita memohon pertolongan atas segala perkara dunia dan akhirat. Dan shalawat serta salamNya semoga selalu tercurah kepada baginda Nabi Besar Muhammad SAW Penutup para nabi, juga terhadap keluarga, sahabat sekalian. Dan tiada daya upaya kecuali dengan pertolongan Allah Yang Maha Tinggi lagi Maha Perkasa.",
   "reference": "Matan Safinah",
   "isPremium": false,
-  "bookSlug": "al-ajurrumiyyah",
+  "bookSlug": "safinatun-najah",
   "textData": [
     [
       {
@@ -669,8 +669,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "أَحَقَّ",
@@ -685,8 +684,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "الْحَقِّ",
@@ -701,8 +699,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "حَقَّ",
@@ -717,8 +714,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "الْمُعَلِّمِ",
@@ -733,13 +729,22 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
-        "isShatrDivider": true,
-        "isDecoratedShatr": true,
-        "isSyair": true
+        "berharakat": "",
+        "gundul": "",
+        "terjemahan": "",
+        "simbol_logat": "",
+        "pegon_id": "",
+        "pegon_su": "",
+        "pegon_jv": "",
+        "irab": "",
+        "kamus": "",
+        "tasykil_options": "",
+        "isDecoratedTitle": false,
+        "isTitle": false,
+        "isNewLine": false
       },
       {
         "berharakat": "وَأَوْجَبَهُ",
@@ -754,8 +759,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "حِفْظًا",
@@ -770,8 +774,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "عَلَى كُلِّ",
@@ -786,8 +789,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "مُسْلِمِ",
@@ -802,12 +804,22 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
-        "isBaitDivider": true,
-        "isSyair": true
+        "berharakat": "",
+        "gundul": "",
+        "terjemahan": "",
+        "simbol_logat": "",
+        "pegon_id": "",
+        "pegon_su": "",
+        "pegon_jv": "",
+        "irab": "",
+        "kamus": "",
+        "tasykil_options": "",
+        "isDecoratedTitle": false,
+        "isTitle": false,
+        "isNewLine": false
       },
       {
         "berharakat": "لَقَدْ حُقَّ",
@@ -822,8 +834,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "أَنْ يُهْدَى",
@@ -838,8 +849,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "إِلَيْهِ",
@@ -854,8 +864,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "كَرَامَةً",
@@ -870,13 +879,22 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
-        "isShatrDivider": true,
-        "isDecoratedShatr": true,
-        "isSyair": true
+        "berharakat": "",
+        "gundul": "",
+        "terjemahan": "",
+        "simbol_logat": "",
+        "pegon_id": "",
+        "pegon_su": "",
+        "pegon_jv": "",
+        "irab": "",
+        "kamus": "",
+        "tasykil_options": "",
+        "isDecoratedTitle": false,
+        "isTitle": false,
+        "isNewLine": false
       },
       {
         "berharakat": "لِتَعْلِيمِ",
@@ -891,8 +909,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "حَرْفٍ",
@@ -907,8 +924,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "وَاحِدٍ",
@@ -923,8 +939,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "أَلْفُ",
@@ -939,8 +954,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       },
       {
         "berharakat": "دِرْهَمِ",
@@ -955,8 +969,7 @@
         "tasykil_options": [],
         "isDecoratedTitle": false,
         "isTitle": false,
-        "isNewLine": false,
-        "isSyair": true
+        "isNewLine": false
       }
     ]
   ],
@@ -985,5 +998,7 @@
       "correctAnswer": 1,
       "explanation": "Kata نُورٌ berarti cahaya."
     }
-  ]
+  ],
+  "preview": "مقدمة بسم الله الرحمن الرحيم  الحمد لله رب العالمين ، و به نستعين على أمور الدنيا والدين . وصلى الله وسلم على سيدنا محمد خاتم النبيين ، وآله و صحبه أج...",
+  "path": "data/books/al-ajurrumiyyah/mukadimah.json"
 }

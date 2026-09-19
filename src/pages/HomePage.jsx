@@ -217,7 +217,7 @@ const HomePage = () => {
                   {book.description}
                 </p>
 
-                {/* Progress or Coming Soon notice */}
+                {/* Progress or Coming Soon notice (Opsi 3: Progress Pintar + Posisi Terakhir Dibaca) */}
                 {book.isComingSoon ? (
                   <div className="pt-2 border-t border-border/60">
                     <div className="flex items-center justify-between text-xs text-amber-700 dark:text-amber-300 font-semibold bg-amber-500/10 px-3 py-2 rounded-xl border border-amber-500/20">
@@ -229,17 +229,37 @@ const HomePage = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-1.5 pt-2 border-t border-border/60">
+                  <div className="space-y-2 pt-2 border-t border-border/60">
                     <div className="flex justify-between items-center text-xs">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                        {completedCount} / {book.totalChapters} Bab Selesai
+                      {progressPercent >= 100 ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5 truncate">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">Selesai Dipelajari</span>
+                        </span>
+                      ) : lastReadHistory?.[book.slug]?.chapterTitle ? (
+                        <span className="text-muted-foreground flex items-center gap-1.5 truncate max-w-[75%]" title={`Terakhir: ${lastReadHistory[book.slug].chapterTitle}`}>
+                          <Bookmark className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span className="truncate font-medium text-foreground/85">
+                            {lastReadHistory[book.slug].chapterTitle}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground flex items-center gap-1.5">
+                          <Compass className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
+                          <span>Belum Dimulai</span>
+                        </span>
+                      )}
+                      
+                      <span className={`font-bold shrink-0 ${progressPercent > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                        {progressPercent}%
                       </span>
-                      <span className="font-semibold text-primary">{progressPercent}%</span>
                     </div>
+
                     <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-primary rounded-full transition-all duration-500"
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          progressPercent >= 100 ? 'bg-emerald-500' : 'bg-primary'
+                        }`}
                         style={{ width: `${progressPercent}%` }}
                       />
                     </div>
