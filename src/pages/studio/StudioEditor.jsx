@@ -39,7 +39,7 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
             title: "",
             titleArabic: "",
             bookSlug: availableBooks[0]?.slug || "matan-taqrib",
-            level: "Ibtida'i",
+            
             isPremium: false,
             textData: [],
             quizData: [],

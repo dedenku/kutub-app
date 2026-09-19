@@ -127,7 +127,7 @@ availableBookKeys.forEach((bookKey) => {
 
 export const useBookData = (bookSlug) => {
     const targetSlug = bookSlug || 'matan-taqrib';
-    const activeSlug = finalizedBooks[targetSlug] ? targetSlug : (availableBookKeys[0] || 'matan-taqrib');
+    const activeSlug = targetSlug;
     
     const chapters = useMemo(() => {
         const rawChapters = finalizedBooks[activeSlug] || [];
@@ -157,7 +157,7 @@ export const useBookData = (bookSlug) => {
         title: activeSlug.replace(/-/g, ' ').toUpperCase(),
         titleArabic: '',
         fan: 'Kitab Kuning',
-        level: 'Ibtida’i',
+        
     };
 
     return {

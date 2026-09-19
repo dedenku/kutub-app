@@ -7,9 +7,8 @@
   "authorArabic": "الشيخ سالم بن سمير الحضرمي",
   "fan": "Fikih & Aqidah",
   "fanCategory": "fiqh",
-  "level": "Ibtida’i",
   "description": "Kitab panduan praktis aqidah dan ibadah asas fiqih madzhab Syafi'i bagi santri tingkat pemula.",
-  "coverTheme": "blue",
-  "accentColor": "#0ea5e9",
-  "order": 2
+  "order": 2,
+  "isComingSoon": false,
+  "releaseInfo": ""
 }

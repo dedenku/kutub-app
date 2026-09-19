@@ -10,12 +10,8 @@ import {
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
 
-const fanCategoryColors = {
-    'Fikih': { bg: 'bg-emerald-500/10', text: 'text-emerald-700 dark:text-emerald-400', border: 'border-emerald-500/20' },
-    'Gramatika': { bg: 'bg-blue-500/10', text: 'text-blue-700 dark:text-blue-400', border: 'border-blue-500/20' },
-    'Nahwu': { bg: 'bg-indigo-500/10', text: 'text-indigo-700 dark:text-indigo-400', border: 'border-indigo-500/20' },
-    'default': { bg: 'bg-slate-500/10', text: 'text-slate-700 dark:text-slate-400', border: 'border-slate-500/20' }
-};
+// Warna badge fan harmonis mengikuti warna tema aktif aplikasi
+const fanBadgeStyle = 'bg-primary/10 text-primary border-primary/25 dark:bg-primary/15 dark:text-primary dark:border-primary/30';
 
 const CatalogPage = () => {
     const navigate = useNavigate();
@@ -205,7 +201,7 @@ const CatalogPage = () => {
                     const currentPlanId = selectedPlans[book.slug] || 'lifetime';
                     const activePlan = pricingData.plans.find(p => p.id === currentPlanId) || pricingData.lifetime;
 
-                    const catStyle = fanCategoryColors[book.fanCategory] || fanCategoryColors.default;
+                    const catStyle = { className: fanBadgeStyle };
                     const hasAccess = hasBookAccess(book.slug, book.isFree);
                     const rentalStatus = getRentalStatus(book.slug);
 
@@ -221,11 +217,15 @@ const CatalogPage = () => {
                             {/* Card Header */}
                             <div className="p-6 space-y-4">
                                 <div className="flex items-start justify-between gap-3">
-                                    <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}>
+                                    <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${fanBadgeStyle} shadow-2xs`}>
                                         {book.fan || 'Kitab'}
                                     </span>
                                     <div className="flex items-center gap-1.5">
-                                        {book.isFree ? (
+                                        {book.isComingSoon ? (
+                                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                                                ⏳ SEGERA HADIR
+                                            </span>
+                                        ) : book.isFree ? (
                                             <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                                                 GRATIS
                                             </span>
@@ -234,9 +234,6 @@ const CatalogPage = () => {
                                                 <Crown className="w-3 h-3" /> PRO
                                             </span>
                                         )}
-                                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-medium bg-muted text-muted-foreground">
-                                            {book.level || 'Ibtida’i'}
-                                        </span>
                                     </div>
                                 </div>
 
@@ -258,22 +255,39 @@ const CatalogPage = () => {
 
                                 {/* Access Status Banner if already owned/rented */}
                                 {hasAccess && !book.isFree && (
-                                    <div className="py-2 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs">
-                                        <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                                            <LockOpen className="w-3.5 h-3.5" />
-                                            {rentalStatus?.isLifetime || isPro ? 'Akses Anda Aktif' : `Sewa Aktif (Sisa ${rentalStatus?.daysLeft || 0} hari)`}
+                                    <div className="py-2.5 px-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-xs animate-fade-in">
+                                        <span className="font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                                            <LockOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                            <span>
+                                                {rentalStatus?.badgeText || (rentalStatus?.isLifetime || isPro ? 'Akses Penuh Aktif' : 'Sewa Aktif')}
+                                            </span>
                                         </span>
                                         <button
                                             onClick={() => navigate(`/book/${book.slug}`)}
-                                            className="font-bold text-primary hover:underline text-[11px]"
+                                            className="font-bold text-primary hover:underline text-[11px] flex items-center gap-0.5"
                                         >
-                                            Buka Kitab →
+                                            <span>Buka Kitab</span>
+                                            <span>→</span>
                                         </button>
                                     </div>
                                 )}
 
-                                {/* Plan Selector Tabs (Only for Premium Books) */}
-                                {!book.isFree && (
+                                {/* Expired Notice if previously rented */}
+                                {rentalStatus?.isExpired && !hasAccess && !book.isFree && (
+                                    <div className="py-2 px-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs flex items-center justify-between">
+                                        <span>⏳ Masa sewa kitab ini telah berakhir</span>
+                                        <span className="text-[10px] font-bold underline">Pilih durasi sewa</span>
+                                    </div>
+                                )}
+
+                                {book.isComingSoon ? (
+                                    <div className="pt-2 border-t border-border space-y-2">
+                                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center justify-between">
+                                            <span>⏳ {book.releaseInfo || 'Tahap Digitalisasi'}</span>
+                                            <span className="text-[10px] uppercase opacity-75">Naskah</span>
+                                        </div>
+                                    </div>
+                                ) : !book.isFree && (
                                     <div className="space-y-2 pt-2 border-t border-border">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
@@ -397,7 +411,14 @@ const CatalogPage = () => {
 
                             {/* Card Footer Actions */}
                             <div className="p-4 bg-muted/30 border-t border-border flex items-center gap-2">
-                                {book.isFree ? (
+                                {book.isComingSoon ? (
+                                    <button
+                                        disabled
+                                        className="w-full py-2.5 px-4 rounded-xl bg-muted text-muted-foreground text-xs font-bold cursor-not-allowed flex items-center justify-center gap-2 border border-border opacity-80"
+                                    >
+                                        <span>⏳ Segera Hadir</span>
+                                    </button>
+                                ) : book.isFree ? (
                                     <button
                                         onClick={() => navigate(`/book/${book.slug}`)}
                                         className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"

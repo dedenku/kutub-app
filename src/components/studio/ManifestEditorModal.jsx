@@ -1,0 +1,575 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  X, Copy, Download, Check, Sparkles, BookOpen, Layers, 
+  Plus, ShieldCheck, Clock, FileCode, CheckCircle2, Crown, Palette
+} from 'lucide-react';
+import { copyToClipboard, downloadJSON } from '../../utils/studioUtils';
+
+const FAN_CATEGORIES = [
+  { id: 'fiqh', label: 'Fikih (Fiqh)' },
+  { id: 'nahwu', label: 'Tata Bahasa Arab (Nahwu & Sharaf)' },
+  { id: 'aqidah', label: 'Aqidah / Tauhid' },
+  { id: 'akhlaq', label: 'Akhlak & Tasawuf' },
+  { id: 'hadits', label: 'Hadits' },
+  { id: 'tafsir', label: 'Tafsir & Ulumul Quran' },
+  { id: 'sirah', label: 'Tarikh / Sirah Nabawiyah' },
+  { id: 'lainnya', label: 'Fan Lainnya' }
+];
+
+const DEFAULT_MANIFEST = {
+  id: '',
+  slug: '',
+  title: '',
+  titleArabic: '',
+  author: '',
+  authorArabic: '',
+  fan: 'Fikih Syafi\'i',
+  fanCategory: 'fiqh',
+  description: '',
+  order: 99,
+  isFree: true,
+  tier: 'free',
+  price: 0,
+  freeChaptersCount: 0,
+  isComingSoon: false,
+  releaseInfo: ''
+};
+
+const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBookSlug = null, onSaveManifest }) => {
+  const [selectedSlug, setSelectedSlug] = useState('new');
+  const [formData, setFormData] = useState(DEFAULT_MANIFEST);
+  const [toastMessage, setToastMessage] = useState('');
+
+  // When opening or book list changes
+  useEffect(() => {
+    if (isOpen) {
+      if (initialBookSlug && availableBooks.some(b => b.slug === initialBookSlug)) {
+        setSelectedSlug(initialBookSlug);
+        loadBookData(initialBookSlug);
+      } else if (availableBooks.length > 0) {
+        setSelectedSlug(availableBooks[0].slug);
+        loadBookData(availableBooks[0].slug);
+      } else {
+        setSelectedSlug('new');
+        setFormData(DEFAULT_MANIFEST);
+      }
+    }
+  }, [isOpen, initialBookSlug, availableBooks]);
+
+  const loadBookData = (slug) => {
+    const found = availableBooks.find(b => b.slug === slug);
+    if (found) {
+      setFormData({
+        id: found.id || found.slug || 'kitab',
+        slug: found.slug || 'kitab',
+        title: found.title || '',
+        titleArabic: found.titleArabic || '',
+        author: found.author || '',
+        authorArabic: found.authorArabic || '',
+        fan: found.fan || 'Fikih Syafi\'i',
+        fanCategory: found.fanCategory || 'fiqh',
+        description: found.description || '',
+        order: Number(found.order) || 1,
+        isFree: found.isFree !== false,
+        tier: found.tier || (found.isFree === false ? 'pro' : 'free'),
+        price: Number(found.price) || 0,
+        freeChaptersCount: Number(found.freeChaptersCount) || 0,
+        isComingSoon: Boolean(found.isComingSoon),
+        releaseInfo: found.releaseInfo || ''
+      });
+    } else {
+      setFormData(DEFAULT_MANIFEST);
+    }
+  };
+
+  const handleSelectBook = (slug) => {
+    setSelectedSlug(slug);
+    if (slug === 'new') {
+      setFormData({
+        ...DEFAULT_MANIFEST,
+        order: availableBooks.length + 1
+      });
+    } else {
+      loadBookData(slug);
+    }
+  };
+
+  const handleChange = (field, value) => {
+    setFormData(prev => {
+      const updated = { ...prev, [field]: value };
+
+      // Auto-generate slug and id from title when creating new book
+      if (field === 'title' && selectedSlug === 'new') {
+        const slug = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        updated.slug = slug;
+        updated.id = slug;
+      }
+
+      // Sync tier with isFree
+      if (field === 'isFree') {
+        updated.tier = value ? 'free' : 'pro';
+        if (value) {
+          updated.price = 0;
+          updated.freeChaptersCount = 0;
+        } else if (!updated.price) {
+          updated.price = 49000;
+          updated.freeChaptersCount = 5;
+        }
+      }
+
+      return updated;
+    });
+  };
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 2500);
+  };
+
+  const handleCopyJSON = () => {
+    const jsonString = JSON.stringify(formData, null, 2);
+    copyToClipboard(jsonString);
+    showToast('JSON Manifest berhasil disalin!');
+  };
+
+  const handleDownloadJSON = () => {
+    downloadJSON(formData, 'manifest.json');
+    showToast('File manifest.json berhasil diunduh!');
+  };
+
+  const handleSave = () => {
+    if (onSaveManifest) {
+      onSaveManifest(formData.slug, formData);
+    }
+    showToast('Manifest diterapkan ke Studio!');
+    setTimeout(() => {
+      onClose();
+    }, 600);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 select-none animate-in fade-in duration-200">
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card text-card-foreground border border-border rounded-3xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden"
+      >
+        {/* Header Modal */}
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/30">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shadow-xs">
+              <Layers size={20} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">Editor Manifest Buku</h2>
+              <p className="text-xs text-muted-foreground">Kelola identitas kitab, klasifikasi fan, status akses, & status segera hadir (*coming soon*)</p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Book Selector Tabs */}
+        <div className="px-6 py-2.5 border-b border-border bg-card/60 flex items-center gap-2 overflow-x-auto scrollbar-none">
+          {availableBooks.map(book => (
+            <button
+              key={book.slug}
+              onClick={() => handleSelectBook(book.slug)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
+                selectedSlug === book.slug
+                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                  : 'bg-muted/50 text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <span>{book.title || book.slug}</span>
+              {book.isComingSoon && <span className="text-[10px] opacity-80">(Soon)</span>}
+            </button>
+          ))}
+
+          <button
+            onClick={() => handleSelectBook('new')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
+              selectedSlug === 'new'
+                ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                : 'bg-primary/5 text-primary border-primary/30 hover:bg-primary/10'
+            }`}
+          >
+            <Plus size={14} />
+            <span>+ Daftarkan Kitab Baru</span>
+          </button>
+        </div>
+
+        {/* Content Body: Two Column (Left: Form Inputs, Right: Live Card Preview) */}
+        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: Form (7 Cols) */}
+          <div className="lg:col-span-7 space-y-6">
+            
+            {/* Section 1: Identitas Kitab */}
+            <div className="p-4 rounded-2xl bg-muted/20 border border-border space-y-4">
+              <div className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                <BookOpen size={14} />
+                <span>Identitas & Judul Kitab</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Judul Kitab (Indonesia / Latin)</label>
+                  <input
+                    type="text"
+                    value={formData.title}
+                    onChange={(e) => handleChange('title', e.target.value)}
+                    placeholder="Contoh: Matan Al-Ghayah wat Taqrib"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-medium"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Judul Asli Arab (Opsional)</label>
+                  <input
+                    type="text"
+                    dir="rtl"
+                    value={formData.titleArabic}
+                    onChange={(e) => handleChange('titleArabic', e.target.value)}
+                    placeholder="مَتْنُ الْغَايَةِ وَالتَّقْرِيبِ"
+                    className="w-full px-3 py-2 text-sm rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-arabic"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Slug Folder Kitab</label>
+                  <input
+                    type="text"
+                    value={formData.slug}
+                    onChange={(e) => {
+                      const val = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+                      handleChange('slug', val);
+                      handleChange('id', val);
+                    }}
+                    placeholder="matan-taqrib"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Kategori Fan / Disiplin Ilmu</label>
+                  <input
+                    type="text"
+                    value={formData.fan}
+                    onChange={(e) => handleChange('fan', e.target.value)}
+                    placeholder="Fikih Syafi'i, Nahwu, Hadits..."
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Nama Muallif / Pengarang</label>
+                  <input
+                    type="text"
+                    value={formData.author}
+                    onChange={(e) => handleChange('author', e.target.value)}
+                    placeholder="Al-Qadhi Abu Syuja'"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Nama Muallif (Arab)</label>
+                  <input
+                    type="text"
+                    dir="rtl"
+                    value={formData.authorArabic}
+                    onChange={(e) => handleChange('authorArabic', e.target.value)}
+                    placeholder="القاضي أبو شجاع"
+                    className="w-full px-3 py-2 text-sm rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-arabic"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Deskripsi Singkat</label>
+                  <textarea
+                    rows={2}
+                    value={formData.description}
+                    onChange={(e) => handleChange('description', e.target.value)}
+                    placeholder="Penjelasan ringkas tentang isi dan tujuan kitab ini..."
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden resize-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Klasifikasi & Urutan */}
+            <div className="p-4 rounded-2xl bg-muted/20 border border-border space-y-4">
+              <div className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                <Palette size={14} />
+                <span>Klasifikasi & Urutan Tampil</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Kategori Fan</label>
+                  <select
+                    value={formData.fanCategory}
+                    onChange={(e) => handleChange('fanCategory', e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                  >
+                    {FAN_CATEGORIES.map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Urutan Tampil (Order)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formData.order}
+                    onChange={(e) => handleChange('order', parseInt(e.target.value) || 1)}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground flex items-center gap-2">
+                    <Palette size={16} className="text-primary shrink-0" />
+                    <span>Warna cover & kartu kitab otomatis mengikuti tema aplikasi yang dipilih oleh pengguna.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Status Akses & Segera Hadir */}
+            <div className="p-4 rounded-2xl bg-muted/20 border border-border space-y-4">
+              <div className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                <ShieldCheck size={14} />
+                <span>Status Akses & Perilaku Rilis</span>
+              </div>
+
+              {/* Toggle 1: Coming Soon */}
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock size={16} className="text-amber-600 dark:text-amber-400" />
+                    <div>
+                      <h4 className="text-xs font-bold text-foreground">Status Segera Hadir (*Coming Soon*)</h4>
+                      <p className="text-[11px] text-muted-foreground">Tampilkan hanya di beranda dengan penanda khusus tanpa membuka materi pembaca</p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.isComingSoon}
+                      onChange={(e) => handleChange('isComingSoon', e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-muted peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                  </label>
+                </div>
+
+                {formData.isComingSoon && (
+                  <div className="pt-2 border-t border-amber-500/20">
+                    <label className="block text-xs font-semibold text-amber-700 dark:text-amber-300 mb-1">
+                      Keterangan Perkiraan Rilis (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.releaseInfo}
+                      onChange={(e) => handleChange('releaseInfo', e.target.value)}
+                      placeholder="Contoh: Tahap Digitalisasi / Q3 2026..."
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-amber-500/30 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-hidden"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Freemium & Pricing Configuration */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Skema Akses</label>
+                  <select
+                    value={formData.isFree ? 'free' : 'pro'}
+                    onChange={(e) => handleChange('isFree', e.target.value === 'free')}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-medium"
+                  >
+                    <option value="free">Gratis Penuh (Free)</option>
+                    <option value="pro">Kutub Pro (Freemium)</option>
+                  </select>
+                </div>
+
+                {!formData.isFree && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-muted-foreground mb-1">Harga Lifetime (Rp)</label>
+                      <input
+                        type="number"
+                        step="1000"
+                        value={formData.price}
+                        onChange={(e) => handleChange('price', parseInt(e.target.value) || 0)}
+                        className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-muted-foreground mb-1">Jumlah Bab Sampel Gratis</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={formData.freeChaptersCount}
+                        onChange={(e) => handleChange('freeChaptersCount', parseInt(e.target.value) || 0)}
+                        className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+          </div>
+
+          {/* Right Column: Live Card Preview (5 Cols) */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+              <span>Pratinjau Kartu di Beranda</span>
+              <span className="text-[10px] text-primary font-medium">Real-Time Tema Aktif</span>
+            </div>
+
+            {/* Simulated Home Book Card */}
+            <div className="bg-card rounded-2xl border border-border hover:border-primary/50 shadow-md overflow-hidden flex flex-col justify-between transition-all">
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                    {formData.fan || 'Fan Kitab'}
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    {formData.isComingSoon ? (
+                      <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1 animate-pulse">
+                        <Sparkles className="w-3 h-3" /> SEGERA HADIR
+                      </span>
+                    ) : formData.isFree === false ? (
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                        <Crown className="w-3 h-3" /> PRO
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        GRATIS
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1 mb-3">
+                  <h4 className="text-xl font-bold font-arabic text-primary text-right" dir="rtl">
+                    {formData.titleArabic || 'العنوان بالعربية'}
+                  </h4>
+                  <h3 className="text-base font-bold text-foreground">
+                    {formData.title || 'Judul Kitab'}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Oleh: <span className="text-foreground/80 font-medium">{formData.author || 'Nama Pengarang'}</span>
+                  </p>
+                </div>
+
+                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mb-4">
+                  {formData.description || 'Deskripsi kitab akan muncul di sini...'}
+                </p>
+
+                {/* Progress / Status placeholder */}
+                {formData.isComingSoon ? (
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-center">
+                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      ⏳ {formData.releaseInfo ? formData.releaseInfo : 'Sedang dalam proses digitalisasi'}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 pt-2 border-t border-border/60">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
+                        0 / 12 Bab Selesai
+                      </span>
+                      <span className="font-semibold text-primary">0%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-primary rounded-full w-0" />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Card Footer Action */}
+              <div className="p-4 bg-muted/30 border-t border-border">
+                {formData.isComingSoon ? (
+                  <div className="w-full px-4 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-xs flex items-center justify-center gap-1.5 border border-border opacity-80 cursor-not-allowed">
+                    <span>⏳ Segera Hadir</span>
+                  </div>
+                ) : (
+                  <div className="w-full px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+                    <BookOpen className="w-4 h-4" />
+                    <span>Buka Kitab</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Path Location Note */}
+            <div className="p-3.5 rounded-2xl bg-muted/30 border border-border/60 text-xs text-muted-foreground space-y-1 font-mono">
+              <div className="flex items-center gap-1.5 font-bold text-foreground font-sans">
+                <FileCode size={14} className="text-primary" />
+                <span>Lokasi Berkas:</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground break-all">
+                src/data/books/{formData.slug || 'slug-kitab'}/manifest.json
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="px-6 py-4 border-t border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-muted-foreground">
+            {toastMessage && (
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold animate-pulse">
+                ✓ {toastMessage}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopyJSON}
+              className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <Copy size={14} />
+              <span>Salin JSON</span>
+            </button>
+
+            <button
+              onClick={handleDownloadJSON}
+              className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <Download size={14} />
+              <span>Unduh manifest.json</span>
+            </button>
+
+            <button
+              onClick={handleSave}
+              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+            >
+              <Check size={14} />
+              <span>Terapkan Manifest</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ManifestEditorModal;

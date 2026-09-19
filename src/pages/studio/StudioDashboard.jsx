@@ -2,16 +2,19 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   ChevronDown, ChevronRight, FileSpreadsheet, Lock, CheckCircle2, 
   BookOpen, Layers, Plus, Search, Filter, HelpCircle, Download,
-  FolderOpen, Sparkles, BookMarked, Library, Trash2, Edit3
+  FolderOpen, Sparkles, BookMarked, Library, Trash2, Edit3,
+  Settings2, FileCode
 } from 'lucide-react';
 import { copyToClipboard, downloadJSON, readWorkbook, sheetToJson, removeHarakat, exportLessonToXLSX } from '../../utils/studioUtils';
 import HelpImportExcel from '../../components/studio/HelpImportExcel';
+import ManifestEditorModal from '../../components/studio/ManifestEditorModal';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 
-const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], onEdit, onCreate, onDelete }) => {
+const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], onEdit, onCreate, onDelete, onSaveManifest }) => {
     const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, lessonId: null });
     const [isHelpOpen, setIsHelpOpen] = useState(false);
+    const [manifestModal, setManifestModal] = useState({ isOpen: false, bookSlug: null });
     const [expandedGroups, setExpandedGroups] = useState({});
     const [selectedBookSlug, setSelectedBookSlug] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -416,14 +419,26 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
                         <Library className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Pilih Kitab untuk Dikelola:</span>
                     </span>
-                    {selectedBookSlug !== 'all' && (
+                    <div className="flex items-center gap-3">
+                        {selectedBookSlug !== 'all' && (
+                            <button
+                                onClick={() => setSelectedBookSlug('all')}
+                                className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                            >
+                                Tampilkan Semua Kitab
+                            </button>
+                        )}
                         <button
-                            onClick={() => setSelectedBookSlug('all')}
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                            onClick={() => {
+                                const targetSlug = selectedBookSlug !== 'all' ? selectedBookSlug : (availableBooks[0]?.slug || 'matan-taqrib');
+                                setManifestModal({ isOpen: true, bookSlug: targetSlug });
+                            }}
+                            className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 font-bold flex items-center gap-1"
                         >
-                            Tampilkan Semua Kitab
+                            <Settings2 className="w-3.5 h-3.5" />
+                            <span>Kelola Manifest Kitab</span>
                         </button>
-                    )}
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
@@ -532,6 +547,19 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
                         </button>
                     )}
 
+                    {/* Edit Manifest Kitab */}
+                    <button
+                        onClick={() => {
+                            const defaultBook = selectedBookSlug !== 'all' ? selectedBookSlug : (availableBooks[0]?.slug || 'matan-taqrib');
+                            setManifestModal({ isOpen: true, bookSlug: defaultBook });
+                        }}
+                        className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-sm transition active:scale-95"
+                        title="Buka Editor Manifest Kitab & Konfigurasi Coming Soon"
+                    >
+                        <Settings2 className="w-3.5 h-3.5" />
+                        <span>Edit Manifest</span>
+                    </button>
+
                     {/* Import Excel */}
                     <div className="relative">
                         <input
@@ -628,6 +656,14 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
 
                                     {/* Action Header Kitab */}
                                     <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => setManifestModal({ isOpen: true, bookSlug: slug })}
+                                            className="flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 transition"
+                                            title="Edit Manifest & Pengaturan Kitab Ini"
+                                        >
+                                            <Settings2 className="w-3.5 h-3.5" />
+                                            <span>Manifest</span>
+                                        </button>
                                         <span className="text-xs font-semibold text-slate-400 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
                                             {bookLessons.length} Bab Terdaftar
                                         </span>
@@ -705,6 +741,14 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
             </div>
 
             <HelpImportExcel isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+
+            <ManifestEditorModal
+                isOpen={manifestModal.isOpen}
+                initialBookSlug={manifestModal.bookSlug}
+                availableBooks={availableBooks}
+                onClose={() => setManifestModal({ isOpen: false, bookSlug: null })}
+                onSaveManifest={onSaveManifest}
+            />
         </div>
     );
 };

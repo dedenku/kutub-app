@@ -59,13 +59,16 @@ const StudioPage = () => {
                     const folder = parts[parts.length - 2];
                     const slug = manifest.slug || manifest.id || folder;
                     return {
+                        ...manifest,
                         slug,
                         folder,
                         title: manifest.title || folder,
                         titleArabic: manifest.titleArabic || '',
                         fan: manifest.fan || 'Kitab Kuning',
                         price: manifest.price || 0,
-                        isFree: Boolean(manifest.isFree)
+                        isFree: manifest.isFree !== false,
+                        isComingSoon: Boolean(manifest.isComingSoon),
+                        releaseInfo: manifest.releaseInfo || ''
                     };
                 });
                 setAvailableBooks(booksList);
@@ -145,7 +148,7 @@ const StudioPage = () => {
                         id: path,
                         title: data.title || filename,
                         titleArabic: data.titleArabic || "",
-                        level: data.level || "Ibtida'i",
+                        
                         path: relativePath,
                         bookSlug,
                         bookTitle,
@@ -234,7 +237,7 @@ const StudioPage = () => {
             title: "",
             titleArabic: "",
             bookSlug: availableBooks[0]?.slug || "matan-taqrib",
-            level: "Ibtida'i",
+            
             isPremium: false,
             textData: [[]],
             quizData: [],
@@ -253,6 +256,16 @@ const StudioPage = () => {
         setLocalMasterIndex(newOrder);
     };
 
+    
+    const handleSaveManifest = (bookSlug, updatedManifest) => {
+        setToast({
+            show: true,
+            message: `Manifest untuk "${updatedManifest.title || bookSlug}" berhasil diperbarui!`,
+            type: 'success'
+        });
+        setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+    };
+
     const handleSaveLesson = (lessonId, updatedData) => {
         const bookSlug = updatedData.bookSlug || 'matan-taqrib';
         const fileNumber = updatedData.fileNumber || '1';
@@ -263,7 +276,7 @@ const StudioPage = () => {
             title: updatedData.title,
             titleArabic: updatedData.titleArabic,
             bookSlug: bookSlug,
-            level: updatedData.level || "Ibtida'i",
+            
             isPremium: Boolean(updatedData.isPremium),
             path: updatedData.path || `data/books/${bookSlug}/${fileNumber}-${slugTitle}.json`,
             preview: updatedData.preview || (updatedData.textData?.[0]?.[0]?.terjemahan || "").substring(0, 100) + "...",
@@ -340,6 +353,7 @@ const StudioPage = () => {
                             onCreate={handleCreateLesson}
                             onDelete={handleDeleteLesson}
                             onUpdateOrder={handleUpdateOrder}
+                            onSaveManifest={handleSaveManifest}
                         />
                     ) : (
                         <StudioEditor

@@ -31,7 +31,7 @@ export function exportLessonToXLSX(lessonData, fileName) {
             ["Judul Arab", lessonData.titleArabic || ""],
             ["Terjemahan Lengkap", lessonData.fullTranslation || ""],
             ["Referensi", lessonData.reference || lessonData.sumber || ""],
-            ["Tingkat", lessonData.level || "Ibtida'i"],
+            
             ["Premium", lessonData.isPremium ? "TRUE" : "FALSE"],
             ["Kitab", lessonData.bookSlug || "matan-taqrib"]
         ];

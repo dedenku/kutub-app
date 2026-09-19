@@ -8,14 +8,8 @@ import {
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
 
-const fanCategoryColors = {
-  fiqh: { bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-500/30' },
-  nahwu: { bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-700 dark:text-indigo-300', border: 'border-indigo-500/30' },
-  hadis: { bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-500/30' },
-  tasawuf: { bg: 'bg-teal-500/10 dark:bg-teal-500/20', text: 'text-teal-700 dark:text-teal-300', border: 'border-teal-500/30' },
-  aqidah: { bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-700 dark:text-sky-300', border: 'border-sky-500/30' },
-  default: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
-};
+// Warna badge fan harmonis mengikuti warna tema aktif aplikasi
+const fanBadgeStyle = 'bg-primary/10 text-primary border-primary/25 dark:bg-primary/15 dark:text-primary dark:border-primary/30';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -171,7 +165,7 @@ const HomePage = () => {
       {/* --- BOOK CARDS GRID --- */}
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredBooks.map((book) => {
-          const catStyle = fanCategoryColors[book.fanCategory] || fanCategoryColors.default;
+          const catStyle = { className: fanBadgeStyle };
           const completedList = Array.isArray(completedLessons[book.slug]) ? completedLessons[book.slug] : [];
           const completedCount = completedList.length;
           const progressPercent = book.totalChapters > 0 ? Math.round((completedCount / book.totalChapters) * 100) : 0;
@@ -184,11 +178,15 @@ const HomePage = () => {
               {/* Card Top / Header */}
               <div className="p-6">
                 <div className="flex items-start justify-between gap-3 mb-4">
-                  <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}>
+                  <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${fanBadgeStyle} shadow-2xs`}>
                     {book.fan || 'Kitab'}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    {book.isFree === false ? (
+                    {book.isComingSoon ? (
+                      <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                        ⏳ SEGERA HADIR
+                      </span>
+                    ) : book.isFree === false ? (
                       <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
                         <Crown className="w-3 h-3" /> PRO
                       </span>
@@ -197,9 +195,6 @@ const HomePage = () => {
                         GRATIS
                       </span>
                     )}
-                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-medium bg-muted text-muted-foreground">
-                      {book.level || 'Ibtida’i'}
-                    </span>
                   </div>
                 </div>
 
@@ -222,47 +217,70 @@ const HomePage = () => {
                   {book.description}
                 </p>
 
-                {/* Progress bar */}
-                <div className="space-y-1.5 pt-2 border-t border-border/60">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                      {completedCount} / {book.totalChapters} Bab Selesai
-                    </span>
-                    <span className="font-semibold text-primary">{progressPercent}%</span>
+                {/* Progress or Coming Soon notice */}
+                {book.isComingSoon ? (
+                  <div className="pt-2 border-t border-border/60">
+                    <div className="flex items-center justify-between text-xs text-amber-700 dark:text-amber-300 font-semibold bg-amber-500/10 px-3 py-2 rounded-xl border border-amber-500/20">
+                      <span className="flex items-center gap-1.5">
+                        <span>⏳</span>
+                        <span>{book.releaseInfo || 'Tahap Digitalisasi'}</span>
+                      </span>
+                      <span className="text-[11px] opacity-75">Naskah</span>
+                    </div>
                   </div>
-                  <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary rounded-full transition-all duration-500"
-                      style={{ width: `${progressPercent}%` }}
-                    />
+                ) : (
+                  <div className="space-y-1.5 pt-2 border-t border-border/60">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
+                        {completedCount} / {book.totalChapters} Bab Selesai
+                      </span>
+                      <span className="font-semibold text-primary">{progressPercent}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary rounded-full transition-all duration-500"
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Card Bottom / Actions */}
               <div className="p-4 bg-muted/30 border-t border-border flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    const lastRead = lastReadHistory?.[book.slug];
-                    if (lastRead && lastRead.chapterId) {
-                      navigate(`/book/${book.slug}#${lastRead.chapterId}`);
-                    } else {
-                      navigate(`/book/${book.slug}`);
-                    }
-                  }}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>{lastReadHistory?.[book.slug] ? 'Lanjutkan Baca' : 'Buka Kitab'}</span>
-                </button>
-                <button
-                  onClick={() => navigate(`/book/${book.slug}/daftar-isi`)}
-                  className="py-2.5 px-3 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold transition-all flex items-center justify-center"
-                  title="Daftar Isi Lengkap"
-                >
-                  <Layers className="w-4 h-4 text-muted-foreground" />
-                </button>
+                {book.isComingSoon ? (
+                  <button
+                    disabled
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-muted text-muted-foreground text-xs font-bold cursor-not-allowed flex items-center justify-center gap-2 border border-border opacity-80"
+                  >
+                    <span>⏳ Segera Hadir</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        const lastRead = lastReadHistory?.[book.slug];
+                        if (lastRead && lastRead.chapterId) {
+                          navigate(`/book/${book.slug}#${lastRead.chapterId}`);
+                        } else {
+                          navigate(`/book/${book.slug}`);
+                        }
+                      }}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      <span>{lastReadHistory?.[book.slug] ? 'Lanjutkan Baca' : 'Buka Kitab'}</span>
+                    </button>
+                    <button
+                      onClick={() => navigate(`/book/${book.slug}/daftar-isi`)}
+                      className="py-2.5 px-3 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-semibold transition-all flex items-center justify-center"
+                      title="Daftar Isi Lengkap"
+                    >
+                      <Layers className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           );

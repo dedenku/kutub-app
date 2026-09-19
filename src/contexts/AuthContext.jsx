@@ -275,6 +275,7 @@ export const AuthProvider = ({ children }) => {
                     expiresAt: vipExpires,
                     badgeText,
                     daysRemaining: diffDays,
+                    daysLeft: diffDays,
                     hoursRemaining: diffHours,
                     isExpiringSoon: diffDays <= 2
                 };
@@ -314,6 +315,7 @@ export const AuthProvider = ({ children }) => {
                 expiresAt: expiresDate,
                 badgeText,
                 daysRemaining: diffDays,
+                daysLeft: diffDays,
                 hoursRemaining: diffHours,
                 isExpiringSoon: diffDays <= 2
             };
