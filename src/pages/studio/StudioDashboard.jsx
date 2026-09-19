@@ -171,11 +171,45 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
             if (materiSheet) {
                 const rows = sheetToJson(materiSheet);
                 let emptyRowCount = 0;
+                let inSyairMode = false;
+
                 for (let i = 1; i < rows.length; i++) {
                     const row = rows[i];
-                    const arabicText = (row && row.length > 0) ? (row[0] || "") : "";
+                    const rawArabic = (row && row.length > 0) ? (row[0] || "").toString().trim() : "";
 
-                    if (!row || row.length === 0 || !String(arabicText).trim()) {
+                    // Cek Tag Khusus Syair / Puisi Arab
+                    if (rawArabic === '[SYAIR]') {
+                        inSyairMode = true;
+                        continue;
+                    }
+                    if (rawArabic === '[/SYAIR]') {
+                        inSyairMode = false;
+                        continue;
+                    }
+                    if (rawArabic === '||') {
+                        currentParagraph.push({
+                            isShatrDivider: true,
+                            isSyair: true
+                        });
+                        continue;
+                    }
+                    if (rawArabic === '|*|') {
+                        currentParagraph.push({
+                            isShatrDivider: true,
+                            isDecoratedShatr: true,
+                            isSyair: true
+                        });
+                        continue;
+                    }
+                    if (rawArabic === '||||') {
+                        currentParagraph.push({
+                            isBaitDivider: true,
+                            isSyair: true
+                        });
+                        continue;
+                    }
+
+                    if (!row || row.length === 0 || !rawArabic) {
                         emptyRowCount++;
                         continue;
                     }
@@ -192,7 +226,7 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
                     }
                     emptyRowCount = 0;
 
-                    let arabic = arabicText;
+                    let arabic = rawArabic;
                     let isTitle = false;
                     let isDecoratedTitle = false;
 
@@ -266,7 +300,8 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
                         pegon_jv: pegon_jv,
                         tasykil_options: tasykil_options,
                         isTitle: isTitle,
-                        isDecoratedTitle: isDecoratedTitle
+                        isDecoratedTitle: isDecoratedTitle,
+                        isSyair: inSyairMode
                     });
                 }
                 if (currentParagraph.length > 0) textData.push(currentParagraph);

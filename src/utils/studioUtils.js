@@ -48,7 +48,27 @@ export function exportLessonToXLSX(lessonData, fileName) {
             textList.forEach((paragraph, pIndex) => {
                 if (!Array.isArray(paragraph)) return;
 
+                let inSyairBlock = false;
+
                 paragraph.forEach((word) => {
+                    if (word.isShatrDivider) {
+                        materiRows.push([word.isDecoratedShatr ? "|*|" : "||"]);
+                        return;
+                    }
+
+                    if (word.isBaitDivider) {
+                        materiRows.push(["||||"]);
+                        return;
+                    }
+
+                    if (word.isSyair && !inSyairBlock) {
+                        materiRows.push(["[SYAIR]"]);
+                        inSyairBlock = true;
+                    } else if (!word.isSyair && inSyairBlock) {
+                        materiRows.push(["[/SYAIR]"]);
+                        inSyairBlock = false;
+                    }
+
                     if (word.isNewLine) {
                         // 1 baris kosong untuk line-break di dalam paragraf
                         materiRows.push([]);
@@ -94,6 +114,11 @@ export function exportLessonToXLSX(lessonData, fileName) {
                         pegonJv
                     ]);
                 });
+
+                if (inSyairBlock) {
+                    materiRows.push(["[/SYAIR]"]);
+                    inSyairBlock = false;
+                }
 
                 // 2 baris kosong sebagai pemisah antar-paragraf
                 if (pIndex < textList.length - 1) {

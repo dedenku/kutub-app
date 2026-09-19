@@ -150,7 +150,17 @@ export const appConfig = {
     },
 
     // ---------------------------------------------------------
-    // 6. KONFIGURASI SEWA & PEMBELIAN (WHATSAPP ADMIN)
+    // 6. SETELAN TAMPILAN SYAIR / PUISI ARAB (NAZHAM)
+    // ---------------------------------------------------------
+    syair: {
+        ornament: '❖',                   // Simbol ornamen hiasan di tengah antara Shadr dan 'Ajuz (misal: '❖', '✦', '۞', '◈', '§', '✤', '◆')
+        showOrnament: true,              // true = Tampilkan ornamen pemisah di tengah pada tampilan layar lebar (Desktop/Tablet)
+        ornamentScale: 0.65,             // Skala ukuran ornamen terhadap ukuran font Arab (0.65 = 65%)
+        showMobileLeftBorder: true       // true = Tampilkan garis penanda samping pada paruh kedua ('Ajuz) di layar HP
+    },
+
+    // ---------------------------------------------------------
+    // 7. KONFIGURASI SEWA & PEMBELIAN (WHATSAPP ADMIN)
     // ---------------------------------------------------------
     monetization: {
         adminWhatsApp: '6281234567890', // Nomor WhatsApp Admin (format internasional 628...)

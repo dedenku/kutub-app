@@ -1,138 +1,39 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import Word from './Word';
+import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
+import { BookOpen, ChevronDown } from 'lucide-react';
 import MdxRenderer from '../common/MdxRenderer';
-import { ChevronDown, BookOpen } from 'lucide-react';
 
-const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFocusId, fullTranslationContent }) => {
-  const { settings, lastReset } = useContext(AppContext);
-  const { isNgaLogatMode, showAllNgaLogat, isPegonMode, showAllPegon } = settings; // Destructure new settings
-
+const LessonContent = ({ 
+  lessonData, 
+  setSliderState, 
+  fullTranslationContent, 
+  globalFocusId, 
+  setGlobalFocusId 
+}) => {
+  const { settings, isNgaLogatMode, showAllNgaLogat, isPegonMode, showAllPegon } = useContext(AppContext);
   const [harakatStates, setHarakatStates] = useState({});
   const [translationStates, setTranslationStates] = useState({});
-  const [ngaLogatStates, setNgaLogatStates] = useState({}); // New state
-  const [pegonStates, setPegonStates] = useState({}); // State for pegon
+  const [ngaLogatStates, setNgaLogatStates] = useState({});
+  const [pegonStates, setPegonStates] = useState({});
   const [isMdxExpanded, setIsMdxExpanded] = useState(false);
 
-  // Reset states when lessonData changes or when settings are reset (lastReset change)
+  // Clear focus states when lesson changes
   useEffect(() => {
     setHarakatStates({});
     setTranslationStates({});
-    setNgaLogatStates({}); // Add this
-    setPegonStates({}); // Add this
-    setIsMdxExpanded(false);
-  }, [lessonData, lastReset]);
-
-  // Reset individual states when their corresponding mode is toggled.
-  useEffect(() => {
-    setHarakatStates({});
-  }, [settings.isHarakatMode]);
-
-  useEffect(() => {
-    setTranslationStates({});
-  }, [settings.isTranslationMode]);
-
-  useEffect(() => {
-    setNgaLogatStates({}); // New useEffect
-  }, [isNgaLogatMode]);
-
-  useEffect(() => {
-    setPegonStates({}); // Reset pegon mode
-  }, [isPegonMode]);
-
-  // Logika Pemeliharaan Scroll (Scroll Anchoring) saat global toggle diaktifkan
-  const topParagraphRef = useRef(null);
-
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const paragraphs = document.querySelectorAll('.paragraph-container');
-          if (paragraphs.length === 0) return;
-
-          let closest = paragraphs[0];
-          let minDistance = Infinity;
-
-          for (let i = 0; i < paragraphs.length; i++) {
-            const rect = paragraphs[i].getBoundingClientRect();
-            // Temukan paragraf yang paling mendominasi layar atas
-            let distance;
-            if (rect.top <= 0 && rect.bottom >= 0) {
-              distance = 0; // Paragraf sedang memakan viewport
-            } else {
-              distance = Math.abs(rect.top);
-            }
-
-            if (distance < minDistance) {
-              minDistance = distance;
-              closest = paragraphs[i];
-            }
-          }
-          topParagraphRef.current = { element: closest, scrollOffset: closest.getBoundingClientRect().top };
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    setTimeout(handleScroll, 300); // Initial check after render
-
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [lessonData]);
-
-  const prevToggles = useRef({
-    trans: settings.showAllTranslations,
-    pegon: settings.showAllPegon,
-    ngalogat: settings.showAllNgaLogat
-  });
-
-  useLayoutEffect(() => {
-    const togglesChanged =
-      prevToggles.current.trans !== settings.showAllTranslations ||
-      prevToggles.current.pegon !== settings.showAllPegon ||
-      prevToggles.current.ngalogat !== settings.showAllNgaLogat;
-
-    if (togglesChanged) {
-      // Matikan transisi CSS dengan drastis agar DOM langsung meloncat ke bentuk akhirnya tanpa animasi lambat
-      document.body.classList.add('no-global-transitions');
-
-      if (topParagraphRef.current && topParagraphRef.current.element) {
-        const targetElement = topParagraphRef.current.element;
-        const targetOffset = topParagraphRef.current.scrollOffset;
-
-        // Elemen-elemen di atas sudah memuai secara instan (karena no-global-transitions),
-        // mari ukur posisi target kita yang sekarang terdorong ke bawah
-        const currentRect = targetElement.getBoundingClientRect();
-        const difference = currentRect.top - targetOffset;
-
-        if (Math.abs(difference) > 0) {
-          // Tarik layarnya ke bawah sejumlah daya dorong pemuaian tersebut!
-          window.scrollBy({ top: difference, left: 0, behavior: 'instant' });
-        }
-      }
-
-      // Hidupkan lagi transisi animasinya di antrean render selanjutnya
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          document.body.classList.remove('no-global-transitions');
-        });
-      });
-    }
-
-    prevToggles.current = {
-      trans: settings.showAllTranslations,
-      pegon: settings.showAllPegon,
-      ngalogat: settings.showAllNgaLogat
-    };
-  }, [settings.showAllTranslations, settings.showAllPegon, settings.showAllNgaLogat]);
+    setNgaLogatStates({});
+    setPegonStates({});
+  }, [lessonData.id]);
 
   const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;
-
+    const paragraphId = `${lessonData.id || lessonData.title}-${pIndex}`;
+    
+    // Set global focus for focus mode
     if (setGlobalFocusId) {
-      setGlobalFocusId(`${lessonData.id || lessonData.title}-${pIndex}`);
+      setGlobalFocusId(paragraphId);
     }
 
     let hasModeToggle = false;
@@ -180,6 +81,153 @@ const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFoc
     }
   };
 
+  // Pemrosesan teks paragraf menjadi prosa & kelompok syair
+  const processParagraphItems = (paragraph) => {
+    const items = [];
+    let currentProse = [];
+    let currentStanzas = [];
+    let currentShadr = [];
+    let currentAjuz = [];
+    let currentSection = 'shadr';
+    let currentIsDecorated = false;
+    let inSyair = false;
+
+    const flushProse = () => {
+      if (currentProse.length > 0) {
+        items.push({ type: 'prose', words: currentProse });
+        currentProse = [];
+      }
+    };
+
+    const flushStanza = () => {
+      if (currentShadr.length > 0 || currentAjuz.length > 0) {
+        currentStanzas.push({
+          shadr: currentShadr,
+          ajuz: currentAjuz,
+          isDecorated: currentIsDecorated
+        });
+        currentShadr = [];
+        currentAjuz = [];
+        currentSection = 'shadr';
+        currentIsDecorated = false;
+      }
+    };
+
+    const flushSyair = () => {
+      flushStanza();
+      if (currentStanzas.length > 0) {
+        items.push({ type: 'syair', stanzas: currentStanzas });
+        currentStanzas = [];
+      }
+      inSyair = false;
+    };
+
+    paragraph.forEach((word, wIndex) => {
+      const wordObj = { ...word, _originalIndex: wIndex };
+
+      // Shatr Divider (Pemisah Shadr ke 'Ajuz)
+      if (word.isShatrDivider || word.isHemistichBreak || word.berharakat === '||' || word.berharakat === '|*|') {
+        inSyair = true;
+        flushProse();
+        currentSection = 'ajuz';
+        if (word.isDecoratedShatr || word.berharakat === '|*|') {
+          currentIsDecorated = true;
+        }
+        return;
+      }
+
+      // Bayt Divider (Pemisah Bait ke Bait Baru)
+      if (word.isBaitDivider || word.isBaytBreak || word.berharakat === '||||') {
+        inSyair = true;
+        flushProse();
+        flushStanza();
+        return;
+      }
+
+      if (word.isSyair) {
+        inSyair = true;
+        flushProse();
+        if (currentSection === 'shadr') {
+          currentShadr.push(wordObj);
+        } else {
+          currentAjuz.push(wordObj);
+        }
+      } else {
+        if (inSyair) {
+          flushSyair();
+        }
+        currentProse.push(wordObj);
+      }
+    });
+
+    flushProse();
+    flushSyair();
+
+    return items;
+  };
+
+  const renderSingleWord = (wordData, pIndex, wIndex) => {
+    const wordId = `${pIndex}-${wIndex}`;
+
+    if (wordData.isNewLine) {
+      return <span key={wIndex} className="block w-full h-3 md:h-5"></span>;
+    }
+
+    if (wordData.isTitle) {
+      const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
+      const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
+      
+      return (
+        <div 
+          key={wIndex} 
+          className={`w-full text-center my-8 ${wordData.isDecoratedTitle ? 'py-6 relative flex flex-col justify-center items-center' : 'flex flex-col justify-center items-center'} ${settings.isHarakatMode || settings.isTranslationMode ? 'cursor-pointer' : ''}`}
+          onClick={() => handleWordClick(pIndex, wIndex, wordData)}
+        >
+           {wordData.isDecoratedTitle && (
+             <>
+               <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] top-0 border-t-2 border-primary/20"></div>
+               <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] bottom-0 border-b-2 border-primary/20"></div>
+             </>
+           )}
+           <div className="flex items-center gap-4 justify-center">
+              {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
+              <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
+                {isHarakatVisible ? wordData.berharakat : wordData.gundul}
+              </span>
+              {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
+           </div>
+           {isTranslationVisible && wordData.terjemahan && (
+              <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{wordData.terjemahan}</span>
+           )}
+        </div>
+      );
+    }
+
+    const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
+    const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
+    const isNgaLogatVisible = showAllNgaLogat || (isNgaLogatMode && ngaLogatStates[wordId]);
+    const isPegonVisible = showAllPegon || (isPegonMode && pegonStates[wordId]);
+
+    return (
+      <Word
+        key={wIndex}
+        id={pIndex === 0 && wIndex === 0 ? "tour-first-word" : undefined}
+        wordData={wordData}
+        isHarakatVisible={isHarakatVisible}
+        isTranslationVisible={isTranslationVisible}
+        isNgaLogatVisible={isNgaLogatVisible}
+        isPegonVisible={isPegonVisible}
+        onClick={() => handleWordClick(pIndex, wIndex, wordData)}
+        onDoubleClick={() => handleWordDoubleClick(wordData)}
+      />
+    );
+  };
+
+  const syairConfig = appConfig.syair || {};
+  const ornamentSymbol = syairConfig.ornament || '❖';
+  const showOrnament = syairConfig.showOrnament !== false;
+  const ornamentScale = syairConfig.ornamentScale || 0.65;
+  const showMobileBorder = syairConfig.showMobileLeftBorder !== false;
   const isStandaloneMdx = lessonData.MdxComponent && !lessonData.textData;
 
   return (
@@ -189,67 +237,56 @@ const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFoc
           {lessonData.textData.map((paragraph, pIndex) => {
             const paragraphId = `${lessonData.id || lessonData.title}-${pIndex}`;
             const isUnfocused = settings.isFocusMode && globalFocusId && globalFocusId !== paragraphId;
+            const items = processParagraphItems(paragraph);
 
             return (
               <div key={pIndex} className={`mb-6 transition-opacity duration-300 paragraph-container ${isUnfocused ? 'paragraph-unfocused' : ''}`}>
-                {paragraph.map((wordData, wIndex) => {
-                  const wordId = `${pIndex}-${wIndex}`;
-
-                  if (wordData.isNewLine) {
-                    return <span key={wIndex} className="block w-full h-3 md:h-5"></span>;
-                  }
-
-                  if (wordData.isTitle) {
-                    const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
-                    const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
-                    
+                {items.map((item, iIdx) => {
+                  if (item.type === 'prose') {
+                    return (
+                      <React.Fragment key={iIdx}>
+                        {item.words.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                      </React.Fragment>
+                    );
+                  } else if (item.type === 'syair') {
                     return (
                       <div 
-                        key={wIndex} 
-                        className={`w-full text-center my-8 ${wordData.isDecoratedTitle ? 'py-6 relative flex flex-col justify-center items-center' : 'flex flex-col justify-center items-center'} ${settings.isHarakatMode || settings.isTranslationMode ? 'cursor-pointer' : ''}`}
-                        onClick={() => handleWordClick(pIndex, wIndex, wordData)}
+                        key={iIdx} 
+                        className="w-full max-w-4xl mx-auto my-6 md:my-8 px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-4 md:gap-5 rounded-2xl bg-primary/[0.03] dark:bg-primary/[0.06] border border-primary/20 shadow-xs"
                       >
-                         {wordData.isDecoratedTitle && (
-                           <>
-                             <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] top-0 border-t-2 border-primary/20"></div>
-                             <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] bottom-0 border-b-2 border-primary/20"></div>
-                           </>
-                         )}
-                         <div className="flex items-center gap-4 justify-center">
-                            {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
-                            <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
-                              {isHarakatVisible ? wordData.berharakat : wordData.gundul}
-                            </span>
-                            {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
-                         </div>
-                         {isTranslationVisible && wordData.terjemahan && (
-                            <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{wordData.terjemahan}</span>
-                         )}
+                        {item.stanzas.map((stanza, sIdx) => (
+                          <div
+                            key={sIdx}
+                            className="relative w-full grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10 lg:gap-14 items-baseline border-b border-border/50 pb-3.5 last:border-b-0 last:pb-0"
+                          >
+                            {/* Right Column (RTL): Shadr (Paruh Awal Bait) */}
+                            <div className="w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2" dir="rtl">
+                              {stanza.shadr.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                            </div>
+
+                            {/* Left Column (RTL): 'Ajuz (Paruh Akhir Bait - Menjorok ke kiri di HP) */}
+                            <div className={`w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2 md:pr-0 ${showMobileBorder ? 'pr-4 border-r-2 border-primary/30 md:border-r-0' : ''}`} dir="rtl">
+                              {stanza.ajuz.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                            </div>
+
+                            {/* Ornamen Pemisah Tengah di Desktop (Dapat diubah di app-config.js) */}
+                            {showOrnament && (
+                              <div
+                                className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-primary/70 dark:text-primary/80 font-bold pointer-events-none select-none transition-all duration-200"
+                                style={{ fontSize: `calc(var(--arabic-font-size) * ${ornamentScale})` }}
+                              >
+                                {ornamentSymbol}
+                              </div>
+                            )}
+                          </div>
+                        ))}
                       </div>
                     );
                   }
-
-                  const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
-                  const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
-                  const isNgaLogatVisible = showAllNgaLogat || (isNgaLogatMode && ngaLogatStates[wordId]); // New calculation
-                  const isPegonVisible = showAllPegon || (isPegonMode && pegonStates[wordId]); // Pegon calculation
-
-                  return (
-                    <Word
-                      key={wIndex}
-                      id={pIndex === 0 && wIndex === 0 ? "tour-first-word" : undefined}
-                      wordData={wordData}
-                      isHarakatVisible={isHarakatVisible}
-                      isTranslationVisible={isTranslationVisible}
-                      isNgaLogatVisible={isNgaLogatVisible} // New prop
-                      isPegonVisible={isPegonVisible} // Pegon prop
-                      onClick={() => handleWordClick(pIndex, wIndex, wordData)}
-                      onDoubleClick={() => handleWordDoubleClick(wordData)}
-                    />
-                  );
+                  return null;
                 })}
               </div>
-            )
+            );
           })}
         </div>
       )}
@@ -297,4 +334,5 @@ const LessonContent = ({ lessonData, setSliderState, globalFocusId, setGlobalFoc
     </div>
   );
 };
+
 export default LessonContent;

@@ -184,6 +184,7 @@ const HelpImportExcel = ({ isOpen, onClose }) => {
                                 <p><strong>📌 Format Pegon (3 Bahasa & Rumuz):</strong> Kolom D (`pegon`), H (`pegon_su`), dan I (`pegon_jv`). Gunakan tanda kurung siku `[...]` untuk menyorot rumuz/simbol logat (contoh: `[أوتوي] كِتَابُ`). Teks dalam kurung akan dicetak tebal (bold) dengan warna standar Pegon dan kurungnya disembunyikan otomatis.</p>
                                 <p><strong>📌 Format Opsi Tasykil:</strong> Kolom F (`tasykil_options`). Pilihan pengecoh dipisah dengan tanda koma `,`.</p>
                                 <p><strong>📌 Format Kamus:</strong> Kolom G (`kamus`). Gunakan format `Kata Arab : Penjelasan Latin` untuk tampilan terpisah.</p>
+                                <p><strong>📌 Format Syair / Puisi Arab:</strong> Gunakan tag <code>[SYAIR]</code> di awal bait dan <code>[/SYAIR]</code> di akhir puisi. Gunakan <code>||</code> atau <code>|*|</code> pada satu baris Kolom A untuk memisahkan paruh bait (Shadr & 'Ajuz dengan ornamen ❖), serta <code>||||</code> untuk ganti ke bait baru.</p>
                                 <p><strong>📌 Pengaturan Baris Kosong:</strong> 1 baris kosong = Baris Baru (*Line Break*). 2 baris kosong atau lebih = Paragraf Baru.</p>
                             </div>
                         </div>
