@@ -27,6 +27,23 @@ const LessonContent = ({
     setPegonStates({});
   }, [lessonData.id]);
 
+  // Auto-Reset cerdas: Bersihkan status klik kata individual saat switch 'Tampilkan Semua' atau 'Mode Interaktif' diubah/dimatikan
+  useEffect(() => {
+    setHarakatStates({});
+  }, [settings.showAllHarakat, settings.isHarakatMode]);
+
+  useEffect(() => {
+    setTranslationStates({});
+  }, [settings.showAllTranslations, settings.isTranslationMode, settings.translationLang]);
+
+  useEffect(() => {
+    setNgaLogatStates({});
+  }, [showAllNgaLogat, isNgaLogatMode]);
+
+  useEffect(() => {
+    setPegonStates({});
+  }, [showAllPegon, isPegonMode]);
+
   const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;
     const paragraphId = `${lessonData.id || lessonData.title}-${pIndex}`;
