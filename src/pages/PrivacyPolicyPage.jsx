@@ -28,9 +28,9 @@ const PrivacyPolicyPage = () => {
         {/* Introduction */}
         <div className="space-y-4 text-sm text-foreground/80 leading-relaxed">
           <p>
-            Selamat datang di <strong>Kutub App</strong> (tersedia di{' '}
-            <a href="https://kutub.pphijaz.net" className="text-primary font-semibold hover:underline">
-              https://kutub.pphijaz.net
+            Selamat datang di <strong>Sorogan App</strong> (tersedia di{' '}
+            <a href="https://sorogan.pphijaz.net" className="text-primary font-semibold hover:underline">
+              https://sorogan.pphijaz.net
             </a>
             ). Kami sangat menghormati privasi Anda dan berkomitmen penuh untuk melindungi data pribadi yang Anda percayakan kepada kami saat menggunakan platform pembelajaran kitab kuning interaktif ini.
           </p>
@@ -78,7 +78,7 @@ const PrivacyPolicyPage = () => {
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
-                <span>Memvalidasi hak akses materi berbayar (<em>Kutub Pro</em>) yang telah Anda buka.</span>
+                <span>Memvalidasi hak akses materi berbayar (<em>Sorogan Pro</em>) yang telah Anda buka.</span>
               </li>
             </ul>
           </div>
@@ -102,8 +102,8 @@ const PrivacyPolicyPage = () => {
             </h2>
             <p>
               Anda berhak menghapus data sesi kapan saja melalui tombol <em>Keluar Akun</em> atau menghubungi tim pengelola melalui domain resmi kami di{' '}
-              <a href="https://kutub.pphijaz.net" className="text-primary font-semibold hover:underline">
-                https://kutub.pphijaz.net
+              <a href="https://sorogan.pphijaz.net" className="text-primary font-semibold hover:underline">
+                https://sorogan.pphijaz.net
               </a>.
             </p>
           </div>

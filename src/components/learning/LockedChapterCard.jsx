@@ -24,7 +24,7 @@ const LockedChapterCard = ({ bookSlug = 'matan-taqrib', bookTitle = 'Matan Taqri
                 ? 'LANGGANAN VIP SEMUA KITAB (1 Bulan)' 
                 : 'MENYEWA KITAB';
 
-        const message = `Assalamu'alaikum Admin Kutub App,
+        const message = `Assalamu'alaikum Admin Sorogan App,
 Saya ingin ${intentText} dengan rincian berikut:
 
 📖 Kitab: ${selectedPlan.isAllBooks ? 'Semua Kitab di Perpustakaan (VIP All-Access)' : `${bookTitle} (${bookSlug})`}
@@ -53,7 +53,7 @@ Mohon informasi nomor rekening/QRIS untuk pembayaran dan aktivasinya. Terima kas
 
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold mb-2 border border-amber-500/30">
                     <Crown className="w-3.5 h-3.5" />
-                    <span>Materi Khusus Kutub Pro</span>
+                    <span>Materi Khusus Sorogan Pro</span>
                 </div>
 
                 <h3 className="text-xl md:text-2xl font-bold text-foreground mb-1 tracking-tight">

@@ -371,8 +371,8 @@ const HomePage = () => {
       <section className="text-center py-4 text-xs text-muted-foreground">
         <Link to="/rumus-logat" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Kamus Rumus Logat</Link>
         <Link to="/panduan-penggunaan" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Panduan Belajar</Link>
-        <Link to="/tentang-kami" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Tentang Kutub</Link>
-        <Link to="/studio" className="hover:text-primary underline decoration-dotted underline-offset-4">Kutub Studio</Link>
+        <Link to="/tentang-kami" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Tentang Sorogan</Link>
+        <Link to="/studio" className="hover:text-primary underline decoration-dotted underline-offset-4">Sorogan Studio</Link>
       </section>
     </div>
   );

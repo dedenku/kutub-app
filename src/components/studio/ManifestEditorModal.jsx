@@ -398,7 +398,7 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
                     className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-medium"
                   >
                     <option value="free">Gratis Penuh (Free)</option>
-                    <option value="pro">Kutub Pro (Freemium)</option>
+                    <option value="pro">Sorogan Pro (Freemium)</option>
                   </select>
                 </div>
 

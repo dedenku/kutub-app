@@ -480,7 +480,7 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                                 </div>
                                 <div>
                                     <h4 className="font-bold text-sm md:text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                        <span>{lessonData.isPremium ? 'Bab Premium / Berbayar (Kutub Pro)' : 'Bab Gratis (Pratinjau Bebas)'}</span>
+                                        <span>{lessonData.isPremium ? 'Bab Premium / Berbayar (Sorogan Pro)' : 'Bab Gratis (Pratinjau Bebas)'}</span>
                                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${
                                             lessonData.isPremium ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900'
                                         }`}>

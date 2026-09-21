@@ -318,7 +318,7 @@ const StudioPage = () => {
                             </div>
                             <div>
                                 <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
-                                    Kutub Studio
+                                    Sorogan Studio
                                 </h1>
                                 <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
                                     Content Management System & Editor Kitab Digital

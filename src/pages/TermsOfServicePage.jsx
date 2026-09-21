@@ -28,9 +28,9 @@ const TermsOfServicePage = () => {
         {/* Content */}
         <div className="space-y-4 text-sm text-foreground/80 leading-relaxed">
           <p>
-            Dengan mengakses dan menggunakan aplikasi <strong>Kutub App</strong> di{' '}
-            <a href="https://kutub.pphijaz.net" className="text-primary font-semibold hover:underline">
-              https://kutub.pphijaz.net
+            Dengan mengakses dan menggunakan aplikasi <strong>Sorogan App</strong> di{' '}
+            <a href="https://sorogan.pphijaz.net" className="text-primary font-semibold hover:underline">
+              https://sorogan.pphijaz.net
             </a>
             , Anda menyatakan telah membaca, memahami, dan menyetujui untuk terikat oleh syarat dan ketentuan berikut.
           </p>
@@ -42,7 +42,7 @@ const TermsOfServicePage = () => {
               <span>1. Tujuan Layanan & Pembelajaran</span>
             </h2>
             <p>
-              Kutub App adalah platform media pembelajaran digital kitab kuning berbasis teknologi interaktif (sorogan, makna gandul pegon, rumus nahwu pesantren, latihan tasykil, dan evaluasi kuis) yang ditujukan untuk keperluan pendidikan, kajian keilmuan Islam, dan dakwah.
+              Sorogan App adalah platform media pembelajaran digital kitab kuning berbasis teknologi interaktif (sorogan, makna gandul pegon, rumus nahwu pesantren, latihan tasykil, dan evaluasi kuis) yang ditujukan untuk keperluan pendidikan, kajian keilmuan Islam, dan dakwah.
             </p>
           </div>
 
@@ -50,11 +50,11 @@ const TermsOfServicePage = () => {
           <div className="pt-4 space-y-3">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-primary" />
-              <span>2. Akun Pengguna & Hak Akses (Kutub Pro)</span>
+              <span>2. Akun Pengguna & Hak Akses (Sorogan Pro)</span>
             </h2>
             <ul className="list-disc list-inside space-y-1.5 pl-2 text-xs sm:text-sm">
               <li>Pengguna bertanggung jawab penuh atas aktivitas yang terjadi pada akun Google yang digunakan untuk masuk.</li>
-              <li>Akses konten berbayar (<em>Kutub Pro</em>) bersifat personal dan melekat pada akun yang melakukan pembelian.</li>
+              <li>Akses konten berbayar (<em>Sorogan Pro</em>) bersifat personal dan melekat pada akun yang melakukan pembelian.</li>
               <li>Dilarang keras menyalahgunakan sistem autentikasi atau mencoba merusak integritas server basis data.</li>
             </ul>
           </div>

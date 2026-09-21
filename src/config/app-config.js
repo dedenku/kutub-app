@@ -13,7 +13,8 @@ export const appConfig = {
     // ---------------------------------------------------------
 
     // Nama aplikasi ini akan tampil di bagian atas halaman dan di judul peramban (tab title).
-    appName: "Kutub App",
+    appName: "Sorogan",
+    appLongName: "Sorogan App",
     tagline: "Perpustakaan Kitab Kuning & Sorogan Interaktif",
 
     // --- Integrasi Bab Rumus Logat (Rumuz al-Ma'ani) ke dalam Kitab ---
@@ -192,7 +193,7 @@ export const appConfig = {
     // ---------------------------------------------------------
     monetization: {
         adminWhatsApp: '6283116969991', // Nomor WhatsApp Admin (format internasional 628...)
-        adminName: 'Admin Kutub App',
+        adminName: "Admin Sorogan App",
         currencySymbol: 'Rp',
         plans: [
             {

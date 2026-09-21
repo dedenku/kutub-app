@@ -13,7 +13,7 @@ export const formatRupiah = (amount) => {
 export const pricingConfig = {
     // 1. Kontak WhatsApp Admin Pemesanan
     adminWhatsApp: '6281234567890', // Format internasional: 628...
-    adminName: 'Admin Kutub App',
+    adminName: "Admin Sorogan App",
     currencySymbol: 'Rp',
 
     // 2. Paket Akses Seluruh Perpustakaan (VIP All-Access Pass)
