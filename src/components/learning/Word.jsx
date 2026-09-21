@@ -632,62 +632,122 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
         </div>
       )}
 
-      {/* Animated Translation Box in Document Flow (Toast Mode vs Inline Text Mode) */}
+      {/* Translation Box in Document Flow (Toast Mode vs Inline Text Mode) */}
       {wordData.terjemahan && (
-        <div
-          className={`grid transition-all duration-300 ease-in-out w-full pointer-events-none`}
-          style={{
-            gridTemplateRows: shouldShowTranslation ? '1fr' : '0fr',
-            opacity: shouldShowTranslation ? 1 : 0,
-            marginBottom: shouldShowTranslation 
-              ? (isToastMode ? 'var(--toast-margin-bottom)' : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.4rem)')) 
-              : '0px',
-            maxWidth: shouldShowTranslation ? (isToastMode ? '224px' : '260px') : '0px'
-          }}
-        >
+        isAnimated ? (
           <div
-            className="overflow-hidden flex justify-center min-h-0 w-full"
-            style={{ 
-              paddingTop: isToastMode 
-                ? 'var(--toast-padding-top)' 
-                : (settings.translationMarginTop || 'var(--translation-margin-top, 0.35rem)') 
+            className={`grid transition-all duration-300 ease-in-out w-full pointer-events-none`}
+            style={{
+              gridTemplateRows: shouldShowTranslation ? '1fr' : '0fr',
+              opacity: shouldShowTranslation ? 1 : 0,
+              marginBottom: shouldShowTranslation 
+                ? (isToastMode ? 'var(--toast-margin-bottom)' : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.75rem)')) 
+                : '0px',
+              maxWidth: shouldShowTranslation ? (isToastMode ? '224px' : '260px') : '0px'
             }}
           >
-            {isToastMode ? (
-              <div
-                className="translation-tooltip"
-                dir="ltr"
-                style={{
-                  fontSize: 'var(--tooltip-font-size)',
-                  position: 'relative',
-                  top: '0',
-                  left: '0',
-                  transform: 'none',
-                  margin: '0 auto',
-                  width: tooltipStyle.width ? tooltipStyle.width : 'max-content'
-                }}
-              >
-                {renderLatinTranslationTokens(wordData.terjemahan, settings)}
-              </div>
-            ) : (
-              <div
-                className="text-center font-sans tracking-normal transition-colors text-foreground/85 dark:text-foreground/80 select-text"
-                dir="ltr"
-                style={{
-                  fontSize: 'var(--tooltip-font-size)',
-                  lineHeight: settings.translationLineHeight || (appConfig.defaultTextSettings?.translationLineHeight || 1.3),
-                  width: tooltipStyle.width ? tooltipStyle.width : 'max-content',
-                  maxWidth: '240px',
-                  whiteSpace: 'normal',
-                  wordBreak: 'break-word',
-                  margin: '0 auto'
-                }}
-              >
-                {renderLatinTranslationTokens(wordData.terjemahan, settings)}
-              </div>
-            )}
+            <div
+              className="overflow-hidden flex justify-center items-center min-h-0 w-full text-center"
+              style={{ 
+                paddingTop: isToastMode 
+                  ? 'var(--toast-padding-top)' 
+                  : (settings.translationMarginTop || 'var(--translation-margin-top, 0.75rem)') 
+              }}
+            >
+              {isToastMode ? (
+                <div
+                  className="translation-tooltip text-center"
+                  dir="ltr"
+                  style={{
+                    fontSize: 'var(--tooltip-font-size)',
+                    position: 'relative',
+                    top: '0',
+                    left: '0',
+                    transform: 'none',
+                    margin: '0 auto',
+                    textAlign: 'center',
+                    textAlignLast: 'center',
+                    width: tooltipStyle.width ? tooltipStyle.width : 'max-content'
+                  }}
+                >
+                  {renderLatinTranslationTokens(wordData.terjemahan, settings)}
+                </div>
+              ) : (
+                <div
+                  className="text-center font-sans tracking-normal transition-colors text-foreground/85 dark:text-foreground/80 select-text"
+                  dir="ltr"
+                  style={{
+                    fontSize: 'var(--tooltip-font-size)',
+                    lineHeight: settings.translationLineHeight || (appConfig.defaultTextSettings?.translationLineHeight || 1.3),
+                    width: tooltipStyle.width ? tooltipStyle.width : 'max-content',
+                    maxWidth: '240px',
+                    whiteSpace: 'normal',
+                    wordBreak: 'break-word',
+                    margin: '0 auto',
+                    textAlign: 'center',
+                    textAlignLast: 'center'
+                  }}
+                >
+                  {renderLatinTranslationTokens(wordData.terjemahan, settings)}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        ) : (
+          /* Instant Lightweight Mode (Tanpa Animasi CSS - Super Ringan) */
+          shouldShowTranslation ? (
+            <div
+              className="w-full flex justify-center items-center pointer-events-none text-center"
+              style={{
+                marginTop: isToastMode 
+                  ? 'var(--toast-padding-top)' 
+                  : (settings.translationMarginTop || 'var(--translation-margin-top, 0.75rem)'),
+                marginBottom: isToastMode 
+                  ? 'var(--toast-margin-bottom)' 
+                  : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.75rem)'),
+                maxWidth: isToastMode ? '224px' : '260px'
+              }}
+            >
+              {isToastMode ? (
+                <div
+                  className="translation-tooltip text-center"
+                  dir="ltr"
+                  style={{
+                    fontSize: 'var(--tooltip-font-size)',
+                    position: 'relative',
+                    top: '0',
+                    left: '0',
+                    transform: 'none',
+                    margin: '0 auto',
+                    textAlign: 'center',
+                    textAlignLast: 'center',
+                    width: tooltipStyle.width ? tooltipStyle.width : 'max-content'
+                  }}
+                >
+                  {renderLatinTranslationTokens(wordData.terjemahan, settings)}
+                </div>
+              ) : (
+                <div
+                  className="text-center font-sans tracking-normal text-foreground/85 dark:text-foreground/80 select-text"
+                  dir="ltr"
+                  style={{
+                    fontSize: 'var(--tooltip-font-size)',
+                    lineHeight: settings.translationLineHeight || (appConfig.defaultTextSettings?.translationLineHeight || 1.3),
+                    width: tooltipStyle.width ? tooltipStyle.width : 'max-content',
+                    maxWidth: '240px',
+                    whiteSpace: 'normal',
+                    wordBreak: 'break-word',
+                    margin: '0 auto',
+                    textAlign: 'center',
+                    textAlignLast: 'center'
+                  }}
+                >
+                  {renderLatinTranslationTokens(wordData.terjemahan, settings)}
+                </div>
+              )}
+            </div>
+          ) : null
+        )
       )}
     </span>
   );

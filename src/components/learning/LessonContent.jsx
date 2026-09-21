@@ -276,7 +276,7 @@ const LessonContent = ({
                 const items = processParagraphItems(paragraph);
 
                 return (
-                  <div key={pIndex} className={`mb-6 transition-opacity duration-300 paragraph-container ${isUnfocused ? 'paragraph-unfocused' : ''}`}>
+                  <div key={pIndex} className={`mb-6 transition-opacity duration-300 paragraph-container text-justify [text-align-last:right] ${isUnfocused ? 'paragraph-unfocused' : ''}`}>
                     {items.map((item, iIdx) => {
                       if (item.type === 'prose') {
                         return (
@@ -305,8 +305,8 @@ const LessonContent = ({
                                   {stanza.ajuz.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
                                 </div>
 
-                                {/* Ornamen Pemisah Tengah di Desktop (Dapat diubah di app-config.js) */}
-                                {showOrnament && (
+                                {/* Ornamen Pemisah Tengah di Desktop (Hanya jika menggunakan |*| / isDecoratedShatr) */}
+                                {showOrnament && stanza.isDecorated && (
                                   <div
                                     className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-primary/70 dark:text-primary/80 font-bold pointer-events-none select-none transition-all duration-200"
                                     style={{ fontSize: `calc(var(--arabic-font-size) * ${ornamentScale})` }}
