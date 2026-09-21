@@ -346,6 +346,140 @@ const LearningToolbar = ({
             </div>
           </div>
 
+          {/* Stepper Ukuran Terjemahan Dinamis (Latin vs Pegon sesuai bahasa aktif) */}
+          {(settings.isTranslationMode || settings.showAllTranslations || settings.isPegonMode || settings.showAllPegon) && (
+            (settings.translationLang || 'indonesia').startsWith('pegon_') ? (
+              <div className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs animate-in fade-in duration-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                    Ukuran Huruf Pegon
+                  </span>
+                  <span className="text-xs font-extrabold text-primary">
+                    {Math.round(((settings.pegonSize !== undefined ? settings.pegonSize : 0.9) / 0.9) * 100)}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = settings.pegonSize !== undefined ? settings.pegonSize : 0.9;
+                      const nextSize = Math.max(0.6, Math.round((cur - 0.05) * 100) / 100);
+                      updateSettings({ pegonSize: nextSize });
+                    }}
+                    disabled={(settings.pegonSize !== undefined ? settings.pegonSize : 0.9) <= 0.6}
+                    className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                    title="Perkecil Ukuran Pegon"
+                  >
+                    <span>P -</span>
+                  </button>
+                  <div className="px-3 py-1.5 rounded-xl bg-muted/30 border border-border/40 text-xs font-mono font-bold text-foreground">
+                    {(settings.pegonSize !== undefined ? settings.pegonSize : 0.9).toFixed(2)}rem
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = settings.pegonSize !== undefined ? settings.pegonSize : 0.9;
+                      const nextSize = Math.min(1.5, Math.round((cur + 0.05) * 100) / 100);
+                      updateSettings({ pegonSize: nextSize });
+                    }}
+                    disabled={(settings.pegonSize !== undefined ? settings.pegonSize : 0.9) >= 1.5}
+                    className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                    title="Perbesar Ukuran Pegon"
+                  >
+                    <span>P +</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs animate-in fade-in duration-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                    Ukuran Terjemah Latin
+                  </span>
+                  <span className="text-xs font-extrabold text-primary">
+                    {Math.round(((settings.tooltipSize !== undefined ? settings.tooltipSize : 0.65) / 0.65) * 100)}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = settings.tooltipSize !== undefined ? settings.tooltipSize : 0.65;
+                      const nextSize = Math.max(0.5, Math.round((cur - 0.05) * 100) / 100);
+                      updateSettings({ tooltipSize: nextSize });
+                    }}
+                    disabled={(settings.tooltipSize !== undefined ? settings.tooltipSize : 0.65) <= 0.5}
+                    className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                    title="Perkecil Ukuran Terjemah Latin"
+                  >
+                    <span>T -</span>
+                  </button>
+                  <div className="px-3 py-1.5 rounded-xl bg-muted/30 border border-border/40 text-xs font-mono font-bold text-foreground">
+                    {(settings.tooltipSize !== undefined ? settings.tooltipSize : 0.65).toFixed(2)}rem
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = settings.tooltipSize !== undefined ? settings.tooltipSize : 0.65;
+                      const nextSize = Math.min(1.2, Math.round((cur + 0.05) * 100) / 100);
+                      updateSettings({ tooltipSize: nextSize });
+                    }}
+                    disabled={(settings.tooltipSize !== undefined ? settings.tooltipSize : 0.65) >= 1.2}
+                    className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                    title="Perbesar Ukuran Terjemah Latin"
+                  >
+                    <span>T +</span>
+                  </button>
+                </div>
+              </div>
+            )
+          )}
+
+          {/* Stepper Ukuran Simbol Logat (jika mode logat aktif) */}
+          {(settings.isNgaLogatMode || settings.showAllNgaLogat) && (
+            <div className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs animate-in fade-in duration-200">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  Ukuran Simbol Logat
+                </span>
+                <span className="text-xs font-extrabold text-primary">
+                  {Math.round((settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6) * 100)}%
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cur = settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6;
+                    const nextSize = Math.max(0.3, Math.round((cur - 0.05) * 100) / 100);
+                    updateSettings({ simbolLogatSizeScale: nextSize });
+                  }}
+                  disabled={(settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6) <= 0.3}
+                  className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                  title="Perkecil Ukuran Simbol Logat"
+                >
+                  <span>L -</span>
+                </button>
+                <div className="px-3 py-1.5 rounded-xl bg-muted/30 border border-border/40 text-xs font-mono font-bold text-foreground">
+                  {Math.round((settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6) * 100)}%
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cur = settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6;
+                    const nextSize = Math.min(1.0, Math.round((cur + 0.05) * 100) / 100);
+                    updateSettings({ simbolLogatSizeScale: nextSize });
+                  }}
+                  disabled={(settings.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6) >= 1.0}
+                  className="flex-1 py-2 rounded-xl bg-muted/80 hover:bg-muted text-foreground font-bold text-xs border border-border/60 disabled:opacity-40 transition-all flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                  title="Perbesar Ukuran Simbol Logat"
+                >
+                  <span>L +</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Bahasa Terjemahan Per Kata */}
           <div>
             <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">

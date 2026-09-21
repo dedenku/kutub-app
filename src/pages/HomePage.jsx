@@ -2,8 +2,8 @@ import React, { useState, useMemo, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
 import { AppContext } from '../contexts/AppContext';
-import { 
-  BookOpen, Search, Sparkles, Compass, CheckCircle2, 
+import {
+  BookOpen, Search, Sparkles, Compass, CheckCircle2,
   ArrowRight, Layers, GraduationCap, ChevronRight, Bookmark, Crown, Lock
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
@@ -22,7 +22,7 @@ const HomePage = () => {
   // Filter books based on search query and category
   const filteredBooks = useMemo(() => {
     return books.filter((book) => {
-      const matchesSearch = 
+      const matchesSearch =
         book.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         book.titleArabic?.includes(searchQuery) ||
         book.author?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -58,7 +58,7 @@ const HomePage = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-12">
-      
+
       {/* --- HERO BANNER --- */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-primary/5 to-background border border-primary/20 p-6 sm:p-10 shadow-lg">
         <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
@@ -79,7 +79,7 @@ const HomePage = () => {
           </p>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-6">
-            Platform modern belajar membaca kitab kuning dengan metode sorogan interaktif, 
+            Platform modern belajar membaca kitab kuning dengan metode sorogan interaktif,
             makna gandul pegon miring, rumus nahwu pesantren, latihan tasykil, dan kuis pemahaman.
           </p>
 
@@ -150,11 +150,10 @@ const HomePage = () => {
             <button
               key={fan}
               onClick={() => setSelectedFan(fan)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
-                selectedFan === fan
+              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${selectedFan === fan
                   ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                   : 'bg-card text-foreground/80 border-border hover:bg-muted'
-              }`}
+                }`}
             >
               {fan}
             </button>
@@ -249,7 +248,7 @@ const HomePage = () => {
                           <span>Belum Dimulai</span>
                         </span>
                       )}
-                      
+
                       <span className={`font-bold shrink-0 ${progressPercent > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
                         {progressPercent}%
                       </span>
@@ -257,9 +256,8 @@ const HomePage = () => {
 
                     <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          progressPercent >= 100 ? 'bg-emerald-500' : 'bg-primary'
-                        }`}
+                        className={`h-full rounded-full transition-all duration-500 ${progressPercent >= 100 ? 'bg-emerald-500' : 'bg-primary'
+                          }`}
                         style={{ width: `${progressPercent}%` }}
                       />
                     </div>
@@ -368,12 +366,12 @@ const HomePage = () => {
       </section>
 
       {/* --- FOOTER CALLOUT --- */}
-      <section className="text-center py-4 text-xs text-muted-foreground">
+      {/* <section className="text-center py-4 text-xs text-muted-foreground">
         <Link to="/rumus-logat" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Kamus Rumus Logat</Link>
         <Link to="/panduan-penggunaan" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Panduan Belajar</Link>
         <Link to="/tentang-kami" className="hover:text-primary underline decoration-dotted underline-offset-4 mr-4">Tentang Sorogan</Link>
         <Link to="/studio" className="hover:text-primary underline decoration-dotted underline-offset-4">Sorogan Studio</Link>
-      </section>
+      </section> */}
     </div>
   );
 };
