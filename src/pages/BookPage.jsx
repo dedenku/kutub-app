@@ -679,7 +679,7 @@ const BookPage = ({ setSliderState }) => {
                         <div className="md:hidden">
                             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
                                 <SheetTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
+                                    <Button id="tour-mobile-toc-btn" variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
                                         <Menu className="h-5 w-5" />
                                     </Button>
                                 </SheetTrigger>
@@ -724,7 +724,7 @@ const BookPage = ({ setSliderState }) => {
                     <div className="md:hidden flex-none">
                         <Sheet open={isToolbarOpen} onOpenChange={setIsToolbarOpen}>
                             <SheetTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
+                                <Button id="tour-mobile-toolbar-btn" variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
                                     <Settings className="h-5 w-5" />
                                 </Button>
                             </SheetTrigger>

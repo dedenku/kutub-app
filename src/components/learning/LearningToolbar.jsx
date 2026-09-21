@@ -143,7 +143,7 @@ const LearningToolbar = ({
   return (
     <div className="flex flex-col gap-3 w-full text-foreground select-none no-scrollbar">
       {/* 1. Minimalist Top Tabs */}
-      <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/60">
+      <div id="tour-toolbar-tabs" className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/60">
         <button
           type="button"
           onClick={() => setActiveTab('display')}
@@ -158,7 +158,7 @@ const LearningToolbar = ({
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('practice')}
+          id="tour-practice-tab" onClick={() => setActiveTab('practice')}
           className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 relative ${
             activeTab === 'practice'
               ? 'bg-background text-foreground shadow-sm border border-border/70'
@@ -178,7 +178,7 @@ const LearningToolbar = ({
         <div className="flex flex-col gap-4 animate-in fade-in duration-200">
           {/* Mode Interaksi Kata (Quick Chips) */}
           <div>
-            <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+            <span id="tour-word-modes" className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
               Mode Interaksi Kata
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -285,7 +285,7 @@ const LearningToolbar = ({
           </div>
 
           {/* Stepper Ukuran Teks Arab */}
-          <div className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs">
+          <div id="tour-size-stepper" className="bg-card p-3 rounded-2xl border border-border/70 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {showFullTranslation ? 'Ukuran Teks Terjemah' : 'Ukuran Teks Arab'}
@@ -482,7 +482,7 @@ const LearningToolbar = ({
 
           {/* Bahasa Terjemahan Per Kata */}
           <div>
-            <span className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+            <span id="tour-translation-lang" className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
               Bahasa Terjemahan Kata
             </span>
             <div className="grid grid-cols-2 gap-1.5">
