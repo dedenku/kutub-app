@@ -1,12 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown, Palette, SlidersHorizontal } from 'lucide-react';
+import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown, Palette, SlidersHorizontal, BookMarked } from 'lucide-react';
 import GeneralSettingsModal from '../ui/GeneralSettingsModal';
+import UserBooksModal from '../profile/UserBooksModal';
+import { useLibrary } from '../../hooks/useLibrary';
 
 const UserAuthMenu = () => {
-    const { user, profile, isPro, isSupabaseConfigured, signInWithGoogle, signOut, isLoading } = useAuth();
+    const { user, profile, isPro, isSupabaseConfigured, userPurchases, hasBookAccess, signInWithGoogle, signOut, isLoading } = useAuth();
+    const { books } = useLibrary();
     const [isOpen, setIsOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [isUserBooksOpen, setIsUserBooksOpen] = useState(false);
     const menuRef = useRef(null);
 
     // Close dropdown on outside click
@@ -109,6 +113,25 @@ const UserAuthMenu = () => {
                             </div>
                         </div>
 
+                        {/* Menu Kitab Saya & Status Sewa */}
+                        <button
+                            onClick={() => {
+                                setIsOpen(false);
+                                setIsUserBooksOpen(true);
+                            }}
+                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-primary/20 bg-primary/5"
+                        >
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
+                                    <BookMarked className="w-3.5 h-3.5" />
+                                </div>
+                                <span className="font-bold">Kitab Saya & Status Sewa</span>
+                            </div>
+                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-primary/20 text-primary font-extrabold">
+                                {isPro ? 'VIP' : books.filter(b => hasBookAccess(b.slug, b.isFree)).length}
+                            </span>
+                        </button>
+
                         {/* Tombol Pengaturan Tema & Warna */}
                         <button
                             onClick={() => {
@@ -142,6 +165,7 @@ const UserAuthMenu = () => {
 
             {/* Modal Pengaturan Tampilan & Warna */}
             <GeneralSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+            <UserBooksModal isOpen={isUserBooksOpen} onClose={() => setIsUserBooksOpen(false)} />
         </>
     );
 };

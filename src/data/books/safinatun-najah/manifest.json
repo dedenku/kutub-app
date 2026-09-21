@@ -9,6 +9,9 @@
   "fanCategory": "fiqh",
   "description": "Kitab panduan praktis aqidah dan ibadah asas fiqih madzhab Syafi'i bagi santri tingkat pemula.",
   "order": 2,
+  "isFree": false,
+  "tier": "pro",
+  "price": 49000,
   "isComingSoon": false,
   "releaseInfo": ""
 }
