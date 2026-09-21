@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
+import { formatArabicNumerals } from '../lib/utils';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
 import { useLocalStorage } from '../hooks/useLocalStorage';
@@ -213,6 +214,7 @@ const RentalCountdownWidget = ({ rentalStatus, currentBook }) => {
 
 // Komponen Daftar Isi per Kitab
 const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook, hasAccess, rentalStatus }) => {
+    const { settings } = useContext(AppContext);
     const [expandedGroups, setExpandedGroups] = useState({});
     const [isBookSelectorOpen, setIsBookSelectorOpen] = useState(false);
 
@@ -265,7 +267,7 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                                             }`}
                                     >
                                         <span className="truncate">{b.title}</span>
-                                        <span className="font-arabic text-sm opacity-90">{b.titleArabic}</span>
+                                        <span className="font-arabic text-sm opacity-90">{formatArabicNumerals(b.titleArabic, settings?.arabicNumeralPreference || 'arabic')}</span>
                                     </button>
                                 ))}
                             </div>
@@ -304,7 +306,7 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                 <div className="flex flex-col gap-1 pr-3 pb-8">
                     {chapters.map((chapter, index) => {
                         const isActive = activeChapterTitle === chapter.title;
-                        const displayTitle = languageMode === 'arabic' ? (chapter.titleArabic || chapter.title) : chapter.title;
+                        const displayTitle = languageMode === 'arabic' ? (chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title) : chapter.title;
 
                         const isSubChapter = chapter.isSubChapter;
                         const isParent = chapter.isParent;
@@ -544,7 +546,7 @@ const BookPage = ({ setSliderState }) => {
                             Segera Hadir
                         </span>
                         {currentBook.titleArabic && (
-                            <h2 className="text-2xl font-bold text-foreground font-arabic pt-1" dir="rtl">{currentBook.titleArabic}</h2>
+                            <h2 className="text-2xl font-bold text-foreground font-arabic pt-1" dir="rtl">{formatArabicNumerals(currentBook.titleArabic, settings?.arabicNumeralPreference || 'arabic')}</h2>
                         )}
                         <h3 className="text-xl font-bold text-primary">{currentBook.title || activeBookSlug}</h3>
                         <p className="text-sm text-muted-foreground leading-relaxed pt-2">
@@ -599,7 +601,7 @@ const BookPage = ({ setSliderState }) => {
     }
 
     const stickyHeaderText = activeChapter
-        ? (titleLanguageMode === 'arabic' ? (activeChapter.titleArabic || activeChapter.title) : activeChapter.title)
+        ? (titleLanguageMode === 'arabic' ? (activeChapter.titleArabic ? formatArabicNumerals(activeChapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : activeChapter.title) : activeChapter.title)
         : (currentBook?.title || '');
 
     return (
@@ -783,7 +785,7 @@ const BookPage = ({ setSliderState }) => {
                                 <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-8">
                                     <div className="text-center mb-8 border-b border-border/50 pb-6">
                                         <h2 className="font-arabic text-3xl md:text-4xl text-primary font-bold mb-2">
-                                            {chapter.titleArabic || 'رُمُوزُ الْمَعَانِي'}
+                                            {formatArabicNumerals(chapter.titleArabic || 'رُمُوزُ الْمَعَانِي', settings?.arabicNumeralPreference || 'arabic')}
                                         </h2>
                                         <h3 className="text-xl md:text-2xl font-bold text-foreground">
                                             {chapter.title}
@@ -811,7 +813,7 @@ const BookPage = ({ setSliderState }) => {
                                 <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-6">
                                     <div className="text-center mb-6">
                                         <h2 className="font-arabic text-2xl md:text-3xl text-primary font-bold mb-1">
-                                            {chapter.titleArabic || chapter.title}
+                                            {chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title}
                                         </h2>
                                         <h3 className="text-lg md:text-xl font-bold text-foreground">
                                             {chapter.title}

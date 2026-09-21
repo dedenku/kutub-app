@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { AppContext } from '../contexts/AppContext';
+import { formatArabicNumerals } from '../lib/utils';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
@@ -10,6 +12,7 @@ const DaftarIsiPage = () => {
     const navigate = useNavigate();
     const { books } = useLibrary();
     const { hasBookAccess } = useAuth();
+    const { settings } = useContext(AppContext);
 
     const [activeSlug, setActiveSlug] = useState(paramSlug || books[0]?.slug || 'matan-taqrib');
     const { allChapters, currentBook } = useBookData(activeSlug);
@@ -60,7 +63,7 @@ const DaftarIsiPage = () => {
                         >
                             <Layers className="w-3.5 h-3.5" />
                             <span>{b.title}</span>
-                            <span className="font-arabic text-sm opacity-90">({b.titleArabic})</span>
+                            <span className="font-arabic text-sm opacity-90">({formatArabicNumerals(b.titleArabic, settings?.arabicNumeralPreference || 'arabic')})</span>
                         </button>
                     ))}
                 </div>
@@ -81,7 +84,7 @@ const DaftarIsiPage = () => {
                     )}
                 </div>
                 <h1 className="text-3xl md:text-4xl font-bold text-primary font-arabic mb-2">
-                    {currentBook?.titleArabic || 'الفهرس'}
+                    {formatArabicNumerals(currentBook?.titleArabic || 'الفهرس', settings?.arabicNumeralPreference || 'arabic')}
                 </h1>
                 <h2 className="text-2xl md:text-3xl font-bold text-foreground">
                     Daftar Isi {currentBook?.title}
@@ -129,7 +132,7 @@ const DaftarIsiPage = () => {
                                 >
                                     <div className="flex flex-col gap-0.5">
                                         <span className={`font-arabic text-lg md:text-xl text-primary group-hover:text-primary/80 transition-colors ${isSubChapter ? 'text-base md:text-lg' : ''}`}>
-                                            {chapter.titleArabic || chapter.title}
+                                            {chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title}
                                         </span>
                                         <span className={`text-foreground/80 font-medium ${isSubChapter ? 'text-xs' : 'text-sm'}`}>
                                             {chapter.title}

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
+import { formatArabicNumerals } from '../../lib/utils';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import MdxRenderer from '../common/MdxRenderer';
 
@@ -215,7 +216,7 @@ const LessonContent = ({
            <div className="flex items-center gap-4 justify-center">
               {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
               <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
-                {(isHarakatVisible ? wordData.berharakat : wordData.gundul)?.replace(/\[[^\]:]+:[^\]+\]|\{[^}:]+:[^}]+\}/g, '')}
+                {formatArabicNumerals((isHarakatVisible ? wordData.berharakat : wordData.gundul)?.replace(/(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/g, ''), settings?.arabicNumeralPreference || 'arabic')}
               </span>
               {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
            </div>

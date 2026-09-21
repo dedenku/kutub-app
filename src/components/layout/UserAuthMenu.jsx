@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown, Palette } from 'lucide-react';
+import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown, Palette, SlidersHorizontal } from 'lucide-react';
 import GeneralSettingsModal from '../ui/GeneralSettingsModal';
 
 const UserAuthMenu = () => {
@@ -119,9 +119,9 @@ const UserAuthMenu = () => {
                         >
                             <div className="flex items-center gap-2.5">
                                 <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                                    <Palette className="w-3.5 h-3.5" />
+                                    <SlidersHorizontal className="w-3.5 h-3.5" />
                                 </div>
-                                <span>Tema & Warna Aplikasi</span>
+                                <span>Pengaturan Umum</span>
                             </div>
                         </button>
 

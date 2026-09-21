@@ -165,12 +165,19 @@ export const AppProvider = ({ children }) => {
     setLastReset(Date.now());
   };
 
+  const arabicNumeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
+  const setArabicNumeralPreference = (pref) => {
+    updateSettings({ arabicNumeralPreference: pref });
+  };
+
   const value = {
     theme,
     setTheme,
     toggleTheme,
     themeColor,
     setThemeColor,
+    arabicNumeralPreference,
+    setArabicNumeralPreference,
     completedLessons: completedLessonsData,
     toggleLessonComplete,
     isLessonCompleted,

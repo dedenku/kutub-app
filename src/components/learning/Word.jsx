@@ -1,7 +1,7 @@
 import React, { useRef, useContext, useState, useLayoutEffect } from 'react';
 import { AppContext } from '../../contexts/AppContext';
 import { appConfig } from '../../config/app-config';
-import { convertDigitsToArabic } from '../../lib/utils';
+import { convertDigitsToArabic, convertDigitsToLatin, formatArabicNumerals } from '../../lib/utils';
 
 const getNgaLogatPositionStyle = (position, settings = {}) => {
   const cfg = appConfig.defaultTextSettings || {};
@@ -126,7 +126,7 @@ const renderPegonFormattedText = (text, settings = {}) => {
   const hideBrackets = settings.pegonHideBrackets !== undefined ? settings.pegonHideBrackets : true;
   const isBracketBold = settings.pegonBracketBold !== undefined ? settings.pegonBracketBold : true;
   const useBracketColor = settings.pegonBracketUseSymbolColor !== undefined ? settings.pegonBracketUseSymbolColor : true;
-  const useArabicNumerals = settings.pegonUseArabicNumerals !== undefined ? settings.pegonUseArabicNumerals : true;
+  const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
 
   // Setelan konfigurasi untuk simbol mikro {symbol:position}
   const symbolScale = settings.pegonSymbolScale || 0.65;
@@ -134,7 +134,7 @@ const renderPegonFormattedText = (text, settings = {}) => {
   const useSymbolColor = settings.pegonSymbolUseColor !== undefined ? settings.pegonSymbolUseColor : true;
   const offsetY = settings.pegonSymbolOffsetY || '0.65em';
 
-  const processedText = useArabicNumerals ? convertDigitsToArabic(text) : text;
+  const processedText = formatArabicNumerals(text, numeralPreference);
   const tokens = parsePegonTokens(processedText);
 
   const renderSymbolGroup = (list, position) => {
@@ -314,8 +314,6 @@ const renderPegonFormattedText = (text, settings = {}) => {
   });
 };
 
-
-
 const normalizeLogatPosition = (rawPos) => {
   const p = (rawPos || 'top-right').trim().toLowerCase();
   switch (p) {
@@ -446,29 +444,25 @@ const parseArabicTokensWithSymbols = (rawText) => {
 
 const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
   if (!rawText) return null;
-  const hasEmbedded = /\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+\}/.test(rawText);
+  const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
+  const hasEmbedded = /(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/.test(rawText);
   if (!hasEmbedded) {
-    return rawText;
+    return formatArabicNumerals(rawText, numeralPreference);
   }
 
   const tokens = parseArabicTokensWithSymbols(rawText);
-  const useArabicNumerals = settings.simbolLogatUseArabicNumerals !== undefined 
-    ? settings.simbolLogatUseArabicNumerals 
-    : (appConfig.defaultTextSettings?.simbolLogatUseArabicNumerals !== false);
 
   return tokens.map((token, idx) => {
     if (token.type === 'text') {
-      return <span key={idx}>{token.text}</span>;
+      return <span key={idx}>{formatArabicNumerals(token.text, numeralPreference)}</span>;
     }
 
     if (token.type === 'word-with-symbols') {
       return (
         <span key={idx} className="relative inline-block align-baseline">
-          {token.text}
+          {formatArabicNumerals(token.text, numeralPreference)}
           {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-            const displaySymbol = useArabicNumerals 
-              ? convertDigitsToArabic(logat.symbol || '')
-              : (logat.symbol || '');
+            const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
 
             return (
               <span
@@ -495,9 +489,7 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
       return (
         <span key={idx} className="relative inline-block align-baseline">
           {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-            const displaySymbol = useArabicNumerals 
-              ? convertDigitsToArabic(logat.symbol || '')
-              : (logat.symbol || '');
+            const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
 
             return (
               <span
@@ -521,7 +513,6 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
     return null;
   });
 };
-
 
 const renderLatinTranslationTokens = (text, settings = {}) => {
   if (!text) return null;
@@ -754,7 +745,8 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
         {isNgaLogatVisible && wordData.simbol_logat && wordData.simbol_logat.map((logat, index) => {
           const rawSymbol = logat.symbol || '';
           const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
-          const displaySymbol = convertDigitsToArabic(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol);
+          const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
+          const displaySymbol = formatArabicNumerals(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol, numeralPreference);
 
           return (
             <span

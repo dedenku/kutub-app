@@ -29,6 +29,11 @@ export const appConfig = {
     // ---------------------------------------------------------
 
     defaultTextSettings: {
+        // --- Preferensi Format Angka (Arab-Timur / Latin) ---
+        // 'arabic' = Angka Arab-Timur (٠١٢٣٤٥٦٧٨٩) pada teks kitab, pegon, dan daftar isi Arab
+        // 'latin'  = Angka Latin / Standar (0123456789)
+        arabicNumeralPreference: 'arabic',
+
         // --- Teks Arab Kitab ---
         arabicSize: 1.35,       // Ukuran font teks Arab kitab utama.
         lineHeight: 2.5,        // Jarak kerenggangan vertikal antar-baris teks Arab.

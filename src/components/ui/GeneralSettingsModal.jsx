@@ -1,7 +1,7 @@
 import React, { useContext, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AppContext } from '../../contexts/AppContext';
-import { Sun, Moon, Palette, Check, X, Sparkles } from 'lucide-react';
+import { Sun, Moon, Palette, Check, X, Sparkles, SlidersHorizontal, Hash } from 'lucide-react';
 
 const COLOR_OPTIONS = [
   { id: 'green', name: 'Hijau Zamrud', label: 'Default', bgClass: 'bg-emerald-500' },
@@ -15,7 +15,14 @@ const COLOR_OPTIONS = [
 ];
 
 export const GeneralSettingsModal = ({ isOpen, onClose }) => {
-  const { theme, setTheme, themeColor, setThemeColor } = useContext(AppContext);
+  const { 
+    theme, 
+    setTheme, 
+    themeColor, 
+    setThemeColor,
+    arabicNumeralPreference,
+    setArabicNumeralPreference
+  } = useContext(AppContext);
 
   useEffect(() => {
     if (isOpen) {
@@ -40,6 +47,8 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
+  const currentNumeral = arabicNumeralPreference || 'arabic';
+
   const modalMarkup = (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
       {/* Backdrop */}
@@ -55,11 +64,11 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
         <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border/80 bg-muted/40">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shadow-inner shrink-0">
-              <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
+              <SlidersHorizontal className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-foreground leading-tight">Pengaturan Tampilan</h3>
-              <p className="text-[11px] sm:text-xs text-muted-foreground">Sesuaikan tema & warna aplikasi</p>
+              <h3 className="font-bold text-sm sm:text-base text-foreground leading-tight">Pengaturan Umum</h3>
+              <p className="text-[11px] sm:text-xs text-muted-foreground">Tema, warna, dan format angka aplikasi</p>
             </div>
           </div>
           <button
@@ -71,9 +80,56 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Body (Scrollable if needed on small phones) */}
+        {/* Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-6">
-          {/* Dark / Light Mode */}
+          {/* 1. Format Angka (Arab-Timur vs Latin) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-primary" /> Format Angka Kitab & Pegon
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 p-1 sm:p-1.5 bg-muted/60 rounded-xl sm:rounded-2xl border border-border/60">
+              <button
+                type="button"
+                onClick={() => setArabicNumeralPreference('arabic')}
+                className={`flex flex-col items-center justify-center p-2.5 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 relative ${
+                  currentNumeral === 'arabic'
+                    ? 'bg-background text-foreground shadow-sm font-semibold border border-border'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="font-arabic font-bold text-base text-primary">٠١٢٣</span>
+                  {currentNumeral === 'arabic' && <Check className="w-3.5 h-3.5 text-primary" />}
+                </div>
+                <span className="text-[11px] sm:text-xs font-bold">Arab-Timur</span>
+                <span className="text-[9px] text-muted-foreground">٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setArabicNumeralPreference('latin')}
+                className={`flex flex-col items-center justify-center p-2.5 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 relative ${
+                  currentNumeral === 'latin'
+                    ? 'bg-background text-foreground shadow-sm font-semibold border border-border'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="font-bold text-sm text-primary">0123</span>
+                  {currentNumeral === 'latin' && <Check className="w-3.5 h-3.5 text-primary" />}
+                </div>
+                <span className="text-[11px] sm:text-xs font-bold">Latin / Barat</span>
+                <span className="text-[9px] text-muted-foreground">0 1 2 3 4 5 6 7 8 9</span>
+              </button>
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed px-1">
+              Diterapkan pada teks Arab, nomor fasal/ayat, terjemah pegon, dan daftar isi berbahasa Arab.
+            </p>
+          </div>
+
+          {/* 2. Dark / Light Mode */}
           <div className="space-y-2">
             <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-primary" /> Mode Tampilan
@@ -82,7 +138,11 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
               <button
                 type="button"
                 onClick={() => setTheme('light')}
-                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 ${theme === 'light' ? 'bg-background text-foreground shadow-sm font-semibold border border-border' : 'text-muted-foreground hover:text-foreground hover:bg-background/40'}`}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 ${
+                  theme === 'light'
+                    ? 'bg-background text-foreground shadow-sm font-semibold border border-border'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                }`}
               >
                 <Sun className={`w-4 h-4 ${theme === 'light' ? 'text-amber-500' : ''}`} />
                 <span>Terang</span>
@@ -91,7 +151,11 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
               <button
                 type="button"
                 onClick={() => setTheme('dark')}
-                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 ${theme === 'dark' ? 'bg-background text-foreground shadow-sm font-semibold border border-border' : 'text-muted-foreground hover:text-foreground hover:bg-background/40'}`}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg sm:rounded-xl font-medium text-xs sm:text-sm transition-all duration-200 ${
+                  theme === 'dark'
+                    ? 'bg-background text-foreground shadow-sm font-semibold border border-border'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                }`}
               >
                 <Moon className={`w-4 h-4 ${theme === 'dark' ? 'text-indigo-400' : ''}`} />
                 <span>Gelap</span>
@@ -100,7 +164,7 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          {/* Accent Colors */}
+          {/* 3. Accent Colors */}
           <div className="space-y-2 sm:space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -118,7 +182,11 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
                     key={color.id}
                     type="button"
                     onClick={() => setThemeColor(color.id)}
-                    className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border transition-all duration-200 group text-center relative ${isSelected ? 'bg-primary/5 border-primary shadow-sm ring-2 ring-primary/20' : 'border-border/60 hover:border-primary/50 hover:bg-muted/40'}`}
+                    className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border transition-all duration-200 group text-center relative ${
+                      isSelected
+                        ? 'bg-primary/5 border-primary shadow-sm ring-2 ring-primary/20'
+                        : 'border-border/60 hover:border-primary/50 hover:bg-muted/40'
+                    }`}
                   >
                     <div className="relative mb-1 sm:mb-1.5">
                       <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full ${color.bgClass} shadow-md group-hover:scale-110 transition-transform duration-200 flex items-center justify-center`}>
