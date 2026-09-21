@@ -466,34 +466,22 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
         <span key={idx} className="relative inline-block align-baseline">
           {token.text}
           {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-            const rawSymbol = logat.symbol || '';
-            const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
             const displaySymbol = useArabicNumerals 
-              ? convertDigitsToArabic(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol)
-              : (isBracketed ? rawSymbol.slice(1, -1) : rawSymbol);
+              ? convertDigitsToArabic(logat.symbol || '')
+              : (logat.symbol || '');
 
             return (
               <span
                 key={sIdx}
-                className={`absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none ${
-                  isBracketed
-                    ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center'
-                    : ''
-                }`}
+                className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
                 style={{
-                  fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
-                  borderColor: isBracketed ? 'hsl(var(--primary) / 0.5)' : undefined,
-                  borderWidth: isBracketed ? '1px' : undefined,
-                  borderStyle: isBracketed ? 'solid' : undefined,
-                  minWidth: isBracketed ? '1.25em' : undefined,
-                  height: isBracketed ? '1.25em' : undefined,
-                  padding: isBracketed ? '0 0.15em' : undefined,
+                  fontSize: `var(--ngalogat-font-size)`,
                   lineHeight: '1',
                   boxSizing: 'border-box',
                   ...getNgaLogatPositionStyle(logat.position, settings),
                 }}
               >
-                <span className={isBracketed ? "inline-block transform translate-y-[0.06em] leading-none" : "leading-none"}>
+                <span className="leading-none">
                   {displaySymbol}
                 </span>
               </span>
@@ -507,26 +495,20 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
       return (
         <span key={idx} className="relative inline-block align-baseline">
           {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-            const rawSymbol = logat.symbol || '';
-            const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
             const displaySymbol = useArabicNumerals 
-              ? convertDigitsToArabic(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol)
-              : (isBracketed ? rawSymbol.slice(1, -1) : rawSymbol);
+              ? convertDigitsToArabic(logat.symbol || '')
+              : (logat.symbol || '');
 
             return (
               <span
                 key={sIdx}
-                className={`absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none ${
-                  isBracketed
-                    ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center'
-                    : ''
-                }`}
+                className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
                 style={{
-                  fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
+                  fontSize: `var(--ngalogat-font-size)`,
                   ...getNgaLogatPositionStyle(logat.position, settings),
                 }}
               >
-                <span className={isBracketed ? "inline-block transform translate-y-[0.06em] leading-none" : "leading-none"}>
+                <span className="leading-none">
                   {displaySymbol}
                 </span>
               </span>

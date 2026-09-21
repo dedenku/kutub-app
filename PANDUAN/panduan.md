@@ -57,3 +57,8 @@ Terdapat satu *file* utama sebagai markas besar penyetelan nilai-nilai perwajaha
 ---
 ✅ **Selesai!** 
 Dengan mengubah keempat sasaran komponen inti di atas, aplikasi salinan Anda *"Sorogan Kitab"* kini telah 100% matang bersalin rupa (*white-label*) menjadi aplikasi utuh yang baru. Selamat mempublikasi kitab!
+
+
+---
+## 5. Panduan Penulisan Teks, Simbol Logat, & Pegon
+Untuk pedoman lengkap penulisan tag simbol logat internal ([د:br]), makna kurung siku ([adapun]), rumus gandul pegon, serta bait syair, silakan merujuk ke [PANDUAN_PENULISAN_KONTEN.md](./PANDUAN_PENULISAN_KONTEN.md).
