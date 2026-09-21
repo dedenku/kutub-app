@@ -14,7 +14,11 @@ const LessonContent = ({
   setGlobalFocusId,
   showFullTranslation = false
 }) => {
-  const { settings, isNgaLogatMode, showAllNgaLogat, isPegonMode, showAllPegon } = useContext(AppContext);
+  const { settings } = useContext(AppContext);
+  const isNgaLogatMode = Boolean(settings.isNgaLogatMode);
+  const showAllNgaLogat = Boolean(settings.showAllNgaLogat);
+  const isPegonMode = Boolean(settings.isPegonMode);
+  const showAllPegon = Boolean(settings.showAllPegon);
   const [harakatStates, setHarakatStates] = useState({});
   const [translationStates, setTranslationStates] = useState({});
   const [ngaLogatStates, setNgaLogatStates] = useState({});
@@ -40,11 +44,11 @@ const LessonContent = ({
 
   useEffect(() => {
     setNgaLogatStates({});
-  }, [showAllNgaLogat, isNgaLogatMode]);
+  }, [settings.showAllNgaLogat, settings.isNgaLogatMode]);
 
   useEffect(() => {
     setPegonStates({});
-  }, [showAllPegon, isPegonMode]);
+  }, [settings.showAllPegon, settings.isPegonMode]);
 
   const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;

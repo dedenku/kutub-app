@@ -41,6 +41,9 @@ const applySettingsToDOM = (settings) => {
 
   // Layout Spacing
   document.documentElement.style.setProperty('--toast-padding-top', appConfig.layout.pt_toast);
+  document.documentElement.style.setProperty('--translation-margin-top', settings.translationMarginTop || (appConfig.defaultTextSettings?.translationMarginTop || '0.35rem'));
+  document.documentElement.style.setProperty('--translation-margin-bottom', settings.translationMarginBottom || (appConfig.defaultTextSettings?.translationMarginBottom || '0.4rem'));
+  document.documentElement.style.setProperty('--translation-line-height', settings.translationLineHeight || (appConfig.defaultTextSettings?.translationLineHeight || 1.3));
   document.documentElement.style.setProperty('--toast-margin-bottom', appConfig.layout.mb_toast);
   document.documentElement.style.setProperty('--word-hover-pt', appConfig.layout.pt_hover);
   document.documentElement.style.setProperty('--word-hover-pb', appConfig.layout.pb_hover);

@@ -35,7 +35,18 @@ export const appConfig = {
         wordSpacing: 0.25,      // Jarak spasi horizontal antar-kata Arab.
 
         // --- Terjemahan Latin (Tooltip / Toast) ---
-        tooltipSize: 0.6,       // Ukuran font kotak terjemahan Latin di bawah kata.
+        // --- Terjemahan Latin Per-Kata (Format Tampilan & Ukuran) ---
+        translationDisplayMode: 'inline', // Pilihan: 'inline' (Teks biasa lurus di bawah kata) atau 'toast' (Kotak mengambang/badge hitam)
+        translationAnimation: false,      // false = Tampil instan tanpa animasi (super ringan & cepat), true = Animasi transisi halus
+        tooltipSize: 0.6,                 // (rem) Ukuran font terjemahan Latin per-kata.
+        translationLineHeight: 1.3,       // Kerapatan baris teks terjemahan jika kalimat panjang dan turun baris.
+        translationMarginTop: '0.75rem',  // Jarak vertikal terjemahan teks biasa dari kata Arab di atasnya.
+        translationMarginBottom: '1rem',// Jarak renggang dari terjemahan ke baris Arab selanjutnya.
+
+        // --- Fitur Kurung Siku [...] pada Terjemahan Latin ---
+        translationBracketBold: true,            // true = Teks terjemahan di dalam kurung siku [...] dicetak TEBAL (bold). false = Font normal.
+        translationHideBrackets: true,           // true = Sembunyikan tanda kurung siku [...] secara visual. false = Tampilkan tanda [ ].
+        translationBracketUsePrimaryColor: true,  // true = Teks di dalam [...] menggunakan warna tema utama (primary).
 
         // --- Terjemahan Lengkap (Mode Buku Terjemah) ---
         fullTranslationSize: 1, // (rem) Ukuran font teks terjemahan pada Mode Buku Terjemahan Lengkap.
@@ -62,10 +73,19 @@ export const appConfig = {
         pegonSymbolUseColor: true,        // true = Menggunakan warna utama simbol logat (var(--primary))
         pegonSymbolBold: false,           // true = Simbol logat mikro dicetak tebal
 
-        // --- Simbol Logat (Rumuz Nahwu) ---
-        simbolLogatOffsetY: '1.3em',       // Jarak vertikal simbol logat ke kata Arab (di atas / di bawah)
-        simbolLogatOffsetX: '-0.5em',      // Jarak horizontal simbol logat dari tepi kata (kiri / kanan)
-        simbolLogatSizeScale: 0.6,         // Skala ukuran simbol logat proporsional terhadap ukuran teks Arab (60%)
+        // --- Simbol Logat Mengapung (Rumuz Nahwu di Naskah Kitab) ---
+        // 1. Bagian Atas (Fawqaha: top, top-right, top-left)
+        simbolLogatOffsetYTop: '1.3em',          // Jarak vertikal simbol logat bagian ATAS dari kata Arab
+        simbolLogatOffsetXTopRight: '-0.5em',    // Jarak horizontal simbol logat ATAS-KANAN (top-right) dari tepi kata
+        simbolLogatOffsetXTopLeft: '-0.5em',     // Jarak horizontal simbol logat ATAS-KIRI (top-left) dari tepi kata
+
+        // 2. Bagian Bawah (Tahtaha: bottom, bottom-right, bottom-left)
+        simbolLogatOffsetYBottom: '0.55em',        // Jarak vertikal simbol logat bagian BAWAH dari kata Arab
+        simbolLogatOffsetXBottomRight: '0em',  // Jarak horizontal simbol logat BAWAH-KANAN (bottom-right) dari tepi kata
+        simbolLogatOffsetXBottomLeft: '0em',   // Jarak horizontal simbol logat BAWAH-KIRI (bottom-left) dari tepi kata
+
+        // 3. Skala Ukuran
+        simbolLogatSizeScale: 0.6,                // Skala ukuran simbol logat proporsional terhadap ukuran teks Arab (60%)
 
         // --- Sistem Penomoran Angka Arab-India (٠-٩) Tradisi Pesantren ---
         arabicTextUseArabicNumerals: true,  // true = Mengubah angka Latin (0-9) pada teks Arab materi & judul menjadi angka Arab-India (٠-٩)

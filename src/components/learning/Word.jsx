@@ -4,17 +4,44 @@ import { appConfig } from '../../config/app-config';
 import { convertDigitsToArabic } from '../../lib/utils';
 
 const getNgaLogatPositionStyle = (position, settings = {}) => {
-  const offsetY = settings.simbolLogatOffsetY !== undefined ? settings.simbolLogatOffsetY : (appConfig.defaultTextSettings.simbolLogatOffsetY || '1.3em');
-  const offsetX = settings.simbolLogatOffsetX !== undefined ? settings.simbolLogatOffsetX : (appConfig.defaultTextSettings.simbolLogatOffsetX || '-0.5em');
-  const transformX = 'translateX(-50%)'; // For centering horizontally
+  const cfg = appConfig.defaultTextSettings || {};
+
+  // Jarak Vertikal (Atas & Bawah)
+  const offsetYTop = settings.simbolLogatOffsetYTop !== undefined 
+    ? settings.simbolLogatOffsetYTop 
+    : (cfg.simbolLogatOffsetYTop || settings.simbolLogatOffsetY || cfg.simbolLogatOffsetY || '1.3em');
+
+  const offsetYBottom = settings.simbolLogatOffsetYBottom !== undefined 
+    ? settings.simbolLogatOffsetYBottom 
+    : (cfg.simbolLogatOffsetYBottom || settings.simbolLogatOffsetY || cfg.simbolLogatOffsetY || '0.65em');
+
+  // Jarak Horizontal Bagian Atas (Top-Right & Top-Left)
+  const offsetXTopRight = settings.simbolLogatOffsetXTopRight !== undefined
+    ? settings.simbolLogatOffsetXTopRight
+    : (cfg.simbolLogatOffsetXTopRight || settings.simbolLogatOffsetXTop || cfg.simbolLogatOffsetXTop || settings.simbolLogatOffsetX || cfg.simbolLogatOffsetX || '-0.5em');
+
+  const offsetXTopLeft = settings.simbolLogatOffsetXTopLeft !== undefined
+    ? settings.simbolLogatOffsetXTopLeft
+    : (cfg.simbolLogatOffsetXTopLeft || settings.simbolLogatOffsetXTop || cfg.simbolLogatOffsetXTop || settings.simbolLogatOffsetX || cfg.simbolLogatOffsetX || '-0.5em');
+
+  // Jarak Horizontal Bagian Bawah (Bottom-Right & Bottom-Left)
+  const offsetXBottomRight = settings.simbolLogatOffsetXBottomRight !== undefined
+    ? settings.simbolLogatOffsetXBottomRight
+    : (cfg.simbolLogatOffsetXBottomRight || settings.simbolLogatOffsetXBottom || cfg.simbolLogatOffsetXBottom || settings.simbolLogatOffsetX || cfg.simbolLogatOffsetX || '-0.25em');
+
+  const offsetXBottomLeft = settings.simbolLogatOffsetXBottomLeft !== undefined
+    ? settings.simbolLogatOffsetXBottomLeft
+    : (cfg.simbolLogatOffsetXBottomLeft || settings.simbolLogatOffsetXBottom || cfg.simbolLogatOffsetXBottom || settings.simbolLogatOffsetX || cfg.simbolLogatOffsetX || '-0.25em');
+
+  const transformX = 'translateX(-50%)'; // Untuk posisi tengah (top / bottom)
 
   switch (position) {
-    case 'top': return { top: `-${offsetY}`, left: '50%', transform: transformX };
-    case 'bottom': return { bottom: `-${offsetY}`, left: '50%', transform: transformX };
-    case 'top-left': return { top: `-${offsetY}`, left: offsetX };
-    case 'top-right': return { top: `-${offsetY}`, right: offsetX };
-    case 'bottom-left': return { bottom: `-${offsetY}`, left: offsetX };
-    case 'bottom-right': return { bottom: `-${offsetY}`, right: offsetX };
+    case 'top': return { top: `-${offsetYTop}`, left: '50%', transform: transformX };
+    case 'bottom': return { bottom: `-${offsetYBottom}`, left: '50%', transform: transformX };
+    case 'top-left': return { top: `-${offsetYTop}`, left: offsetXTopLeft };
+    case 'top-right': return { top: `-${offsetYTop}`, right: offsetXTopRight };
+    case 'bottom-left': return { bottom: `-${offsetYBottom}`, left: offsetXBottomLeft };
+    case 'bottom-right': return { bottom: `-${offsetYBottom}`, right: offsetXBottomRight };
     default: return {};
   }
 };
@@ -287,6 +314,45 @@ const renderPegonFormattedText = (text, settings = {}) => {
   });
 };
 
+
+const renderLatinTranslationTokens = (text, settings = {}) => {
+  if (!text) return null;
+  const hideBrackets = settings.translationHideBrackets !== undefined 
+    ? settings.translationHideBrackets 
+    : (appConfig.defaultTextSettings?.translationHideBrackets !== false);
+
+  const isBracketBold = settings.translationBracketBold !== undefined 
+    ? settings.translationBracketBold 
+    : Boolean(appConfig.defaultTextSettings?.translationBracketBold);
+
+  const usePrimaryColor = settings.translationBracketUsePrimaryColor !== undefined 
+    ? settings.translationBracketUsePrimaryColor 
+    : (appConfig.defaultTextSettings?.translationBracketUsePrimaryColor !== false);
+
+  // Split by all bracketed sections [...]
+  const parts = text.split(/(\[[^\]]+\])/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('[') && part.endsWith(']')) {
+      const innerContent = part.slice(1, -1);
+      const displayContent = hideBrackets ? innerContent : part;
+      return (
+        <span
+          key={index}
+          className={`${usePrimaryColor ? 'text-primary' : ''} ${isBracketBold ? 'font-bold' : 'font-normal'}`}
+          style={{
+            color: usePrimaryColor ? 'hsl(var(--primary))' : 'inherit',
+            fontWeight: isBracketBold ? 'bold' : 'normal',
+            display: 'inline'
+          }}
+        >
+          {displayContent}
+        </span>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
+};
+
 const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, onClick, onDoubleClick }) => {
   const { settings } = useContext(AppContext);
   const isPunctuation = /[.،؟:!()"«»]/.test(wordData.gundul) && wordData.gundul.length < 3;
@@ -309,6 +375,10 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
   const shouldShowTranslation = (isTranslationVisible && (!isPegonLang || (!hasPegonText && allowLatinFallback))) && Boolean(wordData.terjemahan);
 
   const wordRef = useRef(null);
+    const translationDisplayMode = settings.translationDisplayMode || appConfig.defaultTextSettings?.translationDisplayMode || 'inline';
+  const isToastMode = translationDisplayMode === 'toast';
+  const isAnimated = settings.translationAnimation !== undefined ? settings.translationAnimation : (appConfig.defaultTextSettings?.translationAnimation !== false);
+
   const [tooltipStyle, setTooltipStyle] = useState({});
   const [pegonStyle, setPegonStyle] = useState({});
 
@@ -316,12 +386,15 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
     if (!wordRef.current) return;
     const arabicTextWidth = wordRef.current.offsetWidth;
 
-    // Calculate style only when the tooltip is meant to be visible
+    // Calculate style only when the translation is meant to be visible
     if (shouldShowTranslation && wordData.terjemahan) {
-
-      // Use a temporary element to measure the longest word in the translation
       const tempMeasurer = document.createElement('div');
-      tempMeasurer.className = 'translation-tooltip'; // Use same class for accurate font styling
+      if (isToastMode) {
+        tempMeasurer.className = 'translation-tooltip';
+      } else {
+        tempMeasurer.className = 'font-sans text-xs';
+        tempMeasurer.style.fontSize = 'var(--tooltip-font-size)';
+      }
       tempMeasurer.style.position = 'absolute';
       tempMeasurer.style.visibility = 'hidden';
       tempMeasurer.style.whiteSpace = 'nowrap';
@@ -336,7 +409,8 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       });
       document.body.removeChild(tempMeasurer);
 
-      const width = Math.max(arabicTextWidth, longestWordWidth) + 16; // Add some padding
+      const padding = isToastMode ? 16 : 6;
+      const width = Math.max(arabicTextWidth, longestWordWidth) + padding;
 
       setTooltipStyle({ width: `${width}px` });
     }
@@ -450,7 +524,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       id={id}
       onClick={() => !isPunctuation && onClick()}
       onDoubleClick={() => !isPunctuation && onDoubleClick()}
-      className={`relative inline-flex flex-col justify-start items-center transition-[min-width] duration-300 ease-in-out px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
+      className={`relative inline-flex flex-col justify-start items-center ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
       style={{
         marginLeft: (shouldShowPegon && pegonStyle.leftOverflow) ? `calc(var(--word-spacing) + ${pegonStyle.leftOverflow})` : 'var(--word-spacing)',
         verticalAlign: 'top',
@@ -558,36 +632,60 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
         </div>
       )}
 
-      {/* Animated Translation Box in Document Flow */}
+      {/* Animated Translation Box in Document Flow (Toast Mode vs Inline Text Mode) */}
       {wordData.terjemahan && (
         <div
           className={`grid transition-all duration-300 ease-in-out w-full pointer-events-none`}
           style={{
             gridTemplateRows: shouldShowTranslation ? '1fr' : '0fr',
             opacity: shouldShowTranslation ? 1 : 0,
-            marginBottom: shouldShowTranslation ? 'var(--toast-margin-bottom)' : '0px',
-            maxWidth: shouldShowTranslation ? '224px' : '0px'
+            marginBottom: shouldShowTranslation 
+              ? (isToastMode ? 'var(--toast-margin-bottom)' : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.4rem)')) 
+              : '0px',
+            maxWidth: shouldShowTranslation ? (isToastMode ? '224px' : '260px') : '0px'
           }}
         >
           <div
             className="overflow-hidden flex justify-center min-h-0 w-full"
-            style={{ paddingTop: 'var(--toast-padding-top)' }}
+            style={{ 
+              paddingTop: isToastMode 
+                ? 'var(--toast-padding-top)' 
+                : (settings.translationMarginTop || 'var(--translation-margin-top, 0.35rem)') 
+            }}
           >
-            <div
-              className="translation-tooltip"
-              dir="ltr"
-              style={{
-                fontSize: 'var(--tooltip-font-size)',
-                position: 'relative',  // use relative so ::before triangle anchors here
-                top: '0',              // override top: 100% from CSS
-                left: '0',             // override left: 50% from CSS
-                transform: 'none',     // override transform from CSS
-                margin: '0 auto',      // override top margin from CSS
-                width: tooltipStyle.width ? tooltipStyle.width : 'max-content'   // ensure wrapping happens properly relative to max-width
-              }}
-            >
-              {wordData.terjemahan}
-            </div>
+            {isToastMode ? (
+              <div
+                className="translation-tooltip"
+                dir="ltr"
+                style={{
+                  fontSize: 'var(--tooltip-font-size)',
+                  position: 'relative',
+                  top: '0',
+                  left: '0',
+                  transform: 'none',
+                  margin: '0 auto',
+                  width: tooltipStyle.width ? tooltipStyle.width : 'max-content'
+                }}
+              >
+                {renderLatinTranslationTokens(wordData.terjemahan, settings)}
+              </div>
+            ) : (
+              <div
+                className="text-center font-sans tracking-normal transition-colors text-foreground/85 dark:text-foreground/80 select-text"
+                dir="ltr"
+                style={{
+                  fontSize: 'var(--tooltip-font-size)',
+                  lineHeight: settings.translationLineHeight || (appConfig.defaultTextSettings?.translationLineHeight || 1.3),
+                  width: tooltipStyle.width ? tooltipStyle.width : 'max-content',
+                  maxWidth: '240px',
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  margin: '0 auto'
+                }}
+              >
+                {renderLatinTranslationTokens(wordData.terjemahan, settings)}
+              </div>
+            )}
           </div>
         </div>
       )}
