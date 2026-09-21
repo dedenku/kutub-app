@@ -331,8 +331,8 @@
                 "isNewLine": false
             },
             {
-                "berharakat": "وَصَلَّى",
-                "gundul": "وصلى",
+                "berharakat": "وَ [د:br]صَلَّى",
+                "gundul": "و [د:br]صلّى",
                 "terjemahan": "dan [semoga] merahmati",
                 "simbol_logat": [
                     {

@@ -1,0 +1,817 @@
+{
+    "title": "Mukadimah 2",
+    "titleArabic": "مقدّمة 2",
+    "fullTranslation": "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang.\\n\r\nSegala puji bagi Allah, Tuhan semesta alam, dan hanya kepada-Nya kami memohon pertolongan atas urusan dunia dan agama. Semoga Allah melimpahkan shalawat dan salam kepada junjungan kami Nabi Muhammad, penutup para nabi, serta kepada keluarga dan seluruh sahabat beliau. Tiada daya dan kekuatan kecuali dengan pertolongan Allah Yang Maha Tinggi lagi Maha Agung.",
+    "reference": "Matan Safinatun Najah",
+    "isPremium": false,
+    "bookSlug": "safinatun-najah",
+    "textData": [
+        [
+            {
+                "berharakat": "مُقَدِّمَةٌ",
+                "gundul": "مقدمة",
+                "terjemahan": "pengantar",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": true,
+                "isTitle": true,
+                "isNewLine": false
+            }
+        ],
+        [
+            {
+                "berharakat": "بِسْمِ",
+                "gundul": "بسم",
+                "terjemahan": "Dengan menyebut nama",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الباء حرف جر مبني على الكسر، واسم: مجرور بالباء وعلامة جره الكسرة الظاهرة وهو مضاف",
+                "kamus": "",
+                "tasykil_options": [
+                    "بَسْمِ",
+                    "بُسْمِ",
+                    "بَسَمِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "اللهِ",
+                "gundul": "الله",
+                "terjemahan": "Allah",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "لفظ الجلالة مضاف إليه مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "اللهُ",
+                    "اللهَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "الرَّحْمَنِ[ن:tr]",
+                "gundul": "الرحمن[ن:tr]",
+                "terjemahan": "[yang] maha pengasih",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "نعت أول للفظ الجلالة مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "الرَّحْمَنُ",
+                    "الرَّحْمَنَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "[ن:tr]الرَّحِيمِ",
+                "gundul": "[ن:tr]الرحيم",
+                "terjemahan": "[lagi] maha penyayang.",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "نعت ثان للفظ الجلالة مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "الرَّحِيمُ",
+                    "الرَّحِيمَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            }
+        ],
+        [
+            {
+                "berharakat": "(1) الْحَمْدُ",
+                "gundul": "(1) الحمد",
+                "terjemahan": "[adapun] segala puji",
+                "simbol_logat": [
+                    {
+                        "symbol": "م",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "سࢴلا فوجي",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "الْحَمْدَ",
+                    "الْحَمْدِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "لِلّٰهِ",
+                "gundul": "لله",
+                "terjemahan": "[ialah] (tetap) bagi Allah",
+                "simbol_logat": [
+                    {
+                        "symbol": "خ",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "باࢴي اللّٰه",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "اللام حرف جر، ولفظ الجلالة مجرور باللام وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بخبر محذوف",
+                "kamus": "",
+                "tasykil_options": [
+                    "لِلّٰهُ",
+                    "لِلّٰهَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "رَبِّ",
+                "gundul": "رب",
+                "terjemahan": "[yaitu] tuhan",
+                "simbol_logat": [
+                    {
+                        "symbol": "بد",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "توحان",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "نعت أو بدل للفظ الجلالة مجرور وعلامة جره الكسرة الظاهرة وهو مضاف",
+                "kamus": "",
+                "tasykil_options": [
+                    "رَبُّ",
+                    "رَبَّ",
+                    "رِبِّ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "الْعَالَمِينَ",
+                "gundul": "العالمين",
+                "terjemahan": "semesta alam",
+                "simbol_logat": [
+                    {
+                        "symbol": "ج",
+                        "position": "bottom-right"
+                    }
+                ],
+                "pegon_id": "عالم",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "مضاف إليه مجرور وعلامة جره الياء لأنه ملحق بجمع المذكر السالم",
+                "kamus": "",
+                "tasykil_options": [
+                    "الْعَالَمُونَ",
+                    "الْعَالِمِينَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَبِهِ",
+                "gundul": "وبه",
+                "terjemahan": "dan kepada-Nya",
+                "simbol_logat": [],
+                "pegon_id": "دن كفدا اْ",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف، والباء حرف جر، والهاء ضمير متصل مبني على الكسر في محل جر بالباء",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَبِهُ",
+                    "وَبَهُ",
+                    "وَبُهُ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "نَسْتَعِينُ",
+                "gundul": "نستعين",
+                "terjemahan": "memohon pertolongan [siapa] kita",
+                "simbol_logat": [
+                    {
+                        "symbol": "نحن",
+                        "position": "bottom-left"
+                    }
+                ],
+                "pegon_id": "موحون فرتولوڠن {ف}",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "فعل مضارع مرفوع وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر وجوبا تقديره نحن",
+                "kamus": "",
+                "tasykil_options": [
+                    "نَسْتَعِينَ",
+                    "نَسْتَعِينِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "عَلَىٰ",
+                "gundul": "على",
+                "terjemahan": "atas",
+                "simbol_logat": [],
+                "pegon_id": "أتاس",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "حرف جر مبني على السكون",
+                "kamus": "",
+                "tasykil_options": [
+                    "عُلَىٰ",
+                    "عِلَىٰ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "أُمُورِ",
+                "gundul": "أمور",
+                "terjemahan": "urusan-urusan",
+                "simbol_logat": [],
+                "pegon_id": "اوروسان",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "اسم مجرور بعلى وعلامة جره الكسرة الظاهرة وهو مضاف",
+                "kamus": "",
+                "tasykil_options": [
+                    "أُمُورُ",
+                    "أُمُورَ",
+                    "أَمُورِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "الدُّنْيَا",
+                "gundul": "الدنيا",
+                "terjemahan": "dunia",
+                "simbol_logat": [],
+                "pegon_id": "دونيا",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "مضاف إليه مجرور وعلامة جره الكسرة المقدرة على الألف للتعذر",
+                "kamus": "",
+                "tasykil_options": [
+                    "الدَّنْيَا",
+                    "الدِّنْيَا"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَالدِّينِ",
+                "gundul": "والدين",
+                "terjemahan": "dan agama.",
+                "simbol_logat": [],
+                "pegon_id": "دن أࢴاما/ أخرة",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف، والدين: معطوف على الدنيا مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَالدِّينُ",
+                    "وَالدِّينَ",
+                    "وَالدَّيْنِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَ[د:br]صَلَّىٰ",
+                "gundul": "و[د:br]صلى",
+                "terjemahan": "Dan [semoga] merahmati",
+                "simbol_logat": [],
+                "pegon_id": "دن مراحماتي",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف أو استئنافية، وصلى: فعل ماض مبني على الفتح المقدر على الألف للتعذر",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَصَلِّيٰ",
+                    "وَصَلَّيٰ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "اللّٰهُ",
+                "gundul": "الله",
+                "terjemahan": "[siapa] Allah",
+                "simbol_logat": [
+                    {
+                        "symbol": "ف",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "اللّٰه",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "لفظ الجلالة فاعل مرفوع وعلامة رفعه الضمة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "اللّٰهَ",
+                    "اللّٰهِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَسَلَّمَ",
+                "gundul": "وسلم",
+                "terjemahan": "dan  [semoga] memberikan keselamatan [siapa] Allah",
+                "simbol_logat": [
+                    {
+                        "symbol": "د",
+                        "position": "bottom"
+                    }
+                ],
+                "pegon_id": "دن ميمبري كسلامتان {ف}اْ",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف، وسلم: فعل ماض مبني على الفتح، والفاعل ضمير مستتر جوازا تقديره هو",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَسَلِّمَ",
+                    "وَسَلَّمُ",
+                    "وَسِلَّمَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "عَلَى",
+                "gundul": "على",
+                "terjemahan": "atas",
+                "simbol_logat": [],
+                "pegon_id": "اتاس",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "حرف جر مبني على السكون",
+                "kamus": "",
+                "tasykil_options": [
+                    "عُلَى",
+                    "عِلَى"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "سَيِّدِنَا",
+                "gundul": "سيدنا",
+                "terjemahan": "junjungan kita",
+                "simbol_logat": [],
+                "pegon_id": "جونجوڠان كيتا",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "اسم مجرور بعلى وعلامة جره الكسرة الظاهرة، و\"نا\" ضمير متصل مبني على السكون في محل جر مضاف إليه",
+                "kamus": "",
+                "tasykil_options": [
+                    "سَيِّدُنَا",
+                    "سَيِّدَنَا"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "مُحَمَّدٍ",
+                "gundul": "محمد",
+                "terjemahan": "[yaitu] Nabi Muhammad",
+                "simbol_logat": [
+                    {
+                        "symbol": "بد",
+                        "position": "top-right"
+                    },
+                    {
+                        "symbol": "ρ",
+                        "position": "top"
+                    }
+                ],
+                "pegon_id": "نبي محمّد",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "بدل أو عطف بيان من \"سيدنا\" مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "مُحَمَّدٌ",
+                    "مُحَمَّدًا",
+                    "مَحَمَّدٍ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "خَاتَمِ",
+                "gundul": "خاتم",
+                "terjemahan": "[sang] penutup",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "منجادي فنوتوف",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "نعت لـ \"محمد\" أو بدل منه مجرور وعلامة جره الكسرة الظاهرة وهو مضاف",
+                "kamus": "",
+                "tasykil_options": [
+                    "خَاتَمُ",
+                    "خَاتَمَ",
+                    "خَاتِمِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "النَّبِيِّينَ",
+                "gundul": "النبيين",
+                "terjemahan": "para nabi",
+                "simbol_logat": [
+                    {
+                        "symbol": "ج",
+                        "position": "bottom-right"
+                    }
+                ],
+                "pegon_id": "نبي",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "مضاف إليه مجرور وعلامة جره الياء لأنه جمع مذكر سالم",
+                "kamus": "",
+                "tasykil_options": [
+                    "النَّبِيُّونَ",
+                    "النَّبِيِّينُ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَعَلَى آلِهِ",
+                "gundul": "وعلى آله",
+                "terjemahan": "serta atas keluarganya",
+                "simbol_logat": [],
+                "pegon_id": "دن اتاس كلوارࢴا [ρ]",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف،وعلى: حرف جر، وآل: معطوف على مجرور وعلامة جره الكسرة الظاهرة، والهاء ضمير متصل مبني على الكسر في محل جر مضاف إليه",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَآلُهُ",
+                    "وَآلَهُ",
+                    "وَأَلِهِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَصَحْبِهِ",
+                "gundul": "وصحبه",
+                "terjemahan": "dan sahabatnya",
+                "simbol_logat": [],
+                "pegon_id": "دن سحابات [ρ]",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف، وصحب: معطوف على مجرور وعلامة جره الكسرة الظاهرة، والهاء ضمير متصل مبني على الكسر في محل جر مضاف إليه",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَصَحْبُهُ",
+                    "وَصَحْبَهُ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "أَجْمَعِينَ",
+                "gundul": "أجمعين",
+                "terjemahan": "semua",
+                "simbol_logat": [
+                    {
+                        "symbol": "ت",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "سمواۑا",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "توكيد مجرور وعلامة جره الياء لأنه ملحق بجمع المذكر السالم",
+                "kamus": "",
+                "tasykil_options": [
+                    "أَجْمَعُونَ",
+                    "أَجْمَعِينُ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "،",
+                "gundul": "،",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَلَا",
+                "gundul": "ولا",
+                "terjemahan": "dan tiada",
+                "simbol_logat": [],
+                "pegon_id": "دن تيادا",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف، ولا: النافية للجنس حرف مبني على السكون",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَلُا",
+                    "وَلِا"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "حَوْلَ",
+                "gundul": "حول",
+                "terjemahan": "daya",
+                "simbol_logat": [],
+                "pegon_id": "دايا",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "اسم \"لا\" النافية للجنس مبني على الفتح في محل نصب",
+                "kamus": "",
+                "tasykil_options": [
+                    "حَوْلُ",
+                    "حَوْلِ",
+                    "حَوَلَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "وَلَا",
+                "gundul": "ولا",
+                "terjemahan": "dan tiada",
+                "simbol_logat": [],
+                "pegon_id": "دن تيادا",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الواو حرف عطف، ولا: النافية للجنس لتأكيد النفي",
+                "kamus": "",
+                "tasykil_options": [
+                    "وَلُا",
+                    "وَلِا"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "قُوَّةَ",
+                "gundul": "قوة",
+                "terjemahan": "upaya",
+                "simbol_logat": [],
+                "pegon_id": "كيكواتن",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "اسم \"لا\" النافية للجنس مبني على الفتح في محل نصب، وخبر \"لا\" محذوف تقديره موجود",
+                "kamus": "",
+                "tasykil_options": [
+                    "قُوَّةُ",
+                    "قُوَّةِ",
+                    "قَوَّةَ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "إِلَّا",
+                "gundul": "إلا",
+                "terjemahan": "kecuali",
+                "simbol_logat": [],
+                "pegon_id": "كچوالي",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "أداة حصر مبنية على السكون",
+                "kamus": "",
+                "tasykil_options": [
+                    "أَلَّا",
+                    "أِلَّا",
+                    "إِلُّا"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "بِاللهِ",
+                "gundul": "بالله",
+                "terjemahan": "dengan (pertolongan) Allah",
+                "simbol_logat": [],
+                "pegon_id": "دڠن فرتولوڠن اْ",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "الباء حرف جر، ولفظ الجلالة مجرور بالباء وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بخبر محذوف للنافية للجنس",
+                "kamus": "",
+                "tasykil_options": [
+                    "بِاللهُ",
+                    "بِاللهَ",
+                    "بَاللهِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "الْعَلِيِّ",
+                "gundul": "العلي",
+                "terjemahan": "[yang] maha tinggi",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "محا تيڠࢴي",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "نعت أول للفظ الجلالة مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "الْعَلِيُّ",
+                    "الْعَلِيَّ",
+                    "الْعِلِيِّ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": "الْعَظِيمِ",
+                "gundul": "العظيم",
+                "terjemahan": "[lagi] maha agung.",
+                "simbol_logat": [
+                    {
+                        "symbol": "ن",
+                        "position": "top-right"
+                    }
+                ],
+                "pegon_id": "محا أࢴوڠ",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "نعت ثان للفظ الجلالة مجرور وعلامة جره الكسرة الظاهرة",
+                "kamus": "",
+                "tasykil_options": [
+                    "الْعَظِيمُ",
+                    "الْعَظِيمَ",
+                    "الْعِظِيمِ"
+                ],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            },
+            {
+                "berharakat": ".",
+                "gundul": ".",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            }
+        ],
+        [
+            {
+                "berharakat": "(1234567890)",
+                "gundul": "(1234567890)",
+                "terjemahan": "",
+                "simbol_logat": [],
+                "pegon_id": "",
+                "pegon_su": "",
+                "pegon_jv": "",
+                "irab": "",
+                "kamus": "",
+                "tasykil_options": [],
+                "isDecoratedTitle": false,
+                "isTitle": false,
+                "isNewLine": false
+            }
+        ]
+    ],
+    "quizData": []
+}

@@ -215,7 +215,7 @@ const LessonContent = ({
            <div className="flex items-center gap-4 justify-center">
               {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
               <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
-                {isHarakatVisible ? wordData.berharakat : wordData.gundul}
+                {(isHarakatVisible ? wordData.berharakat : wordData.gundul)?.replace(/\[[^\]:]+:[^\]+\]|\{[^}:]+:[^}]+\}/g, '')}
               </span>
               {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
            </div>

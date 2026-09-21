@@ -315,6 +315,232 @@ const renderPegonFormattedText = (text, settings = {}) => {
 };
 
 
+
+const normalizeLogatPosition = (rawPos) => {
+  const p = (rawPos || 'top-right').trim().toLowerCase();
+  switch (p) {
+    case 'tr': return 'top-right';
+    case 'tl': return 'top-left';
+    case 'br': return 'bottom-right';
+    case 'bl': return 'bottom-left';
+    case 't': return 'top';
+    case 'b': return 'bottom';
+    default: return p;
+  }
+};
+
+const parseArabicTokensWithSymbols = (rawText) => {
+  if (!rawText) return [];
+  // Match [symbol:position] or {symbol:position}
+  const regex = /(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/g;
+  const rawParts = rawText.split(regex);
+  
+  const tokens = [];
+  for (let i = 0; i < rawParts.length; i++) {
+    const part = rawParts[i];
+    if (!part) continue;
+
+    if ((part.startsWith('[') && part.endsWith(']')) || (part.startsWith('{') && part.endsWith('}'))) {
+      const inner = part.slice(1, -1);
+      const colonIdx = inner.indexOf(':');
+      if (colonIdx !== -1) {
+        const symbol = inner.slice(0, colonIdx).trim();
+        const posRaw = inner.slice(colonIdx + 1).trim();
+        const position = normalizeLogatPosition(posRaw);
+        
+        // Lookahead: check if next part starts with a non-whitespace word
+        const nextPart = rawParts[i + 1];
+        const nextHasWord = nextPart && /^\S/.test(nextPart);
+
+        if (nextHasWord) {
+          tokens.push({ type: 'pending-prefix-symbol', symbol, position });
+        } else {
+          // Attach as suffix to previous word
+          const prevToken = tokens[tokens.length - 1];
+          if (prevToken && prevToken.type === 'text') {
+            const match = prevToken.text.match(/^([\s\S]*?)(\S+)$/);
+            if (match) {
+              if (match[1]) {
+                prevToken.text = match[1];
+                tokens.push({
+                  type: 'word-with-symbols',
+                  text: match[2],
+                  symbols: [{ symbol, position }]
+                });
+              } else {
+                tokens.pop();
+                tokens.push({
+                  type: 'word-with-symbols',
+                  text: match[2],
+                  symbols: [{ symbol, position }]
+                });
+              }
+              continue;
+            }
+          } else if (prevToken && prevToken.type === 'word-with-symbols') {
+            prevToken.symbols.push({ symbol, position });
+            continue;
+          }
+          tokens.push({ type: 'pending-prefix-symbol', symbol, position });
+        }
+        continue;
+      }
+    }
+    
+    // Regular text part
+    const pendingSymbols = [];
+    while (tokens.length > 0 && tokens[tokens.length - 1].type === 'pending-prefix-symbol') {
+      pendingSymbols.unshift(tokens.pop());
+    }
+
+    if (pendingSymbols.length > 0) {
+      const match = part.match(/^(\s*)(\S+)([\s\S]*)$/);
+      if (match) {
+        if (match[1]) {
+          tokens.push({ type: 'text', text: match[1] });
+        }
+        tokens.push({
+          type: 'word-with-symbols',
+          text: match[2],
+          symbols: pendingSymbols.map(s => ({ symbol: s.symbol, position: s.position }))
+        });
+        if (match[3]) {
+          tokens.push({ type: 'text', text: match[3] });
+        }
+        continue;
+      }
+    }
+
+    tokens.push({ type: 'text', text: part });
+  }
+
+  // If trailing pending symbols remain
+  const trailingSymbols = [];
+  while (tokens.length > 0 && tokens[tokens.length - 1].type === 'pending-prefix-symbol') {
+    trailingSymbols.unshift(tokens.pop());
+  }
+  if (trailingSymbols.length > 0) {
+    if (tokens.length > 0) {
+      const last = tokens[tokens.length - 1];
+      if (last.type === 'word-with-symbols') {
+        last.symbols.push(...trailingSymbols);
+      } else if (last.type === 'text') {
+        const match = last.text.match(/^([\s\S]*?)(\S+)$/);
+        if (match) {
+          if (match[1]) last.text = match[1];
+          else tokens.pop();
+          tokens.push({
+            type: 'word-with-symbols',
+            text: match[2],
+            symbols: trailingSymbols
+          });
+        }
+      }
+    } else {
+      tokens.push({ type: 'standalone-symbols', symbols: trailingSymbols });
+    }
+  }
+
+  return tokens;
+};
+
+const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
+  if (!rawText) return null;
+  const hasEmbedded = /\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+\}/.test(rawText);
+  if (!hasEmbedded) {
+    return rawText;
+  }
+
+  const tokens = parseArabicTokensWithSymbols(rawText);
+  const useArabicNumerals = settings.simbolLogatUseArabicNumerals !== undefined 
+    ? settings.simbolLogatUseArabicNumerals 
+    : (appConfig.defaultTextSettings?.simbolLogatUseArabicNumerals !== false);
+
+  return tokens.map((token, idx) => {
+    if (token.type === 'text') {
+      return <span key={idx}>{token.text}</span>;
+    }
+
+    if (token.type === 'word-with-symbols') {
+      return (
+        <span key={idx} className="relative inline-block align-baseline">
+          {token.text}
+          {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
+            const rawSymbol = logat.symbol || '';
+            const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
+            const displaySymbol = useArabicNumerals 
+              ? convertDigitsToArabic(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol)
+              : (isBracketed ? rawSymbol.slice(1, -1) : rawSymbol);
+
+            return (
+              <span
+                key={sIdx}
+                className={`absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none ${
+                  isBracketed
+                    ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center'
+                    : ''
+                }`}
+                style={{
+                  fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
+                  borderColor: isBracketed ? 'hsl(var(--primary) / 0.5)' : undefined,
+                  borderWidth: isBracketed ? '1px' : undefined,
+                  borderStyle: isBracketed ? 'solid' : undefined,
+                  minWidth: isBracketed ? '1.25em' : undefined,
+                  height: isBracketed ? '1.25em' : undefined,
+                  padding: isBracketed ? '0 0.15em' : undefined,
+                  lineHeight: '1',
+                  boxSizing: 'border-box',
+                  ...getNgaLogatPositionStyle(logat.position, settings),
+                }}
+              >
+                <span className={isBracketed ? "inline-block transform translate-y-[0.06em] leading-none" : "leading-none"}>
+                  {displaySymbol}
+                </span>
+              </span>
+            );
+          })}
+        </span>
+      );
+    }
+
+    if (token.type === 'standalone-symbols') {
+      return (
+        <span key={idx} className="relative inline-block align-baseline">
+          {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
+            const rawSymbol = logat.symbol || '';
+            const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
+            const displaySymbol = useArabicNumerals 
+              ? convertDigitsToArabic(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol)
+              : (isBracketed ? rawSymbol.slice(1, -1) : rawSymbol);
+
+            return (
+              <span
+                key={sIdx}
+                className={`absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none ${
+                  isBracketed
+                    ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center'
+                    : ''
+                }`}
+                style={{
+                  fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
+                  ...getNgaLogatPositionStyle(logat.position, settings),
+                }}
+              >
+                <span className={isBracketed ? "inline-block transform translate-y-[0.06em] leading-none" : "leading-none"}>
+                  {displaySymbol}
+                </span>
+              </span>
+            );
+          })}
+        </span>
+      );
+    }
+
+    return null;
+  });
+};
+
+
 const renderLatinTranslationTokens = (text, settings = {}) => {
   if (!text) return null;
   const hideBrackets = settings.translationHideBrackets !== undefined 
@@ -540,7 +766,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
             style={{ top: 'var(--word-hover-pt)', bottom: 'var(--word-hover-pb)' }}
           />
         )}
-        {displayText}
+        {renderArabicContent(displayText, isNgaLogatVisible, settings)}
 
         {/* Simbol Logat - Positioned relative to Arabic Word text */}
         {isNgaLogatVisible && wordData.simbol_logat && wordData.simbol_logat.map((logat, index) => {
