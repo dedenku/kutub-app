@@ -243,5 +243,21 @@ export const appConfig = {
                 description: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
             }
         ]
+    },
+
+    // ---------------------------------------------------------
+    // 8. KONFIGURASI PANDUAN & TUTORIAL INTERAKTIF
+    // ---------------------------------------------------------
+    tutorial: {
+        // Kitab rujukan yang dibuka saat tutorial interaktif dimulai
+        // Pilihan: 'matan-taqrib', 'safinatun-najah', dll.
+        bookSlug: 'matan-taqrib',
+
+        // Nama file JSON bab yang dijadikan materi contoh tutorial
+        // Contoh: '1-mukadimah.json', '2-0-kitab-thaharah.json', dll.
+        chapterFile: '1-mukadimah.json',
+
+        // Jarak aman (offset scroll vertikal) agar kata/elemen tidak terhalang header lengket
+        scrollOffset: 160
     }
 };

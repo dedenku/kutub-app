@@ -27,7 +27,9 @@ const HowToUsePage = () => {
   const navigate = useNavigate();
 
   const handleStartInteractiveTour = () => {
-    navigate('/book/matan-taqrib?startTutorial=true');
+    const targetBook = appConfig.tutorial?.bookSlug || 'matan-taqrib';
+    const targetChapter = appConfig.tutorial?.chapterFile || '1-mukadimah.json';
+    navigate(`/book/${targetBook}?startTutorial=true&tutorialChapter=${encodeURIComponent(targetChapter)}`);
   };
 
   return (

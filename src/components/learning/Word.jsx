@@ -723,7 +723,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       id={id}
       onClick={() => !isPunctuation && onClick()}
       onDoubleClick={() => !isPunctuation && onDoubleClick()}
-      className={`relative inline-flex flex-col justify-start items-center ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
+      className={`relative inline-flex flex-col justify-start items-center ${id === 'tour-first-word' ? 'scroll-mt-48' : ''} ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
       style={{
         marginLeft: (shouldShowPegon && pegonStyle.leftOverflow) ? `calc(var(--word-spacing) + ${pegonStyle.leftOverflow})` : 'var(--word-spacing)',
         verticalAlign: 'top',

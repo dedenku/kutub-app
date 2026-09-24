@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect, useLayoutEffect, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
+import { appConfig } from '../config/app-config';
 import { formatArabicNumerals } from '../lib/utils';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
@@ -375,6 +376,9 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
 const BookPage = ({ setSliderState }) => {
     const { bookSlug } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const isTutorial = searchParams.get('startTutorial') === 'true';
+    const tutorialChapter = searchParams.get('tutorialChapter') || appConfig.tutorial?.chapterFile || '1-mukadimah.json';
 
     const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
     const { books } = useLibrary();
@@ -451,8 +455,24 @@ const BookPage = ({ setSliderState }) => {
 
     // Mount Effect: Cek URL search params lalu local storage
     useEffect(() => {
-        const queryParams = new URLSearchParams(window.location.search);
-        const babQuery = queryParams.get('bab');
+        const babQuery = searchParams.get('bab');
+
+        if (isTutorial) {
+            setIsRightSidebarCollapsed(false);
+            setIsLeftSidebarCollapsed(false);
+        }
+
+        if (isTutorial && allChapters && allChapters.length > 0) {
+            const targetFilename = tutorialChapter || '1-mukadimah.json';
+            const foundTut = allChapters.find(ch => ch._filename === targetFilename || ch._path?.includes(targetFilename));
+            if (foundTut) {
+                setActiveChapter(foundTut);
+                setTimeout(() => {
+                    handleSmoothScroll(foundTut.title);
+                }, 100);
+                return;
+            }
+        }
 
         if (babQuery) {
             const chapterId = babQuery;
@@ -842,6 +862,7 @@ const BookPage = ({ setSliderState }) => {
                                         globalFocusId={globalFocusId}
                                         setGlobalFocusId={setGlobalFocusId}
                                         showFullTranslation={showFullTranslation}
+                                        isTutorialTarget={isTutorial && (chapter._filename === tutorialChapter || chapter._path?.includes(tutorialChapter))}
                                     />
                                 </div>
 
@@ -909,7 +930,12 @@ const BookPage = ({ setSliderState }) => {
                 </div>
             </div>
 
-            <Tutorial />
+            <Tutorial
+                onEnsureSidebarsOpen={() => {
+                    setIsRightSidebarCollapsed(false);
+                    setIsLeftSidebarCollapsed(false);
+                }}
+            />
         </div>
     );
 };

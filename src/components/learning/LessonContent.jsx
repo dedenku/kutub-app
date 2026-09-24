@@ -1,5 +1,5 @@
 import FullTranslation from './FullTranslation';
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useMemo } from 'react';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
@@ -13,7 +13,8 @@ const LessonContent = ({
   fullTranslationContent, 
   globalFocusId, 
   setGlobalFocusId,
-  showFullTranslation = false
+  showFullTranslation = false,
+  isTutorialTarget = false
 }) => {
   const { settings } = useContext(AppContext);
   const isNgaLogatMode = Boolean(settings.isNgaLogatMode);
@@ -235,7 +236,7 @@ const LessonContent = ({
     return (
       <Word
         key={wIndex}
-        id={pIndex === 0 && wIndex === 0 ? "tour-first-word" : undefined}
+        id={isTargetTutorialChapter && firstReadableWordKey === wordId ? "tour-first-word" : undefined}
         wordData={wordData}
         isHarakatVisible={isHarakatVisible}
         isTranslationVisible={isTranslationVisible}
@@ -246,6 +247,27 @@ const LessonContent = ({
       />
     );
   };
+
+      // Cari kata bacaan pertama non-judul untuk target tutorial
+  const isTargetTutorialChapter = Boolean(
+    isTutorialTarget ||
+    (lessonData?._filename && lessonData._filename === (appConfig.tutorial?.chapterFile || '1-mukadimah.json')) ||
+    (lessonData?._path && lessonData._path.includes(appConfig.tutorial?.chapterFile || '1-mukadimah.json'))
+  );
+
+  const firstReadableWordKey = useMemo(() => {
+    if (!lessonData?.textData) return null;
+    for (let pIdx = 0; pIdx < lessonData.textData.length; pIdx++) {
+      const p = lessonData.textData[pIdx];
+      for (let wIdx = 0; wIdx < p.length; wIdx++) {
+        const w = p[wIdx];
+        if (!w.isTitle && !w.isNewLine && !w.isShatrDivider && !w.isBaitDivider) {
+          return `${pIdx}-${wIdx}`;
+        }
+      }
+    }
+    return null;
+  }, [lessonData]);
 
   const syairConfig = appConfig.syair || {};
   const ornamentSymbol = syairConfig.ornament || '❖';

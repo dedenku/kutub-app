@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Joyride } from 'react-joyride';
 import { useSearchParams } from 'react-router-dom';
 import { Sparkles, ChevronRight, ChevronLeft, X } from 'lucide-react';
+import { appConfig } from '../../config/app-config';
 
 const CustomTooltip = ({
   continuous,
@@ -21,13 +22,13 @@ const CustomTooltip = ({
     >
       <div className="flex items-center justify-between pb-3 mb-3 border-b border-border/60">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/20">
+          <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/20">
             Langkah {index + 1} dari {size}
           </span>
         </div>
         <button
           {...skipProps}
-          className="text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-muted transition-colors"
+          className="text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-muted transition-colors cursor-pointer"
           title="Tutup Tutorial"
         >
           <X className="w-4 h-4" />
@@ -43,7 +44,7 @@ const CustomTooltip = ({
           {!step.hideBackButton && index > 0 && (
             <button
               {...backProps}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground px-2.5 py-1.5 rounded-lg hover:bg-muted transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground px-2.5 py-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Kembali</span>
@@ -55,14 +56,14 @@ const CustomTooltip = ({
           {step.showSkipButton && !isLastStep && (
             <button
               {...skipProps}
-              className="text-xs font-semibold text-muted-foreground hover:text-rose-500 px-2.5 py-1.5 rounded-lg hover:bg-muted transition-colors"
+              className="text-xs font-semibold text-muted-foreground hover:text-rose-500 px-2.5 py-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
             >
               Lewati
             </button>
           )}
           <button
             {...primaryProps}
-            className="inline-flex items-center gap-1 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition-all hover:scale-105 active:scale-95"
+            className="inline-flex items-center gap-1 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
           >
             <span>{continuous && !isLastStep ? 'Lanjut' : 'Selesai'}</span>
             {continuous && !isLastStep && <ChevronRight className="w-3.5 h-3.5" />}
@@ -73,20 +74,20 @@ const CustomTooltip = ({
   );
 };
 
-const Tutorial = () => {
+const Tutorial = ({ onEnsureSidebarsOpen }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [run, setRun] = useState(false);
   const [steps, setSteps] = useState([]);
 
+  const scrollOffset = appConfig.tutorial?.scrollOffset || 160;
+
   useEffect(() => {
-    // Hanya aktif jika dibuka secara manual (misal lewat parameter URL ?startTutorial=true)
     const shouldStartTutorial = searchParams.get('startTutorial') === 'true';
 
     if (shouldStartTutorial) {
-      // Bersihkan parameter startTutorial dari URL agar tidak ter-trigger ulang saat refresh biasa
-      const newParams = new URLSearchParams(searchParams);
-      newParams.delete('startTutorial');
-      setSearchParams(newParams, { replace: true });
+      if (onEnsureSidebarsOpen) {
+        onEnsureSidebarsOpen();
+      }
 
       const timer = setTimeout(() => {
         const isMobile = window.innerWidth < 768;
@@ -125,10 +126,11 @@ const Tutorial = () => {
             </div>
           ),
           placement: 'bottom',
+          offset: 16,
+          disableBeacon: true,
         });
 
         if (isMobile) {
-          // --- ALUR KHUSUS MOBILE ---
           if (document.querySelector('#tour-mobile-toc-btn')) {
             dynamicSteps.push({
               target: '#tour-mobile-toc-btn',
@@ -139,6 +141,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'bottom-start',
+              disableBeacon: true,
             });
           }
 
@@ -152,10 +155,10 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'bottom-end',
+              disableBeacon: true,
             });
           }
         } else {
-          // --- ALUR KHUSUS DESKTOP ---
           if (document.querySelector('#tour-toolbar-tabs')) {
             dynamicSteps.push({
               target: '#tour-toolbar-tabs',
@@ -166,6 +169,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'left',
+              disableBeacon: true,
             });
           }
 
@@ -179,6 +183,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'left',
+              disableBeacon: true,
             });
           }
 
@@ -192,6 +197,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'left',
+              disableBeacon: true,
             });
           }
 
@@ -205,6 +211,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'left',
+              disableBeacon: true,
             });
           }
 
@@ -218,6 +225,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'left',
+              disableBeacon: true,
             });
           }
 
@@ -231,6 +239,7 @@ const Tutorial = () => {
                 </div>
               ),
               placement: 'right',
+              disableBeacon: true,
             });
           }
         }
@@ -244,11 +253,36 @@ const Tutorial = () => {
   }, [searchParams, setSearchParams]);
 
   const handleJoyrideCallback = (data) => {
-    const { status, action, type } = data;
+    const { status, action, type, index } = data;
     const finishedStatuses = ['finished', 'skipped'];
 
     if (finishedStatuses.includes(status) || action === 'close' || type === 'tour:end') {
       setRun(false);
+      try {
+        const newParams = new URLSearchParams(window.location.search);
+        newParams.delete('startTutorial');
+        newParams.delete('tutorialChapter');
+        setSearchParams(newParams, { replace: true });
+      } catch (e) {
+        console.error(e);
+      }
+      return;
+    }
+
+    // Pastikan sidebar terbuka untuk langkah berikutnya
+    if (onEnsureSidebarsOpen && action === 'next') {
+      onEnsureSidebarsOpen();
+    }
+
+    // Scroll aman jika melangkah ke kata pertama (#tour-first-word)
+    if (type === 'step:after' && index === 0 && action === 'next') {
+      setTimeout(() => {
+        const firstWord = document.querySelector('#tour-first-word');
+        if (firstWord) {
+          const y = firstWord.getBoundingClientRect().top + window.pageYOffset - scrollOffset;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      }, 100);
     }
   };
 
@@ -257,12 +291,19 @@ const Tutorial = () => {
       callback={handleJoyrideCallback}
       continuous={true}
       run={run}
+      disableBeacon={true}
+      disableOverlayClose={true}
       scrollToFirstStep={true}
-      scrollOffset={180}
+      scrollOffset={scrollOffset}
       showProgress={false}
       showSkipButton={true}
       steps={steps}
       tooltipComponent={CustomTooltip}
+      styles={{
+        options: {
+          zIndex: 10000,
+        }
+      }}
     />
   );
 };
