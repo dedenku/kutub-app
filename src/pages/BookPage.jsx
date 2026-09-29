@@ -859,6 +859,7 @@ const BookPage = ({ setSliderState }) => {
                                 <div className="mt-2">
                                     <LessonContent
                                         lessonData={chapter}
+                                        bookData={currentBook}
                                         setSliderState={setSliderState}
                                         globalFocusId={globalFocusId}
                                         setGlobalFocusId={setGlobalFocusId}

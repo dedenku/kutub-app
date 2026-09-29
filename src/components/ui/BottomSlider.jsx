@@ -1,152 +1,80 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Flag, X } from 'lucide-react';
 import { appConfig } from '../../config/app-config';
+import ReportIssueModal from './ReportIssueModal';
 
-const parseLinksInText = (text) => {
-  if (!text) return null;
+const renderKamusContent = (kamus) => {
+  if (!kamus) return null;
 
-  // Clean double quotes from Excel CSV/JSON imports like href=""http..."" or href="""http..."""
-  const cleanedText = text.replace(/href=["'\s]*([^"'>\s]+)["'\s]*/gi, 'href="$1"');
-
-  // Tokenizer regex matching HTML <a> tags, Markdown [label](URL), and plain URLs
-  const tokenRegex = /(<a\s+[^>]*href=["']?([^"'>\s]+)["']?[^>]*>(.*?)<\/a>|\[([^\]]+)\]\((https?:\/\/[^\)]+)\)|https?:\/\/[^\s<]+)/gi;
-
-  const parts = [];
-  let lastIndex = 0;
-  let match;
-
-  while ((match = tokenRegex.exec(cleanedText)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(cleanedText.substring(lastIndex, match.index));
-    }
-
-    const fullMatch = match[0];
-
-    if (fullMatch.toLowerCase().startsWith('<a')) {
-      const href = match[2];
-      const label = match[3] || href;
-      parts.push(
-        <a
-          key={`html-${match.index}`}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline font-semibold hover:opacity-80 transition-opacity inline-flex items-center gap-1 mx-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span>{label}</span>
-          <svg className="w-3.5 h-3.5 inline opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
-        </a>
-      );
-    } else if (fullMatch.startsWith('[')) {
-      const label = match[4];
-      const href = match[5];
-      parts.push(
-        <a
-          key={`md-${match.index}`}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline font-semibold hover:opacity-80 transition-opacity inline-flex items-center gap-1 mx-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span>{label}</span>
-          <svg className="w-3.5 h-3.5 inline opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
-        </a>
-      );
-    } else {
-      const href = fullMatch;
-      parts.push(
-        <a
-          key={`url-${match.index}`}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline font-semibold hover:opacity-80 transition-opacity inline-flex items-center gap-1 mx-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span>{href}</span>
-          <svg className="w-3.5 h-3.5 inline opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
-        </a>
-      );
-    }
-
-    lastIndex = tokenRegex.lastIndex;
-  }
-
-  if (lastIndex < cleanedText.length) {
-    parts.push(cleanedText.substring(lastIndex));
-  }
-
-  return parts;
-};
-
-const renderKamusContent = (kamusText) => {
-  if (!kamusText || !kamusText.trim()) return null;
-  const str = kamusText.trim();
-
+  let headerTitle = 'Kamus Kata';
   let bodyContent = null;
 
-  // Fitur pemisah hanya menggunakan tanda titik koma (;)
-  if (str.includes(';')) {
-    const separatorIndex = str.indexOf(';');
-    const arabicPart = str.substring(0, separatorIndex).trim();
-    const latinPart = str.substring(separatorIndex + 1).trim();
+  if (typeof kamus === 'string') {
+    bodyContent = <div className="text-sm font-sans" dangerouslySetInnerHTML={{ __html: kamus }} />;
+  } else if (typeof kamus === 'object') {
+    const { arab, latin, arti, makna, wazan, asal_kata, jenis_kata, contoh } = kamus;
+
+    headerTitle = [arab, latin].filter(Boolean).join(' - ') || 'Kamus Kata';
 
     bodyContent = (
-      <>
-        {arabicPart && (
-          <div className="font-arabic text-2xl text-right text-primary mb-2 leading-relaxed font-bold" dir="rtl">
-            {parseLinksInText(arabicPart)}
+      <div className="space-y-3 font-sans text-sm">
+        {arab && (
+          <div className="flex items-baseline justify-between border-b border-border/40 pb-2">
+            <span className="text-xs text-muted-foreground font-medium">Lafadz</span>
+            <span className="text-xl font-arabic font-bold text-primary" dir="rtl">{arab}</span>
           </div>
         )}
-        {latinPart && (
-          <div className="font-sans text-sm text-left text-muted-foreground leading-relaxed" dir="ltr">
-            {parseLinksInText(latinPart)}
+        {latin && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Transliterasi</span>
+            <span className="font-semibold italic text-foreground">{latin}</span>
           </div>
         )}
-      </>
+        {(arti || makna) && (
+          <div className="bg-primary/5 p-3 rounded-xl border border-primary/15">
+            <span className="text-[11px] font-bold text-primary uppercase tracking-wider block mb-1">Makna / Arti</span>
+            <p className="text-foreground leading-relaxed font-medium">{arti || makna}</p>
+          </div>
+        )}
+        {jenis_kata && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Jenis Kata</span>
+            <span className="bg-muted px-2 py-0.5 rounded-md font-semibold text-foreground">{jenis_kata}</span>
+          </div>
+        )}
+        {wazan && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Wazan</span>
+            <span className="font-arabic text-base font-bold text-foreground" dir="rtl">{wazan}</span>
+          </div>
+        )}
+        {asal_kata && (
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Akar Kata (Fi'il Madhi)</span>
+            <span className="font-arabic text-base font-bold text-foreground" dir="rtl">{asal_kata}</span>
+          </div>
+        )}
+        {contoh && (
+          <div className="text-xs pt-2 border-t border-border/40">
+            <span className="text-muted-foreground block mb-1">Contoh Penggunaan:</span>
+            <p className="font-arabic text-sm text-right text-primary mb-1" dir="rtl">{contoh.arab || contoh}</p>
+            {contoh.arti && <p className="text-muted-foreground italic">{contoh.arti}</p>}
+          </div>
+        )}
+      </div>
     );
-  } else {
-    const hasLatin = /[a-zA-Z]/.test(str);
-    const hasArabic = /[\u0600-\u06FF]/.test(str);
-
-    if (hasLatin) {
-      bodyContent = (
-        <div className="font-sans text-sm text-left text-muted-foreground leading-relaxed" dir="ltr">
-          {parseLinksInText(str)}
-        </div>
-      );
-    } else if (hasArabic) {
-      bodyContent = (
-        <div className="font-arabic text-2xl text-right text-primary leading-relaxed font-bold" dir="rtl">
-          {parseLinksInText(str)}
-        </div>
-      );
-    } else {
-      bodyContent = (
-        <div className="font-sans text-sm text-left text-muted-foreground leading-relaxed" dir="ltr">
-          {parseLinksInText(str)}
-        </div>
-      );
-    }
   }
 
   return (
     <div className="mt-5 mb-2 font-sans">
-      <details className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
+      <details open className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
         <summary
           className="flex items-center justify-between cursor-pointer px-4 py-3 font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors select-none"
           style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
         >
           <span className="flex items-center gap-2">
             <span>📖</span>
-            {/* <span>Kamus / Penjelasan Kata</span> */}
+            <span>Penjelasan Kamus</span>
           </span>
           <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
@@ -166,19 +94,22 @@ const renderKamusContent = (kamusText) => {
 const BottomSlider = ({ sliderState, onClose }) => {
   const { isOpen, title, content, type } = sliderState || {};
   const [isShowing, setIsShowing] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      const timer = setTimeout(() => setIsShowing(true), 10);
-      return () => clearTimeout(timer);
+      // Pastikan slider selalu terbuka dan terlihat saat isOpen true
+      setIsShowing(true);
+    } else {
+      setIsShowing(false);
     }
-  }, [isOpen]);
+  }, [isOpen, sliderState?.title, sliderState?.wordData]);
 
   const handleClose = () => {
     setIsShowing(false);
     setTimeout(() => {
       onClose();
-    }, 300);
+    }, 250);
   };
 
   if (!isOpen) {
@@ -192,102 +123,103 @@ const BottomSlider = ({ sliderState, onClose }) => {
   const isReportEnabled = appConfig?.reportIssue?.enabled !== false;
 
   return (
-    <div
-      onClick={handleClose}
-      className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-[150] flex justify-center items-end transition-opacity duration-300 ease-in-out ${isShowing ? 'opacity-100' : 'opacity-0'}`}
-    >
+    <>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-4xl ${type === 'irab' ? 'h-auto max-h-[85vh]' : 'h-[85vh] md:h-auto md:max-h-[85vh]'} overflow-y-auto overscroll-contain bg-card text-card-foreground border-t border-border rounded-t-3xl shadow-2xl p-6 transform transition-transform duration-300 ease-in-out flex flex-col ${isShowing ? 'translate-y-0' : 'translate-y-full'}`}
+        onClick={handleClose}
+        className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-[150] flex justify-center items-end transition-opacity duration-300 ease-in-out ${isShowing ? 'opacity-100' : 'opacity-0'}`}
       >
-        <div className="flex justify-between items-center mb-4 pb-2 border-b border-border/60">
-          {type === 'irab' ? (
-            <>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={handleClose}
-                  className="text-2xl text-muted-foreground hover:text-foreground leading-none p-1.5 rounded-xl hover:bg-muted transition-colors"
-                  title="Tutup"
-                >
-                  &times;
-                </button>
-                {sliderState?.onReport && isReportEnabled && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-4xl ${type === 'irab' ? 'h-auto max-h-[85vh]' : 'h-[85vh] md:h-auto md:max-h-[85vh]'} overflow-y-auto overscroll-contain bg-card text-card-foreground border-t border-border rounded-t-3xl shadow-2xl p-6 transform transition-transform duration-300 ease-in-out flex flex-col ${isShowing ? 'translate-y-0' : 'translate-y-full'}`}
+        >
+          <div className="flex justify-between items-center mb-4 pb-2 border-b border-border/60">
+            {type === 'irab' ? (
+              <>
+                <div className="flex items-center gap-1.5">
                   <button
-                    onClick={() => {
-                      sliderState.onReport(sliderState.wordData || { berharakat: title });
-                      handleClose();
-                    }}
-                    className="text-muted-foreground hover:text-amber-500 p-1.5 rounded-xl hover:bg-amber-500/10 transition-colors flex items-center justify-center"
-                    title="Laporkan kesalahan pada penjelasan kata/i'rab ini"
+                    onClick={handleClose}
+                    className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors"
+                    title="Tutup"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 fill-current" viewBox="0 0 16 16">
-                      <path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12 12 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A20 20 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a20 20 0 0 0 1.349-.476l.019-.007.004-.002h.001" />
-                    </svg>
+                    <X className="w-5 h-5" />
                   </button>
-                )}
-              </div>
-              <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass} ${type === 'irab' ? 'text-right' : ''} flex-grow`} style={type === 'irab' ? { ...sizeStyle, textAlign: 'right' } : {}}>{title}</h2>
-            </>
-          ) : (
-            <>
-              <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass}`}>{title}</h2>
-              <div className="flex items-center gap-1.5">
-                {sliderState?.onReport && isReportEnabled && (
+                  {isReportEnabled && (
+                    <button
+                      onClick={() => setIsReportModalOpen(true)}
+                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-amber-500 rounded-xl hover:bg-amber-500/10 transition-colors"
+                      title="Laporkan kesalahan pada penjelasan kata / i'rab ini"
+                    >
+                      <Flag className="w-4 h-4 fill-current" />
+                    </button>
+                  )}
+                </div>
+                <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass} ${type === 'irab' ? 'text-right' : ''} flex-grow`} style={type === 'irab' ? { ...sizeStyle, textAlign: 'right' } : {}}>{title}</h2>
+              </>
+            ) : (
+              <>
+                <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass}`}>{title}</h2>
+                <div className="flex items-center gap-1.5">
+                  {isReportEnabled && (
+                    <button
+                      onClick={() => setIsReportModalOpen(true)}
+                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-amber-500 rounded-xl hover:bg-amber-500/10 transition-colors"
+                      title="Laporkan kesalahan pada penjelasan ini"
+                    >
+                      <Flag className="w-4 h-4 fill-current" />
+                    </button>
+                  )}
                   <button
-                    onClick={() => {
-                      sliderState.onReport(sliderState.wordData || { berharakat: title });
-                      handleClose();
-                    }}
-                    className="text-muted-foreground hover:text-amber-500 p-1.5 rounded-xl hover:bg-amber-500/10 transition-colors flex items-center justify-center"
-                    title="Laporkan kesalahan pada penjelasan ini"
+                    onClick={handleClose}
+                    className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors"
+                    title="Tutup"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 fill-current" viewBox="0 0 16 16">
-                      <path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12 12 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A20 20 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a20 20 0 0 0 1.349-.476l.019-.007.004-.002h.001" />
-                    </svg>
+                    <X className="w-5 h-5" />
                   </button>
-                )}
-                <button
-                  onClick={handleClose}
-                  className="text-2xl text-muted-foreground hover:text-foreground leading-none p-1.5 rounded-xl hover:bg-muted transition-colors"
-                  title="Tutup"
-                >
-                  &times;
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-        <div className={`prose dark:prose-invert max-w-none flex-grow ${fontClass}`} style={sizeStyle}>
-          {content}
-          {type === 'irab' && sliderState?.kamus && renderKamusContent(sliderState.kamus)}
-          {type === 'irab' && sliderState?.link && (
-            <div className="mt-5 mb-2 font-sans">
-              <details className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
-                <summary
-                  className="flex items-center justify-between cursor-pointer px-4 py-3 font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors select-none"
-                  style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
-                >
-                  <span className="flex items-center gap-2">
-                    <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </div>
+              </>
+            )}
+          </div>
+          <div className={`prose dark:prose-invert max-w-none flex-grow ${fontClass}`} style={sizeStyle}>
+            {content}
+            {type === 'irab' && sliderState?.kamus && renderKamusContent(sliderState.kamus)}
+            {type === 'irab' && sliderState?.link && (
+              <div className="mt-5 mb-2 font-sans">
+                <details className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
+                  <summary
+                    className="flex items-center justify-between cursor-pointer px-4 py-3 font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors select-none"
+                    style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
+                  >
+                    <span className="flex items-center gap-2">
+                      <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Penjelasan Tambahan
+                    </span>
+                    <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                     </svg>
-                    Penjelasan Tambahan
-                  </span>
-                  <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </summary>
-                <div
-                  className="px-4 py-3.5 text-muted-foreground border-t border-primary/20 bg-card/60 leading-relaxed"
-                  style={{ fontSize: 'var(--accordion-content-size, 14px)' }}
-                  dangerouslySetInnerHTML={{ __html: sliderState.link }}
-                />
-              </details>
-            </div>
-          )}
+                  </summary>
+                  <div
+                    className="px-4 py-3.5 text-muted-foreground border-t border-primary/20 bg-card/60 leading-relaxed"
+                    style={{ fontSize: 'var(--accordion-content-size, 14px)' }}
+                    dangerouslySetInnerHTML={{ __html: sliderState.link }}
+                  />
+                </details>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Report Modal */}
+      <ReportIssueModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        wordTitle={title}
+        wordData={sliderState?.wordData || { berharakat: title, terjemahan: sliderState?.terjemahan }}
+        sliderState={sliderState}
+      />
+    </>
   );
 };
 

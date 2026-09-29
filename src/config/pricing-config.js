@@ -1,3 +1,4 @@
+import { appConfig } from './app-config';
 /**
  * KONFIGURASI HARGA SEWA & BELI KITAB (TERPUSAT)
  * 
@@ -12,8 +13,8 @@ export const formatRupiah = (amount) => {
 
 export const pricingConfig = {
     // 1. Kontak WhatsApp Admin Pemesanan
-    adminWhatsApp: '6281234567890', // Format internasional: 628...
-    adminName: "Admin Sorogan App",
+    adminWhatsApp: appConfig?.monetization?.adminWhatsApp || '6283116969991', // Format internasional: 628...
+    adminName: appConfig?.monetization?.adminName || "Admin Pemesanan & Aktivasi Sorogan",
     currencySymbol: 'Rp',
 
     // 2. Paket Akses Seluruh Perpustakaan (VIP All-Access Pass)

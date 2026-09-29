@@ -555,6 +555,19 @@ const renderLatinTranslationTokens = (text, settings = {}) => {
 const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, onClick, onDoubleClick }) => {
   const { settings } = useContext(AppContext);
   const isPunctuation = /[.،؟:!()"«»]/.test(wordData.gundul) && wordData.gundul.length < 3;
+  const lastTapRef = useRef(0);
+  const handleWordTap = (e) => {
+    if (isPunctuation) return;
+    const now = Date.now();
+    const DOUBLE_TAP_THRESHOLD = 320;
+    if (now - lastTapRef.current < DOUBLE_TAP_THRESHOLD) {
+      lastTapRef.current = 0;
+      if (onDoubleClick) onDoubleClick();
+    } else {
+      lastTapRef.current = now;
+      if (onClick) onClick();
+    }
+  };
   const displayText = isHarakatVisible ? wordData.berharakat : wordData.gundul;
 
   const translationLang = settings.translationLang || 'indonesia';
@@ -721,8 +734,8 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
   return (
     <span
       id={id}
-      onClick={() => !isPunctuation && onClick()}
-      onDoubleClick={() => !isPunctuation && onDoubleClick()}
+      onClick={handleWordTap}
+      onDoubleClick={() => !isPunctuation && onDoubleClick && onDoubleClick()}
       className={`relative inline-flex flex-col justify-start items-center ${id === 'tour-first-word' ? 'scroll-mt-48' : ''} ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
       style={{
         marginLeft: (shouldShowPegon && pegonStyle.leftOverflow) ? `calc(var(--word-spacing) + ${pegonStyle.leftOverflow})` : 'var(--word-spacing)',

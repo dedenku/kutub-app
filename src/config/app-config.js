@@ -189,11 +189,12 @@ export const appConfig = {
     },
 
     // ---------------------------------------------------------
-    // 7. KONFIGURASI SEWA & PEMBELIAN (WHATSAPP ADMIN)
+    // 7. KONFIGURASI TRANSAKSI SEWA & BELI KITAB (WHATSAPP ADMIN PEMESANAN)
     // ---------------------------------------------------------
     monetization: {
-        adminWhatsApp: '6283116969991', // Nomor WhatsApp Admin (format internasional 628...)
-        adminName: "Admin Sorogan App",
+        // Nomor WhatsApp Admin khusus melayani konfirmasi pembayaran, aktivasi sewa, dan pembelian kitab
+        adminWhatsApp: '6283116969991', // Format internasional: 628...
+        adminName: "Admin Pemesanan & Aktivasi Sorogan",
         currencySymbol: 'Rp',
         plans: [
             {
@@ -259,5 +260,27 @@ export const appConfig = {
 
         // Jarak aman (offset scroll vertikal) agar kata/elemen tidak terhalang header lengket
         scrollOffset: 160
+    },
+
+    // ---------------------------------------------------------
+    // 9. KONFIGURASI SISTEM PELAPORAN KESALAHAN KONTEN (TASHIH & REDAKSI)
+    // ---------------------------------------------------------
+    reportIssue: {
+        enabled: true,                         // true = Tampilkan tombol bendera laporan di BottomSlider
+        email: 'ppalhijaziyyah@gmail.com',     // Email resmi penerima laporan koreksi naskah/konten
+
+        // --- Opsi WhatsApp Khusus Laporan Kesalahan Konten (Berbeda dari Admin Transaksi) ---
+        showWhatsAppOption: false,              // true = Tampilkan tombol kirim via WhatsApp (Ubah ke false jika ingin MENYEMBUNYIKAN opsi WhatsApp)
+        whatsAppNumber: '6283116969991',       // Nomor WhatsApp Tim Tashih / Redaksi Naskah (Bisa dibedakan dari nomor admin transaksi di atas)
+        adminName: "Tim Tashih & Redaksi Naskah",
+
+        // Template pilihan jenis kesalahan
+        categories: [
+            { id: 'harakat', label: 'Salah Harakat / Syakal', icon: '🔤', desc: 'Harakat keliru, tertukar, atau kurang lengkap' },
+            { id: 'makna', label: 'Makna / Terjemahan Pegon', icon: '📖', desc: 'Terjemahan kata kurang pas dengan konteks fiqih' },
+            { id: 'nahwu', label: 'Simbol Rumus Logat (Nahwu/Shorof)', icon: '🏷️', desc: 'Kedudukan i\'rob atau simbol tarkib tidak tepat' },
+            { id: 'irab', label: 'Penjelasan I\'rab / Kamus', icon: '📚', desc: 'Kaidah tata bahasa atau penjelasan kamus perlu koreksi' },
+            { id: 'lainnya', label: 'Lainnya / Masukan Redaksional', icon: '✍️', desc: 'Saran redaksional atau perbaikan lainnya' }
+        ]
     }
 };

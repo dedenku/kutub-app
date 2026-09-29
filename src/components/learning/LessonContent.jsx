@@ -9,6 +9,7 @@ import MdxRenderer from '../common/MdxRenderer';
 
 const LessonContent = ({ 
   lessonData, 
+  bookData,
   setSliderState, 
   fullTranslationContent, 
   globalFocusId, 
@@ -52,14 +53,8 @@ const LessonContent = ({
     setPegonStates({});
   }, [settings.showAllPegon, settings.isPegonMode]);
 
-  const handleWordClick = (pIndex, wIndex, wordData) => {
+    const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;
-    const paragraphId = `${lessonData.id || lessonData.title}-${pIndex}`;
-    
-    // Set global focus for focus mode
-    if (setGlobalFocusId) {
-      setGlobalFocusId(paragraphId);
-    }
 
     let hasModeToggle = false;
     if (settings.isHarakatMode) {
@@ -82,28 +77,54 @@ const LessonContent = ({
     // Jika dalam mode baca biasa (tidak ada toggle interaktif kata yang aktif),
     // klik pada kata yang memiliki data irab atau kamus akan langsung membuka modal/slider:
     if (!hasModeToggle && wordData && (wordData.irab || wordData.kamus)) {
-      setSliderState({
-        isOpen: true,
-        title: wordData.berharakat || wordData.gundul,
-        content: wordData.irab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null,
-        type: 'irab',
-        kamus: wordData.kamus,
-        terjemahan: wordData.terjemahan
-      });
+      handleWordDoubleClick(wordData);
     }
   };
 
   const handleWordDoubleClick = (wordData) => {
-    if (wordData && (wordData.irab || wordData.kamus)) {
-      setSliderState({
-        isOpen: true,
-        title: wordData.berharakat || wordData.gundul,
-        content: wordData.irab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null,
-        type: 'irab',
-        kamus: wordData.kamus,
-        terjemahan: wordData.terjemahan
-      });
+    if (!wordData) return;
+
+    let irabContent = null;
+    if (wordData.irab) {
+      irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
+    } else {
+      const transText = typeof wordData.terjemahan === 'object'
+        ? (wordData.terjemahan.indonesia || wordData.terjemahan.pegon_id || wordData.terjemahan.jawa)
+        : wordData.terjemahan;
+
+      irabContent = (
+        <div className="space-y-3 font-sans text-left">
+          {transText && (
+            <div className="bg-primary/5 p-3.5 rounded-2xl border border-primary/15">
+              <span className="text-[11px] font-bold text-primary uppercase tracking-wider block mb-1">
+                Terjemahan / Makna Kata:
+              </span>
+              <p className="text-sm font-semibold text-foreground">{transText}</p>
+            </div>
+          )}
+          {!wordData.kamus && (
+            <p className="text-xs text-muted-foreground italic">
+              Belum ada catatan i'rab khusus untuk lafadz ini. Gunakan tombol bendera di sudut atas untuk melaporkan kekeliruan atau mengusulkan tambahan keterangan.
+            </p>
+          )}
+        </div>
+      );
     }
+
+    setSliderState({
+      isOpen: true,
+      title: wordData.berharakat || wordData.gundul || '',
+      content: irabContent,
+      type: 'irab',
+      kamus: wordData.kamus,
+      terjemahan: wordData.terjemahan,
+      wordData: wordData,
+      bookTitle: bookData?.title || 'Kitab',
+      bookSlug: bookData?.slug || '',
+      chapterTitle: lessonData?.title || '',
+      chapterArabic: lessonData?.titleArabic || '',
+      chapterId: lessonData?.id || (lessonData?.title ? 'chapter-' + lessonData.title.toLowerCase().replace(/[^a-z0-9]/g, '-') : '')
+    });
   };
 
   // Pemrosesan teks paragraf menjadi prosa & kelompok syair
