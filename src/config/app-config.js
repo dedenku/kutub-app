@@ -282,5 +282,13 @@ export const appConfig = {
             { id: 'irab', label: 'Penjelasan I\'rab / Kamus', icon: '📚', desc: 'Kaidah tata bahasa atau penjelasan kamus perlu koreksi' },
             { id: 'lainnya', label: 'Lainnya / Masukan Redaksional', icon: '✍️', desc: 'Saran redaksional atau perbaikan lainnya' }
         ]
+    },
+
+    // ---------------------------------------------------------
+    // 10. KONFIGURASI BATAS AKSES TAMU (TANPA LOGIN)
+    // ---------------------------------------------------------
+    guestAccess: {
+        enabled: true,                         // true = Aktifkan pembatasan bab tanpa login
+        defaultFreeChaptersWithoutLogin: 3,    // Jumlah bab default yang bisa dibaca tanpa login (-1 = tanpa batas)
     }
 };

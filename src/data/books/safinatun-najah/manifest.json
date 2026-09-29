@@ -15,5 +15,6 @@
   "price": 0,
   "freeChaptersCount": 1,
   "isComingSoon": false,
-  "releaseInfo": ""
+  "releaseInfo": "",
+  "freeChaptersWithoutLogin": 1
 }

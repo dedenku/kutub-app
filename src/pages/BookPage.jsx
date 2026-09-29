@@ -380,6 +380,7 @@ const BookPage = ({ setSliderState }) => {
     const isTutorial = searchParams.get('startTutorial') === 'true';
     const tutorialChapter = searchParams.get('tutorialChapter') || appConfig.tutorial?.chapterFile || '1-mukadimah.json';
 
+    const { user } = useAuth();
     const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
     const { books } = useLibrary();
     const { settings, updateSettings, resetSettings, saveLastRead, getLastRead } = useContext(AppContext);
@@ -826,7 +827,15 @@ const BookPage = ({ setSliderState }) => {
                             );
                         }
 
-                        const isLockedChapter = Boolean(chapter.isPremium) && !hasAccess;
+                        // Batas akses tamu (tanpa login)
+                        const guestLimit = currentBook?.freeChaptersWithoutLogin !== undefined 
+                            ? Number(currentBook.freeChaptersWithoutLogin) 
+                            : (appConfig.guestAccess?.defaultFreeChaptersWithoutLogin ?? 1);
+
+                        const isGuestExceeding = !user && appConfig.guestAccess?.enabled !== false && guestLimit >= 0 && index >= guestLimit;
+                        const isPremiumLocked = Boolean(chapter.isPremium) && !hasAccess;
+                        const isLockedChapter = isPremiumLocked || isGuestExceeding;
+                        const requireLoginOnly = isGuestExceeding && !isPremiumLocked;
 
                         if (isLockedChapter) {
                             return (
@@ -844,6 +853,7 @@ const BookPage = ({ setSliderState }) => {
                                         bookTitle={currentBook?.title}
                                         chapterTitle={chapter.title}
                                         isRentalOnly={currentBook?.isRentalOnly}
+                                        requireLoginOnly={requireLoginOnly}
                                     />
                                     {index < allChapters.length - 1 && (
                                         <div className="py-8">

@@ -14,5 +14,6 @@
   "price": 49000,
   "freeChaptersCount": 8,
   "isComingSoon": false,
-  "releaseInfo": ""
+  "releaseInfo": "",
+  "freeChaptersWithoutLogin": 4
 }
