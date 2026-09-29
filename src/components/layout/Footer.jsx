@@ -40,7 +40,7 @@ const Footer = () => {
               <li><Link to="/" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Beranda Belajar</Link></li>
               <li><Link to="/panduan-penggunaan" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Cara Penggunaan</Link></li>
               <li><Link to="/katalog" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Katalog & Harga</Link></li>
-              <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Pembaruan Fitur</a></li>
+              <li><Link to="/pembaruan-kitab" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Pembaruan Kitab</Link></li>
             </ul>
           </div>
 
@@ -49,8 +49,8 @@ const Footer = () => {
             <h4 className="font-bold text-foreground mb-6 uppercase tracking-wider text-xs">Perusahaan</h4>
             <ul className="space-y-4">
               <li><Link to="/tentang-kami" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Tentang Kami</Link></li>
-              <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Kontak Tim</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Karier</a></li>
+              <li><Link to="/kontak" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Kontak Tim</Link></li>
+              <li><Link to="/karier" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Karier (Penerbitan Kitab)</Link></li>
             </ul>
           </div>
 

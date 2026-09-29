@@ -143,3 +143,59 @@ ORDER BY uba.purchased_at DESC;
 DELETE FROM public.user_book_access
 WHERE user_id = (SELECT id FROM auth.users WHERE email = 'santri@gmail.com')
   AND book_slug = 'matan-taqrib';
+
+
+-- ==============================================================================
+-- BAGIAN 7: EVENT PROMOSI MASSAL (BUKA AKSES UNTUK SEMUA USER SEKALIGUS)
+-- ==============================================================================
+-- Gunakan query ini saat ada Event Ramadhan, Hari Santri, Promo Peluncuran Kitab Baru, dsb.
+
+-- [A] BUKA AKSES KITAB TERTENTU KE SEMUA USER (Contoh: 'safinatun-najah' selama 3 Hari)
+-- Catatan: Query ini 100% aman bagi pembeli permanen (lifetime) MAUPUN santri yang sedang menyewa aktif.
+INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
+SELECT id, 'safinatun-najah', 'success', 'event_promo', now() + INTERVAL '3 days 15 minutes'
+FROM auth.users
+ON CONFLICT (user_id, book_slug) 
+DO UPDATE SET 
+    expires_at = GREATEST(COALESCE(user_book_access.expires_at, now()), now() + INTERVAL '3 days 15 minutes'),
+    rental_plan = CASE 
+        -- Jaga paket resmi berbayar yang masih aktif agar tidak tertimpa label promo
+        WHEN user_book_access.rental_plan IN ('lifetime', '1_month', '1_week', '1_day') 
+             AND (user_book_access.expires_at IS NULL OR user_book_access.expires_at > now()) 
+             THEN user_book_access.rental_plan
+        ELSE 'event_promo'
+    END,
+    payment_status = 'success'
+WHERE user_book_access.expires_at IS NOT NULL OR user_book_access.rental_plan != 'lifetime';
+
+
+-- [B] BUKA AKSES KITAB TERTENTU KE SEMUA USER SELAMA 1 HARI / 24 JAM
+INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
+SELECT id, 'matan-taqrib', 'success', 'event_promo', now() + INTERVAL '1 day 15 minutes'
+FROM auth.users
+ON CONFLICT (user_id, book_slug) 
+DO UPDATE SET 
+    expires_at = GREATEST(COALESCE(user_book_access.expires_at, now()), now() + INTERVAL '1 day 15 minutes'),
+    rental_plan = CASE 
+        -- Jaga paket resmi berbayar yang masih aktif agar tidak tertimpa label promo
+        WHEN user_book_access.rental_plan IN ('lifetime', '1_month', '1_week', '1_day') 
+             AND (user_book_access.expires_at IS NULL OR user_book_access.expires_at > now()) 
+             THEN user_book_access.rental_plan
+        ELSE 'event_promo'
+    END,
+    payment_status = 'success'
+WHERE user_book_access.expires_at IS NOT NULL OR user_book_access.rental_plan != 'lifetime';
+
+
+-- [C] BUKA AKSES VIP SEMUA KITAB (ALL-ACCESS VIP) KE SELURUH USER (Contoh: 7 Hari Event Akbar)
+-- Catatan: Tidak akan mengubah akun guru / admin yang sudah berstatus seumur hidup (NULL).
+UPDATE public.profiles
+SET is_pro = true, 
+    pro_expires_at = GREATEST(COALESCE(pro_expires_at, now()), now() + INTERVAL '7 days 15 minutes')
+WHERE is_pro IS NOT TRUE OR pro_expires_at IS NOT NULL;
+
+
+-- [D] MENGAKHIRI / MENCABUT EVENT PROMO MASSAL SEBELUM WAKTUNYA (OPSIONAL)
+DELETE FROM public.user_book_access
+WHERE book_slug = 'safinatun-najah'
+  AND rental_plan = 'event_promo';

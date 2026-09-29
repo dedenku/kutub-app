@@ -11,6 +11,9 @@ import HowToUsePage from './pages/HowToUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
 import ContentLicensePage from './pages/ContentLicensePage';
+import CareersPage from './pages/CareersPage';
+import BookUpdatesPage from './pages/BookUpdatesPage';
+import ContactPage from './pages/ContactPage';
 import DaftarIsiPage from './pages/DaftarIsiPage';
 import RumuzLogatPage from './pages/RumuzLogatPage';
 import BottomSlider from './components/ui/BottomSlider';
@@ -51,6 +54,9 @@ function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/katalog" element={<CatalogPage />} />
+        <Route path="/pembaruan-kitab" element={<BookUpdatesPage />} />
+        <Route path="/koleksi-kitab-baru" element={<BookUpdatesPage />} />
+        <Route path="/pembaruan" element={<BookUpdatesPage />} />
                 <Route path="/katalog-kitab" element={<Navigate to="/katalog" replace />} />
                 <Route path="/daftar-isi" element={<DaftarIsiPage />} />
                 <Route path="/book/:bookSlug/daftar-isi" element={<DaftarIsiPage />} />
@@ -68,6 +74,10 @@ function App() {
         <Route path="/lisensi-konten" element={<ContentLicensePage />} />
         <Route path="/legalitas" element={<Navigate to="/terms" replace />} />
                 <Route path="/tentang-kami" element={<AboutUsPage />} />
+        <Route path="/kontak" element={<ContactPage />} />
+        <Route path="/kontak-tim" element={<ContactPage />} />
+        <Route path="/karier" element={<CareersPage />} />
+        <Route path="/terbitkan-kitab" element={<CareersPage />} />
                 <Route path="/dukung-kami" element={<Navigate to="/" replace />} />
               </Routes>
             </ScrollToTop>
