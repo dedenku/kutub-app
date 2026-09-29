@@ -1,8 +1,9 @@
 -- ==============================================================================
--- 📚 KUTUB APP: KUMPULAN QUERY SQL SEWA & PEMBELIAN KITAB (SUPABASE)
+-- 📚 SOROGAN APP: KUMPULAN QUERY SQL SEWA & PEMBELIAN KITAB (SUPABASE)
 -- ==============================================================================
 -- Buka Supabase Dashboard -> Masuk ke Menu "SQL Editor" -> Tempel Query di bawah ini
 -- Ganti 'santri@gmail.com' dan 'matan-taqrib' sesuai kebutuhan pemesan.
+-- Catatan: Setiap paket sewa otomatis diberi bonus toleransi waktu +15 Menit.
 -- ==============================================================================
 
 -- ==============================================================================
@@ -52,28 +53,28 @@ USING (
 -- BAGIAN 2: MEMBERIKAN AKSES SEWA & BELI PER KITAB (LEWAT EMAIL SANTRI)
 -- ==============================================================================
 
--- [A] SEWA 1 HARI (24 JAM) — Rp 3.000
+-- [A] SEWA 1 HARI (24 JAM + BONUS 15 MENIT) — Rp 3.000
 INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
-SELECT id, 'matan-taqrib', 'success', '1_day', now() + INTERVAL '1 day'
+SELECT id, 'matan-taqrib', 'success', '1_day', now() + INTERVAL '1 day 15 minutes'
 FROM auth.users WHERE email = 'santri@gmail.com'
 ON CONFLICT (user_id, book_slug) 
-DO UPDATE SET expires_at = now() + INTERVAL '1 day', rental_plan = '1_day', payment_status = 'success';
+DO UPDATE SET expires_at = now() + INTERVAL '1 day 15 minutes', rental_plan = '1_day', payment_status = 'success';
 
 
--- [B] SEWA 1 MINGGU (7 HARI) — Rp 10.000
+-- [B] SEWA 1 MINGGU (7 HARI + BONUS 15 MENIT) — Rp 10.000
 INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
-SELECT id, 'matan-taqrib', 'success', '1_week', now() + INTERVAL '7 days'
+SELECT id, 'matan-taqrib', 'success', '1_week', now() + INTERVAL '7 days 15 minutes'
 FROM auth.users WHERE email = 'santri@gmail.com'
 ON CONFLICT (user_id, book_slug) 
-DO UPDATE SET expires_at = now() + INTERVAL '7 days', rental_plan = '1_week', payment_status = 'success';
+DO UPDATE SET expires_at = now() + INTERVAL '7 days 15 minutes', rental_plan = '1_week', payment_status = 'success';
 
 
--- [C] SEWA 1 BULAN (30 HARI) — Rp 25.000
+-- [C] SEWA 1 BULAN (30 HARI + BONUS 15 MENIT) — Rp 25.000
 INSERT INTO public.user_book_access (user_id, book_slug, payment_status, rental_plan, expires_at)
-SELECT id, 'matan-taqrib', 'success', '1_month', now() + INTERVAL '30 days'
+SELECT id, 'matan-taqrib', 'success', '1_month', now() + INTERVAL '30 days 15 minutes'
 FROM auth.users WHERE email = 'santri@gmail.com'
 ON CONFLICT (user_id, book_slug) 
-DO UPDATE SET expires_at = now() + INTERVAL '30 days', rental_plan = '1_month', payment_status = 'success';
+DO UPDATE SET expires_at = now() + INTERVAL '30 days 15 minutes', rental_plan = '1_month', payment_status = 'success';
 
 
 -- [D] BELI PUTUS / AKSES SELAMANYA (LIFETIME)
@@ -88,9 +89,9 @@ DO UPDATE SET expires_at = NULL, rental_plan = 'lifetime', payment_status = 'suc
 -- BAGIAN 3: MEMBERIKAN AKSES SEMUA KITAB (ALL-ACCESS VIP PASS)
 -- ==============================================================================
 
--- [A] VIP SEMUA KITAB (1 BULAN) — Rp 49.000
+-- [A] VIP SEMUA KITAB (1 BULAN + BONUS 15 MENIT) — Rp 49.000
 UPDATE public.profiles
-SET is_pro = true, pro_expires_at = now() + INTERVAL '30 days'
+SET is_pro = true, pro_expires_at = now() + INTERVAL '30 days 15 minutes'
 WHERE email = 'santri@gmail.com';
 
 
@@ -104,9 +105,9 @@ WHERE email = 'guru@gmail.com';
 -- BAGIAN 4: PERPANJANGAN MASA SEWA (TAMBAH DURASI KE SISA HARI AKTIF)
 -- ==============================================================================
 
--- Tambah 30 hari lagi dari sisa hari saat ini (jika masih aktif) atau dari hari ini (jika sudah habis):
+-- Tambah 30 hari (+15 menit) lagi dari sisa hari saat ini (jika masih aktif) atau dari hari ini (jika sudah habis):
 UPDATE public.user_book_access
-SET expires_at = GREATEST(expires_at, now()) + INTERVAL '30 days',
+SET expires_at = GREATEST(expires_at, now()) + INTERVAL '30 days 15 minutes',
     payment_status = 'success'
 WHERE user_id = (SELECT id FROM auth.users WHERE email = 'santri@gmail.com')
   AND book_slug = 'matan-taqrib';
