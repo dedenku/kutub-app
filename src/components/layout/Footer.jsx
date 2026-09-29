@@ -49,7 +49,6 @@ const Footer = () => {
             <h4 className="font-bold text-foreground mb-6 uppercase tracking-wider text-xs">Perusahaan</h4>
             <ul className="space-y-4">
               <li><Link to="/tentang-kami" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">Tentang Kami</Link></li>
-
               <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Kontak Tim</a></li>
               <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Karier</a></li>
             </ul>
@@ -59,9 +58,21 @@ const Footer = () => {
           <div>
             <h4 className="font-bold text-foreground mb-6 uppercase tracking-wider text-xs">Legalitas</h4>
             <ul className="space-y-4">
-              <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Syarat & Ketentuan</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Kebijakan Privasi</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium cursor-default">Lisensi Konten</a></li>
+              <li>
+                <Link to="/terms" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">
+                  Syarat & Ketentuan
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">
+                  Kebijakan Privasi
+                </Link>
+              </li>
+              <li>
+                <Link to="/license" className="text-muted-foreground hover:text-primary transition-colors text-sm font-medium">
+                  Lisensi Konten
+                </Link>
+              </li>
             </ul>
           </div>
 

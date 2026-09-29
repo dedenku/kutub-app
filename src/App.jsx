@@ -10,6 +10,7 @@ import AboutUsPage from './pages/AboutUsPage';
 import HowToUsePage from './pages/HowToUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/TermsOfServicePage';
+import ContentLicensePage from './pages/ContentLicensePage';
 import DaftarIsiPage from './pages/DaftarIsiPage';
 import RumuzLogatPage from './pages/RumuzLogatPage';
 import BottomSlider from './components/ui/BottomSlider';
@@ -60,6 +61,12 @@ function App() {
                 <Route path="/panduan-penggunaan" element={<HowToUsePage />} />
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsOfServicePage />} />
+        <Route path="/syarat-ketentuan" element={<TermsOfServicePage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/kebijakan-privasi" element={<PrivacyPolicyPage />} />
+        <Route path="/license" element={<ContentLicensePage />} />
+        <Route path="/lisensi-konten" element={<ContentLicensePage />} />
+        <Route path="/legalitas" element={<Navigate to="/terms" replace />} />
                 <Route path="/tentang-kami" element={<AboutUsPage />} />
                 <Route path="/dukung-kami" element={<Navigate to="/" replace />} />
               </Routes>
