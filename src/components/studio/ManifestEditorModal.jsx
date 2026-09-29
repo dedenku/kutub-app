@@ -28,6 +28,7 @@ const DEFAULT_MANIFEST = {
   description: '',
   order: 99,
   isFree: true,
+  isRentalOnly: false,
   tier: 'free',
   price: 0,
   freeChaptersCount: 0,
@@ -71,6 +72,7 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
         description: found.description || '',
         order: Number(found.order) || 1,
         isFree: found.isFree !== false,
+        isRentalOnly: Boolean(found.isRentalOnly || found.rentalOnly),
         tier: found.tier || (found.isFree === false ? 'pro' : 'free'),
         price: Number(found.price) || 0,
         freeChaptersCount: Number(found.freeChaptersCount) || 0,
@@ -404,16 +406,38 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
 
                 {!formData.isFree && (
                   <>
-                    <div>
-                      <label className="block text-xs font-semibold text-muted-foreground mb-1">Harga Lifetime (Rp)</label>
-                      <input
-                        type="number"
-                        step="1000"
-                        value={formData.price}
-                        onChange={(e) => handleChange('price', parseInt(e.target.value) || 0)}
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
-                      />
+                    <div className="sm:col-span-2 pt-1 pb-1">
+                      <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-border/80 bg-muted/30 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(formData.isRentalOnly)}
+                          onChange={(e) => handleChange('isRentalOnly', e.target.checked)}
+                          className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-foreground">Hanya Bisa Disewa (Tidak Dijual / Rental Only)</span>
+                            <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300">Khusus Sewa</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
+                            Jika diaktifkan, opsi pembelian permanen (Lifetime) otomatis disembunyikan. Pengguna hanya dapat mengakses via paket sewa harian/mingguan/bulanan.
+                          </p>
+                        </div>
+                      </label>
                     </div>
+
+                    {!formData.isRentalOnly && (
+                      <div>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1">Harga Beli Lifetime (Rp)</label>
+                        <input
+                          type="number"
+                          step="1000"
+                          value={formData.price}
+                          onChange={(e) => handleChange('price', parseInt(e.target.value) || 0)}
+                          className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-xs font-semibold text-muted-foreground mb-1">Jumlah Bab Sampel Gratis</label>
@@ -453,9 +477,15 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
                         <Sparkles className="w-3 h-3" /> SEGERA HADIR
                       </span>
                     ) : formData.isFree === false ? (
-                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                        <Crown className="w-3 h-3" /> PRO
-                      </span>
+                      formData.isRentalOnly ? (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 flex items-center gap-1">
+                          <Crown className="w-3 h-3" /> KHUSUS SEWA
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                          <Crown className="w-3 h-3" /> PRO
+                        </span>
+                      )
                     ) : (
                       <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                         GRATIS

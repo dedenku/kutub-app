@@ -197,9 +197,10 @@ const CatalogPage = () => {
             {/* --- BOOK PRICING CARDS GRID --- */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredBooks.map(book => {
-                    const pricingData = getBookPricing(book.slug);
-                    const currentPlanId = selectedPlans[book.slug] || 'lifetime';
-                    const activePlan = pricingData.plans.find(p => p.id === currentPlanId) || pricingData.lifetime;
+                    const pricingData = getBookPricing(book.slug, book);
+                    const isRentalOnly = Boolean(book.isRentalOnly || pricingData.isRentalOnly);
+                    const currentPlanId = selectedPlans[book.slug] || pricingData.defaultPlanId || (isRentalOnly ? '1_month' : 'lifetime');
+                    const activePlan = pricingData.plans.find(p => p.id === currentPlanId) || pricingData.plans[0];
 
                     const catStyle = { className: fanBadgeStyle };
                     const hasAccess = hasBookAccess(book.slug, book.isFree);
@@ -222,12 +223,16 @@ const CatalogPage = () => {
                                     </span>
                                     <div className="flex items-center gap-1.5">
                                         {book.isComingSoon ? (
-                                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                                                ⏳ SEGERA HADIR
+                                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1 animate-pulse">
+                                                <Sparkles className="w-3 h-3" /> SEGERA HADIR
                                             </span>
                                         ) : book.isFree ? (
                                             <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                                                 GRATIS
+                                            </span>
+                                        ) : isRentalOnly ? (
+                                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 flex items-center gap-1">
+                                                <Crown className="w-3 h-3" /> KHUSUS SEWA
                                             </span>
                                         ) : (
                                             <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
@@ -298,113 +303,202 @@ const CatalogPage = () => {
                                             </span>
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {/* Lifetime Plan */}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSelectPlan(book.slug, 'lifetime')}
-                                                className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
-                                                    currentPlanId === 'lifetime'
-                                                        ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
-                                                        : 'bg-card border-border hover:bg-muted text-muted-foreground'
-                                                }`}
-                                            >
-                                                <div className="flex items-center justify-between gap-1 mb-1">
-                                                    <span className="text-xs font-bold text-foreground">Selamanya</span>
-                                                    {pricingData.lifetime.originalPriceFormatted && (
-                                                        <span className="text-[9px] bg-red-500/10 text-red-600 dark:text-red-400 font-extrabold px-1 py-0.5 rounded">PROMO</span>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-baseline gap-1.5 flex-wrap">
-                                                    <span className="text-xs font-extrabold text-primary">
-                                                        {pricingData.lifetime.priceFormatted}
-                                                    </span>
-                                                    {pricingData.lifetime.originalPriceFormatted && (
-                                                        <span className="text-[10px] text-muted-foreground line-through">
-                                                            {pricingData.lifetime.originalPriceFormatted}
+                                        {isRentalOnly ? (
+                                            <div className="space-y-2">
+                                                {/* 1 Month Plan (Featured Top Full Width) */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectPlan(book.slug, '1_month')}
+                                                    className={`w-full p-2.5 sm:p-3 rounded-xl border text-left transition-all relative flex items-center justify-between gap-2 ${
+                                                        currentPlanId === '1_month'
+                                                            ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary shadow-xs'
+                                                            : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-bold text-foreground">1 Bulan (30 Hari)</span>
+                                                        <span className="inline-flex items-center justify-center text-[9px] leading-none bg-purple-500/15 text-purple-700 dark:text-purple-300 font-extrabold px-2 py-1 rounded-full uppercase tracking-wider text-center">
+                                                            Paling Hemat
                                                         </span>
-                                                    )}
-                                                </div>
-                                            </button>
+                                                    </div>
+                                                    <div className="flex items-baseline gap-1.5 shrink-0">
+                                                        <span className="text-xs sm:text-sm font-extrabold text-primary">
+                                                            {plan1Month?.priceFormatted}
+                                                        </span>
+                                                        {plan1Month?.originalPriceFormatted && (
+                                                            <span className="text-[10px] text-muted-foreground line-through">
+                                                                {plan1Month?.originalPriceFormatted}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </button>
 
-                                            {/* 1 Month Plan */}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSelectPlan(book.slug, '1_month')}
-                                                className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
-                                                    currentPlanId === '1_month'
-                                                        ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
-                                                        : 'bg-card border-border hover:bg-muted text-muted-foreground'
-                                                }`}
-                                            >
-                                                <div className="flex items-center justify-between gap-1 mb-1">
-                                                    <span className="text-xs font-bold text-foreground">1 Bulan</span>
-                                                    <span className="text-[9px] text-muted-foreground font-semibold">30 Hari</span>
-                                                </div>
-                                                <div className="flex items-baseline gap-1.5 flex-wrap">
-                                                    <span className="text-xs font-extrabold text-foreground">
-                                                        {plan1Month?.priceFormatted}
-                                                    </span>
-                                                    {plan1Month?.originalPriceFormatted && (
-                                                        <span className="text-[10px] text-muted-foreground line-through">
-                                                            {plan1Month?.originalPriceFormatted}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </button>
+                                                {/* 1 Week & 1 Day Plans (2 Columns Bottom Row) */}
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {/* 1 Week Plan */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSelectPlan(book.slug, '1_week')}
+                                                        className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                                                            currentPlanId === '1_week'
+                                                                ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                                                                : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-1 mb-1">
+                                                            <span className="text-xs font-bold text-foreground">1 Minggu</span>
+                                                            <span className="text-[9px] text-muted-foreground font-semibold">7 Hari</span>
+                                                        </div>
+                                                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                            <span className="text-xs font-extrabold text-foreground">
+                                                                {plan1Week?.priceFormatted}
+                                                            </span>
+                                                            {plan1Week?.originalPriceFormatted && (
+                                                                <span className="text-[10px] text-muted-foreground line-through">
+                                                                    {plan1Week?.originalPriceFormatted}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </button>
 
-                                            {/* 1 Week Plan */}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSelectPlan(book.slug, '1_week')}
-                                                className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
-                                                    currentPlanId === '1_week'
-                                                        ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
-                                                        : 'bg-card border-border hover:bg-muted text-muted-foreground'
-                                                }`}
-                                            >
-                                                <div className="flex items-center justify-between gap-1 mb-1">
-                                                    <span className="text-xs font-bold text-foreground">1 Minggu</span>
-                                                    <span className="text-[9px] text-muted-foreground font-semibold">7 Hari</span>
+                                                    {/* 1 Day Plan */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSelectPlan(book.slug, '1_day')}
+                                                        className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                                                            currentPlanId === '1_day'
+                                                                ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                                                                : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-1 mb-1">
+                                                            <span className="text-xs font-bold text-foreground">1 Hari</span>
+                                                            <span className="text-[9px] text-muted-foreground font-semibold">24 Jam</span>
+                                                        </div>
+                                                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                            <span className="text-xs font-extrabold text-foreground">
+                                                                {plan1Day?.priceFormatted}
+                                                            </span>
+                                                            {plan1Day?.originalPriceFormatted && (
+                                                                <span className="text-[10px] text-muted-foreground line-through">
+                                                                    {plan1Day?.originalPriceFormatted}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </button>
                                                 </div>
-                                                <div className="flex items-baseline gap-1.5 flex-wrap">
-                                                    <span className="text-xs font-extrabold text-foreground">
-                                                        {plan1Week?.priceFormatted}
-                                                    </span>
-                                                    {plan1Week?.originalPriceFormatted && (
-                                                        <span className="text-[10px] text-muted-foreground line-through">
-                                                            {plan1Week?.originalPriceFormatted}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </button>
+                                            </div>
+                                        ) : (
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {/* Lifetime Plan */}
+                                                {pricingData.lifetime && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSelectPlan(book.slug, 'lifetime')}
+                                                        className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                                                            currentPlanId === 'lifetime'
+                                                                ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                                                                : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-1 mb-1">
+                                                            <span className="text-xs font-bold text-foreground">Selamanya</span>
+                                                            {pricingData.lifetime.originalPriceFormatted && (
+                                                                <span className="text-[9px] bg-red-500/10 text-red-600 dark:text-red-400 font-extrabold px-1 py-0.5 rounded">PROMO</span>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                            <span className="text-xs font-extrabold text-primary">
+                                                                {pricingData.lifetime.priceFormatted}
+                                                            </span>
+                                                            {pricingData.lifetime.originalPriceFormatted && (
+                                                                <span className="text-[10px] text-muted-foreground line-through">
+                                                                    {pricingData.lifetime.originalPriceFormatted}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </button>
+                                                )}
 
-                                            {/* 1 Day Plan */}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSelectPlan(book.slug, '1_day')}
-                                                className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
-                                                    currentPlanId === '1_day'
-                                                        ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
-                                                        : 'bg-card border-border hover:bg-muted text-muted-foreground'
-                                                }`}
-                                            >
-                                                <div className="flex items-center justify-between gap-1 mb-1">
-                                                    <span className="text-xs font-bold text-foreground">1 Hari</span>
-                                                    <span className="text-[9px] text-muted-foreground font-semibold">24 Jam</span>
-                                                </div>
-                                                <div className="flex items-baseline gap-1.5 flex-wrap">
-                                                    <span className="text-xs font-extrabold text-foreground">
-                                                        {plan1Day?.priceFormatted}
-                                                    </span>
-                                                    {plan1Day?.originalPriceFormatted && (
-                                                        <span className="text-[10px] text-muted-foreground line-through">
-                                                            {plan1Day?.originalPriceFormatted}
+                                                {/* 1 Month Plan */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectPlan(book.slug, '1_month')}
+                                                    className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                                                        currentPlanId === '1_month'
+                                                            ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                                                            : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between gap-1 mb-1">
+                                                        <span className="text-xs font-bold text-foreground">1 Bulan</span>
+                                                        <span className="text-[9px] text-muted-foreground font-semibold">30 Hari</span>
+                                                    </div>
+                                                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                        <span className="text-xs font-extrabold text-foreground">
+                                                            {plan1Month?.priceFormatted}
                                                         </span>
-                                                    )}
-                                                </div>
-                                            </button>
-                                        </div>
+                                                        {plan1Month?.originalPriceFormatted && (
+                                                            <span className="text-[10px] text-muted-foreground line-through">
+                                                                {plan1Month?.originalPriceFormatted}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </button>
+
+                                                {/* 1 Week Plan */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectPlan(book.slug, '1_week')}
+                                                    className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                                                        currentPlanId === '1_week'
+                                                            ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                                                            : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between gap-1 mb-1">
+                                                        <span className="text-xs font-bold text-foreground">1 Minggu</span>
+                                                        <span className="text-[9px] text-muted-foreground font-semibold">7 Hari</span>
+                                                    </div>
+                                                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                        <span className="text-xs font-extrabold text-foreground">
+                                                            {plan1Week?.priceFormatted}
+                                                        </span>
+                                                        {plan1Week?.originalPriceFormatted && (
+                                                            <span className="text-[10px] text-muted-foreground line-through">
+                                                                {plan1Week?.originalPriceFormatted}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </button>
+
+                                                {/* 1 Day Plan */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectPlan(book.slug, '1_day')}
+                                                    className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                                                        currentPlanId === '1_day'
+                                                            ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                                                            : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between gap-1 mb-1">
+                                                        <span className="text-xs font-bold text-foreground">1 Hari</span>
+                                                        <span className="text-[9px] text-muted-foreground font-semibold">24 Jam</span>
+                                                    </div>
+                                                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                                                        <span className="text-xs font-extrabold text-foreground">
+                                                            {plan1Day?.priceFormatted}
+                                                        </span>
+                                                        {plan1Day?.originalPriceFormatted && (
+                                                            <span className="text-[10px] text-muted-foreground line-through">
+                                                                {plan1Day?.originalPriceFormatted}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>

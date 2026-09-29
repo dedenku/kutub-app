@@ -28,8 +28,18 @@ const parsedBooks = Object.keys(manifestModules).map((path) => {
     };
 });
 
-// Urutkan berdasarkan property 'order' atau title
-parsedBooks.sort((a, b) => (a.order || 99) - (b.order || 99));
+// Urutkan: Kitab yang sudah tersedia (isComingSoon: false) didahulukan berdasarkan 'order',
+// sedangkan kitab yang 'segera hadir' (isComingSoon: true) otomatis diletakkan di akhir
+parsedBooks.sort((a, b) => {
+    const aComingSoon = Boolean(a.isComingSoon);
+    const bComingSoon = Boolean(b.isComingSoon);
+
+    if (aComingSoon !== bComingSoon) {
+        return aComingSoon ? 1 : -1;
+    }
+
+    return (a.order || 99) - (b.order || 99);
+});
 
 export const useLibrary = () => {
     const books = useMemo(() => parsedBooks, []);

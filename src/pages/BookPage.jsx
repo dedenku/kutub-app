@@ -843,6 +843,7 @@ const BookPage = ({ setSliderState }) => {
                                         bookSlug={activeBookSlug}
                                         bookTitle={currentBook?.title}
                                         chapterTitle={chapter.title}
+                                        isRentalOnly={currentBook?.isRentalOnly}
                                     />
                                     {index < allChapters.length - 1 && (
                                         <div className="py-8">

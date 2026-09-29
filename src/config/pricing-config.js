@@ -71,7 +71,7 @@ export const pricingConfig = {
                 originalPrice: 149000,
                 label: 'Beli Kitab Ini (Akses Selamanya)',
                 badge: 'Akses Permanen',
-                description: 'Beli 1x untuk akses seluruh 15 bab Fiqih Thaharah selamanya.'
+                description: 'Beli 1x untuk akses penuh Kitab Matan Taqrib selamanya.'
             },
             oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30, label: 'Sewa 1 Bulan (30 Hari)', badge: 'Paling Hemat' },
             oneWeek: { price: 10000, originalPrice: 15000, durationDays: 7, label: 'Sewa 1 Minggu (7 Hari)', badge: 'Paling Populer' },
@@ -109,9 +109,17 @@ export const pricingConfig = {
 /**
  * Helper untuk mengambil seluruh paket sewa & beli untuk kitab tertentu
  */
-export const getBookPricing = (bookSlug) => {
+export const getBookPricing = (bookSlug, bookMetadata = {}) => {
     const defaultPricing = pricingConfig.defaultBookPricing;
     const custom = pricingConfig.customBookPricing[bookSlug] || {};
+
+    const isRentalOnly = Boolean(
+        bookMetadata?.isRentalOnly ?? 
+        bookMetadata?.rentalOnly ?? 
+        custom?.isRentalOnly ?? 
+        custom?.rentalOnly ?? 
+        false
+    );
 
     const lifetimeData = custom.lifetime || defaultPricing.lifetime;
     const oneMonthData = custom.oneMonth || defaultPricing.oneMonth;
@@ -119,7 +127,7 @@ export const getBookPricing = (bookSlug) => {
     const oneDayData = custom.oneDay || defaultPricing.oneDay;
     const vipData = pricingConfig.allBooksVIP;
 
-    const plans = [
+    const allPlans = [
         {
             id: 'lifetime',
             isLifetime: true,
@@ -178,11 +186,18 @@ export const getBookPricing = (bookSlug) => {
         }
     ];
 
+    // Jika kitab hanya bisa sewa, hapus opsi lifetime
+    const activePlans = isRentalOnly 
+        ? allPlans.filter(p => p.id !== 'lifetime')
+        : allPlans;
+
     return {
         bookSlug,
+        isRentalOnly,
         adminWhatsApp: pricingConfig.adminWhatsApp,
         adminName: pricingConfig.adminName,
-        lifetime: plans[0],
-        plans
+        lifetime: isRentalOnly ? null : allPlans[0],
+        defaultPlanId: isRentalOnly ? '1_month' : 'lifetime',
+        plans: activePlans
     };
 };
