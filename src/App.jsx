@@ -17,6 +17,8 @@ import ContactPage from './pages/ContactPage';
 import DaftarIsiPage from './pages/DaftarIsiPage';
 import RumuzLogatPage from './pages/RumuzLogatPage';
 import BottomSlider from './components/ui/BottomSlider';
+import InstallPwaBanner from './components/ui/InstallPwaBanner';
+import OfflineIndicator from './components/ui/OfflineIndicator';
 import ScrollToTopButton from './components/ui/ScrollToTopButton';
 import ScrollToTop from './components/common/ScrollToTop';
 import { appConfig } from './config/app-config';
@@ -84,6 +86,8 @@ function App() {
           </Suspense>
         </main>
         <Footer setSliderState={setSliderState} />
+        <OfflineIndicator />
+        <InstallPwaBanner />
         <BottomSlider
           sliderState={sliderState}
           onClose={() => {
