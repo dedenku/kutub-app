@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import StudioDashboard from './StudioDashboard';
 import StudioEditor from './StudioEditor';
+import ArticleEditor from './ArticleEditor';
 import { 
     fetchBooksFromSupabase, 
     fetchChaptersFromSupabase,
@@ -282,17 +283,28 @@ const StudioPage = () => {
                         isLoading ? (
                             <div className="p-12 text-center space-y-3">
                                 <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                                <p className="text-sm font-semibold text-muted-foreground">Memuat Bab Studio...</p>
+                                <p className="text-sm font-semibold text-muted-foreground">Memuat Editor Studio...</p>
                             </div>
                         ) : editorInitialData ? (
-                            <StudioEditor
-                                initialData={editorInitialData}
-                                lessonId={editorLessonId}
-                                availableBooks={availableBooks}
-                                allLessons={localMasterIndex}
-                                onBack={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
-                                onSave={handleSaveLesson}
-                            />
+                            (editorInitialData.isArticle || editorInitialData.chapterType === 'article' || editorInitialData.chapterType === 'mdx') ? (
+                                <ArticleEditor
+                                    initialData={editorInitialData}
+                                    lessonId={editorLessonId}
+                                    availableBooks={availableBooks}
+                                    allLessons={localMasterIndex}
+                                    onBack={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
+                                    onSave={handleSaveLesson}
+                                />
+                            ) : (
+                                <StudioEditor
+                                    initialData={editorInitialData}
+                                    lessonId={editorLessonId}
+                                    availableBooks={availableBooks}
+                                    allLessons={localMasterIndex}
+                                    onBack={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
+                                    onSave={handleSaveLesson}
+                                />
+                            )
                         ) : (
                             <div className="bg-card border border-border rounded-3xl p-10 text-center space-y-4 shadow-xs">
                                 <h3 className="text-base font-bold text-foreground">Bab Tidak Ditemukan</h3>

@@ -1,3 +1,5 @@
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import FullTranslation from './FullTranslation';
 import React, { useState, useEffect, useContext, useMemo } from 'react';
 import Word from './Word';
@@ -309,7 +311,32 @@ const LessonContent = ({
   const showOrnament = syairConfig.showOrnament !== false;
   const ornamentScale = syairConfig.ornamentScale || 0.65;
   const showMobileBorder = syairConfig.showMobileLeftBorder !== false;
-  const isStandaloneMdx = lessonData.MdxComponent && !lessonData.textData;
+  const isStandaloneMdx = Boolean(
+    lessonData.isArticle || 
+    lessonData.chapterType === 'article' || 
+    lessonData.chapter_type === 'article' ||
+    lessonData.chapterType === 'mdx' || 
+    lessonData.chapter_type === 'mdx' ||
+    (lessonData.MdxComponent && (!lessonData.textData || lessonData.textData.length === 0)) ||
+    ((lessonData.rawMdxContent || lessonData.content_mdx) && (!lessonData.textData || lessonData.textData.length === 0 || (Array.isArray(lessonData.textData) && lessonData.textData.length === 1 && (!lessonData.textData[0] || lessonData.textData[0].length === 0))))
+  );
+
+  if (isStandaloneMdx) {
+    const rawMdx = lessonData.rawMdxContent || lessonData.content_mdx || '';
+    return (
+      <div className="flex flex-col w-full max-w-4xl mx-auto py-2">
+        <div className="prose dark:prose-invert max-w-none text-base sm:text-lg leading-relaxed space-y-4">
+          {lessonData.MdxComponent ? (
+            <MdxRenderer Component={lessonData.MdxComponent} />
+          ) : (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {rawMdx}
+            </ReactMarkdown>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col w-full">
@@ -387,20 +414,21 @@ const LessonContent = ({
         </>
       )}
 
-      {lessonData.MdxComponent && (
-        <div className={`transition-all duration-300 mb-8 ${!isStandaloneMdx ? 'mt-8 border border-border rounded-xl bg-muted/30 overflow-hidden' : ''}`}>
+            {/* Rendering Konten MDX / Markdown (Baik Komponen Statis maupun rawMdxContent dari Supabase) */}
+      {(lessonData.MdxComponent || lessonData.rawMdxContent || lessonData.content_mdx) && (
+        <div className={`transition-all duration-300 mb-8 ${!isStandaloneMdx ? 'mt-8 border border-border rounded-2xl bg-muted/30 overflow-hidden' : ''}`}>
           {!isStandaloneMdx ? (
             <div className="flex flex-col">
               <button 
                 onClick={() => setIsMdxExpanded(!isMdxExpanded)}
-                className="flex items-center justify-between w-full p-4 text-left font-bold bg-muted/50 hover:bg-muted transition-colors group"
+                className="flex items-center justify-between w-full p-4 text-left font-bold bg-muted/50 hover:bg-muted transition-colors group cursor-pointer"
                 style={{ fontSize: 'var(--accordion-title-size, 14px)' }}
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg text-primary group-hover:bg-primary/20 transition-colors">
+                  <div className="p-2 bg-primary/10 rounded-xl text-primary group-hover:bg-primary/20 transition-colors">
                     <BookOpen size={18} />
                   </div>
-                  <span>Penjelasan Tambahan</span>
+                  <span>Penjelasan Tambahan / Syarah</span>
                 </div>
                 <ChevronDown 
                   className={`text-muted-foreground transition-transform duration-300 ${isMdxExpanded ? 'rotate-180' : ''}`} 
@@ -412,15 +440,27 @@ const LessonContent = ({
                 className={`grid transition-all duration-300 ease-in-out ${isMdxExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
               >
                 <div className="overflow-hidden">
-                  <div className="p-5 border-t border-border" style={{ fontSize: 'var(--accordion-content-size, 14px)' }}>
-                    <MdxRenderer Component={lessonData.MdxComponent} />
+                  <div className="p-5 border-t border-border space-y-3" style={{ fontSize: 'var(--accordion-content-size, 14px)' }}>
+                    {lessonData.MdxComponent ? (
+                      <MdxRenderer Component={lessonData.MdxComponent} />
+                    ) : (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {lessonData.rawMdxContent || lessonData.content_mdx}
+                      </ReactMarkdown>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="mt-2">
-              <MdxRenderer Component={lessonData.MdxComponent} />
+            <div className="mt-2 space-y-3">
+              {lessonData.MdxComponent ? (
+                <MdxRenderer Component={lessonData.MdxComponent} />
+              ) : (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {lessonData.rawMdxContent || lessonData.content_mdx}
+                </ReactMarkdown>
+              )}
             </div>
           )}
         </div>

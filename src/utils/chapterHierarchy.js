@@ -1,14 +1,70 @@
 /**
- * Utilitas Hierarki & Penomoran Bab / Sub-bab (Pasal)
- * Menghitung nomor bab secara dinamis (1, 2, 2.1, 2.2, 3) dari relasi is_parent, group_id, dan is_sub_chapter
+ * Utilitas Hierarki & Penomoran Bab / Sub-bab (Pasal) & Artikel Mandiri (MDX)
+ * Mendukung pemindahan hierarki cerdas (Group-Aware Move) sehingga Bab Mandiri
+ * bisa naik/turun melewati Bab Induk beserta seluruh sub-babnya secara utuh.
  */
 
-export function computeChapterNumbers(chapters = []) {
+export function computeChapterNumbers(rawChapters = []) {
+    if (!rawChapters || !rawChapters.length) return [];
+
+    const rawList = [...rawChapters];
+
+    // 1. Kumpulkan grup Bab Induk dan Sub-babnya
+    const subChaptersMap = {};
+    const topLevelList = [];
+    const orphanSubChapters = [];
+
+    // Indeks seluruh pengidentifikasi Bab Induk
+    const parentGroupIds = new Set();
+    rawList.forEach(c => {
+        if (c.isParent) {
+            const gid = c.groupId || c.chapterSlug || c.id;
+            if (gid) parentGroupIds.add(gid);
+            if (c.chapterSlug) parentGroupIds.add(c.chapterSlug);
+            if (c.id) parentGroupIds.add(c.id);
+        }
+    });
+
+    rawList.forEach(c => {
+        if (c.isSubChapter) {
+            const gid = c.groupId;
+            if (gid && parentGroupIds.has(gid)) {
+                if (!subChaptersMap[gid]) subChaptersMap[gid] = [];
+                subChaptersMap[gid].push(c);
+            } else {
+                orphanSubChapters.push(c);
+            }
+        } else {
+            topLevelList.push(c);
+        }
+    });
+
+    // 2. Susun daftar terstruktur: seluruh Sub-bab otomatis berada tepat di bawah Bab Induknya
+    const structured = [];
+    topLevelList.forEach(parent => {
+        structured.push(parent);
+        if (parent.isParent) {
+            const gid = parent.groupId || parent.chapterSlug || parent.id;
+            const children = [
+                ...(subChaptersMap[gid] || []),
+                ...(parent.chapterSlug && parent.chapterSlug !== gid ? (subChaptersMap[parent.chapterSlug] || []) : []),
+                ...(parent.id && parent.id !== gid && parent.id !== parent.chapterSlug ? (subChaptersMap[parent.id] || []) : [])
+            ];
+            // Hilangkan duplikat jika ada
+            const uniqueChildren = [...new Map(children.map(ch => [ch.id || ch.chapterSlug, ch])).values()];
+            uniqueChildren.forEach(child => structured.push(child));
+        }
+    });
+
+    // Masukkan orphan sub-bab jika ada
+    orphanSubChapters.forEach(child => structured.push(child));
+
+    // 3. Hitung penomoran hierarki natural (1, 2, 2.1, 2.2, 3)
     let mainCounter = 0;
     let subCounter = 0;
     let currentGroupId = null;
 
-    return chapters.map((chap) => {
+    return structured.map((chap, idx) => {
         const isSubChapter = Boolean(chap.isSubChapter);
         const isParent = Boolean(chap.isParent);
         const groupId = chap.groupId || (isParent ? (chap.chapterSlug || chap.id) : null);
@@ -46,19 +102,137 @@ export function computeChapterNumbers(chapters = []) {
             depth,
             isParent,
             isSubChapter,
-            groupId
+            groupId,
+            chapterIndex: idx + 1,
+            order: idx + 1
         };
     });
 }
 
+/**
+ * Pemindahan Hierarkis Cerdas (Group-Aware Reordering)
+ * Memungkinkan bab mandiri melompati seluruh blok bab induk beserta sub-babnya,
+ * dan menjaga agar bab induk berpindah bersama seluruh sub-bab di bawahnya.
+ */
+export function moveHierarchicalItem(structuredList = [], fromIdx, direction) {
+    // direction: -1 (NAIK) atau +1 (TURUN)
+    if (fromIdx < 0 || fromIdx >= structuredList.length) return structuredList;
+    const item = structuredList[fromIdx];
+    if (!item) return structuredList;
+
+    const isSub = Boolean(item.isSubChapter);
+    const isParent = Boolean(item.isParent);
+
+    if (isSub) {
+        // Pindahkan sub-bab di antara sesama sub-bab dari bab induk yang sama
+        const targetIdx = fromIdx + direction;
+        if (targetIdx < 0 || targetIdx >= structuredList.length) return structuredList;
+        const targetItem = structuredList[targetIdx];
+        
+        if (targetItem.isSubChapter && targetItem.groupId === item.groupId) {
+            const copy = [...structuredList];
+            const [moved] = copy.splice(fromIdx, 1);
+            copy.splice(targetIdx, 0, moved);
+            return copy.map((c, i) => ({ ...c, chapterIndex: i + 1, order: i + 1 }));
+        }
+        return structuredList;
+    }
+
+    // Hitung seluruh unit bab utama ini (bab utama + seluruh sub-babnya jika bab induk)
+    let unitLength = 1;
+    if (isParent) {
+        const pGid = item.groupId || item.chapterSlug || item.id;
+        for (let i = fromIdx + 1; i < structuredList.length; i++) {
+            if (structuredList[i].isSubChapter && structuredList[i].groupId === pGid) {
+                unitLength++;
+            } else {
+                break;
+            }
+        }
+    }
+
+    if (direction === -1) {
+        // Bergerak ke ATAS
+        if (fromIdx === 0) return structuredList;
+        // Cari posisi awal dari bab utama sebelumnya di atas
+        let prevUnitStart = fromIdx - 1;
+        while (prevUnitStart > 0 && structuredList[prevUnitStart].isSubChapter) {
+            prevUnitStart--;
+        }
+        const copy = [...structuredList];
+        const extractedUnit = copy.splice(fromIdx, unitLength);
+        copy.splice(prevUnitStart, 0, ...extractedUnit);
+        return copy.map((c, i) => ({ ...c, chapterIndex: i + 1, order: i + 1 }));
+    } else if (direction === 1) {
+        // Bergerak ke BAWAH
+        const nextIdx = fromIdx + unitLength;
+        if (nextIdx >= structuredList.length) return structuredList;
+        const nextItem = structuredList[nextIdx];
+        let nextUnitLength = 1;
+        if (nextItem.isParent) {
+            const nextGid = nextItem.groupId || nextItem.chapterSlug || nextItem.id;
+            for (let i = nextIdx + 1; i < structuredList.length; i++) {
+                if (structuredList[i].isSubChapter && structuredList[i].groupId === nextGid) {
+                    nextUnitLength++;
+                } else {
+                    break;
+                }
+            }
+        }
+        const copy = [...structuredList];
+        const extractedUnit = copy.splice(fromIdx, unitLength);
+        copy.splice(fromIdx + nextUnitLength, 0, ...extractedUnit);
+        return copy.map((c, i) => ({ ...c, chapterIndex: i + 1, order: i + 1 }));
+    }
+
+    return structuredList;
+}
+
+/**
+ * Cek apakah tombol panah Naik / Turun dapat diklik untuk item tertentu
+ */
+export function canMoveHierarchical(structuredList = [], idx, direction) {
+    if (idx < 0 || idx >= structuredList.length) return false;
+    const item = structuredList[idx];
+    if (!item) return false;
+
+    if (item.isSubChapter) {
+        const targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= structuredList.length) return false;
+        const target = structuredList[targetIdx];
+        return Boolean(target && target.isSubChapter && target.groupId === item.groupId);
+    }
+
+    if (direction === -1) {
+        return idx > 0;
+    } else if (direction === 1) {
+        let unitLength = 1;
+        if (item.isParent) {
+            const pGid = item.groupId || item.chapterSlug || item.id;
+            for (let i = idx + 1; i < structuredList.length; i++) {
+                if (structuredList[i].isSubChapter && structuredList[i].groupId === pGid) {
+                    unitLength++;
+                } else {
+                    break;
+                }
+            }
+        }
+        return idx + unitLength < structuredList.length;
+    }
+    return false;
+}
+
+/**
+ * Kandidat Bab Induk untuk Dropdown
+ */
 export function getParentCandidates(allLessons = [], currentLessonId = null, currentBookSlug = null) {
     const bookLessons = allLessons.filter(l => 
-        (!currentBookSlug || l.bookSlug === currentBookSlug) &&
+        (!currentBookSlug || (l.bookSlug || '').trim().toLowerCase() === (currentBookSlug || '').trim().toLowerCase()) &&
         (!currentLessonId || (l.id !== currentLessonId && l.chapterSlug !== currentLessonId))
     );
 
     const numbered = computeChapterNumbers(bookLessons);
-    return numbered.filter(l => !l.isSubChapter);
+    return numbered.filter(l => Boolean(l.isParent));
 }
 
 export function buildChapterTree(chapters = []) {

@@ -134,29 +134,41 @@ export const fetchChaptersFromSupabase = async (bookSlug) => {
             const cSlug = (row.chapter_slug || '').trim();
             const fullId = `${bSlug}/${cSlug}`;
 
+            const isArticle = Boolean(
+                row.is_article || 
+                row.chapter_type === 'article' || 
+                row.chapter_type === 'mdx' || 
+                row.content_data?.isArticle ||
+                (!row.content_data?.textData && row.content_mdx)
+            );
+            const articleCategory = row.article_category || row.content_data?.articleCategory || 'artikel';
+
             return {
                 id: fullId,
                 chapterSlug: cSlug,
                 bookSlug: bSlug,
                 order: row.chapter_index,
                 chapterIndex: row.chapter_index,
-                title: row.title || 'Bab Tanpa Judul',
+                title: row.title || (isArticle ? 'Artikel Tanpa Judul' : 'Bab Tanpa Judul'),
                 titleArabic: row.title_arabic || '',
                 isFree: Boolean(row.is_free_preview),
                 requiresLogin: Boolean(row.requires_login || row.content_data?.requiresLogin || (!row.is_free_preview)),
                 accessLevel: (!row.is_free_preview) ? 'pro' : ((row.requires_login || row.content_data?.requiresLogin) ? 'login' : 'public'),
                 isPremium: !row.is_free_preview,
+                isArticle: isArticle,
+                articleCategory: articleCategory,
                 isSubChapter: Boolean(row.is_sub_chapter),
                 isParent: Boolean(row.is_parent),
                 groupId: row.group_id || null,
-                chapterType: row.chapter_type || 'json',
-                textData: row.content_data?.textData || row.content_data?.text || [],
-                quizData: row.content_data?.quizData || row.content_data?.quiz || [],
+                chapterType: isArticle ? 'article' : (row.chapter_type || 'json'),
+                textData: isArticle ? [] : (row.content_data?.textData || row.content_data?.text || []),
+                quizData: isArticle ? [] : (row.content_data?.quizData || row.content_data?.quiz || []),
                 fullTranslation: row.content_data?.fullTranslation || '',
                 reference: row.content_data?.reference || '',
                 rawMdxContent: row.content_mdx || '',
+                contentMdx: row.content_mdx || '',
                 _path: `supabase://${bSlug}/${cSlug}`,
-                _filename: `${cSlug}.${row.chapter_type || 'json'}`
+                _filename: `${cSlug}.${isArticle ? 'md' : (row.chapter_type || 'json')}`
             };
         });
     } catch (err) {
@@ -171,10 +183,15 @@ export const fetchChaptersFromSupabase = async (bookSlug) => {
 export const saveChapterToSupabase = async (chapterData) => {
     if (!supabase) throw new Error('Supabase client tidak tersedia');
 
-    const isPremium = chapterData.accessLevel === 'pro' || Boolean(chapterData.isPremium);
-    const requiresLogin = isPremium || chapterData.accessLevel === 'login' || Boolean(chapterData.requiresLogin);
+    const accessLevel = chapterData.accessLevel || (chapterData.isPremium ? 'pro' : (chapterData.requiresLogin ? 'login' : 'public'));
+    const isPremium = accessLevel === 'pro';
+    const requiresLogin = accessLevel === 'pro' || accessLevel === 'login';
     const isFree = !isPremium;
-    const chapterSlug = chapterData.chapterSlug || (chapterData.id ? String(chapterData.id).split('/').pop() : null) || (chapterData.title ? chapterData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : 'bab-' + Date.now());
+
+    const isArticle = Boolean(chapterData.isArticle || chapterData.chapterType === 'article' || chapterData.chapterType === 'mdx');
+    const chapterSlug = chapterData.chapterSlug || (chapterData.id ? String(chapterData.id).split('/').pop() : null) || (chapterData.title ? chapterData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : (isArticle ? 'artikel-' : 'bab-') + Date.now());
+
+    const contentMdxValue = chapterData.rawMdxContent || chapterData.contentMdx || chapterData.content_mdx || null;
 
     const payload = {
         book_slug: chapterData.bookSlug,
@@ -182,12 +199,22 @@ export const saveChapterToSupabase = async (chapterData) => {
         chapter_slug: chapterSlug,
         title: chapterData.title,
         title_arabic: chapterData.titleArabic || '',
-        chapter_type: chapterData.chapterType || (chapterData.rawMdxContent ? 'mdx' : 'json'),
+        chapter_type: isArticle ? 'article' : (chapterData.chapterType || (contentMdxValue ? 'hybrid' : 'json')),
         is_free_preview: isFree,
         is_sub_chapter: Boolean(chapterData.isSubChapter),
         is_parent: Boolean(chapterData.isParent),
         group_id: chapterData.groupId || null,
-        content_data: chapterData.rawMdxContent ? null : {
+        content_data: isArticle ? {
+            title: chapterData.title,
+            titleArabic: chapterData.titleArabic || '',
+            isArticle: true,
+            articleCategory: chapterData.articleCategory || 'artikel',
+            requiresLogin: requiresLogin,
+            accessLevel: accessLevel,
+            isParent: Boolean(chapterData.isParent),
+            isSubChapter: Boolean(chapterData.isSubChapter),
+            groupId: chapterData.groupId || null
+        } : {
             title: chapterData.title,
             titleArabic: chapterData.titleArabic,
             fullTranslation: chapterData.fullTranslation || '',
@@ -195,9 +222,12 @@ export const saveChapterToSupabase = async (chapterData) => {
             textData: chapterData.textData || [],
             quizData: chapterData.quizData || [],
             requiresLogin: requiresLogin,
-            accessLevel: isPremium ? 'pro' : (requiresLogin ? 'login' : 'public')
+            accessLevel: accessLevel,
+            isParent: Boolean(chapterData.isParent),
+            isSubChapter: Boolean(chapterData.isSubChapter),
+            groupId: chapterData.groupId || null
         },
-        content_mdx: chapterData.rawMdxContent || null,
+        content_mdx: contentMdxValue,
         updated_at: new Date().toISOString()
     };
 
@@ -209,7 +239,11 @@ export const saveChapterToSupabase = async (chapterData) => {
         .select()
         .single();
 
-    if (error) throw error;
+    if (error) {
+        console.error('Gagal menyimpan bab ke Supabase:', error.message);
+        throw error;
+    }
+
     return data;
 };
 
@@ -261,4 +295,37 @@ export const exportAllBooksBackup = async () => {
     URL.revokeObjectURL(url);
 
     return { success: true, booksCount: books.length, chaptersCount: chapters.length };
+};
+
+/**
+ * Memperbarui Seluruh Urutan Bab (chapter_index) Sekaligus ke Supabase
+ */
+export const updateChapterOrdersInSupabase = async (bookSlug, reorderedChapters = []) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!reorderedChapters.length) return true;
+
+    const updates = reorderedChapters.map((chap, index) => ({
+        book_slug: bookSlug || chap.bookSlug,
+        chapter_slug: chap.chapterSlug || (chap.id ? String(chap.id).split('/').pop() : 'bab-' + index),
+        chapter_index: index + 1,
+        title: chap.title,
+        updated_at: new Date().toISOString()
+    }));
+
+    for (const item of updates) {
+        const { error } = await supabase
+            .from('book_chapters')
+            .update({ 
+                chapter_index: item.chapter_index, 
+                updated_at: item.updated_at 
+            })
+            .eq('book_slug', item.book_slug)
+            .eq('chapter_slug', item.chapter_slug);
+
+        if (error) {
+            console.error(`Gagal memperbarui urutan bab ${item.chapter_slug}:`, error.message);
+        }
+    }
+
+    return true;
 };
