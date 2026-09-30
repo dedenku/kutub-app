@@ -2,9 +2,10 @@
  * Menghitung metrik kelengkapan naskah bab untuk editor Studio
  */
 export const getChapterCompleteness = (lesson = {}) => {
-    const textData = lesson.textData || lesson.content?.text || [];
+    // Dukung flowingText.paragraphs maupun textData legacy
+    const textData = lesson.flowingText?.paragraphs || lesson.textData || lesson.content?.text || [];
     const flatWords = textData.flat().filter(w => 
-        w && !w.isNewLine && !w.isShatrDivider && !w.isBaitDivider && (w.arab || w.arabic || w.gundul || w.text)
+        w && !w.isNewLine && !w.isShatrDivider && !w.isBaitDivider && (w.berharakat || w.arab || w.arabic || w.gundul || w.text)
     );
     
     const totalWords = flatWords.length;
@@ -42,10 +43,18 @@ export const getChapterCompleteness = (lesson = {}) => {
         };
     }
 
-    const translatedWords = flatWords.filter(w => w.terjemahan && w.terjemahan.trim()).length;
+    const translatedWords = flatWords.filter(w => {
+        const tr = typeof w.terjemahan === 'object' ? w.terjemahan?.indonesia : w.terjemahan;
+        return (tr && tr.trim()) || (w.pegon && w.pegon.trim()) || (w.pegon_id && w.pegon_id.trim());
+    }).length;
+
     const gandulWords = flatWords.filter(w => 
+        (w.simbol_logat && (Array.isArray(w.simbol_logat) ? w.simbol_logat.length > 0 : w.simbol_logat.trim())) || 
         (w.simbolLogat && w.simbolLogat.trim()) || 
         (w.pegon && w.pegon.trim()) || 
+        (w.pegon_id && w.pegon_id.trim()) ||
+        (w.pegon_su && w.pegon_su.trim()) || 
+        (w.pegon_jv && w.pegon_jv.trim()) ||
         (w.pegonSu && w.pegonSu.trim()) || 
         (w.pegonJv && w.pegonJv.trim())
     ).length;
@@ -82,6 +91,8 @@ export const getChapterCompleteness = (lesson = {}) => {
     };
 };
 
+export const calculateChapterMetrics = getChapterCompleteness;
+
 /**
  * Menghasilkan checklist kesiapan terbit untuk Sticky Topbar
  */
@@ -90,20 +101,31 @@ export const getReadinessChecklist = (lesson = {}) => {
     const isMdx = lesson.isMdx || lesson.chapterType === 'mdx';
 
     if (isMdx) {
-        return [
+        const items = [
             { ok: !!lesson.title?.trim(), label: 'Judul bab Latin terisi' },
             { ok: !!lesson.titleArabic?.trim(), label: 'Judul Arab terisi' },
             { ok: Boolean(lesson.rawMdxContent?.trim() || lesson.content_mdx?.trim()), label: 'Naskah narasi / MDX terisi' }
         ];
+        return {
+            items,
+            passedCount: items.filter(i => i.ok).length,
+            totalCount: items.length
+        };
     }
 
-    return [
+    const items = [
         { ok: !!lesson.title?.trim(), label: 'Judul bab Latin terisi' },
         { ok: !!lesson.titleArabic?.trim(), label: 'Judul Arab terisi' },
         { ok: c.totalWords > 0, label: 'Teks Arab tersedia (' + c.totalWords + ' kata)' },
-        { ok: c.translationPercent === 100, label: 'Terjemahan kata lengkap (' + c.translationPercent + '%)', warn: c.translationPercent >= 80 && c.translationPercent < 100 },
+        { ok: c.translationPercent >= 80, label: 'Terjemahan kata terisi (' + c.translationPercent + '%)', warn: c.translationPercent >= 80 && c.translationPercent < 100 },
         { ok: c.hasFullTranslation, label: 'Terjemahan lengkap bab terisi' },
         { ok: c.quizCount > 0, label: 'Soal kuis tersedia (' + c.quizCount + ' soal)', optional: true },
         { ok: c.gandulPercent > 0, label: 'Makna Gandul / Pegon terisi (' + c.gandulPercent + '%)', optional: true }
     ];
+
+    return {
+        items,
+        passedCount: items.filter(i => i.ok).length,
+        totalCount: items.length
+    };
 };

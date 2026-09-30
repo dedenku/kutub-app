@@ -1,119 +1,204 @@
 import React from 'react';
-import { Plus, Trash2, Split, ArrowDown, CornerDownLeft, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, CornerDownLeft, Sparkles, Tag, Columns2 } from 'lucide-react';
 
-export const FlowingTextEditor = ({
+const FlowingTextEditor = ({
     textData = [],
+    flowingText,
     selectedWordLoc,
     onSelectWord,
-    onInsertWord,
-    onDeleteWord,
     onAddParagraph,
-    onDeleteParagraph
+    onDeleteParagraph,
+    onAddWord,
+    onDeleteWord
 }) => {
-    return (
-        <div className="space-y-4">
-            {textData.map((paragraph, pIndex) => {
-                if (!Array.isArray(paragraph)) return null;
+    // Standardize paragraphs from textData or legacy flowingText
+    const paragraphs = Array.isArray(textData) && textData.length > 0
+        ? textData
+        : (flowingText?.paragraphs || []);
 
-                const flatWordsInPara = paragraph.filter(w => !w.isNewLine && !w.isShatrDivider && !w.isBaitDivider);
-                const translatedInPara = flatWordsInPara.filter(w => w.terjemahan && w.terjemahan.trim()).length;
-                const percentInPara = flatWordsInPara.length > 0 ? Math.round((translatedInPara / flatWordsInPara.length) * 100) : 0;
+    if (paragraphs.length === 0) {
+        return (
+            <div className="bg-card border border-border rounded-3xl p-8 text-center space-y-4 shadow-xs">
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                    <Plus className="w-6 h-6" />
+                </div>
+                <div>
+                    <h4 className="text-sm font-bold text-foreground">Belum Ada Teks Naskah</h4>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
+                        Mulai dengan menambahkan paragraf baru atau gunakan fitur konversi teks Arab mentah di tab Info Bab.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={onAddParagraph}
+                    className="px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-2xl transition cursor-pointer"
+                >
+                    + Tambah Paragraf Pertama
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-6">
+            {paragraphs.map((paragraph, pIndex) => {
+                if (!Array.isArray(paragraph)) return null;
+                const totalWordsInP = paragraph.length;
+                const filledWords = paragraph.filter(w => {
+                    if (!w) return false;
+                    const tr = typeof w.terjemahan === 'object' ? w.terjemahan?.indonesia : w.terjemahan;
+                    return Boolean((tr && tr.trim()) || (w.pegon && w.pegon.trim()) || (w.pegon_id && w.pegon_id.trim()));
+                }).length;
+                const pct = totalWordsInP > 0 ? Math.round((filledWords / totalWordsInP) * 100) : 0;
+                const isCurrentPSelected = selectedWordLoc?.pIndex === pIndex;
 
                 return (
-                    <div 
-                        key={pIndex} 
-                        className="bg-card border border-border rounded-3xl p-5 shadow-xs space-y-4 transition-all hover:border-border/80"
+                    <div
+                        key={pIndex}
+                        className={`bg-card border rounded-3xl p-5 shadow-xs transition-all ${
+                            isCurrentPSelected ? 'border-primary/40 ring-1 ring-primary/20' : 'border-border'
+                        }`}
                     >
-                        {/* Paragraph Header */}
-                        <div className="flex items-center justify-between pb-2 border-b border-border text-xs">
+                        {/* Header Paragraf */}
+                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
                             <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded-md bg-muted text-foreground font-bold text-[11px]">
+                                <span className="text-xs font-bold text-foreground">
                                     Paragraf #{pIndex + 1}
                                 </span>
-                                <span className="text-muted-foreground text-[11px]">
-                                    {flatWordsInPara.length} kata • <strong className={percentInPara >= 80 ? 'text-emerald-600' : 'text-amber-600'}>{percentInPara}% terisi</strong>
+                                <span className="text-[11px] text-muted-foreground">
+                                    {totalWordsInP} kata • {pct}% terisi
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-1">
-                                <button
-                                    onClick={() => onInsertWord(pIndex, paragraph.length)}
-                                    className="p-1 px-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
-                                    title="Tambah Kata di Akhir Paragraf"
-                                >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    <span>Kata</span>
-                                </button>
-
-                                {textData.length > 1 && (
+                            <div className="flex items-center gap-1.5">
+                                {paragraphs.length > 1 && (
                                     <button
-                                        onClick={() => onDeleteParagraph(pIndex)}
-                                        className="p-1.5 text-muted-foreground hover:text-red-600 rounded-xl hover:bg-red-500/10 transition cursor-pointer"
-                                        title="Hapus Paragraf Ini"
+                                        type="button"
+                                        onClick={() => {
+                                            if (window.confirm(`Hapus seluruh Paragraf #${pIndex + 1} (${totalWordsInP} kata)?`)) {
+                                                onDeleteParagraph(pIndex);
+                                            }
+                                        }}
+                                        className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition cursor-pointer"
+                                        title="Hapus Paragraf"
                                     >
-                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <Trash2 className="w-4 h-4" />
                                     </button>
                                 )}
                             </div>
                         </div>
 
-                        {/* Flowing Arabic Words Flow */}
-                        <div className="flex flex-wrap flex-row-reverse gap-2.5 items-end justify-start py-2 leading-relaxed" dir="rtl">
+                        {/* Daftar Kata Flowing - Format RTL Alami */}
+                        <div
+                            dir="rtl"
+                            className="flex flex-wrap gap-2.5 items-start text-right"
+                        >
                             {paragraph.map((word, wIndex) => {
-                                const isSelected = selectedWordLoc.pIndex === pIndex && selectedWordLoc.wIndex === wIndex;
-                                const hasTranslation = Boolean(word.terjemahan && word.terjemahan.trim());
-                                const hasLogat = Boolean(word.simbol_logat || word.pegon || word.pegon_id || word.pegon_su || word.pegon_jv);
-                                const isComplete = hasTranslation && hasLogat;
+                                if (!word) return null;
+                                const isSelected = selectedWordLoc?.pIndex === pIndex && selectedWordLoc?.wIndex === wIndex;
+                                const tr = typeof word.terjemahan === 'object' ? word.terjemahan?.indonesia : word.terjemahan;
+                                const isFilled = Boolean((tr && tr.trim()) || (word.pegon && word.pegon.trim()) || (word.pegon_id && word.pegon_id.trim()) || (word.pegon_jv && word.pegon_jv.trim()) || (word.pegon_su && word.pegon_su.trim()));
+                                const isNewLine = Boolean(word.isNewLine);
+                                const isShatr = Boolean(word.isShatrDivider || word.berharakat === '||');
+                                const isDecoratedShatr = Boolean(word.isDecoratedShatr || word.berharakat === '|*|');
+                                const isBaitDivider = Boolean(word.isBaitDivider || word.berharakat === '||||');
+                                const isTitle = Boolean(word.isTitle);
 
-                                if (word.isNewLine) {
-                                    return (
-                                        <div key={wIndex} className="w-full flex items-center justify-center my-2 text-muted-foreground">
-                                            <span className="text-[10px] bg-muted px-2 py-0.5 rounded-full font-mono flex items-center gap-1">
-                                                <CornerDownLeft className="w-3 h-3" /> Baris Baru
-                                            </span>
-                                        </div>
-                                    );
-                                }
-
-                                if (word.isShatrDivider) {
-                                    return (
-                                        <div key={wIndex} className="px-3 py-1 bg-amber-500/10 text-amber-600 rounded-xl font-bold font-mono text-xs">
-                                            ||
-                                        </div>
-                                    );
-                                }
+                                const isSpecialDivider = isNewLine || isShatr || isDecoratedShatr || isBaitDivider || isTitle;
+                                const displayTrans = tr || word.pegon_id || word.pegon || '';
 
                                 return (
-                                    <button
-                                        key={wIndex}
-                                        onClick={() => onSelectWord(pIndex, wIndex)}
-                                        className={`group relative px-3 py-2 rounded-2xl border text-center transition-all cursor-pointer ${
-                                            isSelected
-                                                ? 'bg-emerald-500/15 border-emerald-500 shadow-md ring-2 ring-emerald-500 scale-105 z-10'
-                                                : isComplete
-                                                ? 'bg-emerald-500/5 border-emerald-500/30 hover:border-emerald-500/60'
-                                                : hasTranslation
-                                                ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
-                                                : 'bg-muted/40 border-dashed border-border hover:border-foreground/40'
-                                        }`}
-                                    >
-                                        {/* Teks Arab Berharakat */}
-                                        <div className="font-arabic font-bold text-lg text-foreground tracking-wide">
-                                            {word.berharakat || word.gundul || '...'}
+                                    <React.Fragment key={wIndex}>
+                                        <div className="relative group">
+                                            <button
+                                                dir="rtl"
+                                                type="button"
+                                                onClick={() => onSelectWord(pIndex, wIndex)}
+                                                className={`relative p-2.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] cursor-pointer ${
+                                                    isSelected
+                                                        ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/30'
+                                                        : isSpecialDivider
+                                                            ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
+                                                            : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
+                                                }`}
+                                            >
+                                                {/* Teks Arab Berharakat */}
+                                                <span className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
+                                                    isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''
+                                                }`}>
+                                                    {isDecoratedShatr ? '❖' : (word.berharakat || word.gundul || word.arab || word.arabic || '...')}
+                                                </span>
+
+                                                {/* Sub-label Terjemahan / Penanda Khusus */}
+                                                <div className="mt-1 flex items-center justify-center gap-1">
+                                                    {isSpecialDivider ? (
+                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                                                            {isNewLine && '↵ Baris'}
+                                                            {isDecoratedShatr && '❖ Syathir'}
+                                                            {isShatr && !isDecoratedShatr && '|| Syathir'}
+                                                            {isBaitDivider && '|||| Bait'}
+                                                            {isTitle && '🏷️ Judul'}
+                                                        </span>
+                                                    ) : (
+                                                        <div className="flex items-center gap-1 max-w-[90px] overflow-hidden text-ellipsis whitespace-nowrap">
+                                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                                                isFilled ? 'bg-emerald-500' : 'bg-muted-foreground/30'
+                                                            }`} />
+                                                            <span className="text-[10px] text-muted-foreground font-sans truncate">
+                                                                {displayTrans || '(kosong)'}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </button>
+
+                                            {/* Tombol Aksi Sisi Kiri Kata: × (Hapus Kata) di atas & + (Sisip Kata) di bawahnya */}
+                                            <div
+                                                dir="ltr"
+                                                className="absolute -left-2 top-1 bottom-1 flex flex-col justify-between items-center opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-auto"
+                                            >
+                                                {/* Tombol Hapus Kata (×) di sisi kiri atas */}
+                                                {paragraph.length > 1 ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onDeleteWord(pIndex, wIndex);
+                                                        }}
+                                                        className="w-4 h-4 rounded-full bg-destructive text-destructive-foreground hover:scale-110 transition flex items-center justify-center text-[10px] font-bold shadow-xs cursor-pointer"
+                                                        title="Hapus kata ini"
+                                                    >
+                                                        ×
+                                                    </button>
+                                                ) : <div className="w-4 h-4" />}
+
+                                                {/* Tombol Tambah Kata (+) di sisi kiri bawah */}
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        onAddWord(pIndex, wIndex);
+                                                    }}
+                                                    className="w-4 h-4 rounded-full bg-primary text-primary-foreground hover:scale-110 transition flex items-center justify-center text-[11px] font-bold shadow-xs cursor-pointer"
+                                                    title="Sisip kata baru di depan kata ini"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
                                         </div>
 
-                                        {/* Sub-label: Simbol Logat & Terjemahan */}
-                                        <div className="mt-1 flex items-center justify-center gap-1 text-[10px]" dir="ltr">
-                                            {word.simbol_logat && (
-                                                <span className="font-mono text-primary font-bold bg-primary/10 px-1 rounded-sm">
-                                                    {typeof word.simbol_logat === 'string' ? word.simbol_logat.split(':').pop() : '•'}
-                                                </span>
-                                            )}
-                                            <span className={`truncate max-w-[80px] ${hasTranslation ? 'text-muted-foreground' : 'text-amber-500/80 italic'}`}>
-                                                {word.terjemahan || '(kosong)'}
-                                            </span>
-                                        </div>
-                                    </button>
+                                        {/* Jika ada ganti baris atau pemisah bait lengkap, beri pembatas visual di editor */}
+                                        {isNewLine && (
+                                            <div className="w-full flex items-center justify-center my-1.5 py-1 text-muted-foreground/50 text-[10px] font-sans border-t border-dashed border-border select-none">
+                                                <CornerDownLeft className="w-3 h-3 mr-1 inline" /> Baris Baru
+                                            </div>
+                                        )}
+                                        {isBaitDivider && (
+                                            <div className="w-full flex items-center justify-center my-2 py-1 text-amber-600/70 dark:text-amber-400/70 text-[10px] font-bold border-y border-dashed border-amber-500/30 select-none">
+                                                <Columns2 className="w-3.5 h-3.5 mr-1 inline" /> Pemisah Bait Nazham
+                                            </div>
+                                        )}
+                                    </React.Fragment>
                                 );
                             })}
                         </div>
@@ -121,10 +206,11 @@ export const FlowingTextEditor = ({
                 );
             })}
 
-            {/* Tombol Tambah Paragraf Baru */}
+            {/* Tombol Tambah Paragraf */}
             <button
+                type="button"
                 onClick={onAddParagraph}
-                className="w-full py-3.5 border-2 border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-primary rounded-3xl font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer bg-card/50 hover:bg-card"
+                className="w-full py-4 border-2 border-dashed border-border hover:border-primary/40 rounded-3xl flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-primary hover:bg-primary/5 transition cursor-pointer"
             >
                 <Plus className="w-4 h-4" />
                 <span>Tambah Paragraf Baru</span>
