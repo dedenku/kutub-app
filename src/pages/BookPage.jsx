@@ -381,6 +381,7 @@ const BookPage = ({ setSliderState }) => {
     const tutorialChapter = searchParams.get('tutorialChapter') || appConfig.tutorial?.chapterFile || '1-mukadimah.json';
 
     const { user } = useAuth();
+
     const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
     const { books } = useLibrary();
     const { settings, updateSettings, resetSettings, saveLastRead, getLastRead } = useContext(AppContext);
@@ -395,6 +396,15 @@ const BookPage = ({ setSliderState }) => {
     const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
 
     const [activeChapter, setActiveChapter] = useState(null);
+
+    // Pembaruan Judul Tab & Meta Title Dinamis
+    useEffect(() => {
+        if (activeChapter?.title && currentBook?.title) {
+            document.title = `${activeChapter.title} — ${currentBook.title} | ${appConfig.appName}`;
+        } else if (currentBook?.title) {
+            document.title = `${currentBook.title} — Baca & Belajar | ${appConfig.appName}`;
+        }
+    }, [activeChapter?.title, currentBook?.title]);
     const [isQuizMode, setQuizMode] = useState(false);
     const [titleLanguageMode, setTitleLanguageMode] = useLocalStorage('kutub_titleLanguageMode', 'latin');
 
@@ -700,7 +710,7 @@ const BookPage = ({ setSliderState }) => {
                         <div className="md:hidden">
                             <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
                                 <SheetTrigger asChild>
-                                    <Button id="tour-mobile-toc-btn" variant="ghost" size="icon" className="text-foreground hover:bg-accent h-9 w-9">
+                                    <Button id="tour-mobile-toc-btn" variant="ghost" size="icon" className="text-foreground hover:bg-accent h-10 w-10 flex items-center justify-center rounded-xl">
                                         <Menu className="h-5 w-5" />
                                     </Button>
                                 </SheetTrigger>
@@ -735,7 +745,7 @@ const BookPage = ({ setSliderState }) => {
 
                     {/* Judul Bab Tengah */}
                     <h1
-                        className={`text-base md:text-xl font-bold text-primary text-center flex-1 line-clamp-1 px-2 ${titleLanguageMode === 'arabic' ? 'font-arabic tracking-wide text-lg md:text-2xl' : 'tracking-tight'}`}
+                        className={`text-sm sm:text-base md:text-xl font-bold text-primary text-center flex-1 line-clamp-1 px-2 ${titleLanguageMode === 'arabic' ? 'font-arabic tracking-wide text-base sm:text-lg md:text-2xl' : 'tracking-tight'}`}
                         dir={titleLanguageMode === 'arabic' ? "rtl" : "ltr"}
                     >
                         {stickyHeaderText}

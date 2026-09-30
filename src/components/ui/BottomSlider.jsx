@@ -67,14 +67,14 @@ const renderKamusContent = (kamus) => {
 
   return (
     <div className="mt-5 mb-2 font-sans">
-      <details open className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
+      <details className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
         <summary
           className="flex items-center justify-between cursor-pointer px-4 py-3 font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors select-none"
           style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 text-xs sm:text-sm">
             <span>📖</span>
-            <span>Penjelasan Kamus</span>
+            {/* <span>Penjelasan Kamus</span> */}
           </span>
           <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />

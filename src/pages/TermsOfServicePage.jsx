@@ -20,7 +20,7 @@ const TermsOfServicePage = () => {
         <LegalNavigation />
       </div>
 
-      <div className="bg-card rounded-3xl border border-border p-6 sm:p-10 shadow-xs space-y-8">
+      <div className="bg-card rounded-3xl border border-border p-5 sm:p-8 md:p-10 shadow-xs space-y-8">
         {/* Header */}
         <div className="flex items-center gap-4 border-b border-border pb-6">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0 shadow-inner">
@@ -82,7 +82,7 @@ const TermsOfServicePage = () => {
                   <CheckCircle2 className="w-4 h-4 text-primary" />
                   <span>Akses Sewa Berjangka (Rental)</span>
                 </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
                   Memberikan hak akses temporal ke bab-bab interaktif kitab selama masa sewa yang dipilih (1 Hari / 24 Jam, 1 Minggu / 7 Hari, atau 1 Bulan / 30 Hari + toleransi sistem 15 Menit). Setelah masa berlaku berakhir, bab terkunci kembali secara otomatis kecuali dilakukan perpanjangan.
                 </p>
               </div>
@@ -92,7 +92,7 @@ const TermsOfServicePage = () => {
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <span>Akses Penuh Selamanya (Lifetime)</span>
                 </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
                   Memberikan hak akses tanpa batas waktu (*lifetime access*) pada kitab yang dibeli selama platform {appConfig.appName} beroperasi dan tersedia untuk umum.
                 </p>
               </div>

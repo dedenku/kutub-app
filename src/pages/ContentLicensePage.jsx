@@ -47,7 +47,7 @@ const ContentLicensePage = () => {
         <LegalNavigation />
       </div>
 
-      <div className="bg-card rounded-3xl border border-border p-6 sm:p-10 shadow-xs space-y-8">
+      <div className="bg-card rounded-3xl border border-border p-5 sm:p-8 md:p-10 shadow-xs space-y-8">
         {/* Page Header */}
         <div className="flex items-center gap-4 border-b border-border pb-6">
           <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0 shadow-inner">
@@ -88,7 +88,7 @@ const ContentLicensePage = () => {
                     A. Teks Matan Asal (Domain Publik)
                   </h3>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
                   Teks Arab matan kitab klasik karya ulama terdahulu (seperti <em>Matan Al-Ghayah wat-Taqrib</em> karya Al-Qadhi Abu Syuja', <em>Safinatun Najah</em> karya Syaikh Salim bin Sumair, dll.) merupakan warisan keilmuan terbuka (<em>Public Domain</em>) yang bebas dari klaim hak cipta individual.
                 </p>
               </div>
@@ -101,7 +101,7 @@ const ContentLicensePage = () => {
                     B. Karya Turunan Digital (Hak Cipta Terlindungi)
                   </h3>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
                   Seluruh susunan pemenggalan kata interaktif (<em>word tokenization</em>), penandaan kode rumuz nahwu-shorof (<em>logat gandul digital</em>), anotasi gramatikal, transliterasi kata perkata, terjemahan kontekstual, bank soal kuis, serta algoritma piranti lunak merupakan karya cipta orisinal yang dilindungi undang-undang.
                 </p>
               </div>

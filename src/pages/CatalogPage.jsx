@@ -346,8 +346,8 @@ const CatalogPage = () => {
                                                         }`}
                                                     >
                                                         <div className="flex items-center justify-between gap-1 mb-1">
-                                                            <span className="text-xs font-bold text-foreground">1 Minggu</span>
-                                                            <span className="text-[9px] text-muted-foreground font-semibold">7 Hari</span>
+                                                            <span className="text-xs sm:text-sm font-bold text-foreground">1 Minggu</span>
+                                                            <span className="text-[10px] text-muted-foreground font-medium">7 Hari</span>
                                                         </div>
                                                         <div className="flex items-baseline gap-1.5 flex-wrap">
                                                             <span className="text-xs font-extrabold text-foreground">
@@ -372,8 +372,8 @@ const CatalogPage = () => {
                                                         }`}
                                                     >
                                                         <div className="flex items-center justify-between gap-1 mb-1">
-                                                            <span className="text-xs font-bold text-foreground">1 Hari</span>
-                                                            <span className="text-[9px] text-muted-foreground font-semibold">24 Jam</span>
+                                                            <span className="text-xs sm:text-sm font-bold text-foreground">1 Hari</span>
+                                                            <span className="text-[10px] text-muted-foreground font-medium">24 Jam</span>
                                                         </div>
                                                         <div className="flex items-baseline gap-1.5 flex-wrap">
                                                             <span className="text-xs font-extrabold text-foreground">
@@ -402,7 +402,7 @@ const CatalogPage = () => {
                                                         }`}
                                                     >
                                                         <div className="flex items-center justify-between gap-1 mb-1">
-                                                            <span className="text-xs font-bold text-foreground">Selamanya</span>
+                                                            <span className="text-xs sm:text-sm font-bold text-foreground">Selamanya</span>
                                                             {pricingData.lifetime.originalPriceFormatted && (
                                                                 <span className="text-[9px] bg-red-500/10 text-red-600 dark:text-red-400 font-extrabold px-1 py-0.5 rounded">PROMO</span>
                                                             )}
@@ -431,8 +431,8 @@ const CatalogPage = () => {
                                                     }`}
                                                 >
                                                     <div className="flex items-center justify-between gap-1 mb-1">
-                                                        <span className="text-xs font-bold text-foreground">1 Bulan</span>
-                                                        <span className="text-[9px] text-muted-foreground font-semibold">30 Hari</span>
+                                                        <span className="text-xs sm:text-sm font-bold text-foreground">1 Bulan</span>
+                                                        <span className="text-[10px] text-muted-foreground font-medium">30 Hari</span>
                                                     </div>
                                                     <div className="flex items-baseline gap-1.5 flex-wrap">
                                                         <span className="text-xs font-extrabold text-foreground">
@@ -458,7 +458,7 @@ const CatalogPage = () => {
                                                 >
                                                     <div className="flex items-center justify-between gap-1 mb-1">
                                                         <span className="text-xs font-bold text-foreground">1 Minggu</span>
-                                                        <span className="text-[9px] text-muted-foreground font-semibold">7 Hari</span>
+                                                        <span className="text-[10px] text-muted-foreground font-medium">7 Hari</span>
                                                     </div>
                                                     <div className="flex items-baseline gap-1.5 flex-wrap">
                                                         <span className="text-xs font-extrabold text-foreground">
@@ -484,7 +484,7 @@ const CatalogPage = () => {
                                                 >
                                                     <div className="flex items-center justify-between gap-1 mb-1">
                                                         <span className="text-xs font-bold text-foreground">1 Hari</span>
-                                                        <span className="text-[9px] text-muted-foreground font-semibold">24 Jam</span>
+                                                        <span className="text-[10px] text-muted-foreground font-medium">24 Jam</span>
                                                     </div>
                                                     <div className="flex items-baseline gap-1.5 flex-wrap">
                                                         <span className="text-xs font-extrabold text-foreground">
@@ -504,7 +504,7 @@ const CatalogPage = () => {
                             </div>
 
                             {/* Card Footer Actions */}
-                            <div className="p-4 bg-muted/30 border-t border-border flex items-center gap-2">
+                            <div className="p-3.5 sm:p-4 bg-muted/30 border-t border-border flex items-center gap-2">
                                 {book.isComingSoon ? (
                                     <button
                                         disabled
@@ -524,7 +524,7 @@ const CatalogPage = () => {
                                     <>
                                         <button
                                             onClick={() => handleOrderWhatsApp(book, activePlan)}
-                                            className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm group"
+                                            className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-xs group active:scale-98"
                                         >
                                             <MessageCircle className="w-4 h-4 group-hover:scale-110 transition-transform" />
                                             <div className="flex items-baseline gap-1.5">

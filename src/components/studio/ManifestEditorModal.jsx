@@ -394,6 +394,23 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
 
               {/* Freemium & Pricing Configuration */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                
+                {/* Tanggal Rilis Kitab (Opsional) */}
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                    Tanggal Rilis Kitab (Opsional)
+                  </label>
+                  <input
+                    type="date"
+                    value={formData.releaseDate || ''}
+                    onChange={(e) => handleChange('releaseDate', e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-medium"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    Kitab diurutkan dari tanggal rilis terbaru di halaman Pembaruan Kitab.
+                  </p>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">Skema Akses</label>
                   <select

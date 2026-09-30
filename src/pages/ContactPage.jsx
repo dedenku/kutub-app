@@ -46,7 +46,7 @@ const ContactPage = () => {
         </Link>
       </div>
 
-      <div className="bg-card rounded-3xl border border-border p-6 sm:p-10 shadow-xs space-y-8">
+      <div className="bg-card rounded-3xl border border-border p-5 sm:p-8 md:p-10 shadow-xs space-y-8">
         {/* Page Header */}
         <div className="flex items-center gap-4 border-b border-border pb-6">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-inner">

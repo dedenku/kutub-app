@@ -20,14 +20,14 @@ const PrivacyPolicyPage = () => {
         <LegalNavigation />
       </div>
 
-      <div className="bg-card rounded-3xl border border-border p-6 sm:p-10 shadow-xs space-y-8">
+      <div className="bg-card rounded-3xl border border-border p-5 sm:p-8 md:p-10 shadow-xs space-y-8">
         {/* Header */}
         <div className="flex items-center gap-4 border-b border-border pb-6">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-inner">
             <Shield className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">Kebijakan Privasi</h1>
               <span className="text-[10px] font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full uppercase tracking-wider">
                 UU PDP & GDPR Ready

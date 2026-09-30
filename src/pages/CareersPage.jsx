@@ -21,7 +21,7 @@ const CareersPage = () => {
       </div>
 
       {/* Main Card */}
-      <div className="bg-card rounded-3xl border border-border p-6 sm:p-10 shadow-xs space-y-8">
+      <div className="bg-card rounded-3xl border border-border p-5 sm:p-8 md:p-10 shadow-xs space-y-8">
         {/* Page Header */}
         <div className="flex items-center gap-4 border-b border-border pb-6">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0 shadow-inner">
@@ -64,7 +64,7 @@ const CareersPage = () => {
                     1. Akses Terbuka (Open Access)
                   </h3>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
                   Kitab diterbitkan secara gratis penuh di perpustakaan Sorogan untuk kemaslahatan dakwah, pembelajaran santri, dan rujukan publik tanpa biaya akses.
                 </p>
               </div>
@@ -79,7 +79,7 @@ const CareersPage = () => {
                     2. Berbayar Sistem Bagi Hasil
                   </h3>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
                   Kitab disediakan di katalog dengan opsi sewa digital atau pembelian penuh, dengan skema bagi hasil (revenue sharing) yang disepakati secara transparan.
                 </p>
               </div>
