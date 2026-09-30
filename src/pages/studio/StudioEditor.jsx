@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useMemo } from 'react';
 import { removeHarakat, copyToClipboard, downloadJSON, exportLessonToXLSX } from '../../utils/studioUtils';
 import { convertDigitsToArabic } from '../../lib/utils';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import { 
   Lock, CheckCircle2, BookOpen, Save, Copy, Download, FileSpreadsheet, 
   ArrowLeft, Eye, X, BookMarked, Sparkles, HelpCircle, ChevronDown, ChevronUp,
-  FileText, Layers, Check
+  FileText, Layers, Check, LayoutGrid, Columns, Zap, Plus, Trash2, SlidersHorizontal
 } from 'lucide-react';
 import { AppContext } from '../../contexts/AppContext';
 import LessonContent from '../../components/learning/LessonContent';
@@ -13,6 +13,9 @@ import FullTranslation from '../../components/learning/FullTranslation';
 import BottomSlider from '../../components/ui/BottomSlider';
 import Quiz from '../../components/learning/Quiz';
 import TasykilMode from '../../components/learning/TasykilMode';
+import { getChapterCompleteness, getReadinessChecklist } from '../../utils/studioMetrics';
+import WordInspector from '../../components/studio/WordInspector';
+import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 
 const PRESET_LOGAT = [
   { label: 'م (Mubtada)', val: 'top-right:م' },
@@ -39,7 +42,6 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
             title: "",
             titleArabic: "",
             bookSlug: availableBooks[0]?.slug || "matan-taqrib",
-            
             isPremium: false,
             textData: [],
             quizData: [],
@@ -79,30 +81,16 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                         pegon_jv: cleanWord.pegon_jv || '',
                         irab: cleanWord.irab || '',
                         kamus: cleanWord.kamus || '',
+                        tasykil: cleanWord.tasykil || '',
                         tasykil_options: cleanWord.tasykil_options || '',
-                        isDecoratedTitle: Boolean(cleanWord.isDecoratedTitle),
                         isTitle: Boolean(cleanWord.isTitle),
-                        isNewLine: Boolean(cleanWord.isNewLine)
+                        isDecoratedTitle: Boolean(cleanWord.isDecoratedTitle),
+                        isNewLine: Boolean(cleanWord.isNewLine),
+                        isShatrDivider: Boolean(cleanWord.isShatrDivider),
+                        isBaitDivider: Boolean(cleanWord.isBaitDivider)
                     };
                 });
             });
-        }
-
-        if (!Array.isArray(data.quizData)) {
-            if (Array.isArray(data.content?.quiz)) {
-                data.quizData = data.content.quiz;
-            } else if (Array.isArray(data.quiz)) {
-                data.quizData = data.quiz;
-            } else {
-                data.quizData = [];
-            }
-        }
-
-        delete data.content;
-
-        const currentPath = data.path || lessonId || '';
-        if (!data.fileNumber && currentPath) {
-            data.fileNumber = extractFileNumberFromPath(currentPath);
         }
 
         return data;
@@ -110,67 +98,204 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
 
     const [lessonData, setLessonData] = useState(() => normalizeLessonData(initialData));
     const [fullTextRaw, setFullTextRaw] = useState('');
-    const [activeTab, setActiveTab] = useState('metadata');
+    const [activeTab, setActiveTab] = useState('text'); // 'text' | 'metadata' | 'quiz'
+    const [editorViewMode, setEditorViewMode] = useState('inspector'); // 'inspector' | 'table'
+    const [isSplitPreview, setIsSplitPreview] = useState(false);
+    const [selectedWordLoc, setSelectedWordLoc] = useState({ pIndex: 0, wIndex: 0 });
+
+    const [isChecklistOpen, setIsChecklistOpen] = useState(false);
+    const [isMoreActionsOpen, setIsMoreActionsOpen] = useState(false);
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+    const [showAdvancedMeta, setShowAdvancedMeta] = useState(false);
+
     const [pegonDisplayTab, setPegonDisplayTab] = useState('id'); // 'id' | 'su' | 'jv'
-    const [expandedWords, setExpandedWords] = useState({}); // Key: `${pIndex}-${wIndex}`
+    const [expandedWords, setExpandedWords] = useState({});
     const [toastMessage, setToastMessage] = useState('');
-
-    const [modal, setModal] = useState({
-        isOpen: false,
-        title: '',
-        message: '',
-        onConfirm: null,
-        type: 'danger'
-    });
-
-    // Preview States
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-    const [previewSliderState, setPreviewSliderState] = useState({ isOpen: false, content: null, title: '' });
-    const [showFullTransPreview, setShowFullTransPreview] = useState(true);
-    const [previewQuizMode, setPreviewQuizMode] = useState(false);
-    const [previewTasykilMode, setPreviewTasykilMode] = useState(false);
 
+    // Compute readiness and completeness metrics
+    const completeness = useMemo(() => getChapterCompleteness(lessonData), [lessonData]);
+    const readiness = useMemo(() => getReadinessChecklist(lessonData), [lessonData]);
+
+    // Flat words list for index calculation & navigation
+    const flatWordsList = useMemo(() => {
+        const list = [];
+        (lessonData.textData || []).forEach((p, pIdx) => {
+            if (Array.isArray(p)) {
+                p.forEach((w, wIdx) => {
+                    list.push({ pIndex: pIdx, wIndex: wIdx, word: w });
+                });
+            }
+        });
+        return list;
+    }, [lessonData.textData]);
+
+    const currentSelectedWord = useMemo(() => {
+        return lessonData.textData?.[selectedWordLoc.pIndex]?.[selectedWordLoc.wIndex] || null;
+    }, [lessonData.textData, selectedWordLoc]);
+
+    const currentWordFlatIndex = useMemo(() => {
+        return flatWordsList.findIndex(item => 
+            item.pIndex === selectedWordLoc.pIndex && item.wIndex === selectedWordLoc.wIndex
+        );
+    }, [flatWordsList, selectedWordLoc]);
+
+    // Keyboard shortcut Ctrl+S / Cmd+S
     useEffect(() => {
-        if (initialData) {
-            setLessonData(normalizeLessonData(initialData));
-        }
-    }, [initialData, lessonId]);
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+                e.preventDefault();
+                handleSave();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [lessonData]);
+
+    // Beforeunload warning
+    useEffect(() => {
+        const handleBeforeUnload = (e) => {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [hasUnsavedChanges]);
 
     const showToast = (msg) => {
         setToastMessage(msg);
-        setTimeout(() => setToastMessage(''), 2500);
+        setTimeout(() => setToastMessage(''), 3000);
     };
-
-    const closeModal = () => setModal({ ...modal, isOpen: false });
 
     const handleChange = (field, value) => {
         setLessonData(prev => ({ ...prev, [field]: value }));
+        setHasUnsavedChanges(true);
     };
 
-    const toggleWordExpand = (pIndex, wIndex) => {
-        const key = `${pIndex}-${wIndex}`;
-        setExpandedWords(prev => ({ ...prev, [key]: !prev[key] }));
+    const handleWordChange = (pIndex, wIndex, field, value) => {
+        setLessonData(prev => {
+            const nextText = JSON.parse(JSON.stringify(prev.textData || []));
+            if (!nextText[pIndex]) nextText[pIndex] = [];
+            if (!nextText[pIndex][wIndex]) return prev;
+
+            nextText[pIndex][wIndex][field] = value;
+            return { ...prev, textData: nextText };
+        });
+        setHasUnsavedChanges(true);
     };
 
-    const handleProcessText = () => {
+    const handleBatchUpdateSameWords = (gundulText, targetField, value) => {
+        if (!gundulText || !value) return;
+        let count = 0;
+        setLessonData(prev => {
+            const nextText = JSON.parse(JSON.stringify(prev.textData || []));
+            nextText.forEach(p => {
+                p.forEach(w => {
+                    if (w.gundul === gundulText) {
+                        w[targetField] = value;
+                        count++;
+                    }
+                });
+            });
+            return { ...prev, textData: nextText };
+        });
+        setHasUnsavedChanges(true);
+        showToast(`Berhasil menerapkan ke ${count} kata serupa "${gundulText}"!`);
+    };
+
+    // Navigation between words
+    const handleNavigateWord = (direction) => {
+        const newIdx = currentWordFlatIndex + direction;
+        if (newIdx >= 0 && newIdx < flatWordsList.length) {
+            const target = flatWordsList[newIdx];
+            setSelectedWordLoc({ pIndex: target.pIndex, wIndex: target.wIndex });
+        }
+    };
+
+    const handleJumpNextEmpty = () => {
+        const nextEmpty = flatWordsList.find((item, idx) => 
+            idx > currentWordFlatIndex && (!item.word.terjemahan || !item.word.terjemahan.trim())
+        ) || flatWordsList.find(item => !item.word.terjemahan || !item.word.terjemahan.trim());
+
+        if (nextEmpty) {
+            setSelectedWordLoc({ pIndex: nextEmpty.pIndex, wIndex: nextEmpty.wIndex });
+            showToast(`Lompat ke kata kosong: ${nextEmpty.word.berharakat || nextEmpty.word.gundul}`);
+        } else {
+            showToast('Semua kata sudah memiliki terjemahan! 🎉');
+        }
+    };
+
+    const handleInsertWord = (pIndex, wIndex) => {
+        setLessonData(prev => {
+            const nextText = JSON.parse(JSON.stringify(prev.textData || []));
+            if (!nextText[pIndex]) nextText[pIndex] = [];
+            const newWord = {
+                berharakat: "",
+                gundul: "",
+                terjemahan: "",
+                simbol_logat: "",
+                pegon_id: "",
+                pegon_su: "",
+                pegon_jv: "",
+                irab: "",
+                kamus: "",
+                tasykil: "",
+                tasykil_options: ""
+            };
+            nextText[pIndex].splice(wIndex, 0, newWord);
+            return { ...prev, textData: nextText };
+        });
+        setSelectedWordLoc({ pIndex, wIndex });
+        setHasUnsavedChanges(true);
+    };
+
+    const handleDeleteWord = (pIndex, wIndex) => {
+        setLessonData(prev => {
+            const nextText = JSON.parse(JSON.stringify(prev.textData || []));
+            if (nextText[pIndex]) {
+                nextText[pIndex].splice(wIndex, 1);
+            }
+            return { ...prev, textData: nextText };
+        });
+        setHasUnsavedChanges(true);
+    };
+
+    const handleAddParagraph = () => {
+        setLessonData(prev => ({
+            ...prev,
+            textData: [...(prev.textData || []), [{ berharakat: "", gundul: "", terjemahan: "" }]]
+        }));
+        setHasUnsavedChanges(true);
+    };
+
+    const handleDeleteParagraph = (pIndex) => {
+        setLessonData(prev => ({
+            ...prev,
+            textData: prev.textData.filter((_, idx) => idx !== pIndex)
+        }));
+        setHasUnsavedChanges(true);
+    };
+
+    const handleProcessRawText = () => {
         if (!fullTextRaw.trim()) return;
 
-        const paragraphs = fullTextRaw.split(/\n\s*\n/).filter(p => p.trim());
+        const paragraphs = fullTextRaw.split(/\n\s*\n/);
         const newTextData = paragraphs.map(p => {
-            return p.trim().split(/\s+/).map(word => ({
-                berharakat: word,
-                gundul: removeHarakat(word),
-                terjemahan: '',
-                irab: '',
-                kamus: '',
-                simbol_logat: '',
-                pegon_id: '',
-                pegon_su: '',
-                pegon_jv: '',
-                tasykil_options: '',
-                isDecoratedTitle: false,
-                isTitle: false,
-                isNewLine: false
+            const rawWords = p.trim().split(/\s+/);
+            return rawWords.filter(Boolean).map(w => ({
+                berharakat: w,
+                gundul: removeHarakat(w),
+                terjemahan: "",
+                simbol_logat: "",
+                pegon_id: "",
+                pegon_su: "",
+                pegon_jv: "",
+                irab: "",
+                kamus: "",
+                tasykil: "",
+                tasykil_options: ""
             }));
         });
 
@@ -179,1032 +304,696 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
             textData: [...(prev.textData || []), ...newTextData]
         }));
         setFullTextRaw('');
-        showToast('Teks Arab berhasil diproses ke paragraf!');
-    };
-
-    const handleWordChange = (pIndex, wIndex, field, value) => {
-        const newData = [...lessonData.textData];
-        if (!newData[pIndex]) return;
-
-        const updatedWord = { ...newData[pIndex][wIndex], [field]: value };
-        if (field === 'berharakat' && (!updatedWord.gundul || updatedWord.gundul === removeHarakat(newData[pIndex][wIndex].berharakat))) {
-            updatedWord.gundul = removeHarakat(value);
-        }
-
-        newData[pIndex][wIndex] = updatedWord;
-        setLessonData(prev => ({ ...prev, textData: newData }));
-    };
-
-    const addWord = (pIndex, wIndex) => {
-        const newData = [...lessonData.textData];
-        if (!newData[pIndex]) return;
-
-        newData[pIndex].splice(wIndex + 1, 0, {
-            berharakat: "", gundul: "", terjemahan: "", irab: "", kamus: "",
-            simbol_logat: "", pegon_id: "", pegon_su: "", pegon_jv: "",
-            tasykil_options: "", isDecoratedTitle: false, isTitle: false, isNewLine: false
-        });
-        setLessonData(prev => ({ ...prev, textData: newData }));
-    };
-
-    const removeWord = (pIndex, wIndex) => {
-        setModal({
-            isOpen: true,
-            title: 'Hapus Kata',
-            message: 'Apakah Anda yakin ingin menghapus kata ini?',
-            confirmText: 'Hapus',
-            type: 'danger',
-            onConfirm: () => {
-                const newData = [...lessonData.textData];
-                if (newData[pIndex]) {
-                    newData[pIndex].splice(wIndex, 1);
-                    if (newData[pIndex].length === 0) {
-                        newData.splice(pIndex, 1);
-                    }
-                    setLessonData(prev => ({ ...prev, textData: newData }));
-                }
-                closeModal();
-            }
-        });
-    };
-
-    const removeParagraph = (pIndex) => {
-        setModal({
-            isOpen: true,
-            title: 'Hapus Paragraf',
-            message: `Apakah Anda yakin ingin menghapus Paragraf #${pIndex + 1}?`,
-            confirmText: 'Hapus Paragraf',
-            type: 'danger',
-            onConfirm: () => {
-                const newData = [...lessonData.textData];
-                newData.splice(pIndex, 1);
-                setLessonData(prev => ({ ...prev, textData: newData }));
-                closeModal();
-            }
-        });
-    };
-
-    const addQuiz = () => {
-        setLessonData(prev => ({
-            ...prev,
-            quizData: [
-                ...(prev.quizData || []),
-                {
-                    question: "",
-                    context: "",
-                    options: ["", "", "", ""],
-                    correctAnswer: 0,
-                    explanation: ""
-                }
-            ]
-        }));
-    };
-
-    const removeQuiz = (qIndex) => {
-        setModal({
-            isOpen: true,
-            title: 'Hapus Soal Kuis',
-            message: `Apakah Anda yakin ingin menghapus Soal #${qIndex + 1}?`,
-            confirmText: 'Hapus',
-            type: 'danger',
-            onConfirm: () => {
-                const newQuizData = [...(lessonData.quizData || [])];
-                newQuizData.splice(qIndex, 1);
-                setLessonData(prev => ({ ...prev, quizData: newQuizData }));
-                closeModal();
-            }
-        });
-    };
-
-    const updateQuiz = (qIndex, field, value) => {
-        const newQuizData = [...(lessonData.quizData || [])];
-        newQuizData[qIndex][field] = value;
-        setLessonData(prev => ({ ...prev, quizData: newQuizData }));
-    };
-
-    const updateQuizOption = (qIndex, oIndex, value) => {
-        const newQuizData = [...(lessonData.quizData || [])];
-        const newOptions = [...newQuizData[qIndex].options];
-        newOptions[oIndex] = value;
-        newQuizData[qIndex].options = newOptions;
-        setLessonData(prev => ({ ...prev, quizData: newQuizData }));
-    };
-
-    const handleCopyJSON = async () => {
-        const { fileNumber, content, ...cleanData } = lessonData;
-        await copyToClipboard(JSON.stringify(cleanData, null, 2));
-        showToast("JSON bab berhasil disalin!");
-    };
-
-    const getFilename = () => {
-        const sanitizedTitle = (lessonData.title || 'bab').toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-');
-        if (lessonData.fileNumber) {
-            return `${lessonData.fileNumber}-${sanitizedTitle}.json`;
-        }
-        return `${sanitizedTitle}.json`;
-    };
-
-    const handleCopyFilenameOnly = async () => {
-        const fileName = getFilename();
-        await copyToClipboard(fileName);
-        showToast(`Nama file disalin: ${fileName}`);
-    };
-
-    const handleCopyFullPath = async () => {
-        const path = `src/data/books/${lessonData.bookSlug || 'matan-taqrib'}/${getFilename()}`;
-        await copyToClipboard(path);
-        showToast(`Path file disalin: ${path}`);
-    };
-
-    const handleDownloadJSON = () => {
-        const fileName = getFilename();
-        const { fileNumber, content, ...cleanData } = lessonData;
-        downloadJSON(cleanData, fileName);
-    };
-
-    const handleDownloadXLSX = () => {
-        const jsonName = getFilename();
-        const xlsxName = jsonName.replace(/\.json$/i, '') + '.xlsx';
-        const { fileNumber, content, ...cleanData } = lessonData;
-        const success = exportLessonToXLSX(cleanData, xlsxName);
-        if (success) {
-            showToast(`Materi berhasil diunduh: ${xlsxName}`);
-        } else {
-            alert("Gagal mengunduh file Excel.");
-        }
+        setHasUnsavedChanges(true);
+        showToast('Teks Arab berhasil diparsing menjadi kata & paragraf!');
     };
 
     const handleSave = () => {
-        const filename = getFilename();
-        const { fileNumber, content, ...cleanData } = lessonData;
-
-        let previewText = "";
-        if (lessonData.textData && lessonData.textData.length > 0) {
-            const allWords = lessonData.textData.flatMap(paragraph => (Array.isArray(paragraph) ? paragraph.map(word => word?.gundul || '') : []));
-            const fullText = allWords.join(' ').trim();
-            previewText = fullText.length > 150 ? fullText.substring(0, 150) + "..." : fullText;
+        if (!lessonData.title?.trim()) {
+            alert("Harap isi Judul Latin bab!");
+            setActiveTab('metadata');
+            return;
         }
 
-        const bookSlug = lessonData.bookSlug || 'matan-taqrib';
-        const updatedLesson = {
-            ...cleanData,
-            preview: previewText,
-            path: lessonData.path || `data/books/${bookSlug}/${filename}`
+        const payload = {
+            ...lessonData,
+            chapterSlug: lessonId ? lessonId.split('/').pop() : undefined,
+            bookSlug: lessonData.bookSlug || 'matan-taqrib',
+            title: lessonData.title,
+            titleArabic: lessonData.titleArabic,
+            isPremium: Boolean(lessonData.isPremium),
+            fullTranslation: lessonData.fullTranslation,
+            reference: lessonData.reference,
+            textData: lessonData.textData || [],
+            quizData: lessonData.quizData || []
         };
 
-        if (onSave) {
-            onSave(lessonId, updatedLesson);
-            showToast("Materi berhasil disimpan!");
-        }
+        setHasUnsavedChanges(false);
+        onSave(lessonId, payload);
     };
 
-    // Helper data format for BookPage preview
-    const previewDataForBookPage = {
-        title: lessonData.title || 'Pratinjau Bab',
-        titleArabic: lessonData.titleArabic || '',
-        description: lessonData.description || '',
-        fullTranslation: lessonData.fullTranslation || '',
-        textData: lessonData.textData || [],
-        quiz: lessonData.quizData || []
+    // Quiz helpers
+    const handleAddQuiz = () => {
+        const newQuestion = {
+            id: `q-${Date.now()}`,
+            question: "",
+            options: ["", "", "", ""],
+            correctAnswer: 0,
+            explanation: ""
+        };
+        setLessonData(prev => ({
+            ...prev,
+            quizData: [...(prev.quizData || []), newQuestion]
+        }));
+        setHasUnsavedChanges(true);
+    };
+
+    const handleUpdateQuiz = (qIdx, field, value) => {
+        setLessonData(prev => {
+            const nextQuiz = JSON.parse(JSON.stringify(prev.quizData || []));
+            nextQuiz[qIdx][field] = value;
+            return { ...prev, quizData: nextQuiz };
+        });
+        setHasUnsavedChanges(true);
+    };
+
+    const handleDeleteQuiz = (qIdx) => {
+        setLessonData(prev => ({
+            ...prev,
+            quizData: prev.quizData.filter((_, idx) => idx !== qIdx)
+        }));
+        setHasUnsavedChanges(true);
     };
 
     return (
-        <div className="max-w-7xl mx-auto pb-16">
+        <div className="space-y-6">
             {/* Toast Notification */}
             {toastMessage && (
-                <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-slate-900 text-white rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-5">
-                    <Check className="w-4 h-4 text-emerald-400" />
+                <div className="fixed bottom-6 right-6 z-50 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 text-xs font-bold shadow-2xl flex items-center gap-2 animate-in slide-in-from-bottom-5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>{toastMessage}</span>
                 </div>
             )}
 
-            <ConfirmationModal
-                isOpen={modal.isOpen}
-                onClose={closeModal}
-                onConfirm={modal.onConfirm}
-                title={modal.title}
-                message={modal.message}
-                confirmText={modal.confirmText}
-                confirmVariant={modal.type}
-            />
-
-            {/* Header & Actions */}
-            <header className="flex flex-wrap justify-between items-center gap-4 mb-6 sticky top-0 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur z-20 py-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center space-x-3">
+            {/* ========================================================================= */}
+            {/* STICKY TOPBAR DENGAN CHECKLIST KESIAPAN & PINTASAN CTRL+S                 */}
+            {/* ========================================================================= */}
+            <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-border py-3 px-4 -mx-4 md:-mx-8 mb-6 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                     <button
                         onClick={onBack}
-                        className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-1.5 rounded-lg transition"
+                        className="p-2 bg-muted hover:bg-muted/80 text-foreground rounded-xl transition shrink-0 cursor-pointer"
+                        title="Kembali ke Dashboard Studio"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Kembali</span>
                     </button>
-                    <h2 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 truncate max-w-md">
-                        {lessonId ? (lessonData.title || 'Edit Bab') : 'Tambah Bab Baru'}
-                    </h2>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    {/* Tombol Preview BookPage */}
-                    <button
-                        onClick={() => setIsPreviewOpen(true)}
-                        className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-md transition active:scale-95"
-                        title="Tampilkan Pratinjau Pembaca BookPage"
-                    >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Preview BookPage</span>
-                    </button>
-
-                    <button
-                        onClick={handleSave}
-                        className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-sm transition active:scale-95"
-                    >
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Simpan</span>
-                    </button>
-                    <button
-                        onClick={handleCopyJSON}
-                        className="flex items-center gap-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 px-3 py-2 rounded-lg font-semibold text-xs shadow-sm transition"
-                    >
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy JSON</span>
-                    </button>
-                    <button
-                        onClick={handleDownloadJSON}
-                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-sm transition active:scale-95"
-                        title="Unduh berkas JSON bab ini"
-                    >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Download JSON</span>
-                    </button>
-                    <button
-                        onClick={handleDownloadXLSX}
-                        className="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs shadow-sm transition active:scale-95"
-                        title="Unduh berkas Excel (.xlsx)"
-                    >
-                        <FileSpreadsheet className="w-3.5 h-3.5" />
-                        <span>Download XLSX</span>
-                    </button>
-                </div>
-            </header>
-
-            {/* Navigation Tabs */}
-            <div className="flex border-b border-slate-200 dark:border-slate-700 mb-6 overflow-x-auto gap-2">
-                {[
-                    { id: 'metadata', label: '1. Informasi & Status Akses' },
-                    { id: 'text', label: '2. Editor Teks & Logat' },
-                    { id: 'quiz', label: '3. Soal & Kuis' }
-                ].map(tab => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`pb-3 px-4 text-sm font-bold border-b-2 transition whitespace-nowrap ${
-                            activeTab === tab.id
-                                ? 'border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-400'
-                                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
-
-            {/* TAB 1: METADATA & ACCESS */}
-            {activeTab === 'metadata' && (
-                <div className="space-y-6 max-w-4xl mx-auto">
-                    {/* Status Akses Freemium Card */}
-                    <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
-                        <div className="flex items-center justify-between cursor-pointer" onClick={() => handleChange('isPremium', !lessonData.isPremium)}>
-                            <div className="flex items-center gap-3">
-                                <div className={`p-3 rounded-xl ${lessonData.isPremium ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400' : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'}`}>
-                                    {lessonData.isPremium ? <Lock className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-sm md:text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                        <span>{lessonData.isPremium ? 'Bab Premium / Berbayar (Sorogan Pro)' : 'Bab Gratis (Pratinjau Bebas)'}</span>
-                                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${
-                                            lessonData.isPremium ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900'
-                                        }`}>
-                                            {lessonData.isPremium ? '"isPremium": true' : '"isPremium": false'}
-                                        </span>
-                                    </h4>
-                                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                                        {lessonData.isPremium
-                                            ? 'Bab ini akan terkunci (LockedChapterCard). Pembaca harus login dan memiliki akses kitab ini.'
-                                            : 'Bab ini bebas dibaca oleh semua pengunjung tanpa perlu membeli atau login.'}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Switch Pill */}
-                            <div className={`w-12 h-6 flex items-center rounded-full p-1 duration-300 ${
-                                lessonData.isPremium ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'
-                            }`}>
-                                <div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
-                                    lessonData.isPremium ? 'translate-x-6' : 'translate-x-0'
-                                }`} />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Book & Basic Info */}
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-5">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            {/* Book Selector */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                                    Pilih Kitab
-                                </label>
-                                <select
-                                    className="w-full border rounded-xl p-3 text-sm bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                    value={lessonData.bookSlug}
-                                    onChange={(e) => handleChange('bookSlug', e.target.value)}
-                                >
-                                    {availableBooks.length > 0 ? (
-                                        availableBooks.map(b => (
-                                            <option key={b.slug} value={b.slug}>{b.title} ({b.slug})</option>
-                                        ))
-                                    ) : (
-                                        <option value="matan-taqrib">Matan Al-Ghayah wat Taqrib (matan-taqrib)</option>
-                                    )}
-                                </select>
-                            </div>
-
-                            {/* Nomor Urut */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                                    Nomor Urut File (Prefix)
-                                </label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                    value={lessonData.fileNumber || ''}
-                                    onChange={(e) => handleChange('fileNumber', e.target.value)}
-                                    placeholder="Contoh: 1, 2-1, 2-6 (Opsional)"
-                                />
-                            </div>
-
-                            {/* Judul Latin */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                                    Judul Bab (Latin / Indonesia)
-                                </label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                    value={lessonData.title}
-                                    onChange={(e) => handleChange('title', e.target.value)}
-                                    placeholder="Contoh: Pembatal Wudhu"
-                                />
-                            </div>
-
-                            {/* Judul Arab */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 text-right">
-                                    Judul Bab (Arab)
-                                </label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-xl p-3 text-right font-arabic text-lg dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                    value={lessonData.titleArabic}
-                                    onChange={(e) => handleChange('titleArabic', e.target.value)}
-                                    placeholder="فصل في نواقض الوضوء"
-                                    dir="rtl"
-                                />
-                            </div>
-                        </div>
-
-                        {/* File Name & Path Preview with Separate Copy Options */}
-                        <div className="space-y-3">
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                Berkas & Lokasi Simpan
-                            </label>
-                            
-                            {/* Baris 1: Nama File Saja */}
-                            <div>
-                                <span className="text-[11px] text-slate-400 font-semibold block mb-1">Nama File:</span>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        readOnly
-                                        className="w-full border rounded-xl p-2.5 bg-slate-50 text-slate-700 font-mono text-xs dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
-                                        value={getFilename()}
-                                    />
-                                    <button
-                                        onClick={handleCopyFilenameOnly}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5"
-                                        title="Salin Nama File Saja"
-                                    >
-                                        <Copy className="w-3.5 h-3.5" />
-                                        <span>Salin Nama File</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Baris 2: Full Path File */}
-                            <div>
-                                <span className="text-[11px] text-slate-400 font-semibold block mb-1">Full Path:</span>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        readOnly
-                                        className="w-full border rounded-xl p-2.5 bg-slate-50 text-slate-500 font-mono text-xs dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400"
-                                        value={`src/data/books/${lessonData.bookSlug || 'matan-taqrib'}/${getFilename()}`}
-                                    />
-                                    <button
-                                        onClick={handleCopyFullPath}
-                                        className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3.5 rounded-xl text-xs font-bold dark:bg-slate-700 dark:text-slate-200 transition shrink-0 flex items-center gap-1.5"
-                                        title="Salin Full Path"
-                                    >
-                                        <Copy className="w-3.5 h-3.5" />
-                                        <span>Salin Path</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Terjemahan Utuh */}
-                        <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                                Terjemahan Lengkap (Paragraf)
-                            </label>
-                            <textarea
-                                rows={4}
-                                className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                value={lessonData.fullTranslation || ''}
-                                onChange={(e) => handleChange('fullTranslation', e.target.value)}
-                                placeholder="Terjemahan lengkap teks bab dalam satu atau beberapa paragraf..."
-                            />
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* TAB 2: TEXT & LOGAT */}
-            {activeTab === 'text' && (
-                <div className="space-y-6">
-                    {/* Raw Text Input Card */}
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 pb-3">
-                            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                <BookOpen className="w-4 h-4 text-emerald-600" />
-                                <span>Input Teks Arab Mentah (Auto-Split Paragraf & Kata)</span>
-                            </h3>
-
-                            {/* Tab Pegon Language Selector */}
-                            <div className="flex items-center bg-slate-100 dark:bg-slate-700 p-1 rounded-xl text-xs font-semibold">
-                                <span className="text-[11px] text-slate-500 dark:text-slate-400 px-2">Pegon:</span>
-                                <button
-                                    onClick={() => setPegonDisplayTab('id')}
-                                    className={`px-2.5 py-0.5 rounded-lg transition ${
-                                        pegonDisplayTab === 'id' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white font-bold shadow-sm' : 'text-slate-500 dark:text-slate-300'
-                                    }`}
-                                >
-                                    Indonesia
-                                </button>
-                                <button
-                                    onClick={() => setPegonDisplayTab('su')}
-                                    className={`px-2.5 py-0.5 rounded-lg transition ${
-                                        pegonDisplayTab === 'su' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white font-bold shadow-sm' : 'text-slate-500 dark:text-slate-300'
-                                    }`}
-                                >
-                                    Sunda
-                                </button>
-                                <button
-                                    onClick={() => setPegonDisplayTab('jv')}
-                                    className={`px-2.5 py-0.5 rounded-lg transition ${
-                                        pegonDisplayTab === 'jv' ? 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white font-bold shadow-sm' : 'text-slate-500 dark:text-slate-300'
-                                    }`}
-                                >
-                                    Jawa
-                                </button>
-                            </div>
-                        </div>
-
-                        <textarea
-                            rows={3}
-                            className="w-full border rounded-xl p-3 font-arabic text-lg text-right dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                            placeholder="Tempel teks Arab berharakat di sini... (Pisahkan dengan baris kosong untuk paragraf baru)"
-                            value={fullTextRaw}
-                            onChange={(e) => setFullTextRaw(e.target.value)}
-                            dir="rtl"
-                        />
-
-                        <div className="flex justify-end">
-                            <button
-                                onClick={handleProcessText}
-                                disabled={!fullTextRaw.trim()}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs transition disabled:opacity-50"
-                            >
-                                Proses Menjadi Kata & Paragraf
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Word Editor by Paragraph */}
-                    {lessonData.textData && lessonData.textData.map((paragraph, pIndex) => (
-                        <div key={pIndex} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
-                            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2">
-                                <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    Paragraf #{pIndex + 1} ({paragraph.length} Kata)
-                                </h4>
-                                <button
-                                    onClick={() => removeParagraph(pIndex)}
-                                    className="text-red-500 hover:text-red-700 text-xs font-semibold"
-                                >
-                                    Hapus Paragraf
-                                </button>
-                            </div>
-
-                            {/* Header Kolom */}
-                            <div className="grid grid-cols-12 gap-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2">
-                                <span className="col-span-2 text-right">Berharakat</span>
-                                <span className="col-span-2 text-right">Gundul</span>
-                                <span className="col-span-2">Terjemahan</span>
-                                <span className="col-span-2 font-mono text-emerald-600">Simbol Logat</span>
-                                <span className="col-span-2">
-                                    Pegon ({pegonDisplayTab === 'id' ? 'ID' : pegonDisplayTab === 'su' ? 'SU' : 'JV'})
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm sm:text-base font-bold text-foreground truncate max-w-xs sm:max-w-md">
+                                {lessonData.title || (lessonId ? 'Edit Bab' : 'Tambah Bab Baru')}
+                            </h2>
+                            {hasUnsavedChanges ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                                    • Ada Perubahan
                                 </span>
-                                <span className="col-span-1 text-center">Format</span>
-                                <span className="col-span-1 text-center">Aksi</span>
-                            </div>
-
-                            <div className="space-y-2">
-                                {paragraph.map((word, wIndex) => {
-                                    const isExpanded = expandedWords[`${pIndex}-${wIndex}`];
-
-                                    return (
-                                        <div key={wIndex} className="bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600 transition space-y-2">
-                                            {/* Baris Utama */}
-                                            <div className="grid grid-cols-12 gap-2 items-center">
-                                                {/* 1. Berharakat */}
-                                                <div className="col-span-2">
-                                                    <input
-                                                        className="w-full border rounded-lg p-2 text-right font-arabic font-bold text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                        value={word.berharakat || ''}
-                                                        onChange={(e) => handleWordChange(pIndex, wIndex, 'berharakat', e.target.value)}
-                                                        dir="rtl"
-                                                    />
-                                                </div>
-
-                                                {/* 2. Gundul */}
-                                                <div className="col-span-2">
-                                                    <input
-                                                        className="w-full border rounded-lg p-2 text-right font-arabic text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-500 dark:text-slate-400"
-                                                        value={word.gundul || ''}
-                                                        onChange={(e) => handleWordChange(pIndex, wIndex, 'gundul', e.target.value)}
-                                                        dir="rtl"
-                                                    />
-                                                </div>
-
-                                                {/* 3. Terjemahan */}
-                                                <div className="col-span-2">
-                                                    <input
-                                                        className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                        placeholder="Arti kata..."
-                                                        value={word.terjemahan || ''}
-                                                        onChange={(e) => handleWordChange(pIndex, wIndex, 'terjemahan', e.target.value)}
-                                                    />
-                                                </div>
-
-                                                {/* 4. Simbol Logat */}
-                                                <div className="col-span-2">
-                                                    <input
-                                                        className="w-full border rounded-lg p-2 text-xs font-mono dark:bg-slate-700 dark:border-slate-600 text-emerald-600 dark:text-emerald-400 font-bold"
-                                                        placeholder="top-right:م, [bottom:خ]"
-                                                        value={
-                                                            Array.isArray(word.simbol_logat)
-                                                                ? word.simbol_logat.map(s => typeof s === 'object' ? `${s.position}:${s.symbol}` : s).join(', ')
-                                                                : (word.simbol_logat || '')
-                                                        }
-                                                        onChange={(e) => handleWordChange(pIndex, wIndex, 'simbol_logat', e.target.value)}
-                                                    />
-                                                </div>
-
-                                                {/* 5. Pegon Sesuai Tab Aktif */}
-                                                <div className="col-span-2">
-                                                    {pegonDisplayTab === 'id' && (
-                                                        <input
-                                                            className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                            placeholder="Pegon ID..."
-                                                            value={word.pegon_id || ''}
-                                                            onChange={(e) => handleWordChange(pIndex, wIndex, 'pegon_id', e.target.value)}
-                                                        />
-                                                    )}
-                                                    {pegonDisplayTab === 'su' && (
-                                                        <input
-                                                            className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                            placeholder="Pegon Sunda..."
-                                                            value={word.pegon_su || ''}
-                                                            onChange={(e) => handleWordChange(pIndex, wIndex, 'pegon_su', e.target.value)}
-                                                        />
-                                                    )}
-                                                    {pegonDisplayTab === 'jv' && (
-                                                        <input
-                                                            className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                            placeholder="Pegon Jawa..."
-                                                            value={word.pegon_jv || ''}
-                                                            onChange={(e) => handleWordChange(pIndex, wIndex, 'pegon_jv', e.target.value)}
-                                                        />
-                                                    )}
-                                                </div>
-
-                                                {/* 6. Tombol Expand Detail & Format Tag */}
-                                                <div className="col-span-1 flex items-center justify-center gap-1">
-                                                    <button
-                                                        onClick={() => toggleWordExpand(pIndex, wIndex)}
-                                                        className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-0.5 transition ${
-                                                            isExpanded || word.irab || word.kamus || word.tasykil_options || word.isDecoratedTitle || word.isTitle || word.isNewLine
-                                                                ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold'
-                                                                : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                                        }`}
-                                                        title="Buka I'rab, Kamus, Tasykil Distraktor, dan Format Baris"
-                                                    >
-                                                        <span>Detail</span>
-                                                        {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                                                    </button>
-                                                </div>
-
-                                                {/* 7. Actions */}
-                                                <div className="col-span-1 flex items-center justify-center gap-1">
-                                                    <button
-                                                        onClick={() => addWord(pIndex, wIndex)}
-                                                        className="p-1 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded text-xs font-bold"
-                                                        title="Sisipkan Kata Setelah Ini"
-                                                    >
-                                                        +
-                                                    </button>
-                                                    <button
-                                                        onClick={() => removeWord(pIndex, wIndex)}
-                                                        className="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded text-xs"
-                                                        title="Hapus Kata"
-                                                    >
-                                                        ✕
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {/* Baris Ekstra Detail (Expandable) */}
-                                            {isExpanded && (
-                                                <div className="pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs animate-in fade-in">
-                                                    {/* I'rab */}
-                                                    <div className="md:col-span-4">
-                                                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                                                            I'rab Nahwu
-                                                        </label>
-                                                        <input
-                                                            className="w-full border rounded-lg p-2 text-right font-arabic text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                            placeholder="مبتدأ مرفوع بالضمة..."
-                                                            value={word.irab || ''}
-                                                            onChange={(e) => handleWordChange(pIndex, wIndex, 'irab', e.target.value)}
-                                                            dir="rtl"
-                                                        />
-                                                    </div>
-
-                                                    {/* Kamus */}
-                                                    <div className="md:col-span-3">
-                                                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                                                            Kamus / Mu'jam
-                                                        </label>
-                                                        <input
-                                                            className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                            placeholder="Akar kata / makna..."
-                                                            value={word.kamus || ''}
-                                                            onChange={(e) => handleWordChange(pIndex, wIndex, 'kamus', e.target.value)}
-                                                        />
-                                                    </div>
-
-                                                    {/* Tasykil Options */}
-                                                    <div className="md:col-span-3">
-                                                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                                                            Opsi Distraktor Tasykil
-                                                        </label>
-                                                        <input
-                                                            className="w-full border rounded-lg p-2 text-xs font-arabic dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                            placeholder="بِسْمِ, بِسْمَ, بِسْمُ"
-                                                            value={
-                                                                Array.isArray(word.tasykil_options)
-                                                                    ? word.tasykil_options.join(', ')
-                                                                    : (word.tasykil_options || '')
-                                                            }
-                                                            onChange={(e) => handleWordChange(pIndex, wIndex, 'tasykil_options', e.target.value)}
-                                                        />
-                                                    </div>
-
-                                                    {/* Format Baris Tags */}
-                                                    <div className="md:col-span-2">
-                                                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                                                            Tag Format
-                                                        </label>
-                                                        <div className="flex items-center gap-1">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleWordChange(pIndex, wIndex, 'isNewLine', !word.isNewLine)}
-                                                                className={`px-2 py-1 rounded text-[11px] font-bold transition ${
-                                                                    word.isNewLine ? 'bg-amber-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                                                                }`}
-                                                                title="↵ Baris Baru"
-                                                            >
-                                                                ↵
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleWordChange(pIndex, wIndex, 'isTitle', !word.isTitle)}
-                                                                className={`px-2 py-1 rounded text-[10px] font-bold transition ${
-                                                                    word.isTitle ? 'bg-blue-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                                                                }`}
-                                                                title="--- Judul Subbab ---"
-                                                            >
-                                                                Judul
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleWordChange(pIndex, wIndex, 'isDecoratedTitle', !word.isDecoratedTitle)}
-                                                                className={`px-2 py-1 rounded text-[10px] font-bold transition ${
-                                                                    word.isDecoratedTitle ? 'bg-purple-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                                                                }`}
-                                                                title="=== Judul Berdekorasi ==="
-                                                            >
-                                                                🌟
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                            ) : (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                                    ✓ Tersimpan
+                                </span>
+                            )}
                         </div>
-                    ))}
-
-                    <div className="text-center pt-4">
-                        <button
-                            onClick={() => {
-                                setLessonData(prev => ({
-                                    ...prev,
-                                    textData: [...(prev.textData || []), [{ berharakat: "", gundul: "", terjemahan: "", irab: "", kamus: "", simbol_logat: "", pegon_id: "", pegon_su: "", pegon_jv: "", tasykil_options: "", isDecoratedTitle: false, isTitle: false, isNewLine: false }]]
-                                }));
-                            }}
-                            className="bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 px-5 py-2.5 rounded-xl font-bold text-xs transition"
-                        >
-                            + Tambah Paragraf Baru
-                        </button>
+                        {lessonData.titleArabic && (
+                            <p className="font-arabic text-xs text-primary/80 truncate">{lessonData.titleArabic}</p>
+                        )}
                     </div>
                 </div>
-            )}
 
-            {/* TAB 3: QUIZ */}
-            {activeTab === 'quiz' && (
-                <div className="space-y-6 max-w-4xl mx-auto">
-                    {lessonData.quizData && lessonData.quizData.map((quiz, qIndex) => (
-                        <div key={qIndex} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
-                            <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2">
-                                <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">Soal Evaluasi #{qIndex + 1}</h3>
-                                <button onClick={() => removeQuiz(qIndex)} className="text-red-500 text-xs font-semibold hover:underline">
-                                    Hapus Soal
-                                </button>
-                            </div>
+                <div className="flex items-center gap-2 shrink-0">
+                    {/* Checklist Kesiapan */}
+                    <div className="relative">
+                        <button
+                            onClick={() => setIsChecklistOpen(!isChecklistOpen)}
+                            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                readiness.every(r => r.ok || r.optional)
+                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                                    : 'bg-muted text-muted-foreground border-border hover:text-foreground'
+                            }`}
+                            title="Buka Checklist Kesiapan Terbit Bab"
+                        >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Kesiapan</span>
+                            <span className="text-[10px] bg-background/80 px-1.5 py-0.5 rounded-md font-bold">
+                                {readiness.filter(r => r.ok).length}/{readiness.length}
+                            </span>
+                        </button>
 
-                            {/* Teks Konteks / Potongan Ayat Arab (Context) */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 flex items-center justify-between">
-                                    <span>Konteks / Ayat / Potongan Teks Arab (Opsional)</span>
-                                    <span className="text-[10px] text-slate-400 font-normal">Ditampilkan besar di atas pertanyaan</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    dir="rtl"
-                                    className="w-full border rounded-xl p-3 text-base font-arabic font-bold text-right dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                    value={quiz.context || ''}
-                                    onChange={(e) => updateQuiz(qIndex, 'context', e.target.value)}
-                                    placeholder="مثال: يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا قُمْتُمْ إِلَى الصَّلَاةِ..."
-                                />
-                            </div>
-
-                            {/* Pertanyaan */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Pertanyaan
-                                </label>
-                                <input
-                                    type="text"
-                                    className="w-full border rounded-xl p-3 text-sm dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                                    value={quiz.question || ''}
-                                    onChange={(e) => updateQuiz(qIndex, 'question', e.target.value)}
-                                    placeholder="Contoh: Apa kedudukan i'rab kata yang bergaris bawah di atas?"
-                                />
-                            </div>
-
-                            {/* Pilihan Ganda */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                                    Pilihan Jawaban (Pilih radio untuk Kunci Jawaban Benar)
-                                </label>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {quiz.options?.map((opt, oIndex) => (
-                                        <div key={oIndex} className="flex items-center gap-2">
-                                            <input
-                                                type="radio"
-                                                name={`correct-${qIndex}`}
-                                                checked={quiz.correctAnswer === oIndex}
-                                                onChange={() => updateQuiz(qIndex, 'correctAnswer', oIndex)}
-                                                className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
-                                            />
-                                            <input
-                                                type="text"
-                                                className="w-full border rounded-lg p-2 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                                value={opt || ''}
-                                                onChange={(e) => updateQuizOption(qIndex, oIndex, e.target.value)}
-                                                placeholder={`Pilihan ${String.fromCharCode(65 + oIndex)}`}
-                                            />
+                        {isChecklistOpen && (
+                            <div className="absolute right-0 mt-2 w-72 rounded-3xl bg-card border border-border shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 space-y-3">
+                                <div className="flex items-center justify-between pb-2 border-b border-border">
+                                    <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-4 h-4 text-primary" />
+                                        <span>Checklist Terbit</span>
+                                    </h4>
+                                    <button onClick={() => setIsChecklistOpen(false)} className="text-muted-foreground hover:text-foreground text-xs cursor-pointer">
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                                <div className="space-y-2">
+                                    {readiness.map((item, idx) => (
+                                        <div key={idx} className="flex items-center justify-between text-xs">
+                                            <span className={item.ok ? 'text-foreground font-medium' : 'text-muted-foreground'}>
+                                                {item.label}
+                                            </span>
+                                            {item.ok ? (
+                                                <Check className="w-3.5 h-3.5 text-emerald-600 font-bold shrink-0" />
+                                            ) : (
+                                                <span className="text-[10px] text-amber-600 font-bold shrink-0">Belum</span>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
                             </div>
-
-                            {/* Pembahasan */}
-                            <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Penjelasan / Pembahasan
-                                </label>
-                                <textarea
-                                    rows={2}
-                                    className="w-full border rounded-xl p-2.5 text-xs dark:bg-slate-700 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                                    value={quiz.explanation || ''}
-                                    onChange={(e) => updateQuiz(qIndex, 'explanation', e.target.value)}
-                                    placeholder="Penjelasan mengapa jawaban tersebut benar..."
-                                />
-                            </div>
-                        </div>
-                    ))}
-
-                    <div className="text-center pt-2">
-                        <button
-                            onClick={addQuiz}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition"
-                        >
-                            + Tambah Soal Kuis
-                        </button>
+                        )}
                     </div>
+
+                    {/* Split View Toggle (Desktop Only) */}
+                    <button
+                        onClick={() => setIsSplitPreview(!isSplitPreview)}
+                        className={`hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                            isSplitPreview
+                                ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                                : 'bg-muted text-muted-foreground border-border hover:text-foreground'
+                        }`}
+                        title="Buka Pratinjau Berdampingan (Side-by-Side)"
+                    >
+                        <Columns className="w-3.5 h-3.5" />
+                        <span>Split View</span>
+                    </button>
+
+                    {/* Modal Preview Button */}
+                    <button
+                        onClick={() => setIsPreviewOpen(true)}
+                        className="flex items-center gap-1.5 bg-muted hover:bg-muted/80 text-foreground border border-border px-3.5 py-2 rounded-xl font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
+                        title="Lihat Pratinjau Tampilan Pembaca Penuh"
+                    >
+                        <Eye className="w-3.5 h-3.5 text-primary" />
+                        <span className="hidden sm:inline">Preview</span>
+                    </button>
+
+                    {/* Tombol Simpan Utama (Ctrl + S) */}
+                    <button
+                        onClick={handleSave}
+                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
+                        title="Simpan Perubahan ke Supabase (Ctrl + S)"
+                    >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Simpan</span>
+                        <kbd className="hidden md:inline-block text-[9px] bg-emerald-800/60 px-1.5 py-0.5 rounded-md font-mono">
+                            Ctrl+S
+                        </kbd>
+                    </button>
                 </div>
-            )}
+            </header>
 
             {/* ========================================================================= */}
-            {/* PRATINJAU BOOKPAGE MODAL (KOMPONEN ASLI BOOKPAGE DI ATAS LAYAR STUDIO)     */}
+            {/* TABS UTAMA EDITOR: TEKS & LOGAT | INFORMASI BAB | SOAL KUIS               */}
             {/* ========================================================================= */}
-            {isPreviewOpen && (
-                <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-md flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 overflow-y-auto animate-in fade-in duration-200">
-                    <div className="w-full max-w-5xl bg-background text-foreground border border-border shadow-2xl rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden my-auto max-h-[95vh]">
-                        
-                        {/* Header Toolbar Pratinjau */}
-                        <div className="sticky top-0 z-30 bg-card border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0">
-                            <div className="flex items-center gap-2">
-                                <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 rounded-full text-xs font-bold">
-                                    <Eye className="w-3.5 h-3.5" />
-                                    <span>Pratinjau BookPage</span>
-                                </span>
-                                <h3 className="text-sm font-bold text-foreground truncate max-w-xs hidden sm:block">
-                                    {lessonData.title || 'Materi'}
-                                </h3>
-                            </div>
+            <div className="flex border-b border-border mb-6 gap-2">
+                {[
+                    { id: 'text', label: '📖 Naskah & Makna Gandul', badge: `${completeness.totalWords} Kata` },
+                    { id: 'metadata', label: '⚙️ Informasi & Akses', badge: lessonData.isPremium ? 'PRO' : 'GRATIS' },
+                    { id: 'quiz', label: '🎯 Soal & Kuis', badge: `${lessonData.quizData?.length || 0} Soal` }
+                ].map(tab => (
+                    <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`pb-3 px-4 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                            activeTab === tab.id
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-muted-foreground hover:text-foreground'
+                        }`}
+                    >
+                        <span>{tab.label}</span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
+                            activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                        }`}>
+                            {tab.badge}
+                        </span>
+                    </button>
+                ))}
+            </div>
 
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setShowFullTransPreview(!showFullTransPreview)}
-                                    className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                                        showFullTransPreview ? 'bg-primary/10 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'
-                                    }`}
-                                >
-                                    <BookMarked className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">Terjemahan Utuh</span>
-                                </button>
-
-                                {lessonData.quizData?.length > 0 && (
+            {/* ========================================================================= */}
+            {/* KONTEN BERDAMPINGAN (SIDE-BY-SIDE ATAU SINGLE VIEW)                        */}
+            {/* ========================================================================= */}
+            <div className={isSplitPreview ? "grid grid-cols-1 lg:grid-cols-2 gap-6" : ""}>
+                {/* Panel Editor Kiri */}
+                <div className="space-y-6">
+                    {/* ---------------- TAB 1: NASKAH & MAKNA GANDUL ---------------- */}
+                    {activeTab === 'text' && (
+                        <div className="space-y-5">
+                            {/* Toolbar Mode: Inspector vs Tabel */}
+                            <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border">
+                                <div className="flex items-center gap-1.5">
                                     <button
-                                        onClick={() => setPreviewQuizMode(!previewQuizMode)}
-                                        className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                                            previewQuizMode ? 'bg-blue-600 text-white' : 'bg-blue-500/10 text-blue-600 border-blue-500/30'
+                                        onClick={() => setEditorViewMode('inspector')}
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                                            editorViewMode === 'inspector'
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'bg-muted text-muted-foreground hover:text-foreground'
                                         }`}
                                     >
-                                        <HelpCircle className="w-3.5 h-3.5" />
-                                        <span>Tes Kuis</span>
+                                        <BookOpen className="w-3.5 h-3.5" />
+                                        <span>Mode Teks + Inspector</span>
                                     </button>
-                                )}
 
-                                <button
-                                    onClick={() => {
-                                        setIsPreviewOpen(false);
-                                        setPreviewQuizMode(false);
-                                        setPreviewTasykilMode(false);
-                                    }}
-                                    className="p-2 rounded-xl bg-muted hover:bg-accent text-muted-foreground hover:text-foreground transition ml-1"
-                                    title="Tutup Pratinjau"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Quick Settings Bar */}
-                        <div className="bg-muted/40 border-b border-border px-4 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs shrink-0">
-                            <div className="flex items-center gap-2 min-w-max">
-                                <span className="text-[11px] font-bold text-muted-foreground mr-1">Pengaturan Baca:</span>
-                                
-                                <button
-                                    onClick={() => updateSettings({ isHarakatMode: !settings.isHarakatMode })}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                        settings.isHarakatMode ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border'
-                                    }`}
-                                >
-                                    Harakat ({settings.isHarakatMode ? 'Tampil' : 'Sembunyi'})
-                                </button>
-
-                                <button
-                                    onClick={() => updateSettings({ isNgaLogatMode: !settings.isNgaLogatMode, showAllNgaLogat: !settings.isNgaLogatMode })}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                        settings.isNgaLogatMode ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border'
-                                    }`}
-                                >
-                                    Simbol Logat ({settings.isNgaLogatMode ? 'Tampil' : 'Sembunyi'})
-                                </button>
-
-                                <button
-                                    onClick={() => updateSettings({ isPegonMode: !settings.isPegonMode, showAllPegon: !settings.isPegonMode })}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                        settings.isPegonMode ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border'
-                                    }`}
-                                >
-                                    Pegon ({settings.isPegonMode ? 'Tampil' : 'Sembunyi'})
-                                </button>
-
-                                <select
-                                    value={settings.translationLang || 'indonesia'}
-                                    onChange={(e) => updateSettings({ translationLang: e.target.value })}
-                                    className="px-2.5 py-1 rounded-lg bg-background border border-border text-xs font-semibold text-foreground focus:outline-none"
-                                >
-                                    <option value="indonesia">Bahasa Indonesia</option>
-                                    <option value="pegon_id">Pegon Indonesia</option>
-                                    <option value="pegon_su">Pegon Sunda</option>
-                                    <option value="pegon_jv">Pegon Jawa</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* Kontainer Pembaca BookPage Asli */}
-                        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-muted/10">
-                            {previewQuizMode ? (
-                                <div className="bg-card border border-border rounded-2xl p-6 shadow-sm max-w-3xl mx-auto">
-                                    <Quiz
-                                        lessonData={previewDataForBookPage}
-                                        onFinishQuiz={() => setPreviewQuizMode(false)}
-                                        lessonId="preview"
-                                    />
+                                    <button
+                                        onClick={() => setEditorViewMode('table')}
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                                            editorViewMode === 'table'
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'bg-muted text-muted-foreground hover:text-foreground'
+                                        }`}
+                                    >
+                                        <LayoutGrid className="w-3.5 h-3.5" />
+                                        <span>Mode Tabel Cepat</span>
+                                    </button>
                                 </div>
-                            ) : (
-                                <div className="bg-card text-card-foreground border border-border shadow-sm rounded-xl sm:rounded-2xl p-6 sm:p-10 max-w-3xl mx-auto space-y-4">
-                                    {/* Judul Bab BookPage */}
-                                    <div className="text-center mb-8 border-b border-border/50 pb-6">
-                                        {lessonData.titleArabic && (
-                                            <h2 className="font-arabic text-3xl md:text-4xl text-primary font-bold mb-2 tracking-wide">
-                                                {lessonData.titleArabic}
-                                            </h2>
-                                        )}
-                                        <h3 className="text-xl md:text-2xl font-bold text-foreground">
-                                            {lessonData.title || 'Judul Bab'}
-                                        </h3>
-                                        <div className="w-20 h-1 bg-primary mx-auto mt-4 rounded-full opacity-70"></div>
+
+                                <span className="text-[11px] text-muted-foreground font-medium">
+                                    Total: <strong>{completeness.totalWords} kata</strong> • Terjemahan: <strong className="text-emerald-600">{completeness.translationPercent}%</strong>
+                                </span>
+                            </div>
+
+                            {/* Input Teks Mentah (Jika Baru / Menambah Teks) */}
+                            <div className="bg-card p-4 rounded-3xl border border-border space-y-3">
+                                <div className="flex items-center justify-between text-xs">
+                                    <span className="font-bold text-foreground flex items-center gap-1.5">
+                                        <Sparkles className="w-4 h-4 text-primary" />
+                                        <span>Input Teks Arab Mentah (Auto-Split Kata)</span>
+                                    </span>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <textarea
+                                        rows={2}
+                                        value={fullTextRaw}
+                                        onChange={(e) => setFullTextRaw(e.target.value)}
+                                        placeholder="Tempel teks Arab di sini untuk dipecah otomatis per kata..."
+                                        className="w-full px-3 py-2 text-right font-arabic text-base bg-background border border-border rounded-2xl text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
+                                        dir="rtl"
+                                    />
+                                    <button
+                                        onClick={handleProcessRawText}
+                                        disabled={!fullTextRaw.trim()}
+                                        className="sm:w-36 px-4 py-2 bg-primary text-primary-foreground rounded-2xl font-bold text-xs hover:bg-primary/90 transition disabled:opacity-40 shrink-0 cursor-pointer"
+                                    >
+                                        Proses Teks
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* TAMPILAN MODE 1: FLOWING TEXT + INSPECTOR */}
+                            {editorViewMode === 'inspector' && (
+                                <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                                    {/* Left: Interactive Arabic Text */}
+                                    <div className="xl:col-span-7 space-y-4">
+                                        <FlowingTextEditor
+                                            textData={lessonData.textData || []}
+                                            selectedWordLoc={selectedWordLoc}
+                                            onSelectWord={(pIndex, wIndex) => setSelectedWordLoc({ pIndex, wIndex })}
+                                            onInsertWord={handleInsertWord}
+                                            onDeleteWord={handleDeleteWord}
+                                            onAddParagraph={handleAddParagraph}
+                                            onDeleteParagraph={handleDeleteParagraph}
+                                        />
                                     </div>
 
-                                    {/* Konten Pelajaran BookPage (LessonContent) */}
-                                    <div className="mt-4 leading-relaxed">
-                                        <LessonContent
-                                            lessonData={previewDataForBookPage}
-                                            setSliderState={setPreviewSliderState}
-                                            globalFocusId={null}
-                                            setGlobalFocusId={() => {}}
-                                            fullTranslationContent={
-                                                lessonData.fullTranslation ? (
-                                                    <div className="mt-6">
-                                                        <FullTranslation
-                                                            text={lessonData.fullTranslation}
-                                                            isVisible={showFullTransPreview}
-                                                        />
-                                                    </div>
-                                                ) : null
-                                            }
+                                    {/* Right: Sticky Inspector */}
+                                    <div className="xl:col-span-5">
+                                        <WordInspector
+                                            word={currentSelectedWord}
+                                            pIndex={selectedWordLoc.pIndex}
+                                            wIndex={selectedWordLoc.wIndex}
+                                            totalWords={flatWordsList.length}
+                                            wordIndexInChapter={currentWordFlatIndex}
+                                            onWordChange={(field, val) => handleWordChange(selectedWordLoc.pIndex, selectedWordLoc.wIndex, field, val)}
+                                            onNavigateNext={() => handleNavigateWord(1)}
+                                            onNavigatePrev={() => handleNavigateWord(-1)}
+                                            onJumpNextEmpty={handleJumpNextEmpty}
+                                            onBatchApplySameWords={handleBatchUpdateSameWords}
                                         />
                                     </div>
                                 </div>
                             )}
+
+                            {/* TAMPILAN MODE 2: TABEL SPREADSHEET LAMA */}
+                            {editorViewMode === 'table' && (
+                                <div className="space-y-4">
+                                    {(lessonData.textData || []).map((paragraph, pIndex) => (
+                                        <div key={pIndex} className="bg-card p-4 rounded-3xl border border-border space-y-3">
+                                            <span className="text-xs font-bold text-muted-foreground block">Paragraf #{pIndex + 1}</span>
+                                            <div className="space-y-2">
+                                                {paragraph.map((word, wIndex) => (
+                                                    <div key={wIndex} className="grid grid-cols-12 gap-2 items-center bg-muted/30 p-2 rounded-2xl border border-border">
+                                                        <div className="col-span-3">
+                                                            <input
+                                                                className="w-full px-2 py-1 text-right font-arabic font-bold text-sm bg-background border border-border rounded-xl text-foreground"
+                                                                value={word.berharakat || ''}
+                                                                onChange={(e) => handleWordChange(pIndex, wIndex, 'berharakat', e.target.value)}
+                                                                dir="rtl"
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-3">
+                                                            <input
+                                                                className="w-full px-2 py-1 text-xs bg-background border border-border rounded-xl text-foreground"
+                                                                placeholder="Terjemahan..."
+                                                                value={word.terjemahan || ''}
+                                                                onChange={(e) => handleWordChange(pIndex, wIndex, 'terjemahan', e.target.value)}
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-3">
+                                                            <input
+                                                                className="w-full px-2 py-1 text-xs font-mono font-bold text-primary bg-background border border-border rounded-xl"
+                                                                placeholder="Logat (top-right:م)..."
+                                                                value={typeof word.simbol_logat === 'string' ? word.simbol_logat : ''}
+                                                                onChange={(e) => handleWordChange(pIndex, wIndex, 'simbol_logat', e.target.value)}
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-2">
+                                                            <input
+                                                                className="w-full px-2 py-1 text-xs bg-background border border-border rounded-xl text-foreground"
+                                                                placeholder="Pegon..."
+                                                                value={word.pegon_id || word.pegon || ''}
+                                                                onChange={(e) => handleWordChange(pIndex, wIndex, 'pegon_id', e.target.value)}
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-1 text-center">
+                                                            <button
+                                                                onClick={() => handleDeleteWord(pIndex, wIndex)}
+                                                                className="text-muted-foreground hover:text-red-600 p-1 cursor-pointer"
+                                                            >
+                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* ---------------- TAB 2: INFORMASI & STATUS AKSES ---------------- */}
+                    {activeTab === 'metadata' && (
+                        <div className="space-y-5">
+                            {/* Card Status Akses Pro/Gratis */}
+                            <div 
+                                onClick={() => handleChange('isPremium', !lessonData.isPremium)}
+                                className={`p-5 rounded-3xl border transition-all cursor-pointer ${
+                                    lessonData.isPremium
+                                        ? 'bg-amber-500/10 border-amber-500/30'
+                                        : 'bg-emerald-500/10 border-emerald-500/30'
+                                }`}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`p-3 rounded-2xl ${
+                                            lessonData.isPremium ? 'bg-amber-500 text-white' : 'bg-emerald-500 text-white'
+                                        }`}>
+                                            {lessonData.isPremium ? <Lock className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+                                        </div>
+                                        <div>
+                                            <h4 className="font-bold text-sm text-foreground">
+                                                {lessonData.isPremium ? 'Bab Khusus Berbayar (Sorogan Pro)' : 'Bab Gratis (Pratinjau Terbuka)'}
+                                            </h4>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                {lessonData.isPremium
+                                                    ? 'Bab terkunci server-side. Hanya bisa dibaca oleh santri dengan hak sewa aktif.'
+                                                    : 'Bab terbuka bebas untuk semua pembaca tanpa login.'}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Switch Toggle */}
+                                    <div className={`w-12 h-6 flex items-center rounded-full p-1 transition-colors ${
+                                        lessonData.isPremium ? 'bg-amber-500' : 'bg-muted-foreground/30'
+                                    }`}>
+                                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
+                                            lessonData.isPremium ? 'translate-x-6' : 'translate-x-0'
+                                        }`} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Info Pokok Bab */}
+                            <div className="bg-card p-6 rounded-3xl border border-border space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-muted-foreground mb-1.5">
+                                            Pilih Kitab
+                                        </label>
+                                        <select
+                                            value={lessonData.bookSlug}
+                                            onChange={(e) => handleChange('bookSlug', e.target.value)}
+                                            className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs font-bold text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer"
+                                        >
+                                            {availableBooks.map(b => (
+                                                <option key={b.slug} value={b.slug}>📖 {b.title}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-muted-foreground mb-1.5">
+                                            Judul Bab (Latin)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={lessonData.title || ''}
+                                            onChange={(e) => handleChange('title', e.target.value)}
+                                            placeholder="Contoh: Pasal Menjelaskan Fardhu Wudhu"
+                                            className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary font-medium"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-muted-foreground mb-1.5 text-right">
+                                        Judul Bab (Arab)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={lessonData.titleArabic || ''}
+                                        onChange={(e) => handleChange('titleArabic', e.target.value)}
+                                        placeholder="فَصْلٌ فِي فُرُوضِ الْوُضُوءِ"
+                                        className="w-full px-3.5 py-2.5 text-right font-arabic font-bold text-base bg-background border border-border rounded-xl text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
+                                        dir="rtl"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-muted-foreground mb-1.5">
+                                        Terjemahan Lengkap Bab (Narasi Paragraf)
+                                    </label>
+                                    <textarea
+                                        rows={4}
+                                        value={lessonData.fullTranslation || ''}
+                                        onChange={(e) => handleChange('fullTranslation', e.target.value)}
+                                        placeholder="Terjemahan lengkap teks bab dalam satu atau beberapa alinea paragraf..."
+                                        className="w-full px-3.5 py-2.5 bg-background border border-border rounded-2xl text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary leading-relaxed"
+                                    />
+                                </div>
+
+                                {/* Panel Lipat: Pengaturan Lanjutan */}
+                                <div className="pt-2 border-t border-border">
+                                    <button
+                                        onClick={() => setShowAdvancedMeta(!showAdvancedMeta)}
+                                        className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer py-1"
+                                    >
+                                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                                        <span>{showAdvancedMeta ? "Sembunyikan Pengaturan Lanjutan" : "Tampilkan Pengaturan Lanjutan"}</span>
+                                    </button>
+
+                                    {showAdvancedMeta && (
+                                        <div className="pt-3 space-y-3 animate-in fade-in">
+                                            <div>
+                                                <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                                                    Referensi Kitab Asal / Catatan Kaki
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={lessonData.reference || ''}
+                                                    onChange={(e) => handleChange('reference', e.target.value)}
+                                                    placeholder="Contoh: Halaman 12, Cetakan Darul Kutub Ilmiyyah"
+                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl text-xs text-foreground"
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ---------------- TAB 3: SOAL & KUIS ---------------- */}
+                    {activeTab === 'quiz' && (
+                        <div className="space-y-5">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                                    <span>Latihan Soal Kuis Pemahaman</span>
+                                    <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
+                                        {(lessonData.quizData || []).length} Soal
+                                    </span>
+                                </h3>
+
+                                <button
+                                    onClick={handleAddQuiz}
+                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:bg-primary/90 transition cursor-pointer"
+                                >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Tambah Soal</span>
+                                </button>
+                            </div>
+
+                            {(lessonData.quizData || []).length === 0 ? (
+                                <div className="p-8 text-center bg-card rounded-3xl border border-border space-y-2">
+                                    <Sparkles className="w-8 h-8 mx-auto text-muted-foreground/40" />
+                                    <p className="text-xs font-bold text-foreground">Belum ada soal kuis di bab ini</p>
+                                    <p className="text-[11px] text-muted-foreground">Kuis membantu santri menguji pemahaman makna gandul dan i'rab.</p>
+                                </div>
+                            ) : (
+                                (lessonData.quizData || []).map((q, qIdx) => (
+                                    <div key={q.id || qIdx} className="bg-card p-5 rounded-3xl border border-border space-y-4">
+                                        <div className="flex items-center justify-between pb-2 border-b border-border">
+                                            <span className="font-bold text-xs text-primary">Soal #{qIdx + 1}</span>
+                                            <button
+                                                onClick={() => handleDeleteQuiz(qIdx)}
+                                                className="p-1 text-muted-foreground hover:text-red-600 rounded-lg transition cursor-pointer"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                                                Pertanyaan Soal
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={q.question || ''}
+                                                onChange={(e) => handleUpdateQuiz(qIdx, 'question', e.target.value)}
+                                                placeholder="Contoh: Apa kedudukan i'rab kata 'الْحَمْدُ'?"
+                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-xs text-foreground font-medium"
+                                            />
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="block text-[11px] font-bold text-muted-foreground">
+                                                Pilihan Jawaban (Klik radio untuk kunci jawaban benar):
+                                            </label>
+                                            {(q.options || ['', '', '', '']).map((opt, optIdx) => (
+                                                <div key={optIdx} className="flex items-center gap-2">
+                                                    <input
+                                                        type="radio"
+                                                        name={`correct-${qIdx}`}
+                                                        checked={q.correctAnswer === optIdx}
+                                                        onChange={() => handleUpdateQuiz(qIdx, 'correctAnswer', optIdx)}
+                                                        className="w-4 h-4 text-primary focus:ring-primary cursor-pointer"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        value={opt || ''}
+                                                        onChange={(e) => {
+                                                            const nextOpts = [...(q.options || ['', '', '', ''])];
+                                                            nextOpts[optIdx] = e.target.value;
+                                                            handleUpdateQuiz(qIdx, 'options', nextOpts);
+                                                        }}
+                                                        placeholder={`Pilihan ${String.fromCharCode(65 + optIdx)}...`}
+                                                        className={`flex-1 px-3 py-1.5 bg-background border rounded-xl text-xs text-foreground ${
+                                                            q.correctAnswer === optIdx ? 'border-primary ring-1 ring-primary font-bold' : 'border-border'
+                                                        }`}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                                                Penjelasan / Pembahasan Jawaban
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={q.explanation || ''}
+                                                onChange={(e) => handleUpdateQuiz(qIdx, 'explanation', e.target.value)}
+                                                placeholder="Penjelasan ringkas kenapa jawaban ini benar..."
+                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-xs text-muted-foreground"
+                                            />
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* Panel Live Preview Kanan (Split Screen Desktop) */}
+                {isSplitPreview && (
+                    <div className="hidden lg:block sticky top-20 max-h-[85vh] overflow-y-auto bg-card rounded-3xl border border-border p-6 shadow-xl scrollbar-thin">
+                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
+                            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                <Eye className="w-4 h-4 text-primary" />
+                                <span>Live Santri Reader Preview</span>
+                            </span>
+                            <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold">
+                                Real-time Sync
+                            </span>
                         </div>
 
-                        {/* Word detail slider in preview */}
-                        <BottomSlider
-                            isOpen={previewSliderState.isOpen}
-                            onClose={() => setPreviewSliderState(s => ({ ...s, isOpen: false }))}
-                        >
-                            {previewSliderState.content}
-                        </BottomSlider>
+                        {/* Reader Preview Simulator */}
+                        <div className="space-y-6">
+                            <div className="text-center space-y-1 pb-4 border-b border-border/60">
+                                <h3 className="text-lg font-bold text-foreground">{lessonData.title}</h3>
+                                {lessonData.titleArabic && (
+                                    <p className="font-arabic text-xl text-primary font-medium">{lessonData.titleArabic}</p>
+                                )}
+                            </div>
+
+                            <LessonContent
+                                textData={lessonData.textData || []}
+                                activeChapter={{ title: lessonData.title, titleArabic: lessonData.titleArabic }}
+                                selectedWord={null}
+                                onWordClick={() => {}}
+                            />
+
+                            {lessonData.fullTranslation && (
+                                <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                                    <h4 className="text-xs font-bold text-primary">Terjemahan Lengkap</h4>
+                                    <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">
+                                        {lessonData.fullTranslation}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Modal Pratinjau Pembaca Penuh */}
+            {isPreviewOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
+                    <div className="bg-background text-foreground border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl shadow-2xl space-y-6">
+                        <div className="flex items-center justify-between pb-3 border-b border-border">
+                            <div>
+                                <h3 className="text-base font-bold text-foreground">{lessonData.title}</h3>
+                                {lessonData.titleArabic && (
+                                    <p className="font-arabic text-lg text-primary">{lessonData.titleArabic}</p>
+                                )}
+                            </div>
+                            <button
+                                onClick={() => setIsPreviewOpen(false)}
+                                className="p-2 text-muted-foreground hover:text-foreground rounded-xl transition cursor-pointer"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <LessonContent
+                            textData={lessonData.textData || []}
+                            activeChapter={{ title: lessonData.title, titleArabic: lessonData.titleArabic }}
+                            selectedWord={null}
+                            onWordClick={() => {}}
+                        />
+
+                        {lessonData.fullTranslation && (
+                            <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                                <h4 className="text-xs font-bold text-primary">Terjemahan Lengkap</h4>
+                                <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">
+                                    {lessonData.fullTranslation}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
