@@ -74,42 +74,30 @@ const LessonContent = ({
       hasModeToggle = true;
     }
 
-    // Jika dalam mode baca biasa (tidak ada toggle interaktif kata yang aktif),
-    // klik pada kata yang memiliki data irab atau kamus akan langsung membuka modal/slider:
-    if (!hasModeToggle && wordData && (wordData.irab || wordData.kamus)) {
-      handleWordDoubleClick(wordData);
+        // Hanya buka bottom slider jika kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
+    if (!hasModeToggle && wordData) {
+      const rawText = (wordData.berharakat || wordData.gundul || '').trim();
+      const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
+      const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
+      
+      if (!isPunctuationOrSymbol && hasIrab) {
+        handleWordDoubleClick(wordData);
+      }
     }
   };
 
   const handleWordDoubleClick = (wordData) => {
     if (!wordData) return;
+    const rawText = (wordData.berharakat || wordData.gundul || '').trim();
+    const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
+    const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
 
-    let irabContent = null;
-    if (wordData.irab) {
-      irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
-    } else {
-      const transText = typeof wordData.terjemahan === 'object'
-        ? (wordData.terjemahan.indonesia || wordData.terjemahan.pegon_id || wordData.terjemahan.jawa)
-        : wordData.terjemahan;
-
-      irabContent = (
-        <div className="space-y-3 font-sans text-left">
-          {transText && (
-            <div className="bg-primary/5 p-3.5 rounded-2xl border border-primary/15">
-              <span className="text-[11px] font-bold text-primary uppercase tracking-wider block mb-1">
-                Terjemahan / Makna Kata:
-              </span>
-              <p className="text-sm font-semibold text-foreground">{transText}</p>
-            </div>
-          )}
-          {!wordData.kamus && (
-            <p className="text-xs text-muted-foreground italic">
-              Belum ada catatan i'rab khusus untuk lafadz ini. Gunakan tombol bendera di sudut atas untuk melaporkan kekeliruan atau mengusulkan tambahan keterangan.
-            </p>
-          )}
-        </div>
-      );
+    // Jangan buka bottom slider jika tidak memiliki penjelasan i'rab atau merupakan tanda baca / token
+    if (isPunctuationOrSymbol || !hasIrab) {
+      return;
     }
+
+    const irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
 
     setSliderState({
       isOpen: true,

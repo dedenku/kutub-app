@@ -194,30 +194,18 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
         }
     };
 
-        const handleWordDoubleClick = (wordData, isInteractive, wordResult) => {
+            const handleWordDoubleClick = (wordData, isInteractive, wordResult) => {
         if (!wordData) return;
+        const rawText = (wordData.berharakat || wordData.gundul || '').trim();
+        const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
+        const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
 
-        let irabContent = null;
-        if (wordData.irab) {
-            irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
-        } else {
-            const transText = typeof wordData.terjemahan === 'object'
-                ? (wordData.terjemahan.indonesia || wordData.terjemahan.pegon_id || wordData.terjemahan.jawa)
-                : wordData.terjemahan;
-
-            irabContent = (
-                <div className="space-y-3 font-sans text-left">
-                    {transText && (
-                        <div className="bg-primary/5 p-3.5 rounded-2xl border border-primary/15">
-                            <span className="text-[11px] font-bold text-primary uppercase tracking-wider block mb-1">
-                                Terjemahan / Makna Kata:
-                            </span>
-                            <p className="text-sm font-semibold text-foreground">{transText}</p>
-                        </div>
-                    )}
-                </div>
-            );
+        // Jangan buka bottom slider jika tidak memiliki penjelasan i'rab atau merupakan tanda baca / token
+        if (isPunctuationOrSymbol || !hasIrab) {
+            return;
         }
+
+        const irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
 
         setSliderState({
             isOpen: true,
