@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import StudioDashboard from './StudioDashboard';
 import StudioEditor from './StudioEditor';
 import { 
     fetchBooksFromSupabase, 
-    fetchChaptersFromSupabase, 
-    saveBookToSupabase, 
-    saveChapterToSupabase, 
-    deleteChapterFromSupabase 
+    fetchChaptersFromSupabase,
+    saveChapterToSupabase,
+    saveBookToSupabase,
+    deleteChapterFromSupabase
 } from '../../utils/supabaseBookService';
 
 class ErrorBoundary extends React.Component {
@@ -14,91 +15,82 @@ class ErrorBoundary extends React.Component {
         super(props);
         this.state = { hasError: false, error: null };
     }
-
     static getDerivedStateFromError(error) {
         return { hasError: true, error };
     }
-
     componentDidCatch(error, errorInfo) {
-        console.error("Studio Error:", error, errorInfo);
+        console.error("Studio error:", error, errorInfo);
     }
-
     render() {
         if (this.state.hasError) {
             return (
-                <div className="p-8 text-center text-red-600 bg-red-50 rounded-lg border border-red-200">
-                    <h2 className="text-xl font-bold mb-2">Terjadi Kesalahan di Studio</h2>
-                    <pre className="bg-white p-4 rounded text-left overflow-auto text-sm border border-red-100">
-                        {this.state.error && this.state.error.toString()}
-                    </pre>
-                    <button
-                        onClick={() => window.location.reload()}
-                        className="mt-4 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded transition cursor-pointer"
-                    >
-                        Muat Ulang Halaman
-                    </button>
+                <div className="min-h-screen bg-slate-900 text-slate-100 p-8 flex items-center justify-center">
+                    <div className="max-w-md bg-slate-800 p-6 rounded-2xl border border-slate-700 text-center space-y-4">
+                        <h2 className="text-lg font-bold text-red-400">Terjadi Kesalahan di Studio</h2>
+                        <p className="text-xs text-slate-400">{this.state.error?.message || 'Error tidak diketahui'}</p>
+                        <button
+                            onClick={() => window.location.href = '/studio'}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+                        >
+                            Muat Ulang Studio
+                        </button>
+                    </div>
                 </div>
             );
         }
-
         return this.props.children;
     }
 }
 
 const StudioPage = () => {
-    const [view, setView] = useState('dashboard'); // 'dashboard' | 'editor'
-    const [activeBookSlug, setActiveBookSlug] = useState(null); // null = Koleksi Kitab, slug = Daftar Bab
-    const [lessonsMap, setLessonsMap] = useState({});
-    const [editingLessonId, setEditingLessonId] = useState(null);
-    const [currentLessonData, setCurrentLessonData] = useState(null);
-    const [localMasterIndex, setLocalMasterIndex] = useState([]);
+    const { bookSlug: routeBookSlug, chapterSlug: routeChapterSlug } = useParams();
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    const isNewRoute = location.pathname.endsWith('/new');
+    const activeBookSlug = routeBookSlug || null;
+
     const [availableBooks, setAvailableBooks] = useState([]);
-    const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
+    const [localMasterIndex, setLocalMasterIndex] = useState([]);
+    const [lessonsMap, setLessonsMap] = useState({});
     const [isLoading, setIsLoading] = useState(true);
+    const [customCreatedData, setCustomCreatedData] = useState(null);
 
+    const [toast, setToast] = useState({
+        show: false,
+        message: "",
+        type: "success"
+    });
+
+        // Memuat seluruh metadata kitab dan bab langsung dari Supabase
     const loadStudioData = useCallback(async () => {
-        setIsLoading(true);
         try {
-            // 1. Ambil daftar seluruh kitab dari Supabase
-            const books = await fetchBooksFromSupabase();
-            if (books) {
+            setIsLoading(true);
+            const [books, allChapters] = await Promise.all([
+                fetchBooksFromSupabase(),
+                fetchChaptersFromSupabase() // Mengambil seluruh bab dari seluruh kitab
+            ]);
+
+            if (books && books.length > 0) {
                 setAvailableBooks(books);
+            }
 
-                // 2. Ambil seluruh bab dari seluruh kitab
-                let allChapters = [];
+            if (allChapters && allChapters.length > 0) {
                 const loadedLessons = {};
-
-                for (const book of books) {
-                    const chapters = await fetchChaptersFromSupabase(book.slug);
-                    chapters.forEach((chap, idx) => {
-                        const chapterSlug = chap.chapterSlug || chap.id;
-                        const fullId = `${book.slug}/${chapterSlug}`;
-                        const chapterObj = {
-                            ...chap,
-                            id: fullId,
-                            chapterSlug: chapterSlug,
-                            title: chap.title,
-                            titleArabic: chap.titleArabic || '',
-                            path: fullId,
-                            bookSlug: book.slug,
-                            bookTitle: book.title,
-                            isPremium: !chap.isFree,
-                            preview: (chap.textData?.[0]?.[0]?.terjemahan || chap.fullTranslation || "").substring(0, 100) + "...",
-                            lastModified: new Date().toISOString(),
-                            isSubChapter: chap.isSubChapter,
-                            isParent: chap.isParent,
-                            groupId: chap.groupId,
-                            chapterIndex: chap.chapterIndex ?? idx,
-                            isMdx: chap.chapterType === 'mdx'
-                        };
-                        allChapters.push(chapterObj);
-                        // Kunci kamus mutlak unik per kitab: bookSlug/chapterSlug
-                        loadedLessons[fullId] = chapterObj;
-                    });
-                }
+                allChapters.forEach(chapterObj => {
+                    const bSlug = (chapterObj.bookSlug || 'matan-taqrib').trim();
+                    const cSlug = (chapterObj.chapterSlug || chapterObj.id).trim();
+                    const fullId = `${bSlug}/${cSlug}`;
+                    loadedLessons[fullId] = chapterObj;
+                    loadedLessons[cSlug] = chapterObj;
+                    if (chapterObj.id) loadedLessons[chapterObj.id] = chapterObj;
+                });
 
                 setLessonsMap(loadedLessons);
                 setLocalMasterIndex(allChapters);
+            } else {
+                setLessonsMap({});
+                setLocalMasterIndex([]);
             }
         } catch (err) {
             console.error("Gagal memuat data studio dari Supabase:", err);
@@ -111,61 +103,41 @@ const StudioPage = () => {
         loadStudioData();
     }, [loadStudioData]);
 
+    // Navigasi & Aksi Editor
     const handleEditLesson = (lessonId) => {
-        let lessonData = lessonsMap[lessonId];
-        if (!lessonData) {
-            const found = localMasterIndex.find(l => 
-                l.id === lessonId || 
-                l.path === lessonId || 
-                (typeof l.id === 'string' && l.id.endsWith(`/${lessonId}`))
-            );
-            if (found) {
-                lessonData = lessonsMap[found.id] || found;
-            }
-        }
-        if (lessonData) {
-            const dataCopy = JSON.parse(JSON.stringify(lessonData));
-            setCurrentLessonData(dataCopy);
-            setEditingLessonId(lessonId);
-            if (dataCopy.bookSlug) {
-                setActiveBookSlug(dataCopy.bookSlug);
-            }
-            setView('editor');
+        let bSlug = routeBookSlug;
+        let cSlug = lessonId;
+
+        if (typeof lessonId === 'string' && lessonId.includes('/')) {
+            const parts = lessonId.split('/');
+            bSlug = parts[0];
+            cSlug = parts.slice(1).join('/');
         } else {
-            console.error("Daftar lessonsMap yang tersedia:", Object.keys(lessonsMap));
-            alert(`Gagal memuat data pelajaran studio. ID: ${lessonId}`);
+            const found = localMasterIndex.find(l => l.id === lessonId || l.chapterSlug === lessonId);
+            if (found) {
+                bSlug = found.bookSlug || bSlug;
+                cSlug = found.chapterSlug || found.id;
+            }
         }
+
+        bSlug = bSlug || availableBooks[0]?.slug || 'matan-taqrib';
+        navigate(`/studio/${bSlug}/${cSlug}`);
     };
 
     const handleCreateLesson = (newLessonData) => {
+        const targetBook = newLessonData?.bookSlug || activeBookSlug || availableBooks[0]?.slug || 'matan-taqrib';
         if (newLessonData) {
-            setCurrentLessonData(newLessonData);
-            setEditingLessonId(null);
-            if (newLessonData.bookSlug) {
-                setActiveBookSlug(newLessonData.bookSlug);
-            }
-            setView('editor');
-            return;
+            setCustomCreatedData(newLessonData);
+        } else {
+            setCustomCreatedData(null);
         }
-
-        setCurrentLessonData({
-            title: "",
-            titleArabic: "",
-            bookSlug: availableBooks[0]?.slug || "matan-taqrib",
-            isPremium: false,
-            textData: [[]],
-            quizData: [],
-            fullTranslation: "",
-            reference: ""
-        });
-        setEditingLessonId(null);
-        setView('editor');
+        navigate(`/studio/${targetBook}/new`);
     };
 
     const handleDeleteLesson = async (lessonId) => {
         const lesson = localMasterIndex.find(l => l.id === lessonId);
         if (lesson) {
-            const chapterSlug = lessonId.split('/').pop();
+            const chapterSlug = lesson.chapterSlug || lessonId.split('/').pop();
             await deleteChapterFromSupabase(lesson.bookSlug, chapterSlug);
             setLocalMasterIndex(prev => prev.filter(l => l.id !== lessonId));
             setToast({
@@ -209,6 +181,12 @@ const StudioPage = () => {
                 type: 'success'
             });
             loadStudioData();
+
+            // Jika sebelumnya di /new, arahkan ke rute bab yang baru disimpan
+            const newChapterSlug = updatedData.chapterSlug || updatedData.id?.split('/').pop();
+            if (isNewRoute && newChapterSlug) {
+                navigate(`/studio/${updatedData.bookSlug}/${newChapterSlug}`, { replace: true });
+            }
         } catch (err) {
             setToast({
                 show: true,
@@ -218,6 +196,40 @@ const StudioPage = () => {
         }
         setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
     };
+
+    // Resolusi Data Editor jika sedang di rute Editor
+    let editorInitialData = null;
+    let editorLessonId = null;
+
+    if (isNewRoute) {
+        editorInitialData = customCreatedData || {
+            title: "",
+            titleArabic: "",
+            bookSlug: routeBookSlug || availableBooks[0]?.slug || "matan-taqrib",
+            isPremium: false,
+            textData: [[]],
+            quizData: [],
+            fullTranslation: "",
+            reference: ""
+        };
+        editorLessonId = null;
+    } else if (routeChapterSlug) {
+        const fullId = `${routeBookSlug}/${routeChapterSlug}`;
+        const found = lessonsMap[fullId] || 
+            lessonsMap[routeChapterSlug] || 
+            localMasterIndex.find(l => 
+                (l.bookSlug === routeBookSlug && l.chapterSlug === routeChapterSlug) ||
+                l.id === fullId || 
+                l.id === routeChapterSlug
+            );
+
+        if (found) {
+            editorInitialData = JSON.parse(JSON.stringify(found));
+            editorLessonId = found.id || fullId;
+        }
+    }
+
+    const isEditorView = isNewRoute || Boolean(routeChapterSlug);
 
     return (
         <ErrorBoundary>
@@ -238,12 +250,22 @@ const StudioPage = () => {
                             </div>
                         </div>
 
-                        <a 
-                            href="/"
-                            className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                        >
-                            ← Kembali ke Perpustakaan
-                        </a>
+                        <div className="flex items-center gap-2">
+                            {isEditorView && (
+                                <button
+                                    onClick={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
+                                    className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground border border-border transition cursor-pointer"
+                                >
+                                    ← Dashboard Studio
+                                </button>
+                            )}
+                            <a 
+                                href="/"
+                                className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                            >
+                                🏠 Kembali ke Perpustakaan
+                            </a>
+                        </div>
                     </header>
 
                     {toast.show && (
@@ -256,29 +278,49 @@ const StudioPage = () => {
                         </div>
                     )}
 
-                    {view === 'dashboard' ? (
+                    {isEditorView ? (
+                        isLoading ? (
+                            <div className="p-12 text-center space-y-3">
+                                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+                                <p className="text-sm font-semibold text-muted-foreground">Memuat Bab Studio...</p>
+                            </div>
+                        ) : editorInitialData ? (
+                            <StudioEditor
+                                initialData={editorInitialData}
+                                lessonId={editorLessonId}
+                                availableBooks={availableBooks}
+                                allLessons={localMasterIndex}
+                                onBack={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
+                                onSave={handleSaveLesson}
+                            />
+                        ) : (
+                            <div className="bg-card border border-border rounded-3xl p-10 text-center space-y-4 shadow-xs">
+                                <h3 className="text-base font-bold text-foreground">Bab Tidak Ditemukan</h3>
+                                <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                                    Bab dengan slug <code>{routeChapterSlug}</code> pada kitab <code>{routeBookSlug}</code> tidak ditemukan di database cloud.
+                                </p>
+                                <button
+                                    onClick={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
+                                    className="px-5 py-2.5 bg-primary text-primary-foreground font-bold text-xs rounded-xl hover:bg-primary/90 transition cursor-pointer"
+                                >
+                                    Kembali ke Dashboard Kitab
+                                </button>
+                            </div>
+                        )
+                    ) : (
                         <StudioDashboard
                             lessons={localMasterIndex}
                             lessonsMap={lessonsMap}
                             availableBooks={availableBooks}
                             isLoading={isLoading}
                             activeBookSlug={activeBookSlug}
-                            onSelectBook={setActiveBookSlug}
+                            onSelectBook={(slug) => navigate(slug ? `/studio/${slug}` : '/studio')}
                             onEdit={handleEditLesson}
                             onCreate={handleCreateLesson}
                             onDelete={handleDeleteLesson}
                             onUpdateOrder={handleUpdateOrder}
                             onSaveManifest={handleSaveManifest}
                             onRefresh={loadStudioData}
-                        />
-                    ) : (
-                        <StudioEditor
-                            initialData={currentLessonData}
-                            lessonId={editingLessonId}
-                            availableBooks={availableBooks}
-                            allLessons={localMasterIndex}
-                            onBack={() => setView('dashboard')}
-                            onSave={handleSaveLesson}
                         />
                     )}
                 </div>

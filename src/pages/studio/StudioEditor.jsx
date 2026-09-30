@@ -131,18 +131,25 @@ const StudioEditor = ({
     }, [redoStack, lessonData]);
 
     // Update word property
-    const handleUpdateWord = (field, value) => {
+    const handleUpdateWord = (fieldOrObj, value) => {
         if (!selectedWordLoc) return;
         pushSnapshot(lessonData);
         const { pIndex, wIndex } = selectedWordLoc;
-        const nextData = JSON.parse(JSON.stringify(lessonData));
-        if (nextData.textData?.[pIndex]?.[wIndex]) {
-            nextData.textData[pIndex][wIndex][field] = value;
-            if (field === 'berharakat' && !nextData.textData[pIndex][wIndex].gundul) {
-                nextData.textData[pIndex][wIndex].gundul = removeHarakat(value);
+        setLessonData(prev => {
+            const nextData = JSON.parse(JSON.stringify(prev));
+            if (nextData.textData?.[pIndex]?.[wIndex]) {
+                const target = nextData.textData[pIndex][wIndex];
+                if (typeof fieldOrObj === 'object' && fieldOrObj !== null) {
+                    Object.assign(target, fieldOrObj);
+                } else {
+                    target[fieldOrObj] = value;
+                    if (fieldOrObj === 'berharakat' && !target.gundul) {
+                        target.gundul = removeHarakat(value);
+                    }
+                }
             }
-            setLessonData(nextData);
-        }
+            return nextData;
+        });
     };
 
     // Apply translation to all identical words in chapter
@@ -175,7 +182,7 @@ const StudioEditor = ({
     };
 
     // Add Word
-    const handleAddWord = (pIndex, targetWIndex = null) => {
+    const handleAddWord = (pIndex, targetWIndex = null, position = 'after') => {
         pushSnapshot(lessonData);
         const nextData = JSON.parse(JSON.stringify(lessonData));
         const newWord = {
@@ -196,9 +203,15 @@ const StudioEditor = ({
         if (!p) return;
 
         if (targetWIndex !== null && targetWIndex >= 0 && targetWIndex < p.length) {
-            p.splice(targetWIndex + 1, 0, newWord);
-            setLessonData(nextData);
-            setSelectedWordLoc({ pIndex, wIndex: targetWIndex + 1 });
+            if (position === 'before') {
+                p.splice(targetWIndex, 0, newWord);
+                setLessonData(nextData);
+                setSelectedWordLoc({ pIndex, wIndex: targetWIndex });
+            } else {
+                p.splice(targetWIndex + 1, 0, newWord);
+                setLessonData(nextData);
+                setSelectedWordLoc({ pIndex, wIndex: targetWIndex + 1 });
+            }
         } else {
             p.push(newWord);
             setLessonData(nextData);
@@ -514,7 +527,7 @@ const StudioEditor = ({
             </div>
 
             {/* Layout Utama Editor */}
-            <div className={`grid gap-6 ${isSplitView ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}>
+            <div className={`grid gap-6 ${isSplitView ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'} items-start`}>
                 {/* Panel Kiri: Naskah Flowing / Metadata */}
                 <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-8'} space-y-6`}>
                     {/* Tab Pilihan Konten */}
@@ -626,7 +639,7 @@ const StudioEditor = ({
                 </div>
 
                 {/* Panel Kanan: Inspector Kata */}
-                <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'}`}>
+                <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'} sticky top-4 z-20`}>
                     <WordInspector
                         word={selectedWord}
                         selectedWordLoc={selectedWordLoc}

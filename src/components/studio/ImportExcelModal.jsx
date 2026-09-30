@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { 
     FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, 
@@ -16,11 +16,28 @@ export const ImportExcelModal = ({
     onOpenInEditor
 }) => {
     const [file, setFile] = useState(null);
-    const [targetBook, setTargetBook] = useState(selectedBookSlug !== 'all' ? selectedBookSlug : (availableBooks[0]?.slug || 'matan-taqrib'));
+    const targetBook = (selectedBookSlug && selectedBookSlug !== 'all') 
+        ? selectedBookSlug 
+        : (availableBooks[0]?.slug || 'matan-taqrib');
+    
+    const activeBookObj = availableBooks.find(b => b.slug === targetBook) || {
+        title: targetBook.replace(/-/g, ' ').toUpperCase(),
+        slug: targetBook
+    };
+
     const [parsedData, setParsedData] = useState(null);
     const [isProcessing, setIsProcessing] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | success
+
+    useEffect(() => {
+        if (isOpen) {
+            setFile(null);
+            setParsedData(null);
+            setErrorMsg('');
+            setSaveStatus('idle');
+        }
+    }, [isOpen, targetBook]);
 
     if (!isOpen) return null;
 
@@ -33,10 +50,10 @@ export const ImportExcelModal = ({
             const metaRows = [
                 ['Key', 'Value'],
                 ['Judul Latin', 'Fardhu-Fardhu Wudhu'],
-                ['Judul Arab', 'فَصْلٌ فِي فُرُوضِ الْوُضُوءِ'],
+                ['Judul Arab', 'فَصْلٌ فِي فُرُوْضِ الْوُضُوْءِ'],
                 ['Status Berbayar (Pro)', 'Gratis'],
                 ['Terjemahan Lengkap', 'Fardhu wudhu ada enam perkara: pertama niat saat membasuh wajah...'],
-                ['Referensi', 'Matan Al-Ghayah wat-Taqrib']
+                ['Referensi', activeBookObj.title || 'Matan Al-Ghayah wat-Taqrib']
             ];
             const wsMeta = XLSX.utils.aoa_to_sheet(metaRows);
             XLSX.utils.book_append_sheet(wb, wsMeta, 'Info Bab');
@@ -44,11 +61,11 @@ export const ImportExcelModal = ({
             // Sheet 2: Materi Kata
             const materiRows = [
                 ['Teks Arab (Harakat)', 'Terjemahan Kata', 'Rumus Logat', 'Makna Pegon', "I'rab & Nahwu", 'Tasykil', 'Kamus'],
-                ['فَصْلٌ', 'bermula ini satu pasal', 'top-right:م', 'utawi iki iku sak fasal', "Khabar dari mubtada mahdzuf", '', ''],
-                ['فُرُوضُ', 'adapun fardhu-fardhu', 'top-right:م', 'utawi piro-piro fardhune', 'Mubtada marfu bil dhammah', '', ''],
-                ['الْوُضُوءِ', 'wudhu', 'bottom:مضاف إليه', 'wudhu', 'Mudhaf ilaih majrur bil kasrah', '', ''],
-                ['سِتَّةُ', 'itu ada enam', 'bottom:خ', 'iku enem piro-piro', 'Khabar mubtada', '', ''],
-                ['أَشْيَاءَ', 'perkara', 'bottom:مضاف إليه', 'perkoro', 'Tamyiz / Mudhaf ilaih majrur bil fathah', '', '']
+                ['فَصْلٌ', 'bermula ini satu pasal', 'top-right:U.', 'utawi iki iku sak fasal', "Khabar dari mubtada mahdzuf", '', ''],
+                ['فُرُوْضُ', 'adapun fardhu-fardhu', 'top-right:U.', 'utawi piro-piro fardhune', 'Mubtada marfu bil dhammah', '', ''],
+                ['الْوُضُوْءِ', 'wudhu', 'bottom:U.O O U? OU,USU', 'wudhu', 'Mudhaf ilaih majrur bil kasrah', '', ''],
+                ['سِتَّةُ', 'itu ada enam', 'bottom:Or', 'iku enem piro-piro', 'Khabar mubtada', '', ''],
+                ['أَشْيَاءَ', 'perkara', 'bottom:U.O O U? OU,USU', 'perkoro', 'Tamyiz / Mudhaf ilaih majrur bil fathah', '', '']
             ];
             const wsMateri = XLSX.utils.aoa_to_sheet(materiRows);
             XLSX.utils.book_append_sheet(wb, wsMateri, 'Materi');
@@ -58,7 +75,7 @@ export const ImportExcelModal = ({
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'templat-materi-kitab.xlsx';
+            a.download = `templat-materi-${targetBook}.xlsx`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -89,55 +106,66 @@ export const ImportExcelModal = ({
                 let fullTranslation = '';
                 let reference = '';
 
-                // Cek sheet "Info Bab" / "Metadata" jika ada
-                const metaSheetName = wb.SheetNames.find(n => /info|meta/i.test(n));
-                if (metaSheetName) {
-                    const metaSheet = wb.Sheets[metaSheetName];
-                    const metaJson = XLSX.utils.sheet_to_json(metaSheet, { header: 1 });
-                    metaJson.forEach(row => {
-                        if (!row || !row[0]) return;
-                        const key = String(row[0]).toLowerCase();
-                        const val = String(row[1] || '').trim();
-                        if (key.includes('latin') || key.includes('judul latin') || key === 'title') title = val || title;
-                        if (key.includes('arab') || key === 'titlearabic') titleArabic = val;
-                        if (key.includes('pro') || key.includes('premium') || key.includes('bayar')) isPremium = /ya|true|pro|1/i.test(val);
-                        if (key.includes('terjemahan') || key.includes('fulltranslation')) fullTranslation = val;
-                        if (key.includes('referensi') || key.includes('reference')) reference = val;
+                // A. Baca Sheet "Info Bab" jika tersedia
+                const infoSheetName = wb.SheetNames.find(n => /info|meta|bab/i.test(n));
+                if (infoSheetName) {
+                    const infoSheet = wb.Sheets[infoSheetName];
+                    const infoJson = XLSX.utils.sheet_to_json(infoSheet, { header: 1 });
+                    infoJson.forEach(row => {
+                        if (!row || row.length < 2) return;
+                        const k = String(row[0] || '').toLowerCase().trim();
+                        const v = String(row[1] || '').trim();
+                        if (k.includes('judul latin') || k === 'judul' || k === 'title') title = v || title;
+                        if (k.includes('judul arab') || k.includes('arabic') || k === 'title_ar') titleArabic = v;
+                        if (k.includes('status') || k.includes('berbayar') || k.includes('premium') || k.includes('akses')) {
+                            isPremium = /pro|berbayar|premium|locked|kunci/i.test(v);
+                        }
+                        if (k.includes('terjemahan') || k.includes('arti') || k.includes('translation')) fullTranslation = v;
+                        if (k.includes('referensi') || k.includes('kitab') || k.includes('sumber')) reference = v;
                     });
                 }
 
-                // Cek sheet "Materi" atau sheet pertama
-                const materiSheetName = wb.SheetNames.find(n => /materi|data|teks/i.test(n)) || wb.SheetNames[0];
+                // B. Baca Sheet "Materi" / Kata
+                const materiSheetName = wb.SheetNames.find(n => /materi|kata|text|naskah|content/i.test(n)) || wb.SheetNames[0];
                 const materiSheet = wb.Sheets[materiSheetName];
-                const rows = XLSX.utils.sheet_to_json(materiSheet, { header: 1 });
+                const materiRows = XLSX.utils.sheet_to_json(materiSheet, { header: 1 });
 
-                if (rows.length < 2) {
-                    throw new Error('Sheet materi tidak memiliki baris data yang cukup.');
+                if (!materiRows || materiRows.length === 0) {
+                    throw new Error('Sheet materi tidak memiliki baris data.');
                 }
 
-                // Deteksi header kolom
-                const header = rows[0].map(h => String(h || '').toLowerCase());
-                let colArab = header.findIndex(h => h.includes('arab') || h.includes('teks') || h.includes('harakat'));
-                let colTrans = header.findIndex(h => h.includes('terjemahan') || h.includes('arti'));
-                let colLogat = header.findIndex(h => h.includes('logat') || h.includes('rumus'));
-                let colPegon = header.findIndex(h => h.includes('pegon'));
-                let colIrab = header.findIndex(h => h.includes('irab') || h.includes('nahwu'));
-                let colTasykil = header.findIndex(h => h.includes('tasykil'));
-                let colKamus = header.findIndex(h => h.includes('kamus'));
+                // Temukan baris header
+                let headerRowIndex = 0;
+                let colArab = 0, colTrans = 1, colLogat = 2, colPegon = 3, colIrab = 4, colTasykil = 5, colKamus = 6;
 
-                if (colArab === -1) colArab = 0;
-                if (colTrans === -1) colTrans = 1;
-                if (colLogat === -1) colLogat = 2;
-                if (colPegon === -1) colPegon = 3;
-                if (colIrab === -1) colIrab = 4;
+                for (let i = 0; i < Math.min(5, materiRows.length); i++) {
+                    const row = materiRows[i];
+                    if (!Array.isArray(row)) continue;
+                    const rStr = row.join(' ').toLowerCase();
+                    if (rStr.includes('arab') || rStr.includes('kata') || rStr.includes('teks')) {
+                        headerRowIndex = i;
+                        row.forEach((col, cIdx) => {
+                            const c = String(col || '').toLowerCase();
+                            if (c.includes('arab') || c.includes('harakat') || c.includes('teks')) colArab = cIdx;
+                            else if (c.includes('terjemah') || c.includes('arti') || c.includes('makna')) colTrans = cIdx;
+                            else if (c.includes('logat') || c.includes('rumus') || c.includes('gandul')) colLogat = cIdx;
+                            else if (c.includes('pegon') || c.includes('jawa') || c.includes('sunda')) colPegon = cIdx;
+                            else if (c.includes('irab') || c.includes("i'rab") || c.includes('nahwu')) colIrab = cIdx;
+                            else if (c.includes('tasykil') || c.includes('tashkil')) colTasykil = cIdx;
+                            else if (c.includes('kamus') || c.includes('catatan') || c.includes('penjelasan')) colKamus = cIdx;
+                        });
+                        break;
+                    }
+                }
 
+                // Ekstraksi data kata dan paragraf
                 const textData = [[]];
                 let totalWords = 0;
                 let translatedWords = 0;
 
-                for (let r = 1; r < rows.length; r++) {
-                    const row = rows[r];
-                    if (!row || row.length === 0 || row.every(cell => !cell || !String(cell).trim())) {
+                for (let r = headerRowIndex + 1; r < materiRows.length; r++) {
+                    const row = materiRows[r];
+                    if (!row || row.length === 0 || row.every(c => c === undefined || c === '')) {
                         // Baris kosong = Pemisah Paragraf
                         if (textData[textData.length - 1].length > 0) {
                             textData.push([]);
@@ -148,8 +176,40 @@ export const ImportExcelModal = ({
                     const rawArab = String(row[colArab] || '').trim();
                     if (!rawArab) continue;
 
-                    if (rawArab === '||' || rawArab === '[shatr]') {
-                        textData[textData.length - 1].push({ isShatrDivider: true });
+                    if (rawArab === '||' || rawArab === '[shatr]' || rawArab === '❖' || rawArab === '|*|') {
+                        textData[textData.length - 1].push({ 
+                            isShatrDivider: true,
+                            isDecoratedShatr: rawArab === '❖' || rawArab === '|*|',
+                            berharakat: rawArab,
+                            gundul: rawArab
+                        });
+                        continue;
+                    }
+
+                    if (rawArab === '||||' || rawArab === '[bayt]' || rawArab === '[bait]') {
+                        textData[textData.length - 1].push({
+                            isBaitDivider: true,
+                            berharakat: '||||',
+                            gundul: '||||'
+                        });
+                        continue;
+                    }
+
+                    if (rawArab === '[SYAIR]' || rawArab === '[syair]') {
+                        textData[textData.length - 1].push({
+                            isSyairStart: true,
+                            berharakat: '[SYAIR]',
+                            gundul: '[SYAIR]'
+                        });
+                        continue;
+                    }
+
+                    if (rawArab === '[/SYAIR]' || rawArab === '[/syair]' || rawArab === '[SYAIR/]') {
+                        textData[textData.length - 1].push({
+                            isSyairEnd: true,
+                            berharakat: '[/SYAIR]',
+                            gundul: '[/SYAIR]'
+                        });
                         continue;
                     }
 
@@ -188,7 +248,7 @@ export const ImportExcelModal = ({
                     bookSlug: targetBook,
                     isPremium,
                     fullTranslation,
-                    reference,
+                    reference: reference || activeBookObj.title,
                     textData: cleanTextData,
                     totalParagraphs: cleanTextData.length,
                     totalWords,
@@ -270,7 +330,7 @@ export const ImportExcelModal = ({
                         <div className="space-y-1">
                             <h4 className="text-base font-bold text-foreground">Bab Berhasil Di-import ke Supabase!</h4>
                             <p className="text-xs text-muted-foreground">
-                                Sebanyak <strong>{parsedData.totalWords} kata</strong> dalam <strong>{parsedData.totalParagraphs} paragraf</strong> telah tersimpan langsung di database.
+                                Sebanyak <strong>{parsedData.totalWords} kata</strong> dalam <strong>{parsedData.totalParagraphs} paragraf</strong> telah tersimpan langsung di database pada kitab <strong>{activeBookObj.title}</strong>.
                             </p>
                         </div>
                         <button
@@ -282,52 +342,59 @@ export const ImportExcelModal = ({
                     </div>
                 ) : (
                     <div className="space-y-5">
-                        {/* Target Kitab & Unduh Templat */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                            <div>
-                                <label className="block text-xs font-bold text-muted-foreground mb-1.5">
-                                    Simpan ke Kitab:
-                                </label>
-                                <select
-                                    value={targetBook}
-                                    onChange={(e) => setTargetBook(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs font-bold text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer"
-                                >
-                                    {availableBooks.map(b => (
-                                        <option key={b.slug} value={b.slug}>📖 {b.title}</option>
-                                    ))}
-                                </select>
+                        {/* Target Kitab Aktif (Otomatis Sesuai Kitab yang Dibuka) & Unduh Templat */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-3 flex items-center justify-between">
+                                <div className="flex items-center gap-2.5 overflow-hidden">
+                                    <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                        <BookOpen className="w-4 h-4" />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Target Kitab Terpilih</span>
+                                        <h4 className="text-xs font-bold text-foreground truncate" title={activeBookObj.title}>
+                                            {activeBookObj.title}
+                                        </h4>
+                                    </div>
+                                </div>
+                                <span className="text-[10px] font-mono px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-lg shrink-0">
+                                    {targetBook}
+                                </span>
                             </div>
 
                             <button
+                                type="button"
                                 onClick={handleDownloadTemplate}
-                                className="px-3.5 py-2.5 border border-border hover:bg-muted text-foreground rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
-                                title="Unduh contoh file Excel berformat standar"
+                                className="w-full py-2.5 px-3 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                             >
-                                <Download className="w-3.5 h-3.5 text-primary" />
-                                <span>Unduh Templat Excel</span>
+                                <Download className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                                <span>Unduh Format Excel (.xlsx)</span>
                             </button>
                         </div>
 
-                        {/* Dropzone Upload */}
+                        {/* Drag & Drop Upload Zone */}
                         {!parsedData && (
-                            <div className="border-2 border-dashed border-border hover:border-primary/50 rounded-3xl p-8 text-center space-y-3 bg-muted/20 transition-colors">
+                            <div className="border-2 border-dashed border-border hover:border-primary/50 transition-colors rounded-3xl p-8 text-center bg-muted/20">
                                 <input
                                     type="file"
-                                    id="excel-upload"
+                                    id="excel-file-upload"
                                     accept=".xlsx, .xls"
                                     onChange={handleFileChange}
+                                    disabled={isProcessing}
                                     className="hidden"
                                 />
                                 <label
-                                    htmlFor="excel-upload"
-                                    className="cursor-pointer space-y-2 block"
+                                    htmlFor="excel-file-upload"
+                                    className="cursor-pointer flex flex-col items-center justify-center space-y-2.5"
                                 >
-                                    <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-                                        <Upload className="w-6 h-6" />
+                                    <div className="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                                        {isProcessing ? (
+                                            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                        ) : (
+                                            <Upload className="w-6 h-6" />
+                                        )}
                                     </div>
                                     <h4 className="text-sm font-bold text-foreground">
-                                        {file ? file.name : 'Pilih Berkas Excel (.xlsx)'}
+                                        {isProcessing ? 'Memproses berkas Excel...' : (file ? file.name : 'Pilih Berkas Excel')}
                                     </h4>
                                     <p className="text-xs text-muted-foreground">
                                         Klik di sini untuk mengunggah berkas materi bab Excel Anda
@@ -387,7 +454,7 @@ export const ImportExcelModal = ({
                                     </div>
                                 </div>
 
-                                {/* Tabel Cuplikan Kata (10 Kata Pertama) */}
+                                {/* Tabel Cuplikan Kata (6 Kata Pertama) */}
                                 <div className="space-y-1.5">
                                     <span className="text-[11px] font-bold text-muted-foreground">Cuplikan 6 Kata Pertama:</span>
                                     <div className="border border-border rounded-2xl overflow-hidden text-xs">

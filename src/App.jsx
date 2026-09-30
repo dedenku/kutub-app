@@ -68,6 +68,18 @@ function App() {
                 <Route path="/book" element={<Navigate to="/book/matan-taqrib" replace />} />
                 <Route path="/rumus-logat" element={<RumuzLogatPage />} />
                 <Route path="/studio" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/panduan-penggunaan" element={<HowToUsePage />} />
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsOfServicePage />} />

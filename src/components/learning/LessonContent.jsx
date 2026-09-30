@@ -128,13 +128,15 @@ const LessonContent = ({
   };
 
   // Pemrosesan teks paragraf menjadi prosa & kelompok syair
-  const processParagraphItems = (paragraph) => {
+    const processParagraphItems = (paragraph) => {
+    if (!paragraph || !Array.isArray(paragraph)) return [];
+
     const items = [];
     let currentProse = [];
     let currentStanzas = [];
     let currentShadr = [];
     let currentAjuz = [];
-    let currentSection = 'shadr';
+    let currentSection = 'shadr'; // 'shadr' | 'ajuz'
     let currentIsDecorated = false;
     let inSyair = false;
 
@@ -170,38 +172,62 @@ const LessonContent = ({
 
     paragraph.forEach((word, wIndex) => {
       const wordObj = { ...word, _originalIndex: wIndex };
+      const gundul = (word.gundul || '').trim();
+      const berharakat = (word.berharakat || '').trim();
+      const rawArab = (berharakat || gundul).trim();
 
-      // Shatr Divider (Pemisah Shadr ke 'Ajuz)
-      if (word.isShatrDivider || word.isHemistichBreak || word.berharakat === '||' || word.berharakat === '|*|') {
-        inSyair = true;
+      // 1. Penanda Awal Syair [SYAIR]
+      const isAwalSyair = Boolean(word.isSyairStart || gundul === '[SYAIR]' || berharakat === '[SYAIR]');
+      if (isAwalSyair) {
         flushProse();
+        inSyair = true;
+        currentSection = 'shadr';
+        return;
+      }
+
+      // 2. Penanda Akhir Syair [/SYAIR]
+      const isAkhirSyair = Boolean(word.isSyairEnd || gundul === '[/SYAIR]' || berharakat === '[/SYAIR]' || gundul === '[SYAIR/]' || berharakat === '[SYAIR/]');
+      if (isAkhirSyair) {
+        flushSyair();
+        inSyair = false;
+        return;
+      }
+
+      // 3. Shatr Divider (Pemisah Tengah Bait: Shadr ke 'Ajuz)
+      const isShatr = Boolean(word.isShatrDivider || word.isHemistichBreak || gundul === '||' || berharakat === '||' || gundul === '|*|' || berharakat === '|*|' || gundul === '❖' || berharakat === '❖' || gundul === '⁕' || berharakat === '⁕');
+      if (isShatr) {
+        // Jika belum masuk blok syair atau Shadr masih kosong tapi ada kata di currentProse, jadikan kata-kata tersebut sebagai Shadr!
+        if (!inSyair || currentShadr.length === 0) {
+          if (currentProse.length > 0) {
+            currentShadr = [...currentProse];
+            currentProse = [];
+          }
+        }
+        inSyair = true;
         currentSection = 'ajuz';
-        if (word.isDecoratedShatr || word.berharakat === '|*|') {
+        if (word.isDecoratedShatr || gundul === '|*|' || berharakat === '|*|' || gundul === '❖' || berharakat === '❖' || gundul === '⁕' || berharakat === '⁕') {
           currentIsDecorated = true;
         }
         return;
       }
 
-      // Bayt Divider (Pemisah Bait ke Bait Baru)
-      if (word.isBaitDivider || word.isBaytBreak || word.berharakat === '||||') {
+      // 4. Bayt Divider (Pemisah Akhir Bait: Bait 1 selesai, lanjut Shadr Bait 2)
+      const isBayt = Boolean(word.isBaitDivider || word.isBaytBreak || gundul === '||||' || berharakat === '||||');
+      if (isBayt) {
         inSyair = true;
-        flushProse();
         flushStanza();
+        currentSection = 'shadr';
         return;
       }
 
-      if (word.isSyair) {
-        inSyair = true;
-        flushProse();
+      // 5. Kata Konten
+      if (inSyair || word.isSyair) {
         if (currentSection === 'shadr') {
           currentShadr.push(wordObj);
         } else {
           currentAjuz.push(wordObj);
         }
       } else {
-        if (inSyair) {
-          flushSyair();
-        }
         currentProse.push(wordObj);
       }
     });

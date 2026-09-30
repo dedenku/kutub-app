@@ -74,7 +74,7 @@ const StudioDashboard = ({
     // Compute Book Metadata and Counts for Cards
     const booksWithCounts = useMemo(() => {
         return availableBooks.map(book => {
-            const bookLessons = enrichedLessons.filter(l => l.bookSlug === book.slug);
+            const bookLessons = enrichedLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (book.slug || '').trim().toLowerCase());
             const proCount = bookLessons.filter(l => l.isPremium).length;
             const freeCount = bookLessons.length - proCount;
             const readyCount = bookLessons.filter(l => l.metrics?.isReady).length;
@@ -106,7 +106,7 @@ const StudioDashboard = ({
     // Active Book Lessons List
     const activeBookLessons = useMemo(() => {
         if (!activeBookSlug) return [];
-        const filtered = enrichedLessons.filter(l => l.bookSlug === activeBookSlug);
+        const filtered = enrichedLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (activeBookSlug || '').trim().toLowerCase());
         return computeChapterNumbers(filtered);
     }, [enrichedLessons, activeBookSlug]);
 

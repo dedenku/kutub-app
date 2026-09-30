@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Trash2, CornerDownLeft, Sparkles, Tag, Columns2 } from 'lucide-react';
+import { Plus, Trash2, CornerDownLeft, Sparkles, Tag, Columns2, ScrollText } from 'lucide-react';
 
 const FlowingTextEditor = ({
     textData = [],
@@ -52,6 +52,9 @@ const FlowingTextEditor = ({
                 const pct = totalWordsInP > 0 ? Math.round((filledWords / totalWordsInP) * 100) : 0;
                 const isCurrentPSelected = selectedWordLoc?.pIndex === pIndex;
 
+                // Track active syair block inside paragraph for styling
+                let inSyairZone = false;
+
                 return (
                     <div
                         key={pIndex}
@@ -91,73 +94,163 @@ const FlowingTextEditor = ({
                         {/* Daftar Kata Flowing - Format RTL Alami */}
                         <div
                             dir="rtl"
-                            className="flex flex-wrap gap-2.5 items-start text-right"
+                            className="flex flex-wrap gap-2.5 items-center text-right"
                         >
                             {paragraph.map((word, wIndex) => {
                                 if (!word) return null;
                                 const isSelected = selectedWordLoc?.pIndex === pIndex && selectedWordLoc?.wIndex === wIndex;
+                                const gundul = (word.gundul || '').trim();
+                                const berharakat = (word.berharakat || '').trim();
+                                const rawArab = (berharakat || gundul).trim();
+
+                                const isSyairStart = Boolean(word.isSyairStart || gundul === '[SYAIR]' || berharakat === '[SYAIR]' || gundul === '[SYAIR/]' || berharakat === '[SYAIR/]');
+                                const isSyairEnd = Boolean(word.isSyairEnd || gundul === '[/SYAIR]' || berharakat === '[/SYAIR]' || gundul === '[SYAIR/]' || berharakat === '[SYAIR/]');
+                                const isDecoratedShatr = Boolean(word.isDecoratedShatr || gundul === '|*|' || berharakat === '|*|' || gundul === '❖' || berharakat === '❖' || gundul === '⁕' || berharakat === '⁕');
+                                const isPlainShatr = Boolean((word.isShatrDivider || gundul === '||' || berharakat === '||') && !isDecoratedShatr);
+                                const isBaitDivider = Boolean(word.isBaitDivider || gundul === '||||' || berharakat === '||||');
+                                const isNewLine = Boolean(word.isNewLine);
+                                const isTitle = Boolean(word.isTitle);
+                                const isDecoratedTitle = Boolean(word.isTitle && word.isDecoratedTitle);
+
+                                if (isSyairStart) inSyairZone = true;
+                                const isWordInsideSyair = inSyairZone || Boolean(word.isSyair);
+                                if (isSyairEnd) inSyairZone = false;
+
                                 const tr = typeof word.terjemahan === 'object' ? word.terjemahan?.indonesia : word.terjemahan;
                                 const isFilled = Boolean((tr && tr.trim()) || (word.pegon && word.pegon.trim()) || (word.pegon_id && word.pegon_id.trim()) || (word.pegon_jv && word.pegon_jv.trim()) || (word.pegon_su && word.pegon_su.trim()));
-                                const isNewLine = Boolean(word.isNewLine);
-                                const isShatr = Boolean(word.isShatrDivider || word.berharakat === '||');
-                                const isDecoratedShatr = Boolean(word.isDecoratedShatr || word.berharakat === '|*|');
-                                const isBaitDivider = Boolean(word.isBaitDivider || word.berharakat === '||||');
-                                const isTitle = Boolean(word.isTitle);
-
-                                const isSpecialDivider = isNewLine || isShatr || isDecoratedShatr || isBaitDivider || isTitle;
                                 const displayTrans = tr || word.pegon_id || word.pegon || '';
 
                                 return (
                                     <React.Fragment key={wIndex}>
                                         <div className="relative group">
-                                            <button
-                                                dir="rtl"
-                                                type="button"
-                                                onClick={() => onSelectWord(pIndex, wIndex)}
-                                                className={`relative p-2.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] cursor-pointer ${
-                                                    isSelected
-                                                        ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/30'
-                                                        : isSpecialDivider
-                                                            ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
-                                                            : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
-                                                }`}
-                                            >
-                                                {/* Teks Arab Berharakat */}
-                                                <span className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
-                                                    isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''
-                                                }`}>
-                                                    {isDecoratedShatr ? '❖' : (word.berharakat || word.gundul || word.arab || word.arabic || '...')}
-                                                </span>
+                                            {/* 1. BADGE [SYAIR] - AWAL SYAIR */}
+                                            {isSyairStart ? (
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-emerald-500/20 border-emerald-500 shadow-sm ring-2 ring-emerald-500/40 text-emerald-950 dark:text-emerald-100'
+                                                            : 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
+                                                    }`}
+                                                    title="Penanda Awal Blok Syair [SYAIR]"
+                                                >
+                                                    <span className="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400">[SYAIR]</span>
+                                                    <span className="text-[9px] font-bold mt-0.5 uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Awal Syair</span>
+                                                </button>
+                                            ) : isSyairEnd ? (
+                                                /* 2. BADGE [/SYAIR] - AKHIR SYAIR */
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-rose-500/20 border-rose-500 shadow-sm ring-2 ring-rose-500/40 text-rose-950 dark:text-rose-100'
+                                                            : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-500/60 text-rose-700 dark:text-rose-300'
+                                                    }`}
+                                                    title="Penanda Akhir Blok Syair [/SYAIR]"
+                                                >
+                                                    <span className="text-xs font-bold font-mono text-rose-700 dark:text-rose-400">[/SYAIR]</span>
+                                                    <span className="text-[9px] font-bold mt-0.5 uppercase tracking-wider text-rose-800 dark:text-rose-300">Akhir Syair</span>
+                                                </button>
+                                            ) : isDecoratedShatr ? (
+                                                /* 3. BADGE ❖ - TENGAH BAIT (SYATHIR ORNAMEN) */
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[68px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
+                                                            : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
+                                                    }`}
+                                                    title="Pemisah Tengah Bait (Syathir ❖)"
+                                                >
+                                                    <span className="text-xl font-bold font-arabic leading-none">❖</span>
+                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-amber-700 dark:text-amber-400">Syathir</span>
+                                                </button>
+                                            ) : isPlainShatr ? (
+                                                /* 4. BADGE || - TENGAH BAIT (SYATHIR POLOS) */
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[60px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
+                                                            : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
+                                                    }`}
+                                                    title="Pemisah Tengah Bait (Syathir Polos ||)"
+                                                >
+                                                    <span className="text-base font-bold font-mono tracking-widest leading-none">||</span>
+                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-amber-700 dark:text-amber-400">Syathir</span>
+                                                </button>
+                                            ) : isBaitDivider ? (
+                                                /* 5. BADGE |||| - AKHIR BAIT / BAIT BARU */
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[70px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-purple-600/20 border-purple-600 shadow-sm ring-2 ring-purple-600/40 text-purple-950 dark:text-purple-100'
+                                                            : 'bg-purple-600/10 border-purple-600/40 hover:border-purple-600 text-purple-800 dark:text-purple-200'
+                                                    }`}
+                                                    title="Penanda Akhir Bait / Bait Baru (||||)"
+                                                >
+                                                    <span className="text-sm font-bold font-mono tracking-widest leading-none">||||</span>
+                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-purple-800 dark:text-purple-300">Bait Baru</span>
+                                                </button>
+                                            ) : (
+                                                /* 6. KARTU KATA NORMAL / KATA DI DALAM SYAIR */
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`relative p-2.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/30'
+                                                            : isWordInsideSyair
+                                                                ? 'bg-indigo-500/5 border-indigo-500/30 hover:border-indigo-500/60'
+                                                                : isTitle
+                                                                    ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
+                                                                    : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
+                                                    }`}
+                                                >
+                                                    {/* Teks Arab Berharakat */}
+                                                    <span className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
+                                                        isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''
+                                                    }`}>
+                                                        {word.berharakat || word.gundul || word.arab || word.arabic || '...'}
+                                                    </span>
 
-                                                {/* Sub-label Terjemahan / Penanda Khusus */}
-                                                <div className="mt-1 flex items-center justify-center gap-1">
-                                                    {isSpecialDivider ? (
-                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                                                            {isNewLine && '↵ Baris'}
-                                                            {isDecoratedShatr && '❖ Syathir'}
-                                                            {isShatr && !isDecoratedShatr && '|| Syathir'}
-                                                            {isBaitDivider && '|||| Bait'}
-                                                            {isTitle && '🏷️ Judul'}
-                                                        </span>
-                                                    ) : (
-                                                        <div className="flex items-center gap-1 max-w-[90px] overflow-hidden text-ellipsis whitespace-nowrap">
-                                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                                                isFilled ? 'bg-emerald-500' : 'bg-muted-foreground/30'
-                                                            }`} />
-                                                            <span className="text-[10px] text-muted-foreground font-sans truncate">
-                                                                {displayTrans || '(kosong)'}
+                                                    {/* Sub-label Terjemahan / Tag */}
+                                                    <div className="mt-1 flex items-center justify-center gap-1">
+                                                        {isTitle ? (
+                                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                                                                🏷️ Judul
                                                             </span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </button>
+                                                        ) : (
+                                                            <div className="flex items-center gap-1 max-w-[90px] overflow-hidden text-ellipsis whitespace-nowrap">
+                                                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                                                    isFilled ? 'bg-emerald-500' : 'bg-muted-foreground/30'
+                                                                }`} />
+                                                                <span className="text-[10px] text-muted-foreground font-sans truncate">
+                                                                    {displayTrans || (isWordInsideSyair ? '(syair)' : '(kosong)')}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </button>
+                                            )}
 
-                                            {/* Tombol Aksi Sisi Kiri Kata: × (Hapus Kata) di atas & + (Sisip Kata) di bawahnya */}
+                                            {/* Tombol Aksi Sisi Kiri Kata: × (Hapus) & + (Sisip Kiri) */}
                                             <div
                                                 dir="ltr"
                                                 className="absolute -left-2 top-1 bottom-1 flex flex-col justify-between items-center opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-auto"
                                             >
-                                                {/* Tombol Hapus Kata (×) di sisi kiri atas */}
                                                 {paragraph.length > 1 ? (
                                                     <button
                                                         type="button"
@@ -166,21 +259,38 @@ const FlowingTextEditor = ({
                                                             onDeleteWord(pIndex, wIndex);
                                                         }}
                                                         className="w-4 h-4 rounded-full bg-destructive text-destructive-foreground hover:scale-110 transition flex items-center justify-center text-[10px] font-bold shadow-xs cursor-pointer"
-                                                        title="Hapus kata ini"
+                                                        title="Hapus kata / penanda ini"
                                                     >
                                                         ×
                                                     </button>
                                                 ) : <div className="w-4 h-4" />}
 
-                                                {/* Tombol Tambah Kata (+) di sisi kiri bawah */}
                                                 <button
                                                     type="button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        onAddWord(pIndex, wIndex);
+                                                        onAddWord(pIndex, wIndex, 'after');
                                                     }}
                                                     className="w-4 h-4 rounded-full bg-primary text-primary-foreground hover:scale-110 transition flex items-center justify-center text-[11px] font-bold shadow-xs cursor-pointer"
-                                                    title="Sisip kata baru di depan kata ini"
+                                                    title="Sisipkan kata baru di sebelah kiri (setelah ini)"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+
+                                            {/* Tombol Tambah Kata (+) di Sisi Kanan Bawah */}
+                                            <div
+                                                dir="ltr"
+                                                className="absolute -right-2 bottom-1 opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-auto"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        onAddWord(pIndex, wIndex, 'before');
+                                                    }}
+                                                    className="w-4 h-4 rounded-full bg-teal-600 hover:bg-teal-700 text-white hover:scale-110 transition flex items-center justify-center text-[11px] font-bold shadow-xs cursor-pointer"
+                                                    title="Sisipkan kata baru di sebelah kanan (sebelum ini)"
                                                 >
                                                     +
                                                 </button>
@@ -194,8 +304,8 @@ const FlowingTextEditor = ({
                                             </div>
                                         )}
                                         {isBaitDivider && (
-                                            <div className="w-full flex items-center justify-center my-2 py-1 text-amber-600/70 dark:text-amber-400/70 text-[10px] font-bold border-y border-dashed border-amber-500/30 select-none">
-                                                <Columns2 className="w-3.5 h-3.5 mr-1 inline" /> Pemisah Bait Nazham
+                                            <div className="w-full flex items-center justify-center my-2 py-1 text-purple-700 dark:text-purple-300 text-[11px] font-bold border-y border-dashed border-purple-500/40 bg-purple-500/5 rounded-lg select-none">
+                                                <Columns2 className="w-3.5 h-3.5 mr-1 inline" /> ─── Akhir Bait / Ganti Baris Bait Nazham (||||) ───
                                             </div>
                                         )}
                                     </React.Fragment>

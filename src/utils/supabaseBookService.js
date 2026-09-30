@@ -85,11 +85,15 @@ export const saveBookToSupabase = async (bookData) => {
 };
 
 /**
- * Menghapus Kitab beserta seluruh Babnya dari Supabase
+ * Menghapus Satu Kitab dan Seluruh Babnya dari Supabase
  */
 export const deleteBookFromSupabase = async (bookSlug) => {
     if (!supabase) throw new Error('Supabase client tidak tersedia');
 
+    // Hapus seluruh bab kitab terlebih dahulu
+    await supabase.from('book_chapters').delete().eq('book_slug', bookSlug);
+
+    // Hapus data kitab
     const { error } = await supabase
         .from('books')
         .delete()
@@ -100,46 +104,61 @@ export const deleteBookFromSupabase = async (bookSlug) => {
 };
 
 /**
- * Mengambil daftar seluruh bab untuk kitab tertentu dari Supabase (public.book_chapters)
+ * Mengambil daftar seluruh bab untuk kitab tertentu atau semua kitab dari Supabase (public.book_chapters)
  */
 export const fetchChaptersFromSupabase = async (bookSlug) => {
-    if (!supabase || !bookSlug) return [];
+    if (!supabase) return [];
     try {
-        const { data, error } = await supabase
+        let query = supabase
             .from('book_chapters')
             .select('*')
-            .eq('book_slug', bookSlug)
             .order('chapter_index', { ascending: true });
 
+        if (bookSlug && bookSlug !== 'all') {
+            query = query.eq('book_slug', bookSlug.trim());
+        }
+
+        const { data, error } = await query;
+
         if (error) {
-            console.error(`Gagal memuat bab untuk ${bookSlug} dari Supabase:`, error.message);
+            console.error(`Gagal memuat bab ${bookSlug || 'semua kitab'} dari Supabase:`, error.message);
             return [];
         }
 
-        return data.map(row => ({
-            id: row.chapter_slug,
-            chapterSlug: row.chapter_slug,
-            bookSlug: row.book_slug,
-            order: row.chapter_index,
-            chapterIndex: row.chapter_index,
-            title: row.title,
-            titleArabic: row.title_arabic || '',
-            isFree: Boolean(row.is_free_preview),
-            requiresLogin: Boolean(row.requires_login || row.content_data?.requiresLogin || (!row.is_free_preview)),
-            accessLevel: (!row.is_free_preview) ? 'pro' : ((row.requires_login || row.content_data?.requiresLogin) ? 'login' : 'public'),
-            isPremium: !row.is_free_preview,
-            isSubChapter: Boolean(row.is_sub_chapter),
-            isParent: Boolean(row.is_parent),
-            groupId: row.group_id || null,
-            chapterType: row.chapter_type || 'json',
-            textData: row.content_data?.textData || row.content_data?.text || [],
-            quizData: row.content_data?.quizData || row.content_data?.quiz || [],
-            fullTranslation: row.content_data?.fullTranslation || '',
-            reference: row.content_data?.reference || '',
-            rawMdxContent: row.content_mdx || '',
-            _path: `supabase://${row.book_slug}/${row.chapter_slug}`,
-            _filename: `${row.chapter_slug}.${row.chapter_type || 'json'}`
-        }));
+        if (!data || data.length === 0) {
+            return [];
+        }
+
+        return data.map(row => {
+            const bSlug = (row.book_slug || 'matan-taqrib').trim();
+            const cSlug = (row.chapter_slug || '').trim();
+            const fullId = `${bSlug}/${cSlug}`;
+
+            return {
+                id: fullId,
+                chapterSlug: cSlug,
+                bookSlug: bSlug,
+                order: row.chapter_index,
+                chapterIndex: row.chapter_index,
+                title: row.title || 'Bab Tanpa Judul',
+                titleArabic: row.title_arabic || '',
+                isFree: Boolean(row.is_free_preview),
+                requiresLogin: Boolean(row.requires_login || row.content_data?.requiresLogin || (!row.is_free_preview)),
+                accessLevel: (!row.is_free_preview) ? 'pro' : ((row.requires_login || row.content_data?.requiresLogin) ? 'login' : 'public'),
+                isPremium: !row.is_free_preview,
+                isSubChapter: Boolean(row.is_sub_chapter),
+                isParent: Boolean(row.is_parent),
+                groupId: row.group_id || null,
+                chapterType: row.chapter_type || 'json',
+                textData: row.content_data?.textData || row.content_data?.text || [],
+                quizData: row.content_data?.quizData || row.content_data?.quiz || [],
+                fullTranslation: row.content_data?.fullTranslation || '',
+                reference: row.content_data?.reference || '',
+                rawMdxContent: row.content_mdx || '',
+                _path: `supabase://${bSlug}/${cSlug}`,
+                _filename: `${cSlug}.${row.chapter_type || 'json'}`
+            };
+        });
     } catch (err) {
         console.error('Error fetching chapters:', err);
         return [];
