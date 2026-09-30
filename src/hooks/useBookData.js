@@ -1,139 +1,78 @@
-import { useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { appConfig } from '../config/app-config';
-
-// Load static maps
-const chaptersMap = import.meta.glob('../data/**/*.{json,mdx}', { eager: true });
-const manifestMap = import.meta.glob('../data/books/*/manifest.json', { eager: true });
-
-const extractNumber = (filename) => {
-    const match = filename.match(/^(\d+)/);
-    return match ? parseInt(match[1], 10) : 0;
-};
-
-const ignoreFiles = ['master-index.json', 'ngalogat-symbol-colors.json', 'sponsors-contributors.json', 'rumus-logat.json', 'manifest.json'];
-
-// Parse all manifest metadata
-const booksMetadata = {};
-Object.keys(manifestMap).forEach((path) => {
-    const mod = manifestMap[path];
-    const data = mod.default || mod;
-    const parts = path.split('/');
-    const folder = parts[parts.length - 2];
-    const slug = data.slug || data.id || folder;
-    booksMetadata[slug] = { ...data, slug, folderSlug: folder };
-    if (folder !== slug) {
-        booksMetadata[folder] = booksMetadata[slug];
-    }
-});
-
-// Process chapters per book
-const processedBookChapters = {};
-
-Object.keys(chaptersMap)
-    .filter((path) => {
-        const filename = path.split('/').pop();
-        return !ignoreFiles.includes(filename);
-    })
-    .forEach((path) => {
-        const module = chaptersMap[path];
-        const filename = path.split('/').pop();
-        const ext = filename.split('.').pop();
-        const baseName = filename.substring(0, filename.lastIndexOf('.'));
-        const dirPath = path.substring(0, path.lastIndexOf('/'));
-
-        // Deteksi buku pemilik file ini
-        // Pola: ../data/books/[bookSlug]/... atau ../data/...
-        let bookKey = 'matan-taqrib';
-        const matchBook = path.match(/\/books\/([^\/]+)\//);
-        if (matchBook) {
-            bookKey = matchBook[1];
-        }
-
-        if (!processedBookChapters[bookKey]) {
-            processedBookChapters[bookKey] = {};
-        }
-
-        const fullBaseName = `${dirPath}/${baseName}`;
-        if (!processedBookChapters[bookKey][fullBaseName]) {
-            processedBookChapters[bookKey][fullBaseName] = {
-                _path: path,
-                _filename: filename,
-                _order: extractNumber(filename),
-            };
-        }
-
-        const chap = processedBookChapters[bookKey][fullBaseName];
-
-        if (ext === 'json') {
-            const content = module.default || module;
-            Object.assign(chap, content);
-            if (!chap.textData && chap.content?.text) {
-                chap.textData = chap.content.text;
-            }
-            if (!chap.quizData && (chap.content?.quiz || chap.quiz)) {
-                chap.quizData = chap.content?.quiz || chap.quiz;
-            }
-            chap._path = path;
-            chap._filename = filename;
-        } else if (ext === 'mdx') {
-            chap.MdxComponent = module.default;
-            if (module.frontmatter) {
-                Object.assign(chap, module.frontmatter);
-            }
-            if (!chap.title) {
-                chap.title = baseName.replace(/-/g, ' ').replace(/^\d+\s*/, '');
-            }
-        }
-    });
-
-// Finalize chapters list per book with hierarchy & sort
-const finalizedBooks = {};
-const availableBookKeys = Object.keys(processedBookChapters);
-
-availableBookKeys.forEach((bookKey) => {
-    const list = Object.values(processedBookChapters[bookKey]);
-    // Sort naturally by file path
-    list.sort((a, b) => a._path.localeCompare(b._path, undefined, { numeric: true, sensitivity: 'base' }));
-
-    // Detect hierarchy inside sub-folders
-    let currentDir = null;
-    list.forEach((chapter) => {
-        const dirPath = chapter._path.substring(0, chapter._path.lastIndexOf('/'));
-        const parts = dirPath.split('/');
-        // Check if there is subfolder within the book directory
-        const isSubFolder = parts.length > 4; // e.g. ['..', 'data', 'books', 'matan-taqrib', '2-kitab-thaharah']
-
-        if (isSubFolder) {
-            if (currentDir !== dirPath) {
-                currentDir = dirPath;
-                chapter.isSubChapter = false;
-                chapter.isParent = true;
-                chapter.groupId = dirPath;
-            } else {
-                chapter.isSubChapter = true;
-                chapter.isParent = false;
-                chapter.groupId = dirPath;
-            }
-        } else {
-            chapter.isSubChapter = false;
-            chapter.isParent = false;
-            chapter.groupId = null;
-            currentDir = dirPath;
-        }
-    });
-
-    finalizedBooks[bookKey] = list;
-});
+import { supabase } from '../lib/supabaseClient';
+import { fetchChaptersFromSupabase } from '../utils/supabaseBookService';
 
 export const useBookData = (bookSlug) => {
     const targetSlug = bookSlug || 'matan-taqrib';
     const activeSlug = targetSlug;
-    
-    const chapters = useMemo(() => {
-        const rawChapters = finalizedBooks[activeSlug] || [];
-        const result = [...rawChapters];
 
-        // Tambahkan bab Rumus Logat jika diaktifkan di config
+    const [currentBook, setCurrentBook] = useState({
+        id: activeSlug,
+        slug: activeSlug,
+        title: activeSlug.replace(/-/g, ' ').toUpperCase(),
+        titleArabic: '',
+        fan: 'Kitab Kuning',
+        storage: 'supabase',
+        isRemote: true
+    });
+
+    const [remoteChapters, setRemoteChapters] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    const loadBookAndChapters = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            // 1. Ambil info metadata kitab dari Supabase
+            if (supabase) {
+                const { data: bookData } = await supabase
+                    .from('books')
+                    .select('*')
+                    .eq('slug', activeSlug)
+                    .single();
+
+                if (bookData) {
+                    setCurrentBook({
+                        id: bookData.slug,
+                        slug: bookData.slug,
+                        title: bookData.title,
+                        titleArabic: bookData.title_arabic || '',
+                        author: bookData.author,
+                        fan: bookData.fan || 'Turats',
+                        description: bookData.description || '',
+                        order: bookData.display_order ?? 1,
+                        isFree: Boolean(bookData.is_free),
+                        isRentalOnly: Boolean(bookData.is_rental_only),
+                        isComingSoon: Boolean(bookData.is_coming_soon),
+                        releaseInfo: bookData.release_info || '',
+                        releaseDate: bookData.release_date || undefined,
+                        totalChapters: bookData.total_chapters || 0,
+                        coverUrl: bookData.cover_url || null,
+                        pricing: bookData.pricing_data || null,
+                        storage: 'supabase',
+                        isRemote: true
+                    });
+                }
+            }
+
+            // 2. Ambil seluruh bab naskah dari Supabase
+            const chapters = await fetchChaptersFromSupabase(activeSlug);
+            setRemoteChapters(chapters);
+        } catch (err) {
+            console.error(`Gagal memuat naskah bab ${activeSlug} dari Supabase:`, err);
+        } finally {
+            setIsLoading(false);
+        }
+    }, [activeSlug]);
+
+    useEffect(() => {
+        loadBookAndChapters();
+    }, [loadBookAndChapters]);
+
+    const chapters = useMemo(() => {
+        const result = [...remoteChapters];
+
+        // Tambahkan bab Kamus Rumus Logat jika diaktifkan di konfigurasi
         const isRumuzLogatEnabled = appConfig.includeRumuzLogatInBook ?? appConfig.defaultFeatures?.includeRumuzLogatInBook ?? false;
         if (isRumuzLogatEnabled && !result.some(c => c.id === 'rumus-logat')) {
             result.push({
@@ -144,26 +83,18 @@ export const useBookData = (bookSlug) => {
                 isSubChapter: false,
                 isParent: false,
                 groupId: null,
-                _path: '../data/rumus-logat.json',
+                _path: 'data/rumus-logat.json',
                 _filename: 'rumus-logat.json',
             });
         }
         return result;
-    }, [activeSlug]);
-
-    const currentBook = booksMetadata[activeSlug] || {
-        id: activeSlug,
-        slug: activeSlug,
-        title: activeSlug.replace(/-/g, ' ').toUpperCase(),
-        titleArabic: '',
-        fan: 'Kitab Kuning',
-        
-    };
+    }, [remoteChapters]);
 
     return {
         allChapters: chapters,
         currentBook,
         bookSlug: activeSlug,
-        availableBooks: availableBookKeys
+        isLoading,
+        refreshBookData: loadBookAndChapters
     };
 };

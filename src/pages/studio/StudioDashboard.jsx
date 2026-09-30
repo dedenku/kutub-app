@@ -8,6 +8,8 @@ import {
 import { copyToClipboard, downloadJSON, readWorkbook, sheetToJson, removeHarakat, exportLessonToXLSX } from '../../utils/studioUtils';
 import HelpImportExcel from '../../components/studio/HelpImportExcel';
 import ManifestEditorModal from '../../components/studio/ManifestEditorModal';
+import { CloudUpload } from 'lucide-react';
+import { exportAllBooksBackup } from '../../utils/supabaseBookService';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 
 const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], onEdit, onCreate, onDelete, onSaveManifest }) => {
@@ -15,6 +17,7 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, lessonId: null });
     const [isHelpOpen, setIsHelpOpen] = useState(false);
     const [manifestModal, setManifestModal] = useState({ isOpen: false, bookSlug: null });
+    const [publishModal, setPublishModal] = useState({ isOpen: false, bookSlug: '', bookTitle: '', chapters: [] });
     const [expandedGroups, setExpandedGroups] = useState({});
     const [selectedBookSlug, setSelectedBookSlug] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -582,6 +585,9 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
                         </button>
                     )}
 
+                    
+                    
+
                     {/* Edit Manifest Kitab */}
                     <button
                         onClick={() => {
@@ -593,6 +599,26 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
                     >
                         <Settings2 className="w-3.5 h-3.5" />
                         <span>Edit Manifest</span>
+                    </button>
+
+                    
+                    {/* Backup Seluruh Kitab (JSON) */}
+                    <button
+                        onClick={async () => {
+                            try {
+                                setToast({ show: true, message: 'Menyiapkan berkas cadangan offline...', type: 'info' });
+                                const res = await exportAllBooksBackup();
+                                setToast({ show: true, message: `Berhasil mengunduh cadangan ${res.booksCount} kitab & ${res.chaptersCount} bab!`, type: 'success' });
+                            } catch (err) {
+                                setToast({ show: true, message: `Gagal backup: ${err.message}`, type: 'error' });
+                            }
+                            setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
+                        }}
+                        className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-sm transition active:scale-95 cursor-pointer"
+                        title="Unduh seluruh data kitab dan bab dari Supabase ke berkas JSON offline"
+                    >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Backup JSON</span>
                     </button>
 
                     {/* Import Excel */}
@@ -776,6 +802,22 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
             </div>
 
             <HelpImportExcel isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+
+            
+            {/* Modal Publikasi ke Supabase */}
+            <PublishToSupabaseModal
+                isOpen={publishModal.isOpen}
+                onClose={() => setPublishModal({ isOpen: false, bookSlug: 'all' })}
+                availableBooks={availableBooks}
+                initialBookSlug={selectedBookSlug !== 'all' ? selectedBookSlug : 'all'}
+                onPublished={(slug) => {
+                    setToast({
+                        show: true,
+                        message: 'Seluruh naskah bab berhasil dipublikasikan ke Supabase!',
+                        type: 'success'
+                    });
+                }}
+            />
 
             <ManifestEditorModal
                 isOpen={manifestModal.isOpen}

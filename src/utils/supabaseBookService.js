@@ -1,0 +1,237 @@
+import { supabase } from '../lib/supabaseClient';
+
+/**
+ * Mengambil daftar seluruh kitab dari Supabase Database (public.books)
+ */
+export const fetchBooksFromSupabase = async () => {
+    if (!supabase) return [];
+    try {
+        const { data, error } = await supabase
+            .from('books')
+            .select('*')
+            .order('display_order', { ascending: true });
+
+        if (error) {
+            console.error('Gagal memuat kitab dari Supabase:', error.message);
+            return [];
+        }
+
+        return data.map(b => ({
+            id: b.slug,
+            slug: b.slug,
+            title: b.title,
+            titleArabic: b.title_arabic || '',
+            author: b.author,
+            fan: b.fan || 'Turats',
+            fanCategory: b.fan_category || (b.fan || '').toLowerCase().replace(/[^a-z0-9]/g, '-') || 'lainnya',
+            description: b.description || '',
+            order: b.display_order ?? 1,
+            displayOrder: b.display_order ?? 1,
+            isFree: Boolean(b.is_free),
+            isRentalOnly: Boolean(b.is_rental_only),
+            isComingSoon: Boolean(b.is_coming_soon),
+            releaseInfo: b.release_info || '',
+            releaseDate: b.release_date || undefined,
+            totalChapters: b.total_chapters || 0,
+            coverUrl: b.cover_url || null,
+            coverTheme: b.cover_theme || 'green',
+            accentColor: b.accent_color || '#10b981',
+            price: b.price || 0,
+            pricing: b.pricing_data || null,
+            storage: 'supabase',
+            isRemote: true
+        }));
+    } catch (err) {
+        console.error('Error fetching books from Supabase:', err);
+        return [];
+    }
+};
+
+/**
+ * Menyimpan / Memperbarui Metadata Kitab ke Supabase (public.books)
+ */
+export const saveBookToSupabase = async (bookData) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+
+    const payload = {
+        slug: bookData.slug,
+        title: bookData.title,
+        title_arabic: bookData.titleArabic || '',
+        author: bookData.author,
+        fan: bookData.fan || 'Turats',
+        description: bookData.description || '',
+        display_order: parseInt(bookData.displayOrder ?? bookData.order ?? 1, 10),
+        is_free: Boolean(bookData.isFree),
+        is_rental_only: Boolean(bookData.isRentalOnly),
+        is_coming_soon: Boolean(bookData.isComingSoon),
+        release_info: bookData.releaseInfo || '',
+        release_date: bookData.releaseDate || null,
+        total_chapters: parseInt(bookData.totalChapters || 0, 10),
+        cover_url: bookData.coverUrl || null,
+        pricing_data: bookData.pricing || null,
+        updated_at: new Date().toISOString()
+    };
+
+    Object.keys(payload).forEach(key => payload[key] === undefined && delete payload[key]);
+
+    const { data, error } = await supabase
+        .from('books')
+        .upsert(payload, { onConflict: 'slug' })
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Menghapus Kitab beserta seluruh Babnya dari Supabase
+ */
+export const deleteBookFromSupabase = async (bookSlug) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+
+    const { error } = await supabase
+        .from('books')
+        .delete()
+        .eq('slug', bookSlug);
+
+    if (error) throw error;
+    return true;
+};
+
+/**
+ * Mengambil daftar seluruh bab untuk kitab tertentu dari Supabase (public.book_chapters)
+ */
+export const fetchChaptersFromSupabase = async (bookSlug) => {
+    if (!supabase || !bookSlug) return [];
+    try {
+        const { data, error } = await supabase
+            .from('book_chapters')
+            .select('*')
+            .eq('book_slug', bookSlug)
+            .order('chapter_index', { ascending: true });
+
+        if (error) {
+            console.error(`Gagal memuat bab untuk ${bookSlug} dari Supabase:`, error.message);
+            return [];
+        }
+
+        return data.map(row => ({
+            id: row.chapter_slug,
+            chapterSlug: row.chapter_slug,
+            bookSlug: row.book_slug,
+            order: row.chapter_index,
+            chapterIndex: row.chapter_index,
+            title: row.title,
+            titleArabic: row.title_arabic || '',
+            isFree: Boolean(row.is_free_preview),
+            isPremium: !row.is_free_preview,
+            isSubChapter: Boolean(row.is_sub_chapter),
+            isParent: Boolean(row.is_parent),
+            groupId: row.group_id || null,
+            chapterType: row.chapter_type || 'json',
+            textData: row.content_data?.textData || row.content_data?.text || [],
+            quizData: row.content_data?.quizData || row.content_data?.quiz || [],
+            fullTranslation: row.content_data?.fullTranslation || '',
+            reference: row.content_data?.reference || '',
+            rawMdxContent: row.content_mdx || '',
+            _path: `supabase://${row.book_slug}/${row.chapter_slug}`,
+            _filename: `${row.chapter_slug}.${row.chapter_type || 'json'}`
+        }));
+    } catch (err) {
+        console.error('Error fetching chapters:', err);
+        return [];
+    }
+};
+
+/**
+ * Menyimpan / Memperbarui Satu Bab ke Supabase (public.book_chapters)
+ */
+export const saveChapterToSupabase = async (chapterData) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+
+    const isFree = Boolean(chapterData.isFree || !chapterData.isPremium);
+    const payload = {
+        book_slug: chapterData.bookSlug,
+        chapter_index: parseInt(chapterData.chapterIndex ?? chapterData.order ?? 0, 10),
+        chapter_slug: chapterData.chapterSlug || chapterData.id,
+        title: chapterData.title,
+        title_arabic: chapterData.titleArabic || '',
+        chapter_type: chapterData.chapterType || (chapterData.rawMdxContent ? 'mdx' : 'json'),
+        is_free_preview: isFree,
+        is_sub_chapter: Boolean(chapterData.isSubChapter),
+        is_parent: Boolean(chapterData.isParent),
+        group_id: chapterData.groupId || null,
+        content_data: chapterData.rawMdxContent ? null : {
+            title: chapterData.title,
+            titleArabic: chapterData.titleArabic,
+            fullTranslation: chapterData.fullTranslation || '',
+            reference: chapterData.reference || '',
+            textData: chapterData.textData || [],
+            quizData: chapterData.quizData || []
+        },
+        content_mdx: chapterData.rawMdxContent || null,
+        updated_at: new Date().toISOString()
+    };
+
+    Object.keys(payload).forEach(key => payload[key] === undefined && delete payload[key]);
+
+    const { data, error } = await supabase
+        .from('book_chapters')
+        .upsert(payload, { onConflict: 'book_slug,chapter_slug' })
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Menghapus Satu Bab dari Supabase
+ */
+export const deleteChapterFromSupabase = async (bookSlug, chapterSlug) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+
+    const { error } = await supabase
+        .from('book_chapters')
+        .delete()
+        .eq('book_slug', bookSlug)
+        .eq('chapter_slug', chapterSlug);
+
+    if (error) throw error;
+    return true;
+};
+
+/**
+ * Export Seluruh Kitab & Bab ke File JSON Backup (One-Click Backup)
+ */
+export const exportAllBooksBackup = async () => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+
+    const { data: books, error: booksErr } = await supabase.from('books').select('*');
+    if (booksErr) throw booksErr;
+
+    const { data: chapters, error: chapErr } = await supabase.from('book_chapters').select('*');
+    if (chapErr) throw chapErr;
+
+    const backupData = {
+        version: '1.0',
+        exportedAt: new Date().toISOString(),
+        totalBooks: books.length,
+        totalChapters: chapters.length,
+        books,
+        chapters
+    };
+
+    const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sorogan-backup-full-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    return { success: true, booksCount: books.length, chaptersCount: chapters.length };
+};

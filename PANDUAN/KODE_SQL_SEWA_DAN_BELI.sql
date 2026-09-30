@@ -199,3 +199,13 @@ WHERE is_pro IS NOT TRUE OR pro_expires_at IS NOT NULL;
 DELETE FROM public.user_book_access
 WHERE book_slug = 'safinatun-najah'
   AND rental_plan = 'event_promo';
+
+
+-- ADMIN AKSES FITUR STUDIO
+-- 1. Tambahkan kolom is_admin ke tabel profiles (jika belum ada)
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT false;
+
+-- 2. Berikan hak Admin ke email Google Anda (ganti dengan email asli Anda)
+UPDATE public.profiles
+SET is_admin = true
+WHERE email = 'email_anda@gmail.com';

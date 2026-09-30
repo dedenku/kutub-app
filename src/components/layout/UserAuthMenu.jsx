@@ -132,6 +132,26 @@ const UserAuthMenu = () => {
                             </span>
                         </button>
 
+                        
+                        {/* Menu Khusus Admin: Akses Sorogan Studio */}
+                        {isAdmin && (
+                            <Link
+                                to="/studio"
+                                onClick={() => setIsOpen(false)}
+                                className="w-full px-3 py-2.5 text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-emerald-500/30 bg-emerald-500/10"
+                            >
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                                        <Sparkles className="w-3.5 h-3.5" />
+                                    </div>
+                                    <span className="font-bold">Sorogan Studio (Admin)</span>
+                                </div>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-extrabold">
+                                    EDITOR
+                                </span>
+                            </Link>
+                        )}
+
                         {/* Tombol Pengaturan Tema & Warna */}
                         <button
                             onClick={() => {

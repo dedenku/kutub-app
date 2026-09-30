@@ -335,6 +335,7 @@ export const AuthProvider = ({ children }) => {
         userPurchases,
         unlockedBooks,
         isPro: isProActive,
+        isAdmin: Boolean(profile?.is_admin === true || profile?.role === 'admin'),
         isLoading,
         isSupabaseConfigured,
         signInWithGoogle,

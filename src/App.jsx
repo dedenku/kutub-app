@@ -18,6 +18,7 @@ import DaftarIsiPage from './pages/DaftarIsiPage';
 import RumuzLogatPage from './pages/RumuzLogatPage';
 import BottomSlider from './components/ui/BottomSlider';
 import InstallPwaBanner from './components/ui/InstallPwaBanner';
+import AdminRoute from './components/auth/AdminRoute';
 import OfflineIndicator from './components/ui/OfflineIndicator';
 import ScrollToTopButton from './components/ui/ScrollToTopButton';
 import ScrollToTop from './components/common/ScrollToTop';
@@ -65,7 +66,7 @@ function App() {
                 <Route path="/book/:bookSlug" element={<BookPage setSliderState={setSliderState} />} />
                 <Route path="/book" element={<Navigate to="/book/matan-taqrib" replace />} />
                 <Route path="/rumus-logat" element={<RumuzLogatPage />} />
-                <Route path="/studio" element={<StudioPage />} />
+                <Route path="/studio" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/panduan-penggunaan" element={<HowToUsePage />} />
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsOfServicePage />} />
