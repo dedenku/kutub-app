@@ -1,3 +1,11 @@
+
+-- ==============================================================================
+-- OPSIONAL: PEMBERSIHAN KOLOM LAMA (free_chapters_count)
+-- Karena hak akses bab kini sudah dikelola langsung per-bab (Bebas / Wajib Login / Pro),
+-- kolom free_chapters_count pada tabel books dapat dihapus agar skema tetap bersih.
+-- ==============================================================================
+ALTER TABLE public.books DROP COLUMN IF EXISTS free_chapters_count;
+
 -- ==============================================================================
 -- 📚 SOROGAN APP: KUMPULAN QUERY SQL SEWA & PEMBELIAN KITAB (SUPABASE)
 -- ==============================================================================

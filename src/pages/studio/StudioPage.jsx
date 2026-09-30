@@ -47,6 +47,7 @@ class ErrorBoundary extends React.Component {
 
 const StudioPage = () => {
     const [view, setView] = useState('dashboard'); // 'dashboard' | 'editor'
+    const [activeBookSlug, setActiveBookSlug] = useState(null); // null = Koleksi Kitab, slug = Daftar Bab
     const [lessonsMap, setLessonsMap] = useState({});
     const [editingLessonId, setEditingLessonId] = useState(null);
     const [currentLessonData, setCurrentLessonData] = useState(null);
@@ -70,11 +71,15 @@ const StudioPage = () => {
                 for (const book of books) {
                     const chapters = await fetchChaptersFromSupabase(book.slug);
                     chapters.forEach((chap, idx) => {
-                        const lessonItem = {
-                            id: `${book.slug}/${chap.chapterSlug || chap.id}`,
+                        const chapterSlug = chap.chapterSlug || chap.id;
+                        const fullId = `${book.slug}/${chapterSlug}`;
+                        const chapterObj = {
+                            ...chap,
+                            id: fullId,
+                            chapterSlug: chapterSlug,
                             title: chap.title,
                             titleArabic: chap.titleArabic || '',
-                            path: `${book.slug}/${chap.chapterSlug || chap.id}`,
+                            path: fullId,
                             bookSlug: book.slug,
                             bookTitle: book.title,
                             isPremium: !chap.isFree,
@@ -86,8 +91,9 @@ const StudioPage = () => {
                             chapterIndex: chap.chapterIndex ?? idx,
                             isMdx: chap.chapterType === 'mdx'
                         };
-                        allChapters.push(lessonItem);
-                        loadedLessons[lessonItem.id] = chap;
+                        allChapters.push(chapterObj);
+                        // Kunci kamus mutlak unik per kitab: bookSlug/chapterSlug
+                        loadedLessons[fullId] = chapterObj;
                     });
                 }
 
@@ -106,13 +112,27 @@ const StudioPage = () => {
     }, [loadStudioData]);
 
     const handleEditLesson = (lessonId) => {
-        const lessonData = lessonsMap[lessonId];
+        let lessonData = lessonsMap[lessonId];
+        if (!lessonData) {
+            const found = localMasterIndex.find(l => 
+                l.id === lessonId || 
+                l.path === lessonId || 
+                (typeof l.id === 'string' && l.id.endsWith(`/${lessonId}`))
+            );
+            if (found) {
+                lessonData = lessonsMap[found.id] || found;
+            }
+        }
         if (lessonData) {
             const dataCopy = JSON.parse(JSON.stringify(lessonData));
             setCurrentLessonData(dataCopy);
             setEditingLessonId(lessonId);
+            if (dataCopy.bookSlug) {
+                setActiveBookSlug(dataCopy.bookSlug);
+            }
             setView('editor');
         } else {
+            console.error("Daftar lessonsMap yang tersedia:", Object.keys(lessonsMap));
             alert(`Gagal memuat data pelajaran studio. ID: ${lessonId}`);
         }
     };
@@ -121,6 +141,9 @@ const StudioPage = () => {
         if (newLessonData) {
             setCurrentLessonData(newLessonData);
             setEditingLessonId(null);
+            if (newLessonData.bookSlug) {
+                setActiveBookSlug(newLessonData.bookSlug);
+            }
             setView('editor');
             return;
         }
@@ -239,6 +262,8 @@ const StudioPage = () => {
                             lessonsMap={lessonsMap}
                             availableBooks={availableBooks}
                             isLoading={isLoading}
+                            activeBookSlug={activeBookSlug}
+                            onSelectBook={setActiveBookSlug}
                             onEdit={handleEditLesson}
                             onCreate={handleCreateLesson}
                             onDelete={handleDeleteLesson}
@@ -251,6 +276,7 @@ const StudioPage = () => {
                             initialData={currentLessonData}
                             lessonId={editingLessonId}
                             availableBooks={availableBooks}
+                            allLessons={localMasterIndex}
                             onBack={() => setView('dashboard')}
                             onSave={handleSaveLesson}
                         />

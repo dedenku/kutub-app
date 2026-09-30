@@ -11,12 +11,15 @@ import ImportExcelModal from '../../components/studio/ImportExcelModal';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import { exportAllBooksBackup, deleteBookFromSupabase } from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
+import { computeChapterNumbers } from '../../utils/chapterHierarchy';
 
 const StudioDashboard = ({ 
     lessons = [], 
     lessonsMap = {}, 
     availableBooks = [], 
     isLoading = false,
+    activeBookSlug: activeBookSlugProp,
+    onSelectBook,
     onEdit, 
     onCreate, 
     onDelete, 
@@ -24,7 +27,9 @@ const StudioDashboard = ({
     onRefresh
 }) => {
     // Navigasi Level: null = Koleksi Kartu Kitab (Beranda), slug = Workspace Fokus Kitab
-    const [activeBookSlug, setActiveBookSlug] = useState(null);
+    const [localActiveBookSlug, setLocalActiveBookSlug] = useState(null);
+    const activeBookSlug = activeBookSlugProp !== undefined ? activeBookSlugProp : localActiveBookSlug;
+    const setActiveBookSlug = onSelectBook || setLocalActiveBookSlug;
 
     const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, type: 'lesson', id: null, title: '', bookSlug: null });
@@ -50,11 +55,17 @@ const StudioDashboard = ({
     // Enrich lessons with metrics
     const enrichedLessons = useMemo(() => {
         return lessons.map(lesson => {
-            const fullContent = lessonsMap[lesson.id] || lessonsMap[lesson.path] || lesson;
+            const fullId = lesson.id && String(lesson.id).includes('/') 
+                ? lesson.id 
+                : `${lesson.bookSlug}/${lesson.chapterSlug || lesson.id}`;
+            const fullContent = lessonsMap[fullId] || lesson;
             const metrics = getChapterCompleteness(fullContent);
             return {
-                ...lesson,
                 ...fullContent,
+                ...lesson,
+                id: fullId,
+                bookSlug: lesson.bookSlug,
+                chapterSlug: lesson.chapterSlug || (fullId.split('/').pop()),
                 metrics
             };
         });
@@ -95,7 +106,8 @@ const StudioDashboard = ({
     // Active Book Lessons List
     const activeBookLessons = useMemo(() => {
         if (!activeBookSlug) return [];
-        return enrichedLessons.filter(l => l.bookSlug === activeBookSlug);
+        const filtered = enrichedLessons.filter(l => l.bookSlug === activeBookSlug);
+        return computeChapterNumbers(filtered);
     }, [enrichedLessons, activeBookSlug]);
 
     // Filtered Lessons in Focused View

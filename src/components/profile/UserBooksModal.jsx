@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLibrary } from '../../hooks/useLibrary';
 import { AppContext } from '../../contexts/AppContext';
 import { formatArabicNumerals } from '../../lib/utils';
-import { getBookPricing, pricingConfig, formatRupiah } from '../../config/pricing-config';
+import { getBookPricing, formatRupiah } from '../../utils/pricing';
 import { appConfig } from '../../config/app-config';
 import {
     X, BookOpen, Crown, Clock, CheckCircle2, AlertTriangle, 
@@ -230,7 +230,7 @@ const UserBooksModal = ({ isOpen, onClose }) => {
         const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Santri';
         const userEmail = user?.email || 'Belum Login';
 
-        const message = "Assalamu'alaikum Admin " + (pricingConfig.adminName || appConfig.appName) + ", saya ingin memperpanjang/menyewa akses kitab:\n\n" +
+        const message = "Assalamu'alaikum Admin " + (appConfig.monetization?.adminName || appConfig.appName) + ", saya ingin memperpanjang/menyewa akses kitab:\n\n" +
             "📚 Kitab: " + book.title + " (" + (book.titleArabic || '') + ")\n" +
             "⏱️ Paket: " + plan.label + "\n" +
             "💰 Biaya: " + (plan.priceFormatted || formatRupiah(plan.price)) + "\n" +
@@ -238,7 +238,7 @@ const UserBooksModal = ({ isOpen, onClose }) => {
             "📧 Email Google: " + userEmail + "\n\n" +
             "Mohon informasi nomor rekening/QRIS untuk pembayaran dan perpanjangan akses. Terima kasih!";
 
-        const waUrl = "https://wa.me/" + pricingConfig.adminWhatsApp + "?text=" + encodeURIComponent(message);
+        const waUrl = "https://wa.me/" + (appConfig.monetization?.adminWhatsApp || '6283116969991') + "?text=" + encodeURIComponent(message);
         window.open(waUrl, '_blank');
     };
 

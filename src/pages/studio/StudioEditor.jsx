@@ -14,6 +14,7 @@ import BottomSlider from '../../components/ui/BottomSlider';
 import Quiz from '../../components/learning/Quiz';
 import TasykilMode from '../../components/learning/TasykilMode';
 import { getChapterCompleteness, getReadinessChecklist } from '../../utils/studioMetrics';
+import { getParentCandidates } from '../../utils/chapterHierarchy';
 import WordInspector from '../../components/studio/WordInspector';
 import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 
@@ -27,7 +28,7 @@ const PRESET_LOGAT = [
   { label: 'مضاف إليه', val: 'bottom:مضاف إليه' }
 ];
 
-const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSave }) => {
+const StudioEditor = ({ initialData, lessonId, availableBooks = [], allLessons = [], onBack, onSave }) => {
     const { settings, updateSettings } = useContext(AppContext);
 
     const extractFileNumberFromPath = (path) => {
@@ -55,6 +56,8 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
         }
 
         data.isPremium = Boolean(data.isPremium);
+        data.requiresLogin = Boolean(data.requiresLogin || data.content_data?.requiresLogin);
+        data.accessLevel = data.isPremium ? 'pro' : (data.requiresLogin ? 'login' : 'public');
 
         if (!Array.isArray(data.textData) && Array.isArray(data.content?.text)) {
             data.textData = data.content.text;
@@ -72,10 +75,10 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                         cleanWord.simbol_logat = nga_logat;
                     }
                     return {
-                        berharakat: cleanWord.berharakat || '',
+                        berharakat: cleanWord.berharakat || cleanWord.arab || cleanWord.arabic || '',
                         gundul: cleanWord.gundul || removeHarakat(cleanWord.berharakat || ''),
                         terjemahan: cleanWord.terjemahan || '',
-                        simbol_logat: cleanWord.simbol_logat || '',
+                        simbol_logat: cleanWord.simbol_logat || cleanWord.simbolLogat || '',
                         pegon_id: cleanWord.pegon_id || cleanWord.pegon || '',
                         pegon_su: cleanWord.pegon_su || '',
                         pegon_jv: cleanWord.pegon_jv || '',
@@ -112,10 +115,65 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
     const [expandedWords, setExpandedWords] = useState({});
     const [toastMessage, setToastMessage] = useState('');
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [previewSubTab, setPreviewSubTab] = useState('text'); // 'text' | 'translation' | 'quiz' | 'tasykil'
+    const [previewSliderState, setPreviewSliderState] = useState({
+        isOpen: false,
+        title: '',
+        content: null,
+        kamus: null,
+        terjemahan: null,
+        wordData: null,
+        bookTitle: '',
+        bookSlug: '',
+        chapterTitle: '',
+        chapterArabic: '',
+        chapterId: ''
+    });
+
+    const currentBook = useMemo(() => {
+        return availableBooks.find(b => b.slug === lessonData.bookSlug) || availableBooks[0] || null;
+    }, [availableBooks, lessonData.bookSlug]);
 
     // Compute readiness and completeness metrics
     const completeness = useMemo(() => getChapterCompleteness(lessonData), [lessonData]);
     const readiness = useMemo(() => getReadinessChecklist(lessonData), [lessonData]);
+
+    // Kandidat Bab Induk untuk dropdown hierarki
+    const parentCandidates = useMemo(() => {
+        return getParentCandidates(allLessons, lessonId, lessonData.bookSlug);
+    }, [allLessons, lessonId, lessonData.bookSlug]);
+
+    const handleSetHierarchy = (type) => {
+        setLessonData(prev => {
+            if (type === 'standalone') {
+                return {
+                    ...prev,
+                    isParent: false,
+                    isSubChapter: false,
+                    groupId: null
+                };
+            } else if (type === 'parent') {
+                const gId = prev.groupId || prev.chapterSlug || (prev.id ? String(prev.id).split('/').pop() : 'group-' + Date.now());
+                return {
+                    ...prev,
+                    isParent: true,
+                    isSubChapter: false,
+                    groupId: gId
+                };
+            } else if (type === 'subchapter') {
+                const defaultParent = parentCandidates && parentCandidates.length > 0 ? parentCandidates[0] : null;
+                const parentGroupId = defaultParent ? (defaultParent.groupId || defaultParent.chapterSlug || defaultParent.id) : (prev.groupId || 'group-' + Date.now());
+                return {
+                    ...prev,
+                    isParent: false,
+                    isSubChapter: true,
+                    groupId: parentGroupId
+                };
+            }
+            return prev;
+        });
+        setHasUnsavedChanges(true);
+    };
 
     // Flat words list for index calculation & navigation
     const flatWordsList = useMemo(() => {
@@ -315,15 +373,23 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
             return;
         }
 
+        const isPrem = lessonData.accessLevel === 'pro' || Boolean(lessonData.isPremium);
+        const reqLog = isPrem || lessonData.accessLevel === 'login' || Boolean(lessonData.requiresLogin);
+
         const payload = {
             ...lessonData,
             chapterSlug: lessonId ? lessonId.split('/').pop() : undefined,
             bookSlug: lessonData.bookSlug || 'matan-taqrib',
             title: lessonData.title,
             titleArabic: lessonData.titleArabic,
-            isPremium: Boolean(lessonData.isPremium),
-            fullTranslation: lessonData.fullTranslation,
-            reference: lessonData.reference,
+            isPremium: isPrem,
+            requiresLogin: reqLog,
+            accessLevel: isPrem ? 'pro' : (reqLog ? 'login' : 'public'),
+            isParent: Boolean(lessonData.isParent),
+            isSubChapter: Boolean(lessonData.isSubChapter),
+            groupId: lessonData.groupId || null,
+            fullTranslation: lessonData.fullTranslation || '',
+            reference: lessonData.reference || '',
             textData: lessonData.textData || [],
             quizData: lessonData.quizData || []
         };
@@ -383,7 +449,7 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                     <button
                         onClick={onBack}
                         className="p-2 bg-muted hover:bg-muted/80 text-foreground rounded-xl transition shrink-0 cursor-pointer"
-                        title="Kembali ke Dashboard Studio"
+                        title="Kembali ke Daftar Bab / Pasal"
                     >
                         <ArrowLeft className="w-4 h-4" />
                     </button>
@@ -501,7 +567,7 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
             <div className="flex border-b border-border mb-6 gap-2">
                 {[
                     { id: 'text', label: '📖 Naskah & Makna Gandul', badge: `${completeness.totalWords} Kata` },
-                    { id: 'metadata', label: '⚙️ Informasi & Akses', badge: lessonData.isPremium ? 'PRO' : 'GRATIS' },
+                    { id: 'metadata', label: '⚙️ Informasi & Akses', badge: lessonData.isPremium ? 'PRO' : (lessonData.requiresLogin ? 'LOGIN' : 'GRATIS') },
                     { id: 'quiz', label: '🎯 Soal & Kuis', badge: `${lessonData.quizData?.length || 0} Soal` }
                 ].map(tab => (
                     <button
@@ -609,7 +675,7 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                                     </div>
 
                                     {/* Right: Sticky Inspector */}
-                                    <div className="xl:col-span-5">
+                                    <div className={isSplitPreview ? "" : "xl:col-span-5"}>
                                         <WordInspector
                                             word={currentSelectedWord}
                                             pIndex={selectedWordLoc.pIndex}
@@ -688,46 +754,177 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                     {/* ---------------- TAB 2: INFORMASI & STATUS AKSES ---------------- */}
                     {activeTab === 'metadata' && (
                         <div className="space-y-5">
-                            {/* Card Status Akses Pro/Gratis */}
-                            <div 
-                                onClick={() => handleChange('isPremium', !lessonData.isPremium)}
-                                className={`p-5 rounded-3xl border transition-all cursor-pointer ${
-                                    lessonData.isPremium
-                                        ? 'bg-amber-500/10 border-amber-500/30'
-                                        : 'bg-emerald-500/10 border-emerald-500/30'
-                                }`}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`p-3 rounded-2xl ${
-                                            lessonData.isPremium ? 'bg-amber-500 text-white' : 'bg-emerald-500 text-white'
-                                        }`}>
-                                            {lessonData.isPremium ? <Lock className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
-                                        </div>
-                                        <div>
-                                            <h4 className="font-bold text-sm text-foreground">
-                                                {lessonData.isPremium ? 'Bab Khusus Berbayar (Sorogan Pro)' : 'Bab Gratis (Pratinjau Terbuka)'}
-                                            </h4>
-                                            <p className="text-xs text-muted-foreground mt-0.5">
-                                                {lessonData.isPremium
-                                                    ? 'Bab terkunci server-side. Hanya bisa dibaca oleh santri dengan hak sewa aktif.'
-                                                    : 'Bab terbuka bebas untuk semua pembaca tanpa login.'}
-                                            </p>
-                                        </div>
-                                    </div>
+                            {/* Card 1: Pengaturan Status Akses Bab */}
+                            <div className="bg-card p-6 rounded-3xl border border-border space-y-4">
+                                <div>
+                                    <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
+                                        <Lock className="w-4 h-4 text-primary" />
+                                        <span>Status Hak Akses Bab</span>
+                                    </h4>
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                        Atur perizinan baca bagi pembaca umum, santri terdaftar, atau pelanggan Pro.
+                                    </p>
+                                </div>
 
-                                    {/* Switch Toggle */}
-                                    <div className={`w-12 h-6 flex items-center rounded-full p-1 transition-colors ${
-                                        lessonData.isPremium ? 'bg-amber-500' : 'bg-muted-foreground/30'
-                                    }`}>
-                                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                                            lessonData.isPremium ? 'translate-x-6' : 'translate-x-0'
-                                        }`} />
-                                    </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                                    {/* 1. Gratis Terbuka Bebas (Public) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            handleChange('isPremium', false);
+                                            handleChange('requiresLogin', false);
+                                            handleChange('accessLevel', 'public');
+                                        }}
+                                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                                            !lessonData.isPremium && !lessonData.requiresLogin
+                                                ? 'bg-emerald-500/10 border-emerald-500 ring-1 ring-emerald-500'
+                                                : 'bg-background border-border hover:border-border/80'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">🌐 Bebas Tanpa Login</span>
+                                            {!lessonData.isPremium && !lessonData.requiresLogin && <Check className="w-4 h-4 text-emerald-600" />}
+                                        </div>
+                                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                            Bisa dibaca langsung oleh siapa saja sebagai sampel bebas tanpa perlu mendaftar/login.
+                                        </p>
+                                    </button>
+
+                                    {/* 2. Gratis Wajib Login (Free Member) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            handleChange('isPremium', false);
+                                            handleChange('requiresLogin', true);
+                                            handleChange('accessLevel', 'login');
+                                        }}
+                                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                                            !lessonData.isPremium && lessonData.requiresLogin
+                                                ? 'bg-blue-500/10 border-blue-500 ring-1 ring-blue-500'
+                                                : 'bg-background border-border hover:border-border/80'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs font-bold text-blue-600 dark:text-blue-400">🔑 Gratis (Wajib Login)</span>
+                                            {!lessonData.isPremium && lessonData.requiresLogin && <Check className="w-4 h-4 text-blue-600" />}
+                                        </div>
+                                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                            Gratis tanpa biaya sewa, namun pembaca harus masuk akun (login) terlebih dahulu.
+                                        </p>
+                                    </button>
+
+                                    {/* 3. Khusus Berbayar (Sorogan Pro) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            handleChange('isPremium', true);
+                                            handleChange('requiresLogin', true);
+                                            handleChange('accessLevel', 'pro');
+                                        }}
+                                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                                            lessonData.isPremium
+                                                ? 'bg-amber-500/10 border-amber-500 ring-1 ring-amber-500'
+                                                : 'bg-background border-border hover:border-border/80'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">🔒 Khusus Pro (Berbayar)</span>
+                                            {lessonData.isPremium && <Check className="w-4 h-4 text-amber-600" />}
+                                        </div>
+                                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                            Terkunci server-side. Hanya bisa dibaca oleh santri yang memiliki hak sewa/langganan aktif.
+                                        </p>
+                                    </button>
                                 </div>
                             </div>
 
-                            {/* Info Pokok Bab */}
+                            {/* Card 2: Pengaturan Tipe & Hierarki Bab */}
+                            <div className="bg-card p-6 rounded-3xl border border-border space-y-4">
+                                <div>
+                                    <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
+                                        <Layers className="w-4 h-4 text-primary" />
+                                        <span>Tipe & Hierarki Bab</span>
+                                    </h4>
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                        Tentukan apakah bab ini berdiri sendiri, menjadi Kepala Bab (Induk), atau merupakan Sub-bab (Pasal).
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                                    {/* 1. Bab Utama Mandiri */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSetHierarchy('standalone')}
+                                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                                            !lessonData.isParent && !lessonData.isSubChapter
+                                                ? 'bg-primary/10 border-primary ring-1 ring-primary'
+                                                : 'bg-background border-border hover:border-border/80'
+                                        }`}
+                                    >
+                                        <div className="text-xs font-bold text-foreground mb-1">📄 Bab Mandiri</div>
+                                        <div className="text-[11px] text-muted-foreground leading-relaxed">Bab utama tunggal tanpa sub-bab</div>
+                                    </button>
+
+                                    {/* 2. Kepala Bab (Induk) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSetHierarchy('parent')}
+                                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                                            lessonData.isParent
+                                                ? 'bg-indigo-500/10 border-indigo-500 ring-1 ring-indigo-500'
+                                                : 'bg-background border-border hover:border-border/80'
+                                        }`}
+                                    >
+                                        <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">👑 Bab Induk</div>
+                                        <div className="text-[11px] text-muted-foreground leading-relaxed">Kepala bab penampung pasal-pasal</div>
+                                    </button>
+
+                                    {/* 3. Sub-bab / Pasal */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSetHierarchy('subchapter')}
+                                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                                            lessonData.isSubChapter
+                                                ? 'bg-emerald-500/10 border-emerald-500 ring-1 ring-emerald-500'
+                                                : 'bg-background border-border hover:border-border/80'
+                                        }`}
+                                    >
+                                        <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-1">↳ Sub-bab (Pasal)</div>
+                                        <div className="text-[11px] text-muted-foreground leading-relaxed">Bagian/pasal di bawah bab induk</div>
+                                    </button>
+                                </div>
+
+                                {/* Jika Sub-bab: Tampilkan Dropdown Pemilih Bab Induk */}
+                                {lessonData.isSubChapter && (
+                                    <div className="pt-2 animate-in fade-in space-y-2">
+                                        <label className="block text-xs font-bold text-muted-foreground">
+                                            Pilih Bab Induk Penaung
+                                        </label>
+                                        {parentCandidates.length === 0 ? (
+                                            <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
+                                                Belum ada bab induk yang terdaftar di kitab ini. Anda dapat tetap menyimpan ini sebagai sub-bab, atau jadikan salah satu bab sebelumnya sebagai "Bab Induk" terlebih dahulu.
+                                            </p>
+                                        ) : (
+                                            <select
+                                                value={lessonData.groupId || ''}
+                                                onChange={(e) => handleChange('groupId', e.target.value)}
+                                                className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs font-bold text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer"
+                                            >
+                                                {parentCandidates.map((parent) => {
+                                                    const parentId = parent.groupId || parent.chapterSlug || parent.id;
+                                                    return (
+                                                        <option key={parent.id} value={parentId}>
+                                                            [{parent.displayNumber}] {parent.title} {parent.titleArabic ? `(${parent.titleArabic})` : ''}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Card 3: Info Pokok & Naskah Bab */}
                             <div className="bg-card p-6 rounded-3xl border border-border space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -789,6 +986,7 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
                                 {/* Panel Lipat: Pengaturan Lanjutan */}
                                 <div className="pt-2 border-t border-border">
                                     <button
+                                        type="button"
                                         onClick={() => setShowAdvancedMeta(!showAdvancedMeta)}
                                         className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer py-1"
                                     >
@@ -920,39 +1118,113 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
 
                 {/* Panel Live Preview Kanan (Split Screen Desktop) */}
                 {isSplitPreview && (
-                    <div className="hidden lg:block sticky top-20 max-h-[85vh] overflow-y-auto bg-card rounded-3xl border border-border p-6 shadow-xl scrollbar-thin">
-                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
-                            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <div className="hidden lg:block sticky top-20 max-h-[85vh] overflow-y-auto bg-card rounded-3xl border border-border p-5 shadow-xl scrollbar-thin">
+                        <div className="flex items-center justify-between pb-3 mb-3 border-b border-border">
+                            <div className="flex items-center gap-2">
                                 <Eye className="w-4 h-4 text-primary" />
-                                <span>Live Santri Reader Preview</span>
-                            </span>
-                            <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold">
-                                Real-time Sync
-                            </span>
+                                <span className="text-xs font-bold text-foreground">Live Santri Reader Preview</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold">
+                                    Real-time Sync
+                                </span>
+                            </div>
                         </div>
 
-                        {/* Reader Preview Simulator */}
-                        <div className="space-y-6">
-                            <div className="text-center space-y-1 pb-4 border-b border-border/60">
-                                <h3 className="text-lg font-bold text-foreground">{lessonData.title}</h3>
-                                {lessonData.titleArabic && (
-                                    <p className="font-arabic text-xl text-primary font-medium">{lessonData.titleArabic}</p>
-                                )}
-                            </div>
-
-                            <LessonContent
-                                textData={lessonData.textData || []}
-                                activeChapter={{ title: lessonData.title, titleArabic: lessonData.titleArabic }}
-                                selectedWord={null}
-                                onWordClick={() => {}}
-                            />
-
+                        {/* Sub-tab Simulator Pratinjau */}
+                        <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-xl mb-4 border border-border">
+                            <button
+                                onClick={() => setPreviewSubTab('text')}
+                                className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition ${
+                                    previewSubTab === 'text'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                Naskah Arab
+                            </button>
                             {lessonData.fullTranslation && (
-                                <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                                <button
+                                    onClick={() => setPreviewSubTab('translation')}
+                                    className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition ${
+                                        previewSubTab === 'translation'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Terjemah
+                                </button>
+                            )}
+                            {Array.isArray(lessonData.quizData) && lessonData.quizData.length > 0 && (
+                                <button
+                                    onClick={() => setPreviewSubTab('quiz')}
+                                    className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition ${
+                                        previewSubTab === 'quiz'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Kuis ({lessonData.quizData.length})
+                                </button>
+                            )}
+                            <button
+                                onClick={() => setPreviewSubTab('tasykil')}
+                                className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition ${
+                                    previewSubTab === 'tasykil'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                Latihan Tasykil
+                            </button>
+                        </div>
+
+                        {/* Interactive Reader View */}
+                        <div className="space-y-4">
+                            {previewSubTab === 'text' && (
+                                <div className="space-y-4">
+                                    <div className="text-center space-y-1 pb-3 border-b border-border/60">
+                                        <h3 className="text-base font-bold text-foreground">{lessonData.title || 'Judul Bab'}</h3>
+                                        {lessonData.titleArabic && (
+                                            <p className="font-arabic text-xl text-primary font-medium">{lessonData.titleArabic}</p>
+                                        )}
+                                    </div>
+
+                                    <LessonContent
+                                        lessonData={lessonData}
+                                        bookData={{ title: currentBook?.title, slug: currentBook?.slug }}
+                                        setSliderState={setPreviewSliderState}
+                                        showFullTranslation={false}
+                                    />
+                                </div>
+                            )}
+
+                            {previewSubTab === 'translation' && lessonData.fullTranslation && (
+                                <div className="p-4 rounded-2xl bg-muted/30 border border-border space-y-2">
                                     <h4 className="text-xs font-bold text-primary">Terjemahan Lengkap</h4>
                                     <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">
                                         {lessonData.fullTranslation}
                                     </p>
+                                </div>
+                            )}
+
+                            {previewSubTab === 'quiz' && (
+                                <div className="rounded-2xl border border-border overflow-hidden">
+                                    <Quiz
+                                        lessonData={lessonData}
+                                        lessonId={lessonId}
+                                        onFinishQuiz={() => setPreviewSubTab('text')}
+                                    />
+                                </div>
+                            )}
+
+                            {previewSubTab === 'tasykil' && (
+                                <div className="rounded-2xl border border-border overflow-hidden">
+                                    <TasykilMode
+                                        lessonData={lessonData}
+                                        setSliderState={setPreviewSliderState}
+                                        onExit={() => setPreviewSubTab('text')}
+                                    />
                                 </div>
                             )}
                         </div>
@@ -962,41 +1234,119 @@ const StudioEditor = ({ initialData, lessonId, availableBooks = [], onBack, onSa
 
             {/* Modal Pratinjau Pembaca Penuh */}
             {isPreviewOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
-                    <div className="bg-background text-foreground border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl shadow-2xl space-y-6">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs animate-in fade-in">
+                    <div className="bg-background text-foreground border border-border max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 rounded-3xl shadow-2xl space-y-5">
                         <div className="flex items-center justify-between pb-3 border-b border-border">
                             <div>
-                                <h3 className="text-base font-bold text-foreground">{lessonData.title}</h3>
+                                <h3 className="text-base sm:text-lg font-bold text-foreground">{lessonData.title || 'Judul Bab'}</h3>
                                 {lessonData.titleArabic && (
-                                    <p className="font-arabic text-lg text-primary">{lessonData.titleArabic}</p>
+                                    <p className="font-arabic text-lg sm:text-xl text-primary">{lessonData.titleArabic}</p>
                                 )}
                             </div>
                             <button
-                                onClick={() => setIsPreviewOpen(false)}
+                                onClick={() => { setIsPreviewOpen(false); setPreviewSubTab('text'); }}
                                 className="p-2 text-muted-foreground hover:text-foreground rounded-xl transition cursor-pointer"
                             >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
 
-                        <LessonContent
-                            textData={lessonData.textData || []}
-                            activeChapter={{ title: lessonData.title, titleArabic: lessonData.titleArabic }}
-                            selectedWord={null}
-                            onWordClick={() => {}}
-                        />
+                        {/* Sub-tab Simulator Pratinjau Modal */}
+                        <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-xl border border-border">
+                            <button
+                                onClick={() => setPreviewSubTab('text')}
+                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+                                    previewSubTab === 'text'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                Naskah Arab
+                            </button>
+                            {lessonData.fullTranslation && (
+                                <button
+                                    onClick={() => setPreviewSubTab('translation')}
+                                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+                                        previewSubTab === 'translation'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Terjemah
+                                </button>
+                            )}
+                            {Array.isArray(lessonData.quizData) && lessonData.quizData.length > 0 && (
+                                <button
+                                    onClick={() => setPreviewSubTab('quiz')}
+                                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+                                        previewSubTab === 'quiz'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Kuis ({lessonData.quizData.length})
+                                </button>
+                            )}
+                            <button
+                                onClick={() => setPreviewSubTab('tasykil')}
+                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+                                    previewSubTab === 'tasykil'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                Latihan Tasykil
+                            </button>
+                        </div>
 
-                        {lessonData.fullTranslation && (
-                            <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2">
+                        {previewSubTab === 'text' && (
+                            <div className="space-y-4">
+                                <LessonContent
+                                    lessonData={lessonData}
+                                    bookData={{ title: currentBook?.title, slug: currentBook?.slug }}
+                                    setSliderState={setPreviewSliderState}
+                                    showFullTranslation={false}
+                                />
+                            </div>
+                        )}
+
+                        {previewSubTab === 'translation' && lessonData.fullTranslation && (
+                            <div className="p-4 sm:p-6 rounded-2xl bg-muted/30 border border-border space-y-2">
                                 <h4 className="text-xs font-bold text-primary">Terjemahan Lengkap</h4>
-                                <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">
+                                <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed whitespace-pre-line">
                                     {lessonData.fullTranslation}
                                 </p>
+                            </div>
+                        )}
+
+                        {previewSubTab === 'quiz' && (
+                            <div className="rounded-2xl border border-border overflow-hidden">
+                                <Quiz
+                                    lessonData={lessonData}
+                                    lessonId={lessonId}
+                                    onFinishQuiz={() => setPreviewSubTab('text')}
+                                />
+                            </div>
+                        )}
+
+                        {previewSubTab === 'tasykil' && (
+                            <div className="rounded-2xl border border-border overflow-hidden">
+                                <TasykilMode
+                                    lessonData={lessonData}
+                                    setSliderState={setPreviewSliderState}
+                                    onExit={() => setPreviewSubTab('text')}
+                                />
                             </div>
                         )}
                     </div>
                 </div>
             )}
+
+            {/* Bottom Slider for interactive explanation popups in Studio preview */}
+            <BottomSlider
+                sliderState={previewSliderState}
+                setSliderState={setPreviewSliderState}
+            />
         </div>
     );
 };

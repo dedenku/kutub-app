@@ -13,7 +13,8 @@ const normalizeTasykilOptions = (options) => {
     return [];
 };
 
-const TasykilMode = ({ lessonData, setSliderState }) => {
+const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbeddedProp }) => {
+    const isEmbedded = Boolean(onExit || isEmbeddedProp);
     const { settings, updateSettings } = useContext(AppContext);
     const { playCorrect, playWrong } = useSoundEffect();
     const [isExitModalOpen, setIsExitModalOpen] = useState(false);
@@ -274,13 +275,24 @@ const TasykilMode = ({ lessonData, setSliderState }) => {
     const activePopoverResult = popoverTargetId ? results[popoverTargetId] : null;
 
     return (
-        <div id="tasykil-scroll-container" className="fixed inset-0 z-[100] bg-background text-foreground overflow-y-auto w-full h-full select-none" onClick={handleContainerClick}>
+        <div 
+        id="tasykil-scroll-container" 
+        className={isEmbedded 
+            ? "relative w-full bg-background text-foreground overflow-y-auto select-none rounded-2xl min-h-[420px]" 
+            : "fixed inset-0 z-[100] bg-background text-foreground overflow-y-auto w-full h-full select-none"
+        } 
+        onClick={handleContainerClick}
+    >
             <ConfirmationModal
                 isOpen={isExitModalOpen}
                 message="Apakah Anda yakin ingin keluar dari Mode Tasykil? Progres latihan akan hilang."
                 onConfirm={() => {
                     setIsExitModalOpen(false);
-                    updateSettings({ isTasykilMode: false });
+                    if (onExit) {
+                        onExit();
+                    } else {
+                        updateSettings({ isTasykilMode: false });
+                    }
                 }}
                 onCancel={() => setIsExitModalOpen(false)}
             />
@@ -322,7 +334,7 @@ const TasykilMode = ({ lessonData, setSliderState }) => {
                             <button onClick={handleRestart} className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all active:scale-95 shadow-md text-sm">
                                 Ulangi Latihan
                             </button>
-                            <button onClick={() => updateSettings({ isTasykilMode: false })} className="w-full py-3 bg-card hover:bg-accent text-muted-foreground hover:text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm">
+                            <button onClick={() => { if (onExit) { onExit(); } else { updateSettings({ isTasykilMode: false }); } }} className="w-full py-3 bg-card hover:bg-accent text-muted-foreground hover:text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm">
                                 Kembali ke Bacaan
                             </button>
                         </div>
@@ -330,13 +342,21 @@ const TasykilMode = ({ lessonData, setSliderState }) => {
                 </div>
             )}
 
-            <div className="flex flex-col min-h-screen pb-24">
+            <div className={isEmbedded ? "flex flex-col pb-8" : "flex flex-col min-h-screen pb-24"}>
                 {/* Sticky Header and Progress Bar */}
                 <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md shadow-xs border-b border-border/80">
                     <div className="flex items-center justify-between px-4 py-2.5 max-w-5xl mx-auto gap-3">
                         <button
-                            onClick={() => setIsExitModalOpen(true)}
-                            className="w-9 h-9 flex items-center justify-center text-2xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full transition-colors"
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (onExit) {
+                                    onExit();
+                                } else {
+                                    setIsExitModalOpen(true);
+                                }
+                            }}
+                            className="w-9 h-9 flex items-center justify-center text-2xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full transition-colors cursor-pointer"
                             title="Keluar Mode Tasykil"
                         >
                             &times;

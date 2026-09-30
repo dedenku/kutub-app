@@ -34,7 +34,13 @@ const DEFAULT_MANIFEST = {
   price: 0,
   freeChaptersCount: 0,
   isComingSoon: false,
-  releaseInfo: ''
+  releaseInfo: '',
+  pricing: {
+    lifetime: { price: 89000, originalPrice: 149000 },
+    oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30 },
+    oneWeek: { price: 10000, originalPrice: 15000, durationDays: 7 },
+    oneDay: { price: 3000, originalPrice: 5000, durationDays: 1 }
+  }
 };
 
 const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBookSlug = null, onSaveManifest }) => {
@@ -79,7 +85,13 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
         price: Number(found.price) || 0,
         freeChaptersCount: Number(found.freeChaptersCount) || 0,
         isComingSoon: Boolean(found.isComingSoon),
-        releaseInfo: found.releaseInfo || ''
+        releaseInfo: found.releaseInfo || '',
+        pricing: found.pricing || found.pricing_data || {
+          lifetime: { price: Number(found.price) || 89000, originalPrice: 149000 },
+          oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30 },
+          oneWeek: { price: 10000, originalPrice: 15000, durationDays: 7 },
+          oneDay: { price: 3000, originalPrice: 5000, durationDays: 1 }
+        }
       });
     } else {
       setFormData(DEFAULT_MANIFEST);
@@ -119,6 +131,33 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
           updated.price = 49000;
           updated.freeChaptersCount = 5;
         }
+      }
+
+      return updated;
+    });
+  };
+
+    const handlePricingChange = (tierKey, field, val) => {
+    setFormData(prev => {
+      const currentPricing = prev.pricing || {};
+      const tierObj = currentPricing[tierKey] || {};
+      const numVal = parseInt(val, 10) || 0;
+
+      const updatedPricing = {
+        ...currentPricing,
+        [tierKey]: {
+          ...tierObj,
+          [field]: numVal
+        }
+      };
+
+      const updated = {
+        ...prev,
+        pricing: updatedPricing
+      };
+
+      if (tierKey === 'lifetime' && field === 'price') {
+        updated.price = numVal;
       }
 
       return updated;
@@ -439,35 +478,145 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
                             <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300">Khusus Sewa</span>
                           </div>
                           <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
-                            Jika diaktifkan, opsi pembelian permanen (Lifetime) otomatis disembunyikan. Pengguna hanya dapat mengakses via paket sewa harian/mingguan/bulanan.
+                            Jika diaktifkan, opsi pembelian permanen (Lifetime) otomatis disembunyikan. Pengguna hanya dapat mengakses via paket sewa.
                           </p>
                         </div>
                       </label>
                     </div>
 
-                    {!formData.isRentalOnly && (
-                      <div>
-                        <label className="block text-xs font-semibold text-muted-foreground mb-1">Harga Beli Lifetime (Rp)</label>
-                        <input
-                          type="number"
-                          step="1000"
-                          value={formData.price}
-                          onChange={(e) => handleChange('price', parseInt(e.target.value) || 0)}
-                          className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
-                        />
+                    {/* Tarif Beli Selamanya & Sewa (Daftar Harga Dinamis) */}
+                    <div className="sm:col-span-2 p-3.5 rounded-2xl bg-muted/20 border border-border space-y-3">
+                      <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                        <span className="text-xs font-bold text-foreground">💰 Paket Harga Sewa & Beli Kitab</span>
+                        <span className="text-[10px] text-muted-foreground">Tersimpan di Cloud Supabase</span>
                       </div>
-                    )}
 
-                    <div>
-                      <label className="block text-xs font-semibold text-muted-foreground mb-1">Jumlah Bab Sampel Gratis</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={formData.freeChaptersCount}
-                        onChange={(e) => handleChange('freeChaptersCount', parseInt(e.target.value) || 0)}
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden"
-                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* 1. Beli Selamanya */}
+                        {!formData.isRentalOnly && (
+                          <div className="p-2.5 rounded-xl bg-background border border-border/80 space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-foreground">Akses Selamanya (Lifetime)</span>
+                              <span className="text-[10px] text-primary font-bold">Beli 1x</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <span className="text-[10px] text-muted-foreground block">Harga Jual (Rp)</span>
+                                <input
+                                  type="number"
+                                  step="1000"
+                                  value={formData.pricing?.lifetime?.price ?? formData.price ?? 89000}
+                                  onChange={(e) => handlePricingChange('lifetime', 'price', e.target.value)}
+                                  className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border font-bold text-foreground"
+                                />
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-muted-foreground block">Harga Coret (Rp)</span>
+                                <input
+                                  type="number"
+                                  step="1000"
+                                  value={formData.pricing?.lifetime?.originalPrice ?? 149000}
+                                  onChange={(e) => handlePricingChange('lifetime', 'originalPrice', e.target.value)}
+                                  className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border text-muted-foreground"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 2. Sewa 1 Bulan */}
+                        <div className="p-2.5 rounded-xl bg-background border border-border/80 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-foreground">Sewa 1 Bulan (30 Hari)</span>
+                            <span className="text-[10px] text-emerald-600 font-bold">Paling Hemat</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Harga Sewa (Rp)</span>
+                              <input
+                                type="number"
+                                step="1000"
+                                value={formData.pricing?.oneMonth?.price ?? 25000}
+                                onChange={(e) => handlePricingChange('oneMonth', 'price', e.target.value)}
+                                className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border font-bold text-foreground"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Harga Coret (Rp)</span>
+                              <input
+                                type="number"
+                                step="1000"
+                                value={formData.pricing?.oneMonth?.originalPrice ?? 40000}
+                                onChange={(e) => handlePricingChange('oneMonth', 'originalPrice', e.target.value)}
+                                className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border text-muted-foreground"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 3. Sewa 1 Minggu */}
+                        <div className="p-2.5 rounded-xl bg-background border border-border/80 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-foreground">Sewa 1 Minggu (7 Hari)</span>
+                            <span className="text-[10px] text-blue-600 font-bold">Populer</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Harga Sewa (Rp)</span>
+                              <input
+                                type="number"
+                                step="1000"
+                                value={formData.pricing?.oneWeek?.price ?? 10000}
+                                onChange={(e) => handlePricingChange('oneWeek', 'price', e.target.value)}
+                                className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border font-bold text-foreground"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Harga Coret (Rp)</span>
+                              <input
+                                type="number"
+                                step="1000"
+                                value={formData.pricing?.oneWeek?.originalPrice ?? 15000}
+                                onChange={(e) => handlePricingChange('oneWeek', 'originalPrice', e.target.value)}
+                                className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border text-muted-foreground"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 4. Sewa 1 Hari */}
+                        <div className="p-2.5 rounded-xl bg-background border border-border/80 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-foreground">Sewa 1 Hari (24 Jam)</span>
+                            <span className="text-[10px] text-amber-600 font-bold">Murajaah</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Harga Sewa (Rp)</span>
+                              <input
+                                type="number"
+                                step="500"
+                                value={formData.pricing?.oneDay?.price ?? 3000}
+                                onChange={(e) => handlePricingChange('oneDay', 'price', e.target.value)}
+                                className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border font-bold text-foreground"
+                              />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-muted-foreground block">Harga Coret (Rp)</span>
+                              <input
+                                type="number"
+                                step="500"
+                                value={formData.pricing?.oneDay?.originalPrice ?? 5000}
+                                onChange={(e) => handlePricingChange('oneDay', 'originalPrice', e.target.value)}
+                                className="w-full px-2 py-1 text-xs rounded-lg bg-background border border-border text-muted-foreground"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
+
+
                   </>
                 )}
               </div>
@@ -570,11 +719,11 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
             {/* Path Location Note */}
             <div className="p-3.5 rounded-2xl bg-muted/30 border border-border/60 text-xs text-muted-foreground space-y-1 font-mono">
               <div className="flex items-center gap-1.5 font-bold text-foreground font-sans">
-                <FileCode size={14} className="text-primary" />
-                <span>Lokasi Berkas:</span>
+                <Layers size={14} className="text-primary" />
+                <span>Penyimpanan Cloud:</span>
               </div>
               <p className="text-[11px] text-muted-foreground break-all">
-                src/data/books/{formData.slug || 'slug-kitab'}/manifest.json
+                Supabase Database: public.books (slug: {formData.slug || 'slug-kitab'})
               </p>
             </div>
           </div>
@@ -612,7 +761,7 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
               className="px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
             >
               <Check size={14} />
-              <span>Terapkan Manifest</span>
+              <span>Simpan ke Database Cloud</span>
             </button>
           </div>
         </div>

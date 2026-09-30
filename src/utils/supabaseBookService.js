@@ -125,6 +125,8 @@ export const fetchChaptersFromSupabase = async (bookSlug) => {
             title: row.title,
             titleArabic: row.title_arabic || '',
             isFree: Boolean(row.is_free_preview),
+            requiresLogin: Boolean(row.requires_login || row.content_data?.requiresLogin || (!row.is_free_preview)),
+            accessLevel: (!row.is_free_preview) ? 'pro' : ((row.requires_login || row.content_data?.requiresLogin) ? 'login' : 'public'),
             isPremium: !row.is_free_preview,
             isSubChapter: Boolean(row.is_sub_chapter),
             isParent: Boolean(row.is_parent),
@@ -150,11 +152,15 @@ export const fetchChaptersFromSupabase = async (bookSlug) => {
 export const saveChapterToSupabase = async (chapterData) => {
     if (!supabase) throw new Error('Supabase client tidak tersedia');
 
-    const isFree = Boolean(chapterData.isFree || !chapterData.isPremium);
+    const isPremium = chapterData.accessLevel === 'pro' || Boolean(chapterData.isPremium);
+    const requiresLogin = isPremium || chapterData.accessLevel === 'login' || Boolean(chapterData.requiresLogin);
+    const isFree = !isPremium;
+    const chapterSlug = chapterData.chapterSlug || (chapterData.id ? String(chapterData.id).split('/').pop() : null) || (chapterData.title ? chapterData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : 'bab-' + Date.now());
+
     const payload = {
         book_slug: chapterData.bookSlug,
         chapter_index: parseInt(chapterData.chapterIndex ?? chapterData.order ?? 0, 10),
-        chapter_slug: chapterData.chapterSlug || chapterData.id,
+        chapter_slug: chapterSlug,
         title: chapterData.title,
         title_arabic: chapterData.titleArabic || '',
         chapter_type: chapterData.chapterType || (chapterData.rawMdxContent ? 'mdx' : 'json'),
@@ -168,7 +174,9 @@ export const saveChapterToSupabase = async (chapterData) => {
             fullTranslation: chapterData.fullTranslation || '',
             reference: chapterData.reference || '',
             textData: chapterData.textData || [],
-            quizData: chapterData.quizData || []
+            quizData: chapterData.quizData || [],
+            requiresLogin: requiresLogin,
+            accessLevel: isPremium ? 'pro' : (requiresLogin ? 'login' : 'public')
         },
         content_mdx: chapterData.rawMdxContent || null,
         updated_at: new Date().toISOString()

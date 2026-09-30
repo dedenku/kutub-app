@@ -837,12 +837,8 @@ const BookPage = ({ setSliderState }) => {
                             );
                         }
 
-                        // Batas akses tamu (tanpa login)
-                        const guestLimit = currentBook?.freeChaptersWithoutLogin !== undefined 
-                            ? Number(currentBook.freeChaptersWithoutLogin) 
-                            : (appConfig.guestAccess?.defaultFreeChaptersWithoutLogin ?? 1);
-
-                        const isGuestExceeding = !user && appConfig.guestAccess?.enabled !== false && guestLimit >= 0 && index >= guestLimit;
+                        // Evaluasi hak akses bab (granular per-bab)
+                        const isGuestExceeding = !user && Boolean(chapter.requiresLogin);
                         const isPremiumLocked = Boolean(chapter.isPremium) && !hasAccess;
                         const isLockedChapter = isPremiumLocked || isGuestExceeding;
                         const requireLoginOnly = isGuestExceeding && !isPremiumLocked;

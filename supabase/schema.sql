@@ -19,8 +19,9 @@ CREATE TABLE IF NOT EXISTS public.books (
     cover_theme TEXT DEFAULT 'green',
     accent_color TEXT DEFAULT '#10b981',
     is_free BOOLEAN DEFAULT false,
-    free_chapters_count INT DEFAULT 3,
-    price INT DEFAULT 0, -- Harga dalam Rupiah (0 = gratis)
+    is_rental_only BOOLEAN DEFAULT false,
+    price INT DEFAULT 0, -- Harga Beli Lifetime dalam Rupiah
+    pricing_data JSONB DEFAULT '{}'::jsonb, -- Paket sewa (1 bulan, 1 minggu, 1 hari) & harga coret
     display_order INT DEFAULT 1,
     created_at TIMESTAMPTZ DEFAULT now()
 );

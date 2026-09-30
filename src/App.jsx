@@ -31,6 +31,7 @@ function App() {
 
   const location = useLocation();
   const isBookPage = location.pathname.startsWith('/book');
+  const isStudioPage = location.pathname.startsWith('/studio');
 
   // Menyuntikkan Skrip Google Adsense secara Global jika diaktifkan di app-config.js
   React.useEffect(() => {
@@ -50,8 +51,8 @@ function App() {
   return (
     <div className={`font-sans`}>
       <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
-        <Header />
-        <main className={isBookPage ? "pb-8" : "px-4 py-8"}>
+        {!isStudioPage && <Header />}
+        <main className={isStudioPage ? "p-0" : isBookPage ? "pb-8" : "px-4 py-8"}>
           <Suspense fallback={<div className="text-center py-12 text-muted-foreground font-semibold">Memuat Kitab...</div>}>
             <ScrollToTop>
               <Routes>
@@ -86,7 +87,7 @@ function App() {
             </ScrollToTop>
           </Suspense>
         </main>
-        <Footer setSliderState={setSliderState} />
+        {!isStudioPage && <Footer setSliderState={setSliderState} />}
         <OfflineIndicator />
         <InstallPwaBanner />
         <BottomSlider

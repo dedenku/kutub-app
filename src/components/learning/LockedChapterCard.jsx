@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, Sparkles, CheckCircle2, ShieldCheck, MessageSquare, UserCheck, ArrowRight, BookOpen } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { getBookPricing } from '../../config/pricing-config';
+import { getBookPricing } from '../../utils/pricing';
 
 const LockedChapterCard = ({ bookSlug, bookTitle, chapterTitle, isRentalOnly = false, requireLoginOnly = false }) => {
     const { user, signInWithGoogle } = useAuth();

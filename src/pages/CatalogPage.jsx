@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
 import { useAuth } from '../contexts/AuthContext';
-import { getBookPricing, pricingConfig, formatRupiah } from '../config/pricing-config';
+import { getBookPricing, formatRupiah, allBooksVIPPlan } from '../utils/pricing';
 import { 
     BookOpen, Crown, CheckCircle2, MessageCircle, Sparkles, 
     Clock, ShieldCheck, ChevronRight, Search, Layers, Lock, LockOpen, 
@@ -48,13 +48,13 @@ const CatalogPage = () => {
 
         const isVip = plan.isAllBooks;
         const message = isVip
-            ? `Assalamu'alaikum Admin ${pricingConfig.adminName || appConfig.appName}, saya ingin memesan Paket VIP:\n\n` +
+            ? `Assalamu'alaikum Admin ${appConfig.monetization?.adminName || appConfig.appName}, saya ingin memesan Paket VIP:\n\n` +
               `👑 Paket: ${plan.label}\n` +
               `💰 Biaya: ${plan.priceFormatted || formatRupiah(plan.price)}\n` +
               `👤 Nama Akun: ${userName}\n` +
               `📧 Email Google: ${userEmail}\n\n` +
               `Mohon informasi nomor rekening/QRIS untuk pembayaran dan aktivasi. Terima kasih!`
-            : `Assalamu'alaikum Admin ${pricingConfig.adminName || appConfig.appName}, saya ingin memesan akses kitab:\n\n` +
+            : `Assalamu'alaikum Admin ${appConfig.monetization?.adminName || appConfig.appName}, saya ingin memesan akses kitab:\n\n` +
               `📚 Kitab: ${book.title} (${book.titleArabic || ''})\n` +
               `⏱️ Paket: ${plan.label}\n` +
               `💰 Biaya: ${plan.priceFormatted || formatRupiah(plan.price)}\n` +
@@ -62,11 +62,11 @@ const CatalogPage = () => {
               `📧 Email Google: ${userEmail}\n\n` +
               `Mohon informasi nomor rekening/QRIS untuk pembayaran dan aktivasi. Terima kasih!`;
 
-        const waUrl = `https://wa.me/${pricingConfig.adminWhatsApp}?text=${encodeURIComponent(message)}`;
+        const waUrl = `https://wa.me/${appConfig.monetization?.adminWhatsApp || '6283116969991'}?text=${encodeURIComponent(message)}`;
         window.open(waUrl, '_blank');
     };
 
-    const vipPlan = pricingConfig.allBooksVIP;
+    const vipPlan = allBooksVIPPlan;
     const vipDiscountPercent = vipPlan.originalPrice ? Math.round((1 - (vipPlan.price / vipPlan.originalPrice)) * 100) : 0;
 
     return (

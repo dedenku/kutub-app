@@ -1,6 +1,7 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useMemo } from 'react';
 import { AppContext } from '../contexts/AppContext';
 import { formatArabicNumerals } from '../lib/utils';
+import { computeChapterNumbers } from '../utils/chapterHierarchy';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
@@ -15,7 +16,10 @@ const DaftarIsiPage = () => {
     const { settings } = useContext(AppContext);
 
     const [activeSlug, setActiveSlug] = useState(paramSlug || books[0]?.slug || 'matan-taqrib');
-    const { allChapters, currentBook } = useBookData(activeSlug);
+    const { allChapters: rawChapters, currentBook } = useBookData(activeSlug);
+    const allChapters = React.useMemo(() => {
+        return computeChapterNumbers(rawChapters);
+    }, [rawChapters]);
     const [collapsedGroups, setCollapsedGroups] = useState({});
 
     const hasAccess = hasBookAccess(activeSlug, currentBook?.isFree);
@@ -131,9 +135,20 @@ const DaftarIsiPage = () => {
                                         ${isSubChapter ? 'border-l-4 border-l-primary/30 hover:border-l-primary' : 'bg-muted/20'}`}
                                 >
                                     <div className="flex flex-col gap-0.5">
-                                        <span className={`font-arabic text-lg md:text-xl text-primary group-hover:text-primary/80 transition-colors ${isSubChapter ? 'text-base md:text-lg' : ''}`}>
-                                            {chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                                                isSubChapter 
+                                                    ? 'bg-muted text-muted-foreground' 
+                                                    : isParent 
+                                                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'
+                                                    : 'bg-primary/10 text-primary border border-primary/20'
+                                            }`}>
+                                                {formatArabicNumerals(chapter.displayNumber || String(index + 1), settings?.arabicNumeralPreference || 'arabic')}
+                                            </span>
+                                            <span className={`font-arabic text-lg md:text-xl text-primary group-hover:text-primary/80 transition-colors ${isSubChapter ? 'text-base md:text-lg' : ''}`}>
+                                                {chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title}
+                                            </span>
+                                        </div>
                                         <span className={`text-foreground/80 font-medium ${isSubChapter ? 'text-xs' : 'text-sm'}`}>
                                             {chapter.title}
                                         </span>
