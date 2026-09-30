@@ -17,7 +17,6 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, lessonId: null });
     const [isHelpOpen, setIsHelpOpen] = useState(false);
     const [manifestModal, setManifestModal] = useState({ isOpen: false, bookSlug: null });
-    const [publishModal, setPublishModal] = useState({ isOpen: false, bookSlug: '', bookTitle: '', chapters: [] });
     const [expandedGroups, setExpandedGroups] = useState({});
     const [selectedBookSlug, setSelectedBookSlug] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -805,19 +804,6 @@ const StudioDashboard = ({ lessons = [], lessonsMap = {}, availableBooks = [], o
 
             
             {/* Modal Publikasi ke Supabase */}
-            <PublishToSupabaseModal
-                isOpen={publishModal.isOpen}
-                onClose={() => setPublishModal({ isOpen: false, bookSlug: 'all' })}
-                availableBooks={availableBooks}
-                initialBookSlug={selectedBookSlug !== 'all' ? selectedBookSlug : 'all'}
-                onPublished={(slug) => {
-                    setToast({
-                        show: true,
-                        message: 'Seluruh naskah bab berhasil dipublikasikan ke Supabase!',
-                        type: 'success'
-                    });
-                }}
-            />
 
             <ManifestEditorModal
                 isOpen={manifestModal.isOpen}
