@@ -1,17 +1,39 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { User, LogIn, LogOut, Crown, CheckCircle2, Shield, ChevronDown, Palette, SlidersHorizontal, BookMarked } from 'lucide-react';
+import { 
+    User, LogIn, LogOut, Crown, CheckCircle2, Shield, 
+    ChevronDown, Palette, SlidersHorizontal, BookMarked, Sparkles 
+} from 'lucide-react';
 import GeneralSettingsModal from '../ui/GeneralSettingsModal';
 import UserBooksModal from '../profile/UserBooksModal';
 import { useLibrary } from '../../hooks/useLibrary';
 
 const UserAuthMenu = () => {
-    const { user, profile, isPro, isSupabaseConfigured, userPurchases, hasBookAccess, signInWithGoogle, signOut, isLoading } = useAuth();
-    const { books } = useLibrary();
+    const { 
+        user, 
+        profile, 
+        isPro, 
+        isAdmin, 
+        isSupabaseConfigured, 
+        userPurchases, 
+        hasBookAccess, 
+        signInWithGoogle, 
+        signOut, 
+        isLoading 
+    } = useAuth();
+    
+    const { books = [] } = useLibrary();
     const [isOpen, setIsOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isUserBooksOpen, setIsUserBooksOpen] = useState(false);
+    const [imgError, setImgError] = useState(false);
     const menuRef = useRef(null);
+
+    // Reset imgError if user changes
+    useEffect(() => {
+        setImgError(false);
+    }, [user?.id, profile?.avatar_url]);
 
     // Close dropdown on outside click
     useEffect(() => {
@@ -32,7 +54,7 @@ const UserAuthMenu = () => {
         return (
             <button
                 onClick={signInWithGoogle}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm active:scale-95"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm active:scale-95 cursor-pointer"
                 title="Masuk dengan Google"
             >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
@@ -58,21 +80,29 @@ const UserAuthMenu = () => {
         );
     }
 
-    const displayName = profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Santri';
-    const avatarUrl = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
+    const displayName = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Santri';
+    const rawAvatar = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
+    const avatarUrl = !imgError && rawAvatar ? rawAvatar : null;
+
+    const accessibleBooksCount = isPro 
+        ? books.length 
+        : books.filter(b => hasBookAccess ? hasBookAccess(b.slug, b.isFree) : false).length;
 
     return (
         <>
             <div className="relative" ref={menuRef}>
                 <button
                     onClick={() => setIsOpen(!isOpen)}
-                    className="flex items-center gap-1.5 p-1 rounded-full border border-border hover:border-primary/50 transition-all bg-card shadow-sm"
+                    className="flex items-center gap-1.5 p-1 rounded-full border border-border hover:border-primary/50 transition-all bg-card shadow-sm cursor-pointer"
                     title={displayName}
                 >
                     {avatarUrl ? (
                         <img
                             src={avatarUrl}
                             alt={displayName}
+                            referrerPolicy="no-referrer"
+                            crossOrigin="anonymous"
+                            onError={() => setImgError(true)}
                             className="w-7 h-7 rounded-full object-cover border border-primary/20"
                         />
                     ) : (
@@ -119,7 +149,7 @@ const UserAuthMenu = () => {
                                 setIsOpen(false);
                                 setIsUserBooksOpen(true);
                             }}
-                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-primary/20 bg-primary/5"
+                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-primary/20 bg-primary/5 cursor-pointer"
                         >
                             <div className="flex items-center gap-2.5">
                                 <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
@@ -128,17 +158,16 @@ const UserAuthMenu = () => {
                                 <span className="font-bold">Kitab Saya & Status Sewa</span>
                             </div>
                             <span className="text-[10px] px-2 py-0.5 rounded-md bg-primary/20 text-primary font-extrabold">
-                                {isPro ? 'VIP' : books.filter(b => hasBookAccess(b.slug, b.isFree)).length}
+                                {isPro ? 'VIP' : accessibleBooksCount}
                             </span>
                         </button>
 
-                        
                         {/* Menu Khusus Admin: Akses Sorogan Studio */}
                         {isAdmin && (
                             <Link
                                 to="/studio"
                                 onClick={() => setIsOpen(false)}
-                                className="w-full px-3 py-2.5 text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-emerald-500/30 bg-emerald-500/10"
+                                className="w-full px-3 py-2.5 text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-emerald-500/30 bg-emerald-500/10 cursor-pointer"
                             >
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
@@ -158,7 +187,7 @@ const UserAuthMenu = () => {
                                 setIsOpen(false);
                                 setIsSettingsOpen(true);
                             }}
-                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-border/40"
+                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-border/40 cursor-pointer"
                         >
                             <div className="flex items-center gap-2.5">
                                 <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
@@ -174,7 +203,7 @@ const UserAuthMenu = () => {
                                 setIsOpen(false);
                                 signOut();
                             }}
-                            className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center gap-2"
+                            className="w-full px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center gap-2 cursor-pointer"
                         >
                             <LogOut className="w-4 h-4" />
                             <span>Keluar Akun</span>

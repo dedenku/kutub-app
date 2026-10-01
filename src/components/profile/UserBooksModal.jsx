@@ -289,6 +289,9 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                                 <img
                                     src={avatarUrl}
                                     alt={displayName}
+                                    referrerPolicy="no-referrer"
+                                    crossOrigin="anonymous"
+                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
                                     className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover border border-primary/20 shrink-0"
                                 />
                             ) : (
