@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { arabicRatio, extractNodeText } from '../../utils/arabic';
+import { INTERACTIVE_COMPONENTS } from '../editor/markdown-studio/templates';
 
 // Definisi konfigurasi Callout Islami
 const CALLOUT_CONFIGS = {
@@ -58,9 +59,6 @@ const CALLOUT_CONFIGS = {
     }
 };
 
-/**
- * Mendeteksi apakah isi blockquote merupakan salah satu jenis Callout
- */
 function detectCalloutType(rawText = '') {
     const text = rawText.trim();
     if (/^\[!(faidah|faedah)\]/i.test(text) || /^💡\s*\*\*(faidah|faedah)/i.test(text)) {
@@ -133,7 +131,6 @@ const createMarkdownComponents = () => ({
         const rawText = extractNodeText(node);
         const calloutType = detectCalloutType(rawText);
 
-        // Jika merupakan Callout Box Islami
         if (calloutType && CALLOUT_CONFIGS[calloutType]) {
             const config = CALLOUT_CONFIGS[calloutType];
             const Icon = config.icon;
@@ -142,7 +139,7 @@ const createMarkdownComponents = () => ({
                 <div 
                     dir="auto"
                     className={cn(
-                        "my-5 p-4 sm:p-5 rounded-2xl border transition-all duration-200 shadow-2xs space-y-2",
+                        "my-5 p-4 sm:p-5 rounded-2xl border transition-all duration-200 shadow-2xs space-y-2 not-prose",
                         config.boxClass,
                         className
                     )}
@@ -162,7 +159,6 @@ const createMarkdownComponents = () => ({
             );
         }
 
-        // Cek apakah blockquote murni teks Arab
         const isArabic = arabicRatio(rawText) > 0.4;
 
         return (
@@ -211,59 +207,8 @@ const createMarkdownComponents = () => ({
             {...props} 
         />
     ),
-    strong: ({ node, className, ...props }) => (
-        <strong className={cn("font-bold text-foreground", className)} {...props} />
-    ),
-    em: ({ node, className, ...props }) => (
-        <em className={cn("italic text-foreground/90", className)} {...props} />
-    ),
-    code: ({ node, className, children, ...props }) => {
-        const text = String(children || '');
-        const isBlock = /language-/.test(className || '') || text.includes('\n');
-        
-        return isBlock ? (
-            <code 
-                className={cn(
-                    "block p-3 rounded-xl bg-muted/60 text-foreground font-mono text-xs sm:text-sm overflow-x-auto border border-border/60 my-3",
-                    className
-                )} 
-                {...props}
-            >
-                {children}
-            </code>
-        ) : (
-            <code 
-                className={cn(
-                    "px-1.5 py-0.5 rounded-md bg-muted text-primary font-mono text-xs sm:text-sm border border-border/50 font-semibold",
-                    className
-                )} 
-                {...props}
-            >
-                {children}
-            </code>
-        );
-    },
-    pre: ({ node, className, children, ...props }) => (
-        <pre className={cn("overflow-x-auto my-3 rounded-xl", className)} {...props}>
-            {children}
-        </pre>
-    ),
-    a: ({ node, className, href, children, ...props }) => {
-        const isExternal = href?.startsWith('http://') || href?.startsWith('https://');
-        return (
-            <a
-                href={href}
-                target={isExternal ? '_blank' : undefined}
-                rel={isExternal ? 'noopener noreferrer' : undefined}
-                className={cn("text-primary hover:underline font-medium inline-flex items-center gap-0.5", className)}
-                {...props}
-            >
-                {children}
-            </a>
-        );
-    },
     table: ({ node, className, ...props }) => (
-        <div className="overflow-x-auto my-6 rounded-xl border border-border shadow-xs">
+        <div className="overflow-x-auto my-6 rounded-xl border border-border shadow-xs not-prose">
             <table 
                 dir="auto"
                 className={cn("w-full text-left border-collapse font-sans", className)} 
@@ -286,24 +231,112 @@ const createMarkdownComponents = () => ({
     ),
     td: ({ node, className, ...props }) => (
         <td className={cn("p-3.5 text-foreground/90 align-top", className)} {...props} />
-    ),
-    hr: ({ node, className, ...props }) => (
-        <hr className={cn("my-6 border-border/60", className)} {...props} />
     )
 });
 
 const defaultMarkdownComponents = createMarkdownComponents();
+
+/**
+ * Parser pintar untuk memecah teks Markdown dan menyisipkan Komponen React Interaktif
+ */
+function parseInteractiveSegments(rawMarkdown = '') {
+    if (!rawMarkdown) return [];
+
+    // Regex untuk mencocokkan tag JSX mandiri <ComponentName ... />
+    const componentRegex = /<([A-Z][a-zA-Z0-9_]*)([^>]*?)\/?>/gs;
+    const segments = [];
+    let lastIndex = 0;
+    let match;
+
+    while ((match = componentRegex.exec(rawMarkdown)) !== null) {
+        const fullMatch = match[0];
+        const compName = match[1];
+        const rawPropsStr = match[2];
+        const matchIndex = match.index;
+
+        // Ambil potongan teks markdown sebelum tag komponen ini
+        if (matchIndex > lastIndex) {
+            const textPart = rawMarkdown.slice(lastIndex, matchIndex);
+            if (textPart.trim()) {
+                segments.push({ type: 'markdown', content: textPart });
+            }
+        }
+
+        // Cek apakah komponen ini terdaftar di INTERACTIVE_COMPONENTS
+        const Comp = INTERACTIVE_COMPONENTS[compName] || INTERACTIVE_COMPONENTS[compName.toLowerCase()];
+
+        if (Comp) {
+            // Parse props dari atribut JSX
+            const parsedProps = {};
+            const propRegex = /([a-zA-Z0-9_]+)=(?:"([^"]*)"|'([^']*)'|{([\s\S]*?)})/g;
+            let pMatch;
+            while ((pMatch = propRegex.exec(rawPropsStr)) !== null) {
+                const pKey = pMatch[1];
+                let pVal = pMatch[2] ?? pMatch[3] ?? pMatch[4];
+                if (pVal !== undefined) {
+                    const trimmed = pVal.trim();
+                    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+                        try {
+                            pVal = JSON.parse(trimmed.replace(/'/g, '"'));
+                        } catch (e) {
+                            // Fallback jika bukan valid JSON murni
+                            pVal = trimmed.replace(/^\[|\]$/g, '').split(',').map(s => s.trim().replace(/^["']|["']$/g, ''));
+                        }
+                    } else if (!isNaN(trimmed) && trimmed !== '') {
+                        pVal = Number(trimmed);
+                    }
+                    parsedProps[pKey] = pVal;
+                }
+            }
+
+            segments.push({
+                type: 'component',
+                Component: Comp,
+                props: parsedProps,
+                key: `comp-${compName}-${matchIndex}`
+            });
+        } else {
+            // Jika bukan komponen terdaftar, biarkan sebagai markdown
+            segments.push({ type: 'markdown', content: fullMatch });
+        }
+
+        lastIndex = matchIndex + fullMatch.length;
+    }
+
+    if (lastIndex < rawMarkdown.length) {
+        const remaining = rawMarkdown.slice(lastIndex);
+        if (remaining.trim()) {
+            segments.push({ type: 'markdown', content: remaining });
+        }
+    }
+
+    return segments;
+}
 
 const FullTranslation = ({ text, isVisible = true, variant = 'card' }) => {
     if (!isVisible || !text) {
         return null;
     }
 
+    const segments = parseInteractiveSegments(text);
+
     const content = (
-        <div className="prose prose-neutral dark:prose-invert max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={defaultMarkdownComponents}>
-                {text}
-            </ReactMarkdown>
+        <div className="prose prose-neutral dark:prose-invert max-w-none space-y-4">
+            {segments.map((seg, idx) => {
+                if (seg.type === 'component') {
+                    const LiveComp = seg.Component;
+                    return <LiveComp key={seg.key || idx} {...seg.props} />;
+                }
+                return (
+                    <ReactMarkdown 
+                        key={idx} 
+                        remarkPlugins={[remarkGfm]} 
+                        components={defaultMarkdownComponents}
+                    >
+                        {seg.content}
+                    </ReactMarkdown>
+                );
+            })}
         </div>
     );
 

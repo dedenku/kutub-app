@@ -611,7 +611,7 @@ const StudioEditor = ({
             {/* Layout Utama Editor */}
             <div className={`grid gap-6 ${isSplitView ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'} items-start`}>
                 {/* Panel Kiri: Naskah Flowing / Metadata */}
-                <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-8'} space-y-6`}>
+                <div className={`${activeTab !== 'editor' ? 'lg:col-span-12 w-full' : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-8')} space-y-6 transition-all duration-300`}>
                     {/* Tab Pilihan Konten */}
                     <div className="flex items-center gap-2 p-1.5 bg-muted/60 rounded-2xl border border-border">
                         <button
@@ -1023,24 +1023,26 @@ const StudioEditor = ({
                 </div>
 
                 {/* Panel Kanan: Inspector Kata */}
-                <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'} sticky top-4 z-20`}>
-                    <WordInspector
-                        word={selectedWord}
-                        selectedWordLoc={selectedWordLoc}
-                        onUpdateWord={handleUpdateWord}
-                        onNavigatePrev={() => handleNavigateWord(-1)}
-                        onNavigateNext={() => handleNavigateWord(1)}
-                        onJumpNextEmpty={handleJumpNextEmpty}
-                        onApplyToAllSimilar={handleApplyToAllSimilar}
-                        onAddWord={handleAddWord}
-                        onDeleteWord={handleDeleteWord}
-                        totalWords={flatWordList.length}
-                        wordIndexInChapter={currentFlatIndex}
-                    />
-                </div>
+                {activeTab === 'editor' && (
+                    <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'} sticky top-4 z-20 animate-in fade-in duration-200`}>
+                        <WordInspector
+                            word={selectedWord}
+                            selectedWordLoc={selectedWordLoc}
+                            onUpdateWord={handleUpdateWord}
+                            onNavigatePrev={() => handleNavigateWord(-1)}
+                            onNavigateNext={() => handleNavigateWord(1)}
+                            onJumpNextEmpty={handleJumpNextEmpty}
+                            onApplyToAllSimilar={handleApplyToAllSimilar}
+                            onAddWord={handleAddWord}
+                            onDeleteWord={handleDeleteWord}
+                            totalWords={flatWordList.length}
+                            wordIndexInChapter={currentFlatIndex}
+                        />
+                    </div>
+                )}
 
                 {/* Panel Split View: Live Preview Simulator */}
-                {isSplitView && (
+                {isSplitView && activeTab === 'editor' && (
                     <div className="lg:col-span-4 space-y-4">
                         <div className="bg-card border border-border rounded-3xl p-5 shadow-xs sticky top-20 max-h-[85vh] overflow-y-auto space-y-4">
                             <div className="flex items-center justify-between pb-2 border-b border-border">

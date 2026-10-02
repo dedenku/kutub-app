@@ -141,8 +141,7 @@ export const fetchChaptersFromSupabase = async (bookSlug) => {
                 row.content_data?.isArticle ||
                 (!row.content_data?.textData && row.content_mdx)
             );
-            const articleCategory = row.article_category || row.content_data?.articleCategory || 'artikel';
-
+            
             return {
                 id: fullId,
                 chapterSlug: cSlug,
@@ -156,8 +155,7 @@ export const fetchChaptersFromSupabase = async (bookSlug) => {
                 accessLevel: (!row.is_free_preview) ? 'pro' : ((row.requires_login || row.content_data?.requiresLogin) ? 'login' : 'public'),
                 isPremium: !row.is_free_preview,
                 isArticle: isArticle,
-                articleCategory: articleCategory,
-                isSubChapter: Boolean(row.is_sub_chapter),
+                                isSubChapter: Boolean(row.is_sub_chapter),
                 isParent: Boolean(row.is_parent),
                 groupId: row.group_id || null,
                 chapterType: isArticle ? 'article' : (row.chapter_type || 'json'),
@@ -208,8 +206,7 @@ export const saveChapterToSupabase = async (chapterData) => {
             title: chapterData.title,
             titleArabic: chapterData.titleArabic || '',
             isArticle: true,
-            articleCategory: chapterData.articleCategory || 'artikel',
-            requiresLogin: requiresLogin,
+                        requiresLogin: requiresLogin,
             accessLevel: accessLevel,
             isParent: Boolean(chapterData.isParent),
             isSubChapter: Boolean(chapterData.isSubChapter),
