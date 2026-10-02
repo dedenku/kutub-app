@@ -79,22 +79,41 @@ export const AuthProvider = ({ children }) => {
                 }
             }
 
-            // 2. Ambil data akses kitab (termasuk expires_at & rental_plan)
-            const { data: purchases, error: purchaseErr } = await supabase
-                .from('user_book_access')
-                .select('book_slug, payment_status, rental_plan, expires_at, purchased_at')
-                .eq('user_id', userId);
+            // 2. Ambil data akses kitab dari entitlements (Single Source of Truth)
+            const { data: entPurchases, error: entErr } = await supabase
+                .from('entitlements')
+                .select('book_slug, access_type, starts_at, ends_at, is_revoked')
+                .eq('user_id', userId)
+                .eq('is_revoked', false);
 
-            if (purchases && !purchaseErr) {
-                setUserPurchases(purchases);
-
+            let activePurchases = [];
+            if (entPurchases && entPurchases.length > 0) {
                 const now = new Date();
-                const activeBookSlugs = purchases
-                    .filter(p => !p.expires_at || new Date(p.expires_at) > now)
-                    .map(p => p.book_slug);
-
-                setUnlockedBooks(activeBookSlugs);
+                activePurchases = entPurchases
+                    .filter(e => !e.ends_at || new Date(e.ends_at) > now)
+                    .map(e => ({
+                        book_slug: e.book_slug,
+                        rental_plan: e.access_type,
+                        expires_at: e.ends_at,
+                        purchased_at: e.starts_at,
+                        payment_status: 'success'
+                    }));
+            } else {
+                // Fallback legacy user_book_access
+                const { data: purchases } = await supabase
+                    .from('user_book_access')
+                    .select('book_slug, payment_status, rental_plan, expires_at, purchased_at')
+                    .eq('user_id', userId);
+                activePurchases = (purchases || []).filter(p => p.payment_status === 'success');
             }
+
+            setUserPurchases(activePurchases);
+            const now = new Date();
+            const activeBookSlugs = activePurchases
+                .filter(p => !p.expires_at || new Date(p.expires_at) > now)
+                .map(p => p.book_slug);
+
+            setUnlockedBooks(activeBookSlugs);
         } catch (err) {
             console.warn('Gagal memuat profil pengguna dari Supabase:', err);
         }

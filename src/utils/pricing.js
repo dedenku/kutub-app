@@ -9,20 +9,50 @@ export const formatRupiah = (number) => {
 };
 
 /**
- * Konfigurasi Paket VIP / Akses Semua Kitab
+ * Mendapatkan Konfigurasi Paket VIP / Akses Semua Kitab secara Dinamis
  */
-export const allBooksVIPPlan = {
-    id: 'all_books_month',
-    durationDays: 30,
-    isAllBooks: true,
-    label: 'Akses Seluruh Kitab (1 Bulan VIP)',
-    badge: 'Akses Perpustakaan Penuh',
-    price: 49000,
-    originalPrice: 99000,
-    priceFormatted: 'Rp 49.000',
-    originalPriceFormatted: 'Rp 99.000',
-    description: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
+export const getVIPPlan = () => {
+    try {
+        const local = localStorage.getItem('kutub_admin_settings');
+        if (local) {
+            const parsed = JSON.parse(local);
+            const price = Number(parsed.vipPrice ?? parsed.allBooksVIPPrice ?? 49000);
+            const originalPrice = Number(parsed.vipOriginalPrice ?? parsed.allBooksVIPOriginalPrice ?? 99000);
+            return {
+                id: 'all_books_month',
+                durationDays: 30,
+                isAllBooks: true,
+                label: parsed.vipLabel || 'Akses Seluruh Kitab (1 Bulan VIP)',
+                badge: 'Akses Perpustakaan Penuh',
+                price,
+                originalPrice: originalPrice > 0 ? originalPrice : null,
+                priceFormatted: formatRupiah(price),
+                originalPriceFormatted: originalPrice > 0 ? formatRupiah(originalPrice) : null,
+                description: parsed.vipDescription || 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
+            };
+        }
+    } catch (e) {
+        console.error('Failed to parse cached VIP settings:', e);
+    }
+
+    return {
+        id: 'all_books_month',
+        durationDays: 30,
+        isAllBooks: true,
+        label: 'Akses Seluruh Kitab (1 Bulan VIP)',
+        badge: 'Akses Perpustakaan Penuh',
+        price: 49000,
+        originalPrice: 99000,
+        priceFormatted: 'Rp 49.000',
+        originalPriceFormatted: 'Rp 99.000',
+        description: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
+    };
 };
+
+/**
+ * Export default VIP Plan object
+ */
+export const allBooksVIPPlan = getVIPPlan();
 
 /**
  * Helper untuk menyusun seluruh paket sewa & beli untuk sebuah kitab secara dinamis dari data Supabase.

@@ -1,0 +1,909 @@
+import { supabase } from '../lib/supabaseClient';
+
+/**
+ * Mengambil ringkasan statistik untuk Dashboard Admin
+ */
+/**
+ * Mengambil ringkasan statistik untuk Dashboard Admin
+ */
+export const fetchAdminDashboardStats = async () => {
+    try {
+        const now = new Date();
+        const nowIso = now.toISOString();
+        const inSevenDays = new Date();
+        inSevenDays.setDate(inSevenDays.getDate() + 7);
+        const inSevenDaysIso = inSevenDays.toISOString();
+
+        // 1. Total Pendapatan & Pesanan
+        const { data: ordersData, error: ordersErr } = await supabase
+            .from('orders')
+            .select('amount, status, created_at');
+
+        let totalRevenue = 0;
+        let pendingOrders = 0;
+        let successOrders = 0;
+
+        if (!ordersErr && ordersData) {
+            ordersData.forEach(o => {
+                if (o.status === 'success') {
+                    totalRevenue += Number(o.amount || 0);
+                    successOrders++;
+                } else if (o.status === 'pending') {
+                    pendingOrders++;
+                }
+            });
+        }
+
+        // 2. Total Santri & VIP Users
+        const { data: profilesData, error: profErr } = await supabase
+            .from('profiles')
+            .select('id, is_pro, pro_expires_at');
+
+        const totalUsers = profilesData?.length || 0;
+        let totalVipUsers = 0;
+        let totalVipPermanent = 0;
+        let totalVipActive = 0;
+
+        if (!profErr && profilesData) {
+            profilesData.forEach(p => {
+                if (p.is_pro) {
+                    if (!p.pro_expires_at) {
+                        totalVipUsers++;
+                        totalVipPermanent++;
+                    } else if (p.pro_expires_at > nowIso) {
+                        totalVipUsers++;
+                        totalVipActive++;
+                    }
+                }
+            });
+        }
+
+        // 3. Hak Akses Aktif & Segera Habis
+        let entData = [];
+        try {
+            const { data: viewData, error: viewErr } = await supabase
+                .from('entitlements_with_status')
+                .select('*');
+            if (!viewErr && viewData) {
+                entData = viewData;
+            } else {
+                const { data: rawData } = await supabase.from('entitlements').select('*');
+                entData = rawData || [];
+            }
+        } catch {
+            const { data: rawData } = await supabase.from('entitlements').select('*');
+            entData = rawData || [];
+        }
+
+        let totalActive = 0;
+        let totalExpiringSoon = 0;
+        let totalExpired = 0;
+        let totalRevoked = 0;
+        let permanentEntitlements = 0;
+        let rentalEntitlements = 0;
+        const expiringSoonList = [];
+
+        entData.forEach(e => {
+            const isBuy = e.access_type === 'buy' || !e.ends_at;
+            const isRevoked = Boolean(e.is_revoked);
+            const isEnded = e.ends_at && new Date(e.ends_at) <= now;
+
+            if (isRevoked) {
+                totalRevoked++;
+            } else if (isEnded) {
+                totalExpired++;
+            } else {
+                totalActive++;
+                if (isBuy) {
+                    permanentEntitlements++;
+                } else {
+                    rentalEntitlements++;
+                    // Cek apakah berakhir dalam 7 hari
+                    if (e.ends_at && new Date(e.ends_at) <= inSevenDays) {
+                        totalExpiringSoon++;
+                        const remDays = Math.max(0, Math.ceil((new Date(e.ends_at) - now) / (1000 * 60 * 60 * 24)));
+                        expiringSoonList.push({
+                            id: e.id,
+                            user_email: e.user_email || e.user_name || e.user_id,
+                            book_slug: e.book_title || e.book_slug,
+                            ends_at: e.ends_at,
+                            remaining_days: remDays
+                        });
+                    }
+                }
+            }
+        });
+
+        return {
+            totalRevenue,
+            pendingOrders,
+            successOrders,
+            totalUsers,
+            totalVipUsers,
+            totalVipPermanent,
+            totalVipActive,
+            totalActive,
+            activeEntitlements: totalActive,
+            totalExpiringSoon,
+            totalExpired,
+            totalRevoked,
+            permanentEntitlements,
+            rentalEntitlements,
+            totalEntitlements: entData.length,
+            expiringSoonList
+        };
+    } catch (err) {
+        console.error('Error fetching admin dashboard stats:', err);
+        return {
+            totalRevenue: 0,
+            pendingOrders: 0,
+            successOrders: 0,
+            totalUsers: 0,
+            totalVipUsers: 0,
+            totalVipPermanent: 0,
+            totalVipActive: 0,
+            totalActive: 0,
+            activeEntitlements: 0,
+            totalExpiringSoon: 0,
+            totalExpired: 0,
+            totalRevoked: 0,
+            permanentEntitlements: 0,
+            rentalEntitlements: 0,
+            totalEntitlements: 0,
+            expiringSoonList: []
+        };
+    }
+};
+
+export const fetchUsersWithAccess = async () => {
+    try {
+        const [profRes, entRes] = await Promise.all([
+            supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(500),
+            supabase.from('entitlements_with_status').select('*')
+        ]);
+
+        const profiles = profRes.data || [];
+        const entitlements = entRes.data || [];
+        const now = new Date();
+
+        return profiles.map(user => {
+            const userEnts = entitlements.filter(e => e.user_id === user.id);
+            const activeEnts = userEnts.filter(e => !e.is_revoked && (!e.ends_at || new Date(e.ends_at) > now));
+            
+            // Analisis Status VIP
+            let vipStatus = 'none'; // 'permanent', 'active', 'expired', 'none'
+            let vipRemainingDays = null;
+
+            if (user.is_pro) {
+                if (!user.pro_expires_at) {
+                    vipStatus = 'permanent';
+                } else {
+                    const exp = new Date(user.pro_expires_at);
+                    if (exp > now) {
+                        vipStatus = 'active';
+                        vipRemainingDays = Math.max(0, Math.ceil((exp - now) / (1000 * 60 * 60 * 24)));
+                    } else {
+                        vipStatus = 'expired';
+                    }
+                }
+            }
+
+            return {
+                ...user,
+                vipStatus,
+                vipRemainingDays,
+                entitlements: userEnts,
+                activeEntitlements: activeEnts,
+                totalOwnedBooks: activeEnts.filter(e => e.access_type === 'buy' || !e.ends_at).length,
+                totalRentedBooks: activeEnts.filter(e => e.access_type === 'rent' && e.ends_at).length
+            };
+        });
+    } catch (err) {
+        console.error('Error fetching users with access:', err);
+        return [];
+    }
+};
+
+/**
+ * Mengambil daftar hak akses kitab (entitlements) dari view entitlements_with_status
+ */
+export const fetchEntitlements = async ({ statusFilter = 'all', accessType = 'all', search = '' } = {}) => {
+    try {
+        let query = supabase
+            .from('entitlements_with_status')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (statusFilter && statusFilter !== 'all') {
+            query = query.eq('status', statusFilter);
+        }
+
+        if (accessType && accessType !== 'all') {
+            query = query.eq('access_type', accessType);
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        let list = data || [];
+        if (search && search.trim()) {
+            const s = search.toLowerCase();
+            list = list.filter(item => 
+                (item.user_email || '').toLowerCase().includes(s) ||
+                (item.user_name || '').toLowerCase().includes(s) ||
+                (item.book_slug || '').toLowerCase().includes(s) ||
+                (item.notes || '').toLowerCase().includes(s)
+            );
+        }
+
+        return list;
+    } catch (err) {
+        console.error('Error fetching entitlements:', err);
+        return [];
+    }
+};
+
+/**
+ * Memberikan Hak Akses Kitab Spesifik (Beli Permanen / Sewa Berbatas Waktu)
+ */
+export const grantBookAccess = async ({ userId, bookSlug, accessType = 'buy', durationDays = null, notes = '' }) => {
+    return grantBatchBookAccess({
+        userIds: [userId],
+        bookSlugs: [bookSlug],
+        accessType,
+        durationDays,
+        notes
+    });
+};
+
+/**
+ * BATCH GRANT: Memberikan beberapa kitab ke beberapa santri sekaligus (N User x M Kitab)
+ */
+/**
+ * BATCH GRANT: Memberikan beberapa kitab ke beberapa santri sekaligus (N User x M Kitab)
+ * Resilient to databases with or without explicit UNIQUE constraint
+ */
+export const grantBatchBookAccess = async ({ 
+    userIds = [], 
+    bookSlugs = [], 
+    accessType = 'buy', 
+    durationDays = null, 
+    notes = '' 
+}) => {
+    if (!userIds || userIds.length === 0) throw new Error('Pilih minimal satu santri.');
+    if (!bookSlugs || bookSlugs.length === 0) throw new Error('Pilih minimal satu judul kitab.');
+
+    try {
+        const { data: adminAuth } = await supabase.auth.getUser();
+        const adminId = adminAuth?.user?.id || null;
+
+        const isLifetime = accessType === 'buy' || !durationDays || durationDays <= 0;
+        const startsAt = new Date().toISOString();
+        let endsAt = null;
+
+        if (!isLifetime) {
+            const expDate = new Date();
+            expDate.setDate(expDate.getDate() + parseInt(durationDays, 10));
+            endsAt = expDate.toISOString();
+        }
+
+        const defaultNote = notes.trim() || (isLifetime ? 'Hibah Beli Permanen Kitab' : `Hibah Sewa Kitab (${durationDays} Hari)`);
+
+        // 1. Ambil data entitlement yang sudah ada untuk santri & kitab terkait
+        const { data: existingRows } = await supabase
+            .from('entitlements')
+            .select('id, user_id, book_slug')
+            .in('user_id', userIds)
+            .in('book_slug', bookSlugs);
+
+        const existingMap = new Map();
+        (existingRows || []).forEach(r => {
+            const key = `${r.user_id}_${r.book_slug}`;
+            existingMap.set(key, r.id);
+        });
+
+        const updates = [];
+        const inserts = [];
+
+        for (const userId of userIds) {
+            for (const slug of bookSlugs) {
+                const key = `${userId}_${slug}`;
+                const existingId = existingMap.get(key);
+
+                if (existingId) {
+                    updates.push(
+                        supabase
+                            .from('entitlements')
+                            .update({
+                                access_type: accessType,
+                                starts_at: startsAt,
+                                ends_at: endsAt,
+                                is_revoked: false,
+                                revocation_reason: null,
+                                notes: defaultNote,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingId)
+                    );
+                } else {
+                    inserts.push({
+                        user_id: userId,
+                        book_slug: slug,
+                        access_type: accessType,
+                        starts_at: startsAt,
+                        ends_at: endsAt,
+                        is_revoked: false,
+                        notes: defaultNote,
+                        created_by: adminId,
+                        created_at: startsAt,
+                        updated_at: startsAt
+                    });
+                }
+            }
+        }
+
+        // 2. Eksekusi inserts & updates secara paralel
+        const promises = [...updates];
+        if (inserts.length > 0) {
+            promises.push(supabase.from('entitlements').insert(inserts));
+        }
+
+        const results = await Promise.all(promises);
+        for (const res of results) {
+            if (res.error) throw res.error;
+        }
+
+        const totalProcessed = updates.length + inserts.length;
+
+        // 3. Catat ke Audit Log secara ringkas
+        await logAdminAction({
+            action: 'grant_batch_book_access',
+            targetType: 'entitlements_batch',
+            targetId: `batch_${Date.now()}`,
+            details: {
+                totalUsers: userIds.length,
+                totalBooks: bookSlugs.length,
+                totalAccessCreated: totalProcessed,
+                bookSlugs,
+                accessType,
+                durationDays: isLifetime ? 'lifetime' : durationDays,
+                notes: defaultNote
+            }
+        });
+
+        return { success: true, count: totalProcessed };
+    } catch (err) {
+        console.error('Error in grantBatchBookAccess:', err);
+        throw err;
+    }
+};
+
+export const grantVipAccess = async ({ userId, durationDays = 30, isPermanent = false, notes = '' }) => {
+    return grantBatchVipAccess({
+        userIds: [userId],
+        durationDays,
+        isPermanent,
+        notes
+    });
+};
+
+/**
+ * BATCH VIP: Memberikan status VIP Perpustakaan ke banyak santri sekaligus
+ */
+export const grantBatchVipAccess = async ({ 
+    userIds = [], 
+    durationDays = 30, 
+    isPermanent = false, 
+    notes = '' 
+}) => {
+    if (!userIds || userIds.length === 0) throw new Error('Pilih minimal satu santri.');
+
+    try {
+        let proExpiresAt = null;
+
+        if (!isPermanent) {
+            const expDate = new Date();
+            expDate.setDate(expDate.getDate() + parseInt(durationDays, 10));
+            proExpiresAt = expDate.toISOString();
+        }
+
+        const defaultNote = notes.trim() || (isPermanent ? 'Aktivasi VIP Permanen' : `Aktivasi VIP ${durationDays} Hari`);
+
+        const { data, error } = await supabase
+            .from('profiles')
+            .update({
+                is_pro: true,
+                pro_expires_at: proExpiresAt,
+                updated_at: new Date().toISOString()
+            })
+            .in('id', userIds)
+            .select();
+
+        if (error) throw error;
+
+        // Catat ke Audit Log
+        await logAdminAction({
+            action: 'grant_batch_vip_access',
+            targetType: 'profiles_batch',
+            targetId: `vip_batch_${Date.now()}`,
+            details: {
+                totalUsers: userIds.length,
+                isPermanent,
+                durationDays: isPermanent ? 'lifetime' : durationDays,
+                proExpiresAt,
+                notes: defaultNote
+            }
+        });
+
+        return { success: true, count: userIds.length, data };
+    } catch (err) {
+        console.error('Error in grantBatchVipAccess:', err);
+        throw err;
+    }
+};
+
+/**
+ * Mencabut Hak Akses VIP Santri
+ */
+export const revokeVipAccess = async ({ userId, reason = '' }) => {
+    try {
+        const { data, error } = await supabase
+            .from('profiles')
+            .update({
+                is_pro: false,
+                pro_expires_at: null,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', userId)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        await logAdminAction({
+            action: 'revoke_vip_access',
+            targetType: 'profiles',
+            targetId: userId,
+            details: { userId, reason }
+        });
+
+        return data;
+    } catch (err) {
+        console.error('Error revoking VIP access:', err);
+        throw err;
+    }
+};
+
+/**
+ * Memperpanjang Masa Sewa Kitab Santri
+ */
+export const extendBookAccess = async ({ entitlementId, addDays = 30, reason = '' }) => {
+    try {
+        const { data: current, error: getErr } = await supabase
+            .from('entitlements')
+            .select('*')
+            .eq('id', entitlementId)
+            .single();
+
+        if (getErr || !current) throw new Error('Data hak akses tidak ditemukan');
+
+        const now = new Date();
+        const baseDate = (current.ends_at && new Date(current.ends_at) > now)
+            ? new Date(current.ends_at)
+            : now;
+
+        baseDate.setDate(baseDate.getDate() + parseInt(addDays, 10));
+        const newEndsAt = baseDate.toISOString();
+
+        const { data, error } = await supabase
+            .from('entitlements')
+            .update({
+                ends_at: newEndsAt,
+                is_revoked: false,
+                revoked_at: null,
+                revoked_by: null,
+                notes: reason ? `${current.notes || ''} (Diperpanjang: ${reason})`.trim() : current.notes,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', entitlementId)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        await logAdminAction({
+            action: 'extend_book_access',
+            targetType: 'entitlements',
+            targetId: entitlementId,
+            details: { entitlementId, addDays, newEndsAt, reason }
+        });
+
+        return data;
+    } catch (err) {
+        console.error('Error extending book access:', err);
+        throw err;
+    }
+};
+
+/**
+ * Mencabut Hak Akses Kitab Tertentu
+ */
+export const revokeBookAccess = async ({ entitlementId, reason = '' }) => {
+    try {
+        const { data: adminAuth } = await supabase.auth.getUser();
+        const adminId = adminAuth?.user?.id || null;
+
+        const { data, error } = await supabase
+            .from('entitlements')
+            .update({
+                is_revoked: true,
+                revoked_at: new Date().toISOString(),
+                revoked_by: adminId,
+                notes: reason ? `Dicabut: ${reason}` : 'Hak akses dicabut oleh admin',
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', entitlementId)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        await logAdminAction({
+            action: 'revoke_book_access',
+            targetType: 'entitlements',
+            targetId: entitlementId,
+            details: { entitlementId, reason }
+        });
+
+        return data;
+    } catch (err) {
+        console.error('Error revoking book access:', err);
+        throw err;
+    }
+};
+
+/**
+ * Wrapper kompatibilitas lama
+ */
+export const grantAccessRpc = grantBookAccess;
+export const extendAccessRpc = extendBookAccess;
+export const revokeAccessRpc = revokeBookAccess;
+
+/**
+ * Mencatat Tindakan Admin ke Tabel Audit Log
+ */
+export const logAdminAction = async ({ action, targetType = null, targetId = null, details = {} }) => {
+    try {
+        const { data: authData } = await supabase.auth.getUser();
+        const actorId = authData?.user?.id || null;
+
+        await supabase.from('audit_log').insert([{
+            actor_id: actorId,
+            action,
+            target_type: targetType,
+            target_id: targetId ? String(targetId) : null,
+            details,
+            created_at: new Date().toISOString()
+        }]);
+    } catch (err) {
+        console.warn('Gagal mencatat audit log:', err.message);
+    }
+};
+
+/**
+ * Mengambil daftar pesanan pembayaran
+ */
+export const fetchOrders = async ({ statusFilter = 'all', search = '' } = {}) => {
+    try {
+        let query = supabase
+            .from('orders')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (statusFilter && statusFilter !== 'all') {
+            query = query.eq('status', statusFilter);
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        let list = data || [];
+        if (search && search.trim()) {
+            const s = search.toLowerCase();
+            list = list.filter(o => 
+                (o.order_number || '').toLowerCase().includes(s) ||
+                (o.user_email || '').toLowerCase().includes(s) ||
+                (o.book_slug || '').toLowerCase().includes(s)
+            );
+        }
+
+        return list;
+    } catch (err) {
+        console.error('Error fetching orders:', err);
+        return [];
+    }
+};
+
+/**
+ * Konfirmasi pesanan dan otomatis beri hak akses
+ */
+export const confirmOrderRpc = async ({ orderId, note }) => {
+    try {
+        const { data, error } = await supabase.rpc('confirm_order_and_grant_access', {
+            p_order_id: orderId,
+            p_note: note || 'Konfirmasi pembayaran transfer'
+        });
+
+        if (error) throw error;
+        return data;
+    } catch (err) {
+        console.warn('RPC confirm_order fallback to direct update:', err);
+        const { data: order, error: ordErr } = await supabase
+            .from('orders')
+            .update({ status: 'success', admin_note: note, updated_at: new Date().toISOString() })
+            .eq('id', orderId)
+            .select()
+            .single();
+
+        if (ordErr) throw ordErr;
+
+        await grantBookAccess({
+            userId: order.user_id,
+            bookSlug: order.book_slug,
+            accessType: order.order_type || 'buy',
+            durationDays: order.duration_days,
+            notes: `Aktivasi dari Order #${order.order_number}`
+        });
+
+        return { success: true, order_id: orderId };
+    }
+};
+
+/**
+ * Tolak pesanan pembayaran
+ */
+export const rejectOrderRpc = async ({ orderId, reason }) => {
+    const { data, error } = await supabase
+        .from('orders')
+        .update({ 
+            status: 'rejected', 
+            admin_note: reason || 'Bukti pembayaran tidak valid',
+            updated_at: new Date().toISOString() 
+        })
+        .eq('id', orderId)
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Mengambil daftar voucher promo
+ */
+export const fetchVouchers = async () => {
+    try {
+        const { data, error } = await supabase
+            .from('vouchers')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        return data || [];
+    } catch (err) {
+        console.error('Error fetching vouchers:', err);
+        return [];
+    }
+};
+
+/**
+ * Membuat voucher baru
+ */
+export const createVoucher = async (voucherData) => {
+    const { data, error } = await supabase
+        .from('vouchers')
+        .insert([voucherData])
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Toggle status aktif voucher
+ */
+export const toggleVoucherStatus = async (id, isActive) => {
+    const { data, error } = await supabase
+        .from('vouchers')
+        .update({ is_active: isActive })
+        .eq('id', id)
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Mengambil daftar riwayat audit log
+ */
+export const fetchAuditLogs = async (limit = 50) => {
+    try {
+        const { data, error } = await supabase
+            .from('audit_log')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(limit);
+
+        if (error) throw error;
+        return data || [];
+    } catch (err) {
+        console.error('Error fetching audit logs:', err);
+        return [];
+    }
+};
+
+/**
+ * Mengambil daftar tim admin (Khusus Super Admin)
+ */
+export const fetchAdminTeam = async () => {
+    try {
+        const { data, error } = await supabase
+            .from('admin_users')
+            .select('*')
+            .order('created_at', { ascending: true });
+
+        if (error) throw error;
+        return data || [];
+    } catch (err) {
+        console.error('Error fetching admin team:', err);
+        return [];
+    }
+};
+
+/**
+ * Ekspor data pesanan ke format CSV untuk Excel
+ */
+export const exportOrdersToCsv = (orders = []) => {
+    if (!orders || orders.length === 0) {
+        alert('Tidak ada data pesanan untuk diekspor.');
+        return;
+    }
+
+    const headers = ['No Order', 'Tanggal', 'Email Santri', 'Kitab', 'Tipe', 'Durasi (Hari)', 'Nominal (Rp)', 'Status', 'Metode'];
+    const rows = orders.map(o => [
+        o.order_number,
+        new Date(o.created_at).toLocaleDateString('id-ID'),
+        o.user_email || o.user_id,
+        o.book_slug,
+        o.order_type === 'buy' ? 'Beli Permanen' : 'Sewa Waktu',
+        o.duration_days || '-',
+        Number(o.amount || 0).toLocaleString('id-ID'),
+        o.status,
+        o.payment_method
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,﻿' + 
+        [headers.join(','), ...rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))].join('\n');
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Laporan_Pesanan_Sorogan_${new Date().toISOString().slice(0,10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
+/**
+ * Mengambil setelan aplikasi dari Supabase (public.app_settings)
+ */
+export const fetchAppSettings = async () => {
+    try {
+        const { data, error } = await supabase
+            .from('app_settings')
+            .select('*')
+            .eq('key', 'general')
+            .single();
+
+        if (error || !data) {
+            const local = localStorage.getItem('kutub_admin_settings');
+            return local ? JSON.parse(local) : null;
+        }
+
+        return data.value;
+    } catch (err) {
+        console.error('Error fetching app settings:', err);
+        const local = localStorage.getItem('kutub_admin_settings');
+        return local ? JSON.parse(local) : null;
+    }
+};
+
+/**
+ * Menyimpan setelan aplikasi ke Supabase & localStorage
+ */
+export const saveAppSettings = async (settings) => {
+    try {
+        localStorage.setItem('kutub_admin_settings', JSON.stringify(settings));
+        
+        const { data: userAuth } = await supabase.auth.getUser();
+        const { data, error } = await supabase
+            .from('app_settings')
+            .upsert({
+                key: 'general',
+                value: settings,
+                description: 'Setelan Rekening Transfer & Kontak CS',
+                updated_by: userAuth?.user?.id || null,
+                updated_at: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+        if (error) {
+            console.warn('Simpan ke Supabase gagal, tersimpan lokal:', error.message);
+        }
+        return data || { value: settings };
+    } catch (err) {
+        console.error('Error saving app settings:', err);
+        return { value: settings };
+    }
+};
+
+/**
+ * Menambah anggota admin baru (Khusus Super Admin)
+ */
+export const addAdminMember = async ({ userId, email, role, displayName }) => {
+    const { data: userAuth } = await supabase.auth.getUser();
+    const { data, error } = await supabase
+        .from('admin_users')
+        .insert([{
+            user_id: userId,
+            email,
+            role: role || 'admin',
+            display_name: displayName || email.split('@')[0],
+            is_active: true,
+            created_by: userAuth?.user?.id || null
+        }])
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Mengubah peran atau status aktif admin
+ */
+export const updateAdminMember = async (id, updates = {}) => {
+    const payload = {};
+    if (updates.role !== undefined) payload.role = updates.role;
+    if (updates.isActive !== undefined) payload.is_active = updates.isActive;
+    if (updates.is_active !== undefined) payload.is_active = updates.is_active;
+    if (updates.displayName !== undefined) payload.display_name = updates.displayName;
+    if (updates.display_name !== undefined) payload.display_name = updates.display_name;
+    payload.updated_at = new Date().toISOString();
+
+    const { data, error } = await supabase
+        .from('admin_users')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
+ * Menghapus admin dari tim
+ */
+export const deleteAdminMember = async (id) => {
+    const { error } = await supabase
+        .from('admin_users')
+        .delete()
+        .eq('id', id);
+
+    if (error) throw error;
+    return true;
+};

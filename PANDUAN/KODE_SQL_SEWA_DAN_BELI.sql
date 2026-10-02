@@ -217,3 +217,10 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT fa
 UPDATE public.profiles
 SET is_admin = true
 WHERE email = 'email_anda@gmail.com';
+
+-- 3. SUPER ADMIN
+INSERT INTO public.admin_users (user_id, email, role, display_name)
+SELECT id, email, 'super_admin', 'Ustadz / Pengembang'
+FROM auth.users
+WHERE email = 'EMAIL_AKUN_ANDA_DISINI@gmail.com'
+ON CONFLICT (email) DO NOTHING;

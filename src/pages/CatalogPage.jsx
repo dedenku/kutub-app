@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
 import { useAuth } from '../contexts/AuthContext';
-import { getBookPricing, formatRupiah, allBooksVIPPlan } from '../utils/pricing';
+import { getBookPricing, formatRupiah, getVIPPlan, allBooksVIPPlan } from '../utils/pricing';
 import { 
     BookOpen, Crown, CheckCircle2, MessageCircle, Sparkles, 
     Clock, ShieldCheck, ChevronRight, Search, Layers, Lock, LockOpen, 
@@ -24,7 +24,19 @@ const CatalogPage = () => {
 
     const fans = ['Semua Fan', ...Array.from(new Set(books.map(b => b.fan || 'Fikih')))];
 
+    const { isAdmin } = useAuth();
+
     const filteredBooks = books.filter(book => {
+        // Cek Visibilitas Kitab
+        const isHidden = book.visibility === 'hidden' || book.isVisible === false;
+        if (isHidden && !isAdmin) return false;
+
+        const isSubscribersOnly = book.visibility === 'subscribers_only';
+        if (isSubscribersOnly && !isAdmin) {
+            const hasAccess = isPro || hasBookAccess(book.slug);
+            if (!hasAccess) return false;
+        }
+
         const matchesSearch = 
             book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
             (book.titleArabic && book.titleArabic.includes(searchQuery)) ||
@@ -66,7 +78,7 @@ const CatalogPage = () => {
         window.open(waUrl, '_blank');
     };
 
-    const vipPlan = allBooksVIPPlan;
+    const vipPlan = getVIPPlan();
     const vipDiscountPercent = vipPlan.originalPrice ? Math.round((1 - (vipPlan.price / vipPlan.originalPrice)) * 100) : 0;
 
     return (

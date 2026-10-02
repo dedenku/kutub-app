@@ -33,6 +33,8 @@ export const fetchBooksFromSupabase = async () => {
             releaseInfo: b.release_info || '',
             releaseDate: b.release_date || undefined,
             totalChapters: b.total_chapters || 0,
+            isVisible: b.is_visible !== false,
+            visibility: b.visibility || (b.is_visible === false ? 'hidden' : 'public'),
             coverUrl: b.cover_url || null,
             coverTheme: b.cover_theme || 'green',
             accentColor: b.accent_color || '#10b981',
@@ -67,6 +69,8 @@ export const saveBookToSupabase = async (bookData) => {
         release_info: bookData.releaseInfo || '',
         release_date: bookData.releaseDate || null,
         total_chapters: parseInt(bookData.totalChapters || 0, 10),
+        is_visible: bookData.isVisible !== undefined ? Boolean(bookData.isVisible) : (bookData.visibility ? bookData.visibility !== 'hidden' : true),
+        visibility: bookData.visibility || (bookData.isVisible === false ? 'hidden' : 'public'),
         cover_url: bookData.coverUrl || null,
         pricing_data: bookData.pricing || null,
         updated_at: new Date().toISOString()
@@ -325,4 +329,45 @@ export const updateChapterOrdersInSupabase = async (bookSlug, reorderedChapters 
     }
 
     return true;
+};
+
+
+/**
+ * Memperbarui Harga dan Status Visibilitas Kitab secara Cepat dari Admin Portal
+ */
+export const updateBookPricingAndVisibility = async (bookSlug, {
+    price,
+    pricing,
+    isFree,
+    isRentalOnly,
+    isComingSoon,
+    isVisible,
+    visibility
+}) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+
+    const payload = {
+        updated_at: new Date().toISOString()
+    };
+
+    if (price !== undefined) payload.price = Number(price);
+    if (pricing !== undefined) payload.pricing_data = pricing;
+    if (isFree !== undefined) payload.is_free = Boolean(isFree);
+    if (isRentalOnly !== undefined) payload.is_rental_only = Boolean(isRentalOnly);
+    if (isComingSoon !== undefined) payload.is_coming_soon = Boolean(isComingSoon);
+    if (isVisible !== undefined) payload.is_visible = Boolean(isVisible);
+    if (visibility !== undefined) {
+        payload.visibility = visibility;
+        payload.is_visible = visibility !== 'hidden';
+    }
+
+    const { data, error } = await supabase
+        .from('books')
+        .update(payload)
+        .eq('slug', bookSlug)
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
 };

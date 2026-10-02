@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
+import { useAuth } from '../contexts/AuthContext';
 import { AppContext } from '../contexts/AppContext';
 import {
   BookOpen, Search, Sparkles, Compass, CheckCircle2,
@@ -15,13 +16,24 @@ const HomePage = () => {
   const navigate = useNavigate();
   const { books, fanLabels } = useLibrary();
   const { completedLessons, lastReadHistory } = useContext(AppContext);
+  const { isAdmin, isPro, hasBookAccess } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFan, setSelectedFan] = useState('Semua Fan');
 
-  // Filter books based on search query and category
+  // Filter books based on search query, category, and visibility
   const filteredBooks = useMemo(() => {
     return books.filter((book) => {
+      // Cek Visibilitas Kitab
+      const isHidden = book.visibility === 'hidden' || book.isVisible === false;
+      if (isHidden && !isAdmin) return false;
+
+      const isSubscribersOnly = book.visibility === 'subscribers_only';
+      if (isSubscribersOnly && !isAdmin) {
+        const hasAccess = isPro || (hasBookAccess && hasBookAccess(book.slug));
+        if (!hasAccess) return false;
+      }
+
       const matchesSearch =
         book.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         book.titleArabic?.includes(searchQuery) ||
@@ -33,7 +45,7 @@ const HomePage = () => {
 
       return matchesSearch && matchesFan;
     });
-  }, [books, searchQuery, selectedFan]);
+  }, [books, searchQuery, selectedFan, isAdmin, isPro, hasBookAccess]);
 
   // Find the most recently read book
   const recentBookData = useMemo(() => {
