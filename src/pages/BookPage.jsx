@@ -636,7 +636,7 @@ const BookPage = ({ setSliderState }) => {
         : (currentBook?.title || '');
 
     return (
-        <div className="flex flex-col md:flex-row min-h-screen w-full !pt-0">
+        <div className="flex flex-col md:flex-row min-h-screen w-full max-w-full overflow-x-clip !pt-0">
 
             {/* KIRI: Daftar Isi Sidebar (Desktop - Resizable & Collapsible) */}
             <div
@@ -683,7 +683,7 @@ const BookPage = ({ setSliderState }) => {
                     </div>
                 )}
 
-                <div className={`w-full h-full overflow-hidden transition-opacity duration-200 ${isLeftSidebarCollapsed ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'}`}>
+                <div className={`w-full h-full overflow-hidden transition-opacity duration-200 ${isLeftSidebarCollapsed ? 'opacity-0 invisible pointer-events-none hidden' : 'opacity-100 visible'}`}>
                     <TableOfContents
                         chapters={allChapters}
                         currentBook={currentBook}
@@ -921,7 +921,7 @@ const BookPage = ({ setSliderState }) => {
                 </button>
 
                 <div className={`w-full h-full transition-opacity duration-200 ${isRightSidebarCollapsed
-                        ? 'opacity-0 invisible overflow-hidden pointer-events-none'
+                        ? 'opacity-0 invisible overflow-hidden pointer-events-none hidden'
                         : 'opacity-100 visible'
                     } ${isAdvancedOpen ? 'overflow-y-auto sleek-scrollbar pr-1' : 'overflow-y-auto no-scrollbar'
                     }`}>

@@ -25,6 +25,8 @@ import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 import WordInspector from '../../components/studio/WordInspector';
 import LessonContent from '../../components/learning/LessonContent';
 import Quiz from '../../components/learning/Quiz';
+import FullTranslation from '../../components/learning/FullTranslation';
+import FullTranslationStudioEditor from '../../components/studio/FullTranslationStudioEditor';
 import TasykilMode from '../../components/learning/TasykilMode';
 import BottomSlider from '../../components/ui/BottomSlider';
 import { getChapterCompleteness, getReadinessChecklist } from '../../utils/studioMetrics';
@@ -78,6 +80,7 @@ const StudioEditor = ({
     const [lessonData, setLessonData] = useState(() => normalizeLesson(initialData));
     const [activeTab, setActiveTab] = useState('editor');
     const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
+    const [isUnsavedPromptOpen, setIsUnsavedPromptOpen] = useState(false);
 
     const bookChaptersForReorder = useMemo(() => {
         return allLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (lessonData.bookSlug || '').trim().toLowerCase());
@@ -361,6 +364,54 @@ const StudioEditor = ({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [lessonData, undoStack, redoStack, selectedWordLoc, handleUndo, handleRedo]);
 
+    
+    // Peringatan jika pengguna menutup tab/browser saat ada perubahan belum disimpan
+    useEffect(() => {
+        const handleBeforeUnload = (e) => {
+            if (saveStatus === 'unsaved') {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [saveStatus]);
+
+    const handleBackClick = () => {
+        if (saveStatus === 'unsaved') {
+            setIsUnsavedPromptOpen(true);
+        } else {
+            onBack?.();
+        }
+    };
+
+    const handleSaveAndBack = async () => {
+        if (onSave) {
+            setIsSaving(true);
+            setSaveStatus('saving');
+            try {
+                await onSave(lessonId, lessonData);
+                setSaveStatus('saved');
+                setIsUnsavedPromptOpen(false);
+                onBack?.();
+            } catch (err) {
+                console.error('Save failed:', err);
+                setSaveStatus('unsaved');
+                alert('Gagal menyimpan perubahan ke server.');
+            } finally {
+                setIsSaving(false);
+            }
+        } else {
+            setIsUnsavedPromptOpen(false);
+            onBack?.();
+        }
+    };
+
+    const handleDiscardAndBack = () => {
+        setIsUnsavedPromptOpen(false);
+        onBack?.();
+    };
+
     const handleManualSave = async () => {
         if (!onSave || isSaving) return;
         setIsSaving(true);
@@ -449,7 +500,7 @@ const StudioEditor = ({
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card border border-border p-4 rounded-3xl shadow-xs sticky top-4 z-40 backdrop-blur-md bg-card/90">
                 <div className="flex items-center gap-3">
                     <button
-                        onClick={onBack}
+                        onClick={handleBackClick}
                         className="p-2 rounded-2xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
                         title="Kembali ke Daftar Bab"
                     >
@@ -925,17 +976,23 @@ const StudioEditor = ({
                                 )}
                             </div>
 
-                            <div>
-                                <label className="text-xs font-bold text-muted-foreground block mb-1">Terjemahan Utuh Paragraf</label>
-                                <textarea
-                                    rows={5}
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                        <BookOpen className="w-4 h-4 text-primary" />
+                                        <span>Editor Terjemahan Utuh (Markdown)</span>
+                                    </label>
+                                    <span className="text-[11px] text-muted-foreground">
+                                        Mendukung format heading, list, tabel, dan catatan faidah
+                                    </span>
+                                </div>
+                                <FullTranslationStudioEditor
                                     value={lessonData.fullTranslation || ''}
-                                    onChange={(e) => {
+                                    chapterTitle={lessonData.title || ''}
+                                    onChange={(val) => {
                                         pushSnapshot(lessonData);
-                                        setLessonData({ ...lessonData, fullTranslation: e.target.value });
+                                        setLessonData({ ...lessonData, fullTranslation: val });
                                     }}
-                                    placeholder="Tuliskan terjemahan utuh bab di sini..."
-                                    className="w-full px-4 py-3 bg-background border border-border rounded-2xl text-xs text-foreground leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-primary/20"
                                 />
                             </div>
 
@@ -1139,11 +1196,16 @@ const StudioEditor = ({
                         )}
 
                         {previewSubTab === 'translation' && lessonData.fullTranslation && (
-                            <div className="p-4 sm:p-6 rounded-2xl bg-muted/30 border border-border space-y-2">
-                                <h4 className="text-xs font-bold text-primary">Terjemahan Lengkap</h4>
-                                <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed whitespace-pre-line">
-                                    {lessonData.fullTranslation}
-                                </p>
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between pb-2 border-b border-border">
+                                    <h4 className="text-xs sm:text-sm font-bold text-primary flex items-center gap-1.5">
+                                        <BookOpen className="w-4 h-4" /> Terjemahan Lengkap (Markdown Rendered)
+                                    </h4>
+                                    <span className="text-[11px] text-muted-foreground">
+                                        Simulasi tampilan pembaca mode kitab
+                                    </span>
+                                </div>
+                                <FullTranslation text={lessonData.fullTranslation} isVisible={true} />
                             </div>
                         )}
 
@@ -1176,6 +1238,54 @@ const StudioEditor = ({
                 setSliderState={setPreviewSliderState}
             />
         
+            
+            {/* Modal Konfirmasi Perubahan Belum Disimpan */}
+            {isUnsavedPromptOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+                    <div className="bg-card text-card-foreground border border-border max-w-md w-full p-6 rounded-3xl shadow-2xl space-y-5 animate-in zoom-in-95">
+                        <div className="flex items-start gap-3.5">
+                            <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+                                <AlertTriangle className="w-6 h-6" />
+                            </div>
+                            <div className="space-y-1">
+                                <h3 className="text-base font-bold text-foreground">Perubahan Belum Disimpan</h3>
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Ada perubahan naskah atau data bab yang belum Anda simpan ke server. Apa yang ingin Anda lakukan?
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-center gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={handleSaveAndBack}
+                                disabled={isSaving}
+                                className="w-full sm:flex-1 py-2.5 px-4 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                                <span>Simpan & Kembali</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleDiscardAndBack}
+                                disabled={isSaving}
+                                className="w-full sm:flex-1 py-2.5 px-4 bg-destructive/10 hover:bg-destructive/20 text-destructive font-bold text-xs rounded-xl transition cursor-pointer"
+                            >
+                                Buang Perubahan
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setIsUnsavedPromptOpen(false)}
+                                disabled={isSaving}
+                                className="w-full sm:w-auto py-2.5 px-4 bg-muted hover:bg-muted/80 text-foreground font-bold text-xs rounded-xl transition cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Modal Atur Urutan Daftar Isi */}
             <ReorderChaptersModal
                 isOpen={isReorderModalOpen}
