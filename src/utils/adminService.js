@@ -209,23 +209,74 @@ export const fetchUsersWithAccess = async () => {
  */
 export const fetchEntitlements = async ({ statusFilter = 'all', accessType = 'all', search = '' } = {}) => {
     try {
-        let query = supabase
+        let list = [];
+        const now = new Date();
+
+        // Coba ambil dari view entitlements_with_status
+        const { data: viewData, error: viewError } = await supabase
             .from('entitlements_with_status')
             .select('*')
             .order('created_at', { ascending: false });
 
+        if (!viewError && viewData) {
+            list = viewData;
+        } else {
+            // Fallback: Query raw entitlements dan profiles secara manual
+            const [entRes, profRes] = await Promise.all([
+                supabase.from('entitlements').select('*').order('created_at', { ascending: false }),
+                supabase.from('profiles').select('id, email, full_name, display_name')
+            ]);
+
+            const profiles = profRes.data || [];
+            const profileMap = new Map();
+            profiles.forEach(p => {
+                profileMap.set(p.id, p);
+            });
+
+            list = (entRes.data || []).map(ent => {
+                const profile = profileMap.get(ent.user_id) || {};
+                let status = 'active';
+                let remaining_days = null;
+
+                if (ent.is_revoked) {
+                    status = 'revoked';
+                } else if (!ent.ends_at) {
+                    status = 'permanent';
+                } else {
+                    const endsAt = new Date(ent.ends_at);
+                    const diffMs = endsAt - now;
+                    remaining_days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+                    if (remaining_days < 0) {
+                        status = 'expired';
+                    } else if (remaining_days <= 7) {
+                        status = 'expiring_soon';
+                    } else {
+                        status = 'active';
+                    }
+                }
+
+                return {
+                    ...ent,
+                    user_email: profile.email || ent.notes || 'Tanpa Email',
+                    user_name: profile.full_name || profile.display_name || '',
+                    status,
+                    remaining_days
+                };
+            });
+        }
+
+        // Filter status
         if (statusFilter && statusFilter !== 'all') {
-            query = query.eq('status', statusFilter);
+            list = list.filter(item => item.status === statusFilter);
         }
 
+        // Filter access_type
         if (accessType && accessType !== 'all') {
-            query = query.eq('access_type', accessType);
+            list = list.filter(item => item.access_type === accessType);
         }
 
-        const { data, error } = await query;
-        if (error) throw error;
-
-        let list = data || [];
+        // Filter search
         if (search && search.trim()) {
             const s = search.toLowerCase();
             list = list.filter(item => 
@@ -238,7 +289,7 @@ export const fetchEntitlements = async ({ statusFilter = 'all', accessType = 'al
 
         return list;
     } catch (err) {
-        console.error('Error fetching entitlements:', err);
+        console.error('Error in resilient fetchEntitlements:', err);
         return [];
     }
 };

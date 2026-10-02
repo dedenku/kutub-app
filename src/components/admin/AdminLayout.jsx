@@ -8,16 +8,17 @@ import {
     Ticket, 
     BarChart3, 
     MessageSquare, 
+    BellRing,
     Settings, 
     KeyRound, 
     History, 
     ShieldCheck, 
     BookOpen, 
-    ExternalLink,
-    Crown,
-    Home,
-    LogOut,
-    Sparkles
+    ExternalLink, 
+    Crown, 
+    Home, 
+    LogOut, 
+    Sparkles 
 } from 'lucide-react';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { useAuth } from '../../contexts/AuthContext';
@@ -65,7 +66,7 @@ const AdminLayout = () => {
         { path: '/admin/orders', label: 'Pesanan Santri', icon: ShoppingCart, badge: pendingOrdersCount },
         { path: '/admin/users', label: 'Santri & Pengguna', icon: Users },
         { path: '/admin/access', label: 'Hak Akses Kitab', icon: KeyRound },
-        { path: '/admin/notifications', label: 'WhatsApp Dispatcher', icon: MessageSquare },
+        { path: '/admin/notifications', label: 'Dispatcher Notifikasi', icon: BellRing },
         { path: '/admin/vouchers', label: 'Voucher Promo', icon: Ticket },
         { path: '/admin/books', label: 'Katalog Kitab', icon: BookOpen },
         ...(canViewFinance ? [{ path: '/admin/reports', label: 'Laporan Keuangan', icon: BarChart3 }] : []),
@@ -105,7 +106,7 @@ const AdminLayout = () => {
                     {/* Navigation Links */}
                     <nav className="space-y-1">
                         {navItems.map((item) => {
-                            const Icon = item.icon;
+                            const Icon = item.icon || Sparkles;
                             const active = isActive(item);
                             return (
                                 <Link
