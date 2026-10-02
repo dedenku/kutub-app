@@ -453,9 +453,7 @@ const LessonContent = ({
               {lessonData.MdxComponent ? (
                 <MdxRenderer Component={lessonData.MdxComponent} />
               ) : (
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {lessonData.rawMdxContent || lessonData.content_mdx}
-                </ReactMarkdown>
+                <FullTranslation text={lessonData.rawMdxContent || lessonData.content_mdx} isVisible={true} variant="embedded" />
               )}
             </div>
           )}
