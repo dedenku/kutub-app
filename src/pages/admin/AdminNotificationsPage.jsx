@@ -58,6 +58,40 @@ export const formatBookTitleLatin = (slug) => {
         .replace(/\b\w/g, char => char.toUpperCase());
 };
 
+class BroadcastErrorBoundary extends React.Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false, error: null };
+    }
+    static getDerivedStateFromError(error) {
+        return { hasError: true, error };
+    }
+    componentDidCatch(error, errorInfo) {
+        console.error("Broadcast section error:", error, errorInfo);
+    }
+    render() {
+        if (this.state.hasError) {
+            return (
+                <div className="p-6 rounded-3xl bg-rose-500/10 border border-rose-500/25 text-center space-y-3 animate-in fade-in duration-200">
+                    <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
+                    <h3 className="text-sm font-bold text-foreground">Terjadi Kendala Memuat Broadcast In-App</h3>
+                    <p className="text-xs text-rose-600 dark:text-rose-400 font-mono max-w-lg mx-auto bg-background/80 p-2.5 rounded-xl border border-rose-500/20 break-words">
+                        {this.state.error?.message || 'Error tidak diketahui'}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => this.setState({ hasError: false, error: null })}
+                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+                    >
+                        Coba Muat Ulang
+                    </button>
+                </div>
+            );
+        }
+        return this.props.children;
+    }
+}
+
 const AdminNotificationsPage = () => {
     const [entitlements, setEntitlements] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -123,9 +157,9 @@ const AdminNotificationsPage = () => {
             try {
                 const { data: profRes } = await supabase
                     .from('profiles')
-                    .select('id, email, full_name, display_name');
+                    .select('id, email, full_name');
                 (profRes || []).forEach(p => {
-                    const name = p.full_name || p.display_name;
+                    const name = p.full_name;
                     if (p.id && name) profileMap.set(p.id, name);
                     if (p.email && name) profileMap.set(p.email.toLowerCase(), name);
                 });
@@ -335,7 +369,9 @@ const AdminNotificationsPage = () => {
 
             {/* Konten Berdasarkan Channel */}
             {channel === 'broadcast' ? (
-                <AdminBroadcastSection />
+                <BroadcastErrorBoundary>
+                    <AdminBroadcastSection />
+                </BroadcastErrorBoundary>
             ) : (
                 <>
             {/* Metrik Notifikasi Cepat */}

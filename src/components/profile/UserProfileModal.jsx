@@ -50,7 +50,7 @@ export const UserProfileModal = ({ isOpen, onClose }) => {
         : '-';
 
     // Format masa VIP jika ada
-    const vipExpiresAt = profile?.vip_ends_at;
+    const vipExpiresAt = profile?.pro_expires_at || profile?.vip_ends_at;
     const formattedVipExpires = vipExpiresAt
         ? new Date(vipExpiresAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
         : null;

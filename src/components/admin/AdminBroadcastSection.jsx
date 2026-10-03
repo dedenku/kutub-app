@@ -1,17 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { 
-    Megaphone, 
-    Send, 
-    Sparkles, 
-    AlertTriangle, 
-    Info, 
-    Trash2, 
-    Calendar, 
-    ExternalLink, 
-    CheckCircle2, 
-    Clock, 
-    Loader2, 
+import {
+    Megaphone,
+    Send,
+    Sparkles,
+    AlertTriangle,
+    Info,
+    Trash2,
+    Calendar,
+    ExternalLink,
+    CheckCircle2,
+    Clock,
+    Loader2,
     RefreshCw,
     Users,
     Crown,
@@ -20,15 +20,37 @@ import {
     X,
     UserCheck,
     Radio,
-    Gift
+    Gift,
+    Target,
+    RotateCcw,
+    Hourglass,
+    UserPlus,
+    BookmarkCheck,
+    ArrowRight,
+    Eye,
+    Search
 } from 'lucide-react';
-import { 
-    createTargetedNotification, 
-    fetchAllNotificationsForAdmin, 
-    deleteNotification 
+import {
+    createTargetedNotification,
+    fetchAllNotificationsForAdmin,
+    deleteNotification,
+    resolveTargetAudienceProfiles
 } from '../../utils/notificationService';
 import { sendWebPushNotification } from '../../utils/pushNotificationService';
+import { fetchBooksFromSupabase } from '../../utils/supabaseBookService';
 import { useDialog } from '../../contexts/DialogContext';
+
+// Helper pemformat tanggal yang aman dari RangeError / Invalid Date
+const safeFormatDate = (dateVal, fallback = '-') => {
+    if (!dateVal) return fallback;
+    try {
+        const d = new Date(dateVal);
+        if (isNaN(d.getTime())) return fallback;
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch {
+        return fallback;
+    }
+};
 
 export const AdminBroadcastSection = () => {
     const { showConfirm, showAlert } = useDialog();
@@ -38,8 +60,13 @@ export const AdminBroadcastSection = () => {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
 
+    // Daftar Kitab untuk Targeting Presisi
+    const [books, setBooks] = useState([]);
+    const [loadingBooks, setLoadingBooks] = useState(true);
+    const [targetBookSlug, setTargetBookSlug] = useState('');
+
     // Target Audiens Configuration
-    // 'all' | 'vip' | 'active_rent' | 'selected' | 'single'
+    // 'all' | 'vip' | 'active_rent' | 'expiring_soon' | 'expired_rent' | 'regular' | 'missing_book' | 'owns_book' | 'new_users' | 'selected' | 'single'
     const [targetType, setTargetType] = useState('all');
     const [targetUsers, setTargetUsers] = useState([]);
     const [singleTargetUser, setSingleTargetUser] = useState(null);
@@ -53,6 +80,37 @@ export const AdminBroadcastSection = () => {
     const [customDateTime, setCustomDateTime] = useState('');
     const [link, setLink] = useState('');
     const [sendPush, setSendPush] = useState(true);
+
+    // Modal Preview Target Audiens
+    const [showAudienceModal, setShowAudienceModal] = useState(false);
+    const [audienceLoading, setAudienceLoading] = useState(false);
+    const [audienceList, setAudienceList] = useState([]);
+    const [audienceSearch, setAudienceSearch] = useState('');
+
+    // Muat daftar kitab dari Supabase
+    useEffect(() => {
+        const loadBooks = async () => {
+            setLoadingBooks(true);
+            try {
+                const data = await fetchBooksFromSupabase();
+                const validBooks = (data || []).filter(b => b.slug !== 'all' && b.slug !== 'all-books-vip');
+                setBooks(validBooks);
+                if (validBooks.length > 0 && !targetBookSlug) {
+                    const firstPaid = validBooks.find(b => !b.isFree) || validBooks[0];
+                    setTargetBookSlug(firstPaid?.slug || '');
+                }
+            } catch (err) {
+                console.warn('Gagal memuat daftar kitab untuk broadcast:', err);
+            } finally {
+                setLoadingBooks(false);
+            }
+        };
+        loadBooks();
+    }, []);
+
+    const selectedBook = useMemo(() => {
+        return books.find(b => b.slug === targetBookSlug) || books[0];
+    }, [books, targetBookSlug]);
 
     // Sinkronisasi Target Audiens dari URL Search Params & SessionStorage
     useEffect(() => {
@@ -82,14 +140,70 @@ export const AdminBroadcastSection = () => {
                 });
                 setTargetType('single');
             }
-        } else if (paramTarget === 'vip') {
-            setTargetType('vip');
-        } else if (paramTarget === 'active_rent') {
-            setTargetType('active_rent');
-        } else if (paramTarget === 'regular' || paramTarget === 'free_only') {
-            setTargetType('regular');
+        } else if (paramTarget) {
+            setTargetType(paramTarget);
         }
     }, [searchParams]);
+
+    // Helper label nama target yang ramah pengguna
+    const getTargetAudienceLabel = (type, slug) => {
+        switch (type) {
+            case 'missing_book': {
+                const b = books.find(item => item.slug === slug);
+                return `Belum Punya Kitab: ${b?.title || slug || 'Kitab'}`;
+            }
+            case 'owns_book': {
+                const b = books.find(item => item.slug === slug);
+                return `Pemilik Kitab: ${b?.title || slug || 'Kitab'}`;
+            }
+            case 'all': return 'Seluruh Santri (Global)';
+            case 'regular': return 'Santri Reguler (Hanya Kitab Gratis)';
+            case 'vip': return 'Santri VIP Aktif';
+            case 'active_rent': return 'Santri Sewa Aktif';
+            case 'expiring_soon': return 'Sewa Kritis (Sisa ≤ 7 Hari)';
+            case 'expired_rent': return 'Mantan Penyewa (Sewa Kedaluwarsa)';
+            case 'new_users': return 'Santri Baru (Terdaftar ≤ 7 Hari)';
+            case 'selected': return `Santri Terpilih (${targetUsers.length} orang)`;
+            case 'single': return `1 Santri: ${singleTargetUser?.name || 'Spesifik'}`;
+            default: return type;
+        }
+    };
+
+    // Ambil daftar profil santri untuk preview target audiens
+    const handleOpenAudiencePreview = async () => {
+        setShowAudienceModal(true);
+        setAudienceLoading(true);
+        setAudienceSearch('');
+        try {
+            const profiles = await resolveTargetAudienceProfiles({
+                targetType,
+                targetUserIds: targetType === 'single'
+                    ? (singleTargetUser ? [singleTargetUser.id] : [])
+                    : targetUsers.map(u => u.id),
+                targetBookSlug
+            });
+            setAudienceList(profiles);
+        } catch (err) {
+            console.error('Gagal mengambil daftar target audiens:', err);
+            showAlert({
+                title: 'Gagal Memuat Data',
+                message: err.message || 'Terjadi kesalahan saat menganalisis daftar santri target.',
+                type: 'danger'
+            });
+        } finally {
+            setAudienceLoading(false);
+        }
+    };
+
+    // Filter daftar santri di dalam modal preview
+    const filteredAudienceList = useMemo(() => {
+        if (!audienceSearch.trim()) return audienceList;
+        const q = audienceSearch.toLowerCase();
+        return audienceList.filter(u =>
+            (u.name && u.name.toLowerCase().includes(q)) ||
+            (u.email && u.email.toLowerCase().includes(q))
+        );
+    }, [audienceList, audienceSearch]);
 
     const handleRemoveTargetUser = (userId) => {
         const updated = targetUsers.filter(u => u.id !== userId);
@@ -110,6 +224,12 @@ export const AdminBroadcastSection = () => {
         setTargetUsers([]);
         setSingleTargetUser(null);
         sessionStorage.removeItem('broadcast_target_payload');
+    };
+
+    const handleAutoFillCatalogLink = () => {
+        if (targetBookSlug) {
+            setLink(`/katalog?book=${targetBookSlug}`);
+        }
     };
 
     const getPreviewExpirationText = () => {
@@ -142,11 +262,10 @@ export const AdminBroadcastSection = () => {
         setLoading(true);
         try {
             const data = await fetchAllNotificationsForAdmin();
-            // Tampilkan notifikasi yang disiarkan oleh admin (global atau tipe broadcast/promo/warning)
-            const adminBroadcasts = data.filter(n => 
-                n.user_id === null || 
-                n.type === 'broadcast' || 
-                n.type === 'promo' || 
+            const adminBroadcasts = data.filter(n =>
+                n.user_id === null ||
+                n.type === 'broadcast' ||
+                n.type === 'promo' ||
                 n.type === 'warning'
             );
             setBroadcasts(adminBroadcasts);
@@ -162,13 +281,24 @@ export const AdminBroadcastSection = () => {
     }, []);
 
     const getConfirmText = () => {
+        const bookName = selectedBook?.title || 'kitab terpilih';
         switch (targetType) {
             case 'vip':
-                return 'Pesan broadcast ini akan dikirimkan ke lonceng notifikasi seluruh Santri VIP.';
+                return 'Pesan broadcast ini akan dikirimkan khusus ke lonceng notifikasi seluruh Santri VIP.';
             case 'active_rent':
-                return 'Pesan broadcast ini akan dikirimkan ke lonceng notifikasi santri dengan status sewa aktif.';
+                return 'Pesan broadcast ini akan dikirimkan ke santri dengan status sewa yang sedang aktif.';
+            case 'expiring_soon':
+                return 'Pesan broadcast ini akan dikirimkan ke santri yang masa sewanya tersisa ≤ 7 hari. Sangat pas untuk promo perpanjangan sewa!';
+            case 'expired_rent':
+                return 'Pesan broadcast ini akan dikirimkan khusus ke mantan penyewa yang sewanya sudah kedaluwarsa (Win-Back Campaign)!';
             case 'regular':
-                return 'Pesan ini akan dikirimkan khusus ke santri yang BELUM memiliki akses kitab berbayar/VIP (hanya akses kitab gratis). Sangat pas untuk promo atau diskon!';
+                return 'Pesan ini akan dikirimkan khusus ke santri yang BELUM memiliki akses kitab berbayar atau VIP (hanya akses kitab gratis). Sangat pas untuk promo atau diskon!';
+            case 'missing_book':
+                return `Pesan promosi ini akan dikirimkan khusus ke santri yang BELUM memiliki atau menyewa kitab "${bookName}". Santri yang sudah memiliki kitab ini tidak akan terganggu!`;
+            case 'owns_book':
+                return `Pesan ini akan dikirimkan khusus ke santri yang SUDAH memiliki atau menyewa kitab "${bookName}". Sangat pas untuk info pembahasan lanjutan atau bedah kitab!`;
+            case 'new_users':
+                return 'Pesan ini akan dikirimkan khusus ke santri baru yang terdaftar dalam 7 hari terakhir sebagai pesan sambutan & pengenalan aplikasi!';
             case 'selected':
                 return `Pesan notifikasi ini akan dikirimkan serentak ke ${targetUsers.length} santri terpilih.`;
             case 'single':
@@ -184,6 +314,15 @@ export const AdminBroadcastSection = () => {
             showAlert({
                 title: 'Data Belum Lengkap',
                 message: 'Judul dan isi pengumuman tidak boleh kosong.',
+                variant: 'danger'
+            });
+            return;
+        }
+
+        if ((targetType === 'missing_book' || targetType === 'owns_book') && !targetBookSlug) {
+            showAlert({
+                title: 'Kitab Belum Dipilih',
+                message: 'Silakan pilih kitab yang menjadi target audiens terlebih dahulu.',
                 variant: 'danger'
             });
             return;
@@ -268,7 +407,8 @@ export const AdminBroadcastSection = () => {
                 durationDays: calculatedDuration,
                 customExpiresAt,
                 targetType,
-                targetUserIds
+                targetUserIds,
+                targetBookSlug: (targetType === 'missing_book' || targetType === 'owns_book') ? targetBookSlug : null
             });
 
             // Kirim Web Push Notification jika dicentang
@@ -364,7 +504,7 @@ export const AdminBroadcastSection = () => {
                     <div>
                         <h3 className="text-sm font-bold text-foreground">Sistem Notifikasi In-App & Siaran Santri</h3>
                         <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                            Kirim pesan instan langsung ke lonceng notifikasi santri. Anda dapat memilih target audiens spesifik (Global, Santri VIP, Santri Sewa Aktif, atau Santri Terpilih).
+                            Kirim pesan langsung ke lonceng notifikasi dan push HP/desktop santri. Didukung filter audiens cerdas untuk promosi kitab baru, pengingat perpanjangan, hingga penawaran santri reguler.
                         </p>
                     </div>
                 </div>
@@ -392,7 +532,12 @@ export const AdminBroadcastSection = () => {
                             {targetType === 'all' && <><Users size={11} /> Seluruh Santri</>}
                             {targetType === 'vip' && <><Crown size={11} /> Santri VIP</>}
                             {targetType === 'active_rent' && <><BookOpen size={11} /> Sewa Aktif</>}
+                            {targetType === 'expiring_soon' && <><Hourglass size={11} /> Sewa Kritis (≤7h)</>}
+                            {targetType === 'expired_rent' && <><RotateCcw size={11} /> Mantan Penyewa</>}
                             {targetType === 'regular' && <><Gift size={11} /> Hanya Kitab Gratis</>}
+                            {targetType === 'missing_book' && <><Target size={11} /> Belum Punya Kitab</>}
+                            {targetType === 'owns_book' && <><BookmarkCheck size={11} /> Pemilik Kitab</>}
+                            {targetType === 'new_users' && <><UserPlus size={11} /> Santri Baru</>}
                             {targetType === 'selected' && <><UserCheck size={11} /> {targetUsers.length} Terpilih</>}
                             {targetType === 'single' && <><User size={11} /> 1 Santri</>}
                         </span>
@@ -401,102 +546,125 @@ export const AdminBroadcastSection = () => {
                     <form onSubmit={handleCreateBroadcast} className="space-y-3.5">
                         {/* Pengaturan Target Audiens */}
                         <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/80 space-y-2.5">
-                            <label className="block text-xs font-bold text-foreground flex items-center justify-between">
-                                <span className="flex items-center gap-1.5">
-                                    <Users size={13} className="text-purple-600 dark:text-purple-400" />
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                    <Target size={13} className="text-purple-600 dark:text-purple-400" />
                                     <span>Target Audiens Penerima</span>
-                                </span>
-                                {(targetType === 'selected' || targetType === 'single') && (
-                                    <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold">
-                                        Dialihkan dari Tab Santri
-                                    </span>
-                                )}
-                            </label>
-
-                            {/* Pilihan Target Radio Tabs */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs font-semibold">
-                                <button
-                                    type="button"
-                                    onClick={() => setTargetType('all')}
-                                    className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer ${
-                                        targetType === 'all'
-                                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                            : 'bg-background border-border text-foreground hover:border-purple-500/50'
-                                    }`}
-                                >
-                                    <Users size={13} className="shrink-0" />
-                                    <span className="truncate">🌐 Semua Santri</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setTargetType('vip')}
-                                    className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer ${
-                                        targetType === 'vip'
-                                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                            : 'bg-background border-border text-foreground hover:border-purple-500/50'
-                                    }`}
-                                >
-                                    <Crown size={13} className="shrink-0" />
-                                    <span className="truncate">👑 Santri VIP</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setTargetType('active_rent')}
-                                    className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer ${
-                                        targetType === 'active_rent'
-                                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                            : 'bg-background border-border text-foreground hover:border-purple-500/50'
-                                    }`}
-                                >
-                                    <BookOpen size={13} className="shrink-0" />
-                                    <span className="truncate">📖 Sewa Aktif</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setTargetType('regular')}
-                                    className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer ${
-                                        targetType === 'regular'
-                                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                            : 'bg-background border-border text-foreground hover:border-purple-500/50'
-                                    }`}
-                                >
-                                    <Gift size={13} className="shrink-0" />
-                                    <span className="truncate">🎁 Hanya Kitab Gratis</span>
-                                </button>
-
-                                {targetUsers.length > 0 && (
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    {(targetType === 'selected' || targetType === 'single') && (
+                                        <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold hidden sm:inline">
+                                            Dialihkan dari Tab Santri
+                                        </span>
+                                    )}
                                     <button
                                         type="button"
-                                        onClick={() => setTargetType('selected')}
-                                        className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer col-span-2 sm:col-span-3 ${
-                                            targetType === 'selected'
-                                                ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                                : 'bg-background border-border text-foreground hover:border-purple-500/50'
-                                        }`}
+                                        onClick={handleOpenAudiencePreview}
+                                        className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 hover:underline flex items-center gap-1 cursor-pointer bg-purple-500/10 px-2 py-0.5 rounded-lg border border-purple-500/20 transition shrink-0"
+                                        title="Buka daftar santri yang memenuhi target ini"
                                     >
-                                        <UserCheck size={13} className="shrink-0" />
-                                        <span className="truncate">👥 Santri Terpilih ({targetUsers.length} orang)</span>
+                                        <Eye size={12} />
+                                        <span>Lihat Daftar Santri</span>
                                     </button>
-                                )}
-
-                                {singleTargetUser && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setTargetType('single')}
-                                        className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer col-span-2 sm:col-span-3 ${
-                                            targetType === 'single'
-                                                ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                                                : 'bg-background border-border text-foreground hover:border-purple-500/50'
-                                        }`}
-                                    >
-                                        <User size={13} className="shrink-0" />
-                                        <span className="truncate">👤 {singleTargetUser.name}</span>
-                                    </button>
-                                )}
+                                </div>
                             </div>
+
+                            {/* Dropdown Pemilihan Segmen Audiens */}
+                            <div className="space-y-1.5">
+                                <select
+                                    value={targetType}
+                                    onChange={(e) => setTargetType(e.target.value)}
+                                    className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-input bg-background text-foreground cursor-pointer focus:ring-2 focus:ring-purple-500/40 shadow-2xs transition"
+                                >
+                                    <optgroup label="🎯 Targeting Kitab (Promosi & Penjualan)">
+                                        <option value="missing_book">🎯 Belum Memiliki Kitab Tertentu (Target Promo)</option>
+                                        <option value="owns_book">📚 Pemilik Kitab Tertentu (Tawarkan Lanjutan)</option>
+                                    </optgroup>
+                                    <optgroup label="🌐 Segmen Status Akun & Waktu">
+                                        <option value="all">🌐 Seluruh Santri (Global)</option>
+                                        <option value="regular">🎁 Santri Reguler (Hanya Kitab Gratis)</option>
+                                        <option value="vip">👑 Santri VIP</option>
+                                        <option value="active_rent">📖 Santri Sewa Aktif</option>
+                                        <option value="expiring_soon">⏳ Sewa Kritis (Masa Aktif ≤ 7 Hari)</option>
+                                        <option value="expired_rent">🔄 Mantan Penyewa (Sewa Kedaluwarsa)</option>
+                                        <option value="new_users">🐣 Santri Baru (Terdaftar ≤ 7 Hari)</option>
+                                    </optgroup>
+                                    {(targetUsers.length > 0 || singleTargetUser) && (
+                                        <optgroup label="👥 Penerima Spesifik / Terpilih">
+                                            {targetUsers.length > 0 && (
+                                                <option value="selected">👥 Santri Terpilih ({targetUsers.length} orang)</option>
+                                            )}
+                                            {singleTargetUser && (
+                                                <option value="single">👤 {singleTargetUser.name} (1 Santri)</option>
+                                            )}
+                                        </optgroup>
+                                    )}
+                                </select>
+
+                                {/* Keterangan Singkat Target yang Sedang Dipilih */}
+                                <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 px-1">
+                                    <Info size={11} className="shrink-0 text-purple-600 dark:text-purple-400" />
+                                    <span className="truncate">
+                                        {targetType === 'all' && 'Pesan akan terkirim ke seluruh santri terdaftar di Kutub App.'}
+                                        {targetType === 'regular' && 'Target santri yang belum pernah sewa/beli kitab (hanya baca kitab gratis).'}
+                                        {targetType === 'vip' && 'Khusus santri dengan status membership VIP yang aktif.'}
+                                        {targetType === 'active_rent' && 'Santri yang saat ini sedang memiliki minimal 1 sewa kitab aktif.'}
+                                        {targetType === 'expiring_soon' && 'Santri yang masa sewanya akan habis dalam waktu 7 hari ke depan.'}
+                                        {targetType === 'expired_rent' && 'Mantan penyewa yang masa sewanya sudah kedaluwarsa (retargeting).'}
+                                        {targetType === 'new_users' && 'Santri yang baru mendaftar dalam kurun waktu 7 hari terakhir.'}
+                                        {targetType === 'missing_book' && 'Kirim promosi ke santri yang belum memiliki kitab tertentu.'}
+                                        {targetType === 'owns_book' && 'Kirim kabar/penawaran lanjutan ke pemilik kitab tertentu.'}
+                                        {targetType === 'selected' && `Khusus ${targetUsers.length} santri yang dipilih manual dari tab santri.`}
+                                        {targetType === 'single' && `Pesan ditujukan khusus untuk ${singleTargetUser?.name || 'santri'}.`}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Dropdown Pemilihan Kitab jika Missing / Owns Book dipilih */}
+                            {(targetType === 'missing_book' || targetType === 'owns_book') && (
+                                <div className="p-3 bg-purple-500/10 border border-purple-500/25 rounded-2xl space-y-2 animate-in fade-in duration-150">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <label className="font-bold text-foreground flex items-center gap-1">
+                                            <BookOpen size={12} className="text-purple-600 dark:text-purple-400" />
+                                            <span>
+                                                {targetType === 'missing_book' ? 'Pilih Kitab yang Ditargetkan:' : 'Pilih Kitab yang Dimiliki:'}
+                                            </span>
+                                        </label>
+                                        <span className="text-[10px] text-muted-foreground">{books.length} kitab</span>
+                                    </div>
+
+                                    <select
+                                        value={targetBookSlug}
+                                        onChange={(e) => setTargetBookSlug(e.target.value)}
+                                        className="w-full px-3 py-2 text-xs rounded-xl border border-input bg-background text-foreground font-semibold cursor-pointer focus:ring-2 focus:ring-purple-500/40"
+                                    >
+                                        {books.map(b => (
+                                            <option key={b.slug} value={b.slug}>
+                                                {b.title} {b.titleArabic ? `(${b.titleArabic})` : ''} {b.isFree ? '• Gratis' : '• Berbayar'}
+                                            </option>
+                                        ))}
+                                    </select>
+
+                                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-muted-foreground">
+                                        <span className="truncate">
+                                            {targetType === 'missing_book'
+                                                ? `Target: Santri yang belum punya ${selectedBook?.title || 'kitab ini'}`
+                                                : `Target: Santri yang sudah memiliki ${selectedBook?.title || 'kitab ini'}`}
+                                        </span>
+                                        {targetType === 'missing_book' && targetBookSlug && (
+                                            <button
+                                                type="button"
+                                                onClick={handleAutoFillCatalogLink}
+                                                className="text-[10px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                                title="Pasang tautan aksi ke katalog kitab ini"
+                                            >
+                                                <span>Isi Tautan</span>
+                                                <ArrowRight size={10} />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Chips Santri Terpilih jika targetType === 'selected' */}
                             {targetType === 'selected' && targetUsers.length > 0 && (
@@ -537,11 +705,11 @@ export const AdminBroadcastSection = () => {
                                 <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-between gap-2 text-xs animate-in fade-in duration-150">
                                     <div className="flex items-center gap-2">
                                         <div className="w-7 h-7 rounded-lg bg-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0">
-                                            {singleTargetUser.name.charAt(0).toUpperCase()}
+                                            {(singleTargetUser?.name || 'S').charAt(0).toUpperCase()}
                                         </div>
                                         <div className="truncate">
-                                            <strong className="block text-foreground truncate">{singleTargetUser.name}</strong>
-                                            <span className="text-[10px] text-muted-foreground block truncate">{singleTargetUser.email || singleTargetUser.id}</span>
+                                            <strong className="block text-foreground truncate">{singleTargetUser?.name || 'Santri'}</strong>
+                                            <span className="text-[10px] text-muted-foreground block truncate">{singleTargetUser?.email || singleTargetUser?.id}</span>
                                         </div>
                                     </div>
                                     <button
@@ -674,7 +842,7 @@ export const AdminBroadcastSection = () => {
                             </label>
                             <input
                                 type="text"
-                                placeholder="Contoh: /katalog atau /profil"
+                                placeholder="Contoh: /katalog atau /katalog?book=fathul-qorib"
                                 value={link}
                                 onChange={(e) => setLink(e.target.value)}
                                 className="w-full px-3.5 py-2 text-xs rounded-xl border border-input bg-background text-foreground font-mono focus:outline-hidden focus:ring-2 focus:ring-primary/40 transition"
@@ -732,6 +900,12 @@ export const AdminBroadcastSection = () => {
                                         {targetType === 'all' && 'Kirim Broadcast ke Seluruh Santri'}
                                         {targetType === 'vip' && 'Kirim Notifikasi ke Santri VIP'}
                                         {targetType === 'active_rent' && 'Kirim Notifikasi ke Sewa Aktif'}
+                                        {targetType === 'expiring_soon' && 'Kirim Pengingat ke Sewa Kritis (≤7 Hari)'}
+                                        {targetType === 'expired_rent' && 'Kirim Promo ke Mantan Penyewa'}
+                                        {targetType === 'regular' && 'Kirim Promo ke Santri Reguler (Kitab Gratis)'}
+                                        {targetType === 'missing_book' && `Kirim Promo ke Santri Belum Punya ${selectedBook?.title || 'Kitab'}`}
+                                        {targetType === 'owns_book' && `Kirim Notif ke Pemilik Kitab ${selectedBook?.title || 'Kitab'}`}
+                                        {targetType === 'new_users' && 'Kirim Sambutan ke Santri Baru (≤7 Hari)'}
                                         {targetType === 'selected' && `Kirim ke ${targetUsers.length} Santri Terpilih`}
                                         {targetType === 'single' && `Kirim ke ${singleTargetUser?.name || 'Santri'}`}
                                     </span>
@@ -761,7 +935,7 @@ export const AdminBroadcastSection = () => {
                         </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto space-y-3 max-h-[500px] pr-1">
+                    <div className="flex-1 overflow-y-auto space-y-3 max-h-[550px] pr-1">
                         {loading && broadcasts.length === 0 ? (
                             <div className="py-12 text-center text-xs text-muted-foreground">
                                 <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-primary" />
@@ -776,20 +950,17 @@ export const AdminBroadcastSection = () => {
                         ) : (
                             broadcasts.map((b) => {
                                 const badge = getTypeBadge(b.type);
-                                const isExpired = b.expires_at && new Date(b.expires_at) < new Date();
-                                const createdDate = new Date(b.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                                const expiresDate = b.expires_at 
-                                    ? new Date(b.expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-                                    : 'Selamanya';
+                                const isExpired = b.expires_at && !isNaN(new Date(b.expires_at).getTime()) && new Date(b.expires_at) < new Date();
+                                const createdDate = safeFormatDate(b.created_at, '-');
+                                const expiresDate = b.expires_at ? safeFormatDate(b.expires_at, 'Selamanya') : 'Selamanya';
 
                                 return (
                                     <div
                                         key={b.id}
-                                        className={`p-4 rounded-2xl border transition relative group ${
-                                            isExpired 
-                                                ? 'bg-muted/30 border-border/60 opacity-60' 
-                                                : 'bg-card border-border hover:border-purple-500/40 shadow-xs'
-                                        }`}
+                                        className={`p-4 rounded-2xl border transition relative group ${isExpired
+                                            ? 'bg-muted/30 border-border/60 opacity-60'
+                                            : 'bg-card border-border hover:border-purple-500/40 shadow-xs'
+                                            }`}
                                     >
                                         <div className="flex items-start justify-between gap-3 mb-2">
                                             <div className="flex flex-wrap items-center gap-1.5">
@@ -853,6 +1024,141 @@ export const AdminBroadcastSection = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Modal Preview Target Audiens */}
+            {showAudienceModal && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+                    onClick={() => setShowAudienceModal(false)}
+                >
+                    <div
+                        className="w-full max-w-xl bg-card border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-150"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Header Modal */}
+                        <div className="p-4 sm:p-5 border-b border-border/80 flex items-start justify-between gap-3 bg-muted/30">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+                                    <Users size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
+                                        <span>Daftar Santri Target</span>
+                                        {!audienceLoading && (
+                                            <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold border border-purple-500/20">
+                                                {audienceList.length} Santri
+                                            </span>
+                                        )}
+                                    </h3>
+                                    <p className="text-xs text-muted-foreground line-clamp-1 font-medium">
+                                        Segmen: <strong className="text-foreground">{getTargetAudienceLabel(targetType, targetBookSlug)}</strong>
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowAudienceModal(false)}
+                                className="p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {/* Search & Refresh Bar */}
+                        <div className="p-3 border-b border-border/60 bg-background/50 flex items-center gap-2">
+                            <div className="relative flex-1">
+                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                                <input
+                                    type="text"
+                                    value={audienceSearch}
+                                    onChange={(e) => setAudienceSearch(e.target.value)}
+                                    placeholder="Cari nama atau email santri..."
+                                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-input bg-background text-foreground focus:ring-2 focus:ring-purple-500/40"
+                                    autoFocus
+                                />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleOpenAudiencePreview}
+                                disabled={audienceLoading}
+                                className="p-2 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer disabled:opacity-50"
+                                title="Segarkan data santri"
+                            >
+                                <RefreshCw size={13} className={audienceLoading ? 'animate-spin' : ''} />
+                            </button>
+                        </div>
+
+                        {/* List Santri */}
+                        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-1.5">
+                            {audienceLoading ? (
+                                <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-muted-foreground">
+                                    <Loader2 size={24} className="animate-spin text-purple-600 dark:text-purple-400" />
+                                    <span className="text-xs font-semibold">Menganalisis kriteria & memuat santri...</span>
+                                </div>
+                            ) : filteredAudienceList.length === 0 ? (
+                                <div className="py-16 text-center text-muted-foreground space-y-1.5">
+                                    <UserCheck size={32} className="mx-auto opacity-30 text-purple-500" />
+                                    <p className="text-xs font-bold text-foreground">Tidak Ada Santri Ditemukan</p>
+                                    <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
+                                        {audienceSearch
+                                            ? 'Tidak ada santri yang cocok dengan kata kunci pencarian.'
+                                            : 'Belum ada santri terdaftar yang memenuhi kriteria segmen ini.'}
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="divide-y divide-border/40">
+                                    {filteredAudienceList.map((user, idx) => (
+                                        <div key={user.id || idx} className="py-2.5 px-2 flex items-center justify-between gap-3 hover:bg-muted/40 rounded-xl transition">
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                                                    {user.avatar_url ? (
+                                                        <img src={user.avatar_url} alt={user.name} className="w-full h-full rounded-full object-cover" />
+                                                    ) : (
+                                                        (user.name || 'S').charAt(0).toUpperCase()
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="text-xs font-bold text-foreground truncate">{user.name}</span>
+                                                        {user.is_vip && (
+                                                            <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                                                VIP
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <span className="text-[11px] text-muted-foreground block truncate">
+                                                        {user.email || 'Tanpa email'}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            {user.created_at && (
+                                                <span className="text-[10px] text-muted-foreground shrink-0 hidden sm:inline">
+                                                    Gabung: {safeFormatDate(user.created_at)}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Footer Modal */}
+                        <div className="p-3 sm:p-4 border-t border-border/80 bg-muted/20 flex items-center justify-between gap-2 text-xs">
+                            <span className="text-[11px] text-muted-foreground">
+                                Menampilkan <strong className="text-foreground">{filteredAudienceList.length}</strong> dari {audienceList.length} santri
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowAudienceModal(false)}
+                                className="px-4 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
+                            >
+                                Tutup Pratinjau
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

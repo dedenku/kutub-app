@@ -240,7 +240,7 @@ export const fetchEntitlements = async ({ statusFilter = 'all', accessType = 'al
         // Ambil data profil untuk lookup nama, email, dan status VIP santri
         const { data: profiles } = await supabase
             .from('profiles')
-            .select('id, email, full_name, display_name, is_pro, pro_expires_at');
+            .select('id, email, full_name, is_pro, pro_expires_at');
 
         const profileMap = new Map();
         (profiles || []).forEach(p => {

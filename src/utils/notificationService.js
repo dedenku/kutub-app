@@ -247,6 +247,268 @@ export const markAllNotificationsAsRead = async (notifications, userId) => {
 };
 
 /**
+ * Resolusi ID penerima notifikasi berdasarkan kriteria target audiens
+ */
+export const resolveTargetRecipientIds = async ({
+    targetType = 'all',
+    targetUserIds = [],
+    targetBookSlug = null
+}) => {
+    if (!supabase) return [];
+    const nowIso = new Date().toISOString();
+
+    if (targetType === 'all') {
+        const { data: allProfiles, error } = await supabase.from('profiles').select('id');
+        if (error) throw error;
+        return (allProfiles || []).map(p => p.id);
+    }
+
+    if (targetType === 'single') {
+        const targetId = Array.isArray(targetUserIds) ? targetUserIds[0] : targetUserIds;
+        return targetId ? [targetId] : [];
+    }
+
+    if (targetType === 'selected') {
+        return Array.isArray(targetUserIds) ? targetUserIds : [];
+    }
+
+    if (targetType === 'vip') {
+        const { data: vipUsers, error: vipErr } = await supabase
+            .from('profiles')
+            .select('id')
+            .or('is_pro.eq.true,pro_expires_at.gt.now()');
+        if (vipErr) throw vipErr;
+        return (vipUsers || []).map(u => u.id);
+    }
+
+    if (targetType === 'active_rent') {
+        const { data: rentEnts, error: rentErr } = await supabase
+            .from('entitlements')
+            .select('user_id')
+            .eq('access_type', 'rent')
+            .eq('is_revoked', false)
+            .gt('ends_at', nowIso);
+        if (rentErr) throw rentErr;
+        const uniqueSet = new Set((rentEnts || []).map(e => e.user_id));
+        return Array.from(uniqueSet);
+    }
+
+    if (targetType === 'regular' || targetType === 'free_only') {
+        const { data: allProfiles, error: profErr } = await supabase
+            .from('profiles')
+            .select('id, is_pro, pro_expires_at');
+        if (profErr) throw profErr;
+
+        const { data: allEnts, error: entErr } = await supabase
+            .from('entitlements')
+            .select('user_id, access_type, ends_at, is_revoked')
+            .eq('is_revoked', false);
+        if (entErr) throw entErr;
+
+        const paidUserIds = new Set();
+        (allEnts || []).forEach(e => {
+            if (!e.user_id) return;
+            if (e.access_type === 'buy' || e.access_type === 'lifetime' || e.access_type === 'gift') {
+                paidUserIds.add(e.user_id);
+            } else if (e.access_type === 'rent' && e.ends_at && new Date(e.ends_at) > new Date(nowIso)) {
+                paidUserIds.add(e.user_id);
+            }
+        });
+
+        return (allProfiles || [])
+            .filter(p => {
+                const isVipActive = p.is_pro && (
+                    !p.pro_expires_at ||
+                    new Date(p.pro_expires_at) > new Date(nowIso)
+                );
+                if (isVipActive) return false;
+                if (paidUserIds.has(p.id)) return false;
+                return true;
+            })
+            .map(p => p.id);
+    }
+
+    if (targetType === 'missing_book') {
+        if (!targetBookSlug) return [];
+
+        const { data: allProfiles, error: profErr } = await supabase
+            .from('profiles')
+            .select('id, is_pro, pro_expires_at');
+        if (profErr) throw profErr;
+
+        const { data: bookEnts, error: bookErr } = await supabase
+            .from('entitlements')
+            .select('user_id, access_type, ends_at, is_revoked')
+            .in('book_slug', [targetBookSlug, 'all', 'all-books-vip'])
+            .eq('is_revoked', false);
+        if (bookErr) throw bookErr;
+
+        const hasBookSet = new Set();
+        (bookEnts || []).forEach(e => {
+            if (!e.user_id) return;
+            if (!e.ends_at || e.access_type === 'buy' || e.access_type === 'lifetime' || e.access_type === 'gift') {
+                hasBookSet.add(e.user_id);
+            } else if (e.access_type === 'rent' && new Date(e.ends_at) > new Date(nowIso)) {
+                hasBookSet.add(e.user_id);
+            }
+        });
+
+        return (allProfiles || [])
+            .filter(p => {
+                const isVipActive = p.is_pro && (
+                    !p.pro_expires_at ||
+                    new Date(p.pro_expires_at) > new Date(nowIso)
+                );
+                if (isVipActive) return false;
+                if (hasBookSet.has(p.id)) return false;
+                return true;
+            })
+            .map(p => p.id);
+    }
+
+    if (targetType === 'owns_book') {
+        if (!targetBookSlug) return [];
+
+        const { data: bookEnts, error: bookErr } = await supabase
+            .from('entitlements')
+            .select('user_id, access_type, ends_at, is_revoked')
+            .eq('book_slug', targetBookSlug)
+            .eq('is_revoked', false);
+        if (bookErr) throw bookErr;
+
+        const ownersSet = new Set();
+        (bookEnts || []).forEach(e => {
+            if (!e.user_id) return;
+            if (!e.ends_at || e.access_type === 'buy' || e.access_type === 'lifetime' || e.access_type === 'gift') {
+                ownersSet.add(e.user_id);
+            } else if (e.access_type === 'rent' && new Date(e.ends_at) > new Date(nowIso)) {
+                ownersSet.add(e.user_id);
+            }
+        });
+        return Array.from(ownersSet);
+    }
+
+    if (targetType === 'expired_rent') {
+        const { data: allProfiles, error: profErr } = await supabase
+            .from('profiles')
+            .select('id, is_pro, pro_expires_at');
+        if (profErr) throw profErr;
+
+        const { data: rentEnts, error: rentErr } = await supabase
+            .from('entitlements')
+            .select('user_id, access_type, ends_at, is_revoked')
+            .eq('access_type', 'rent')
+            .eq('is_revoked', false);
+        if (rentErr) throw rentErr;
+
+        const activeRentUsers = new Set();
+        const expiredRentUsers = new Set();
+
+        (rentEnts || []).forEach(e => {
+            if (!e.user_id) return;
+            if (e.ends_at && new Date(e.ends_at) > new Date(nowIso)) {
+                activeRentUsers.add(e.user_id);
+            } else if (e.ends_at && new Date(e.ends_at) <= new Date(nowIso)) {
+                expiredRentUsers.add(e.user_id);
+            }
+        });
+
+        return (allProfiles || [])
+            .filter(p => {
+                const isVipActive = p.is_pro && (
+                    !p.pro_expires_at ||
+                    new Date(p.pro_expires_at) > new Date(nowIso)
+                );
+                if (isVipActive) return false;
+                if (activeRentUsers.has(p.id)) return false;
+                return expiredRentUsers.has(p.id);
+            })
+            .map(p => p.id);
+    }
+
+    if (targetType === 'expiring_soon') {
+        const sevenDaysAheadIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        const { data: rentEnts, error: rentErr } = await supabase
+            .from('entitlements')
+            .select('user_id')
+            .eq('access_type', 'rent')
+            .eq('is_revoked', false)
+            .gt('ends_at', nowIso)
+            .lte('ends_at', sevenDaysAheadIso);
+        if (rentErr) throw rentErr;
+
+        return Array.from(new Set((rentEnts || []).map(e => e.user_id)));
+    }
+
+    if (targetType === 'new_users') {
+        const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        const { data: newUsers, error: newUsersErr } = await supabase
+            .from('profiles')
+            .select('id')
+            .gte('created_at', sevenDaysAgoIso);
+        if (newUsersErr) throw newUsersErr;
+
+        return (newUsers || []).map(u => u.id);
+    }
+
+    return [];
+};
+
+/**
+ * Mengambil profil lengkap santri yang masuk ke dalam target audiens (untuk preview daftar penerima)
+ */
+export const resolveTargetAudienceProfiles = async ({
+    targetType = 'all',
+    targetUserIds = [],
+    targetBookSlug = null
+}) => {
+    if (!supabase) return [];
+
+    let profiles = [];
+    if (targetType === 'all') {
+        const { data, error } = await supabase
+            .from('profiles')
+            .select('id, email, full_name, avatar_url, is_pro, pro_expires_at, created_at')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        profiles = data || [];
+    } else {
+        const userIds = await resolveTargetRecipientIds({ targetType, targetUserIds, targetBookSlug });
+        if (!userIds || userIds.length === 0) return [];
+
+        // Supabase query with chunking if userIds is large
+        const chunkSize = 150;
+        for (let i = 0; i < userIds.length; i += chunkSize) {
+            const chunk = userIds.slice(i, i + chunkSize);
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('id, email, full_name, avatar_url, is_pro, pro_expires_at, created_at')
+                .in('id', chunk);
+            if (error) throw error;
+            if (data) profiles.push(...data);
+        }
+    }
+
+    const now = new Date();
+    return profiles.map(p => {
+        const isVip = Boolean(
+            p.is_pro && (
+                !p.pro_expires_at ||
+                new Date(p.pro_expires_at) > now
+            )
+        );
+        return {
+            id: p.id,
+            email: p.email,
+            name: p.full_name || (p.email ? p.email.split('@')[0] : 'Santri'),
+            avatar_url: p.avatar_url,
+            is_vip: isVip,
+            created_at: p.created_at
+        };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/**
  * Buat notifikasi dengan target audiens fleksibel:
  * - 'all': Broadcast global ke seluruh santri (user_id = null)
  * - 'single': Ke 1 santri spesifik (user_id = targetUserIds[0])
@@ -257,6 +519,7 @@ export const markAllNotificationsAsRead = async (notifications, userId) => {
 export const createTargetedNotification = async ({
     targetType = 'all',
     targetUserIds = [],
+    targetBookSlug = null,
     title,
     message,
     type = 'broadcast',
@@ -323,79 +586,15 @@ export const createTargetedNotification = async ({
             .single();
 
         if (error) throw error;
-        return { success: true, count: 1, data };
+        return { success: true, count: 1, data, recipientIds: [targetId] };
     }
 
-    // 3. Resolusi ID Penerima untuk Target: 'selected', 'vip', 'active_rent'
-    let recipientIds = [];
-
-    if (targetType === 'selected') {
-        recipientIds = Array.isArray(targetUserIds) ? targetUserIds : [];
-    } else if (targetType === 'vip') {
-        // Ambil seluruh santri yang berstatus VIP
-        const { data: vipUsers, error: vipErr } = await supabase
-            .from('profiles')
-            .select('id')
-            .or('is_pro.eq.true,vip_ends_at.gt.now()');
-
-        if (vipErr) throw vipErr;
-        recipientIds = (vipUsers || []).map(u => u.id);
-    } else if (targetType === 'active_rent') {
-        // Ambil santri yang sedang memiliki sewa aktif
-        const { data: rentEnts, error: rentErr } = await supabase
-            .from('entitlements')
-            .select('user_id')
-            .eq('access_type', 'rent')
-            .eq('is_revoked', false)
-            .gt('ends_at', nowIso);
-
-        if (rentErr) throw rentErr;
-        const uniqueSet = new Set((rentEnts || []).map(e => e.user_id));
-        recipientIds = Array.from(uniqueSet);
-    } else if (targetType === 'regular' || targetType === 'free_only') {
-        // Ambil santri yang HANYA memiliki akses kitab gratis:
-        // Yaitu: Tidak punya VIP aktif DAN tidak punya kepemilikan/sewa kitab berbayar aktif
-
-        // 1. Ambil semua profiles santri
-        const { data: allProfiles, error: profErr } = await supabase
-            .from('profiles')
-            .select('id, is_pro, pro_expires_at, vip_ends_at');
-
-        if (profErr) throw profErr;
-
-        // 2. Ambil seluruh entitlements yang tidak dicabut
-        const { data: allEnts, error: entErr } = await supabase
-            .from('entitlements')
-            .select('user_id, access_type, ends_at, is_revoked')
-            .eq('is_revoked', false);
-
-        if (entErr) throw entErr;
-
-        // Kumpulkan user_id yang memiliki akses berbayar aktif
-        const paidUserIds = new Set();
-        (allEnts || []).forEach(e => {
-            if (!e.user_id) return;
-            if (e.access_type === 'buy' || e.access_type === 'lifetime' || e.access_type === 'gift') {
-                paidUserIds.add(e.user_id);
-            } else if (e.access_type === 'rent' && e.ends_at && new Date(e.ends_at) > new Date(nowIso)) {
-                paidUserIds.add(e.user_id);
-            }
-        });
-
-        // Saring santri yang tidak aktif VIP dan tidak ada di paidUserIds
-        recipientIds = (allProfiles || [])
-            .filter(p => {
-                const isVipActive = p.is_pro && (
-                    (!p.pro_expires_at && !p.vip_ends_at) ||
-                    (p.pro_expires_at && new Date(p.pro_expires_at) > new Date(nowIso)) ||
-                    (p.vip_ends_at && new Date(p.vip_ends_at) > new Date(nowIso))
-                );
-                if (isVipActive) return false;
-                if (paidUserIds.has(p.id)) return false;
-                return true;
-            })
-            .map(p => p.id);
-    }
+    // 3. Resolusi ID Penerima berdasarkan Target
+    const recipientIds = await resolveTargetRecipientIds({
+        targetType,
+        targetUserIds,
+        targetBookSlug
+    });
 
     if (recipientIds.length === 0) {
         throw new Error('Tidak ditemukan santri yang sesuai dengan target audiens tersebut.');
