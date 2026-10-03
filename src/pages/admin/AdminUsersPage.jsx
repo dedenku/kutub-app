@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { 
-    Users, 
-    Search, 
-    RefreshCw, 
-    Plus, 
-    Loader2, 
-    Crown, 
-    BookOpen, 
-    Clock, 
-    CheckCircle2, 
-    XCircle, 
-    CheckSquare, 
-    Square, 
+import {
+    Users,
+    Search,
+    RefreshCw,
+    Plus,
+    Loader2,
+    Crown,
+    BookOpen,
+    Clock,
+    CheckCircle2,
+    XCircle,
+    CheckSquare,
+    Square,
     ChevronDown,
     ExternalLink,
     Filter,
@@ -182,7 +182,7 @@ const AdminUsersPage = () => {
     };
 
     const handleToggleSelectOne = (userId) => {
-        setSelectedUserIds(prev => 
+        setSelectedUserIds(prev =>
             prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
         );
     };
@@ -255,11 +255,10 @@ const AdminUsersPage = () => {
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <button
                     onClick={() => { setSegmentFilter('all'); setVipTypeFilter('all'); }}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        segmentFilter === 'all'
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${segmentFilter === 'all'
                             ? 'bg-primary/10 border-primary shadow-xs'
                             : 'bg-card border-border hover:border-primary/50'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
@@ -272,11 +271,10 @@ const AdminUsersPage = () => {
 
                 <button
                     onClick={() => { setSegmentFilter('vip'); setVipTypeFilter('all'); }}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        segmentFilter === 'vip'
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${segmentFilter === 'vip'
                             ? 'bg-indigo-500/15 border-indigo-500 shadow-xs'
                             : 'bg-card border-border hover:border-indigo-500/50'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
@@ -289,11 +287,10 @@ const AdminUsersPage = () => {
 
                 <button
                     onClick={() => { setSegmentFilter('book_owners'); setVipTypeFilter('all'); }}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        segmentFilter === 'book_owners'
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${segmentFilter === 'book_owners'
                             ? 'bg-emerald-500/15 border-emerald-500 shadow-xs'
                             : 'bg-card border-border hover:border-emerald-500/50'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
@@ -306,11 +303,10 @@ const AdminUsersPage = () => {
 
                 <button
                     onClick={() => { setSegmentFilter('renters'); setVipTypeFilter('all'); }}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        segmentFilter === 'renters'
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${segmentFilter === 'renters'
                             ? 'bg-amber-500/15 border-amber-500 shadow-xs'
                             : 'bg-card border-border hover:border-amber-500/50'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
@@ -323,11 +319,10 @@ const AdminUsersPage = () => {
 
                 <button
                     onClick={() => { setSegmentFilter('regular'); setVipTypeFilter('all'); }}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        segmentFilter === 'regular'
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${segmentFilter === 'regular'
                             ? 'bg-muted border-foreground/30 shadow-xs'
                             : 'bg-card border-border hover:border-foreground/30'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
@@ -343,7 +338,7 @@ const AdminUsersPage = () => {
             <div className="p-4 rounded-3xl bg-card border border-border shadow-xs space-y-3">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     {/* Segment Filter Tabs */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+                    {/* <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
                         {[
                             { id: 'all', label: 'Semua Santri', count: stats.total },
                             { id: 'vip', label: 'VIP Perpustakaan', count: stats.vip },
@@ -368,7 +363,7 @@ const AdminUsersPage = () => {
                                 </span>
                             </button>
                         ))}
-                    </div>
+                    </div> */}
 
                     {/* Secondary Filters */}
                     <div className="flex items-center gap-2">
@@ -495,8 +490,8 @@ const AdminUsersPage = () => {
                                 const rentedCount = (user.rentedBooks || []).length;
 
                                 return (
-                                    <tr 
-                                        key={user.id} 
+                                    <tr
+                                        key={user.id}
                                         className={`hover:bg-muted/30 transition ${isSelected ? 'bg-primary/5' : ''}`}
                                     >
                                         {/* Checkbox */}
@@ -547,13 +542,12 @@ const AdminUsersPage = () => {
                                                         {[...(user.ownedBooks || []), ...(user.rentedBooks || [])].slice(0, 2).map((b, idx) => {
                                                             const isRent = b.access_type === 'rent';
                                                             return (
-                                                                <span 
-                                                                    key={idx} 
-                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                                                                        isRent 
-                                                                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' 
+                                                                <span
+                                                                    key={idx}
+                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${isRent
+                                                                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
                                                                             : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     <BookOpen size={10} />
                                                                     <span>{formatBookTitleLatin(b.book_slug)}</span>
@@ -640,9 +634,8 @@ const AdminUsersPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setBatchVipPermanent(false)}
-                                    className={`p-3 rounded-2xl border text-left cursor-pointer transition ${
-                                        !batchVipPermanent ? 'bg-indigo-500/10 border-indigo-500/40 text-foreground font-bold' : 'bg-muted/30 border-border text-muted-foreground'
-                                    }`}
+                                    className={`p-3 rounded-2xl border text-left cursor-pointer transition ${!batchVipPermanent ? 'bg-indigo-500/10 border-indigo-500/40 text-foreground font-bold' : 'bg-muted/30 border-border text-muted-foreground'
+                                        }`}
                                 >
                                     <strong className="block text-xs">VIP Berwaktu</strong>
                                     <span className="text-[10px] text-muted-foreground">Durasi hari tertentu</span>
@@ -651,9 +644,8 @@ const AdminUsersPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setBatchVipPermanent(true)}
-                                    className={`p-3 rounded-2xl border text-left cursor-pointer transition ${
-                                        batchVipPermanent ? 'bg-indigo-500/10 border-indigo-500/40 text-foreground font-bold' : 'bg-muted/30 border-border text-muted-foreground'
-                                    }`}
+                                    className={`p-3 rounded-2xl border text-left cursor-pointer transition ${batchVipPermanent ? 'bg-indigo-500/10 border-indigo-500/40 text-foreground font-bold' : 'bg-muted/30 border-border text-muted-foreground'
+                                        }`}
                                 >
                                     <strong className="block text-xs">VIP Permanen</strong>
                                     <span className="text-[10px] text-muted-foreground">Aktif selamanya</span>
@@ -669,9 +661,8 @@ const AdminUsersPage = () => {
                                                 key={d}
                                                 type="button"
                                                 onClick={() => setBatchVipDays(d)}
-                                                className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                                                    batchVipDays === d ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-background hover:bg-muted border-border text-foreground'
-                                                }`}
+                                                className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${batchVipDays === d ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-background hover:bg-muted border-border text-foreground'
+                                                    }`}
                                             >
                                                 {d === 365 ? '1 Tahun' : `+${d}h`}
                                             </button>

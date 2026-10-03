@@ -29,6 +29,7 @@ export const AuthProvider = ({ children }) => {
     const [profile, setProfile] = useState(null);
     const [userPurchases, setUserPurchases] = useState([]);
     const [unlockedBooks, setUnlockedBooks] = useState([]);
+    const [isAdmin, setIsAdmin] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [kickedModal, setKickedModal] = useState({ isOpen: false, message: '' });
 
@@ -65,6 +66,26 @@ export const AuthProvider = ({ children }) => {
                 .select('*')
                 .eq('id', userId)
                 .single();
+
+            // 1b. Cek status admin sebenarnya dari tabel master admin_users (Single Source of Truth)
+            let adminStatus = false;
+            try {
+                const { data: adminRecord } = await supabase
+                    .from('admin_users')
+                    .select('id, is_active')
+                    .eq('user_id', userId)
+                    .eq('is_active', true)
+                    .maybeSingle();
+
+                adminStatus = Boolean(adminRecord);
+            } catch (aErr) {
+                console.warn('Cek admin_users di AuthContext:', aErr.message);
+            }
+
+            setIsAdmin(adminStatus);
+            if (!adminStatus) {
+                try { sessionStorage.removeItem('kutub_admin_role_cache'); } catch (_) {}
+            }
 
             if (profileData && !profileErr) {
                 setProfile(profileData);
@@ -186,6 +207,8 @@ export const AuthProvider = ({ children }) => {
                 setProfile(null);
                 setUserPurchases([]);
                 setUnlockedBooks([]);
+                setIsAdmin(false);
+                try { sessionStorage.removeItem('kutub_admin_role_cache'); } catch (_) {}
             }
             setIsLoading(false);
         });
@@ -229,6 +252,8 @@ export const AuthProvider = ({ children }) => {
             setProfile(null);
             setUserPurchases([]);
             setUnlockedBooks([]);
+            setIsAdmin(false);
+            try { sessionStorage.removeItem('kutub_admin_role_cache'); } catch (_) {}
         } catch (error) {
             console.error('Error saat logout:', error);
         }
@@ -347,7 +372,7 @@ export const AuthProvider = ({ children }) => {
         userPurchases,
         unlockedBooks,
         isPro: isProActive,
-        isAdmin: Boolean(profile?.is_admin === true || profile?.role === 'admin' || profile?.role === 'super_admin'),
+        isAdmin,
         isLoading,
         isSupabaseConfigured,
         signInWithGoogle,

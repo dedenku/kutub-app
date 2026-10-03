@@ -1143,7 +1143,7 @@ export const addAdminMember = async ({ userId, email, role, displayName }) => {
         .insert([{
             user_id: userId,
             email,
-            role: role || 'admin',
+            role: role || 'admin_basic',
             display_name: displayName || email.split('@')[0],
             is_active: true,
             created_by: userAuth?.user?.id || null
@@ -1179,7 +1179,7 @@ export const updateAdminMember = async (id, updates = {}) => {
 };
 
 /**
- * Menghapus admin dari tim
+ * Menghapus admin dari tim (Cabut hak akses sepenuhnya)
  */
 export const deleteAdminMember = async (id) => {
     const { error } = await supabase
@@ -1189,6 +1189,20 @@ export const deleteAdminMember = async (id) => {
 
     if (error) throw error;
     return true;
+};
+
+/**
+ * Mencabut hak akses admin langsung berdasarkan User ID (Pembersihan Anomali)
+ */
+export const revokeAdminAccessByUserId = async (userId) => {
+    if (!supabase || !userId) return false;
+    try {
+        await supabase.from('admin_users').delete().eq('user_id', userId);
+        return true;
+    } catch (err) {
+        console.error('Error in revokeAdminAccessByUserId:', err);
+        return false;
+    }
 };
 
 /**

@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-    KeyRound, 
-    Search, 
-    Plus, 
-    RefreshCw, 
-    Loader2, 
-    BookOpen, 
+import {
+    KeyRound,
+    Search,
+    Plus,
+    RefreshCw,
+    Loader2,
+    BookOpen,
     AlertTriangle,
     Clock,
     CheckCircle2,
@@ -193,9 +193,9 @@ const AdminAccessPage = () => {
         if (!selectedForReactivate) return;
         setActionLoading(true);
         try {
-            const res = await reactivateBookAccess({ 
-                entitlementId: selectedForReactivate.id, 
-                reason: 'Diaktifkan kembali oleh admin' 
+            const res = await reactivateBookAccess({
+                entitlementId: selectedForReactivate.id,
+                reason: 'Diaktifkan kembali oleh admin'
             });
             if (res.success) {
                 setSelectedForReactivate(null);
@@ -246,11 +246,10 @@ const AdminAccessPage = () => {
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <button
                     onClick={() => setStatusFilter('all')}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        statusFilter === 'all'
-                            ? 'bg-primary/10 border-primary shadow-xs'
-                            : 'bg-card border-border hover:border-primary/50'
-                    }`}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${statusFilter === 'all'
+                        ? 'bg-primary/10 border-primary shadow-xs'
+                        : 'bg-card border-border hover:border-primary/50'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
@@ -263,11 +262,10 @@ const AdminAccessPage = () => {
 
                 <button
                     onClick={() => setStatusFilter('active')}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        statusFilter === 'active'
-                            ? 'bg-emerald-500/15 border-emerald-500 shadow-xs'
-                            : 'bg-card border-border hover:border-emerald-500/50'
-                    }`}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${statusFilter === 'active'
+                        ? 'bg-emerald-500/15 border-emerald-500 shadow-xs'
+                        : 'bg-card border-border hover:border-emerald-500/50'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
@@ -280,11 +278,10 @@ const AdminAccessPage = () => {
 
                 <button
                     onClick={() => setStatusFilter('expiring_soon')}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        statusFilter === 'expiring_soon'
-                            ? 'bg-amber-500/15 border-amber-500 shadow-xs'
-                            : 'bg-card border-border hover:border-amber-500/50'
-                    }`}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${statusFilter === 'expiring_soon'
+                        ? 'bg-amber-500/15 border-amber-500 shadow-xs'
+                        : 'bg-card border-border hover:border-amber-500/50'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
@@ -297,11 +294,10 @@ const AdminAccessPage = () => {
 
                 <button
                     onClick={() => setStatusFilter('expired')}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        statusFilter === 'expired'
-                            ? 'bg-rose-500/15 border-rose-500 shadow-xs'
-                            : 'bg-card border-border hover:border-rose-500/50'
-                    }`}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${statusFilter === 'expired'
+                        ? 'bg-rose-500/15 border-rose-500 shadow-xs'
+                        : 'bg-card border-border hover:border-rose-500/50'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
@@ -314,11 +310,10 @@ const AdminAccessPage = () => {
 
                 <button
                     onClick={() => setStatusFilter('revoked')}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                        statusFilter === 'revoked'
-                            ? 'bg-muted border-foreground/30 shadow-xs'
-                            : 'bg-card border-border hover:border-foreground/30'
-                    }`}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${statusFilter === 'revoked'
+                        ? 'bg-muted border-foreground/30 shadow-xs'
+                        : 'bg-card border-border hover:border-foreground/30'
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
@@ -334,7 +329,7 @@ const AdminAccessPage = () => {
             <div className="p-4 rounded-3xl bg-card border border-border shadow-xs space-y-3">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     {/* Status Tabs with Counts */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+                    {/* <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
                         {[
                             { id: 'all', label: 'Semua', count: stats.total },
                             { id: 'active', label: 'Aktif', count: stats.active },
@@ -345,21 +340,19 @@ const AdminAccessPage = () => {
                             <button
                                 key={t.id}
                                 onClick={() => setStatusFilter(t.id)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                                    statusFilter === t.id
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${statusFilter === t.id
                                         ? 'bg-primary text-primary-foreground shadow-xs'
                                         : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
-                                }`}
+                                    }`}
                             >
                                 <span>{t.label}</span>
-                                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                                    statusFilter === t.id ? 'bg-white/20 text-white' : 'bg-background/80 text-muted-foreground'
-                                }`}>
+                                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${statusFilter === t.id ? 'bg-white/20 text-white' : 'bg-background/80 text-muted-foreground'
+                                    }`}>
                                     {t.count}
                                 </span>
                             </button>
                         ))}
-                    </div>
+                    </div> */}
 
                     {/* Secondary Filters: Book Selector, Type Dropdown & Search */}
                     <div className="flex items-center gap-2 flex-wrap">
@@ -471,7 +464,7 @@ const AdminAccessPage = () => {
                                                     </div>
                                                     <div className="space-y-1">
                                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                                            <Link 
+                                                            <Link
                                                                 to={`/admin/users?focus=${item.user_id}`}
                                                                 className="font-bold text-foreground hover:text-primary transition flex items-center gap-1 group"
                                                                 title="Buka profil santri di Manajemen Santri"
@@ -550,11 +543,10 @@ const AdminAccessPage = () => {
                                                             {meta.hasEnd && (
                                                                 <button
                                                                     onClick={() => setSelectedForExtend(item)}
-                                                                    className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition flex items-center gap-1 cursor-pointer ${
-                                                                        isExpiringOrExpired
-                                                                            ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
-                                                                            : 'bg-muted hover:bg-muted/80 text-foreground border border-border'
-                                                                    }`}
+                                                                    className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition flex items-center gap-1 cursor-pointer ${isExpiringOrExpired
+                                                                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                                                                        : 'bg-muted hover:bg-muted/80 text-foreground border border-border'
+                                                                        }`}
                                                                 >
                                                                     <Clock size={12} />
                                                                     <span>Perpanjang</span>
@@ -594,7 +586,7 @@ const AdminAccessPage = () => {
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-1.5 flex-wrap">
-                                                <Link 
+                                                <Link
                                                     to={`/admin/users?focus=${item.user_id}`}
                                                     className="font-bold text-foreground text-sm flex items-center gap-1"
                                                 >
@@ -650,11 +642,10 @@ const AdminAccessPage = () => {
                                                 {meta.hasEnd && (
                                                     <button
                                                         onClick={() => setSelectedForExtend(item)}
-                                                        className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                                            isExpiringOrExpired
-                                                                ? 'bg-amber-600 text-white shadow-xs'
-                                                                : 'bg-muted text-foreground border border-border'
-                                                        }`}
+                                                        className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${isExpiringOrExpired
+                                                            ? 'bg-amber-600 text-white shadow-xs'
+                                                            : 'bg-muted text-foreground border border-border'
+                                                            }`}
                                                     >
                                                         <Clock size={14} />
                                                         <span>Perpanjang</span>

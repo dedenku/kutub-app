@@ -12,6 +12,52 @@ import { formatBookTitleLatin } from './accessMeta';
 
 // Local storage fallback key jika migration database belum dijalankan
 const LOCAL_READS_KEY = 'kutub_notification_reads';
+const LOCAL_DISMISSED_PREFIX = 'kutub_notification_dismissed_';
+
+export const getLocalDismissedIds = (userId = null) => {
+    try {
+        const key = LOCAL_DISMISSED_PREFIX + (userId || 'guest');
+        const stored = localStorage.getItem(key);
+        return stored ? JSON.parse(stored) : [];
+    } catch {
+        return [];
+    }
+};
+
+export const addLocalDismissedId = (id, userId = null) => {
+    try {
+        const key = LOCAL_DISMISSED_PREFIX + (userId || 'guest');
+        const dismissed = getLocalDismissedIds(userId);
+        if (!dismissed.includes(id)) {
+            dismissed.push(id);
+            localStorage.setItem(key, JSON.stringify(dismissed));
+        }
+    } catch {
+        // ignore
+    }
+};
+
+export const dismissUserNotification = async (notificationId, userId = null) => {
+    addLocalDismissedId(notificationId, userId);
+
+    if (supabase && userId && !String(notificationId).startsWith('virt-') && !String(notificationId).startsWith('order-')) {
+        try {
+            // Jika notifikasi personal milik user sendiri, hapus dari database
+            await supabase
+                .from('notifications')
+                .delete()
+                .eq('id', notificationId)
+                .eq('user_id', userId);
+        } catch (_) {}
+
+        try {
+            // Tandai sudah dibaca di notification_reads
+            await supabase
+                .from('notification_reads')
+                .upsert({ notification_id: notificationId, user_id: userId, read_at: new Date().toISOString() }, { onConflict: 'notification_id,user_id' });
+        } catch (_) {}
+    }
+};
 
 const getLocalReadIds = () => {
     try {
@@ -182,11 +228,14 @@ export const fetchUserNotifications = async (userId, userPurchases = []) => {
     // Gabungkan notifikasi DB dan notifikasi masa sewa
     const combined = [...virtualExpiryNotifs, ...dbNotifications];
 
-    // Petakan status is_read
-    return combined.map(item => ({
-        ...item,
-        is_read: readNotifIds.has(item.id)
-    })).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    // Petakan status is_read dan filter notifikasi yang sudah di-close oleh santri
+    const dismissedIds = new Set(getLocalDismissedIds(userId));
+    return combined
+        .filter(item => !dismissedIds.has(item.id))
+        .map(item => ({
+            ...item,
+            is_read: readNotifIds.has(item.id)
+        })).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 };
 
 /**
@@ -525,7 +574,8 @@ export const createTargetedNotification = async ({
     type = 'broadcast',
     link = null,
     durationDays = 30,
-    customExpiresAt = null
+    customExpiresAt = null,
+    canClose = true
 }) => {
     if (!supabase) throw new Error('Supabase client tidak tersedia');
 
@@ -545,6 +595,10 @@ export const createTargetedNotification = async ({
     const trimmedMessage = message.trim();
     const trimmedLink = link ? link.trim() : null;
     const nowIso = new Date().toISOString();
+    const trimmedMetadata = {
+        can_close: Boolean(canClose),
+        target_type: targetType
+    };
 
     // 1. Target: Seluruh Santri (Global)
     if (targetType === 'all') {
@@ -557,6 +611,7 @@ export const createTargetedNotification = async ({
                 type: type || 'broadcast',
                 link: trimmedLink,
                 expires_at: expiresAt,
+                metadata: trimmedMetadata,
                 created_at: nowIso
             }])
             .select()
@@ -580,6 +635,7 @@ export const createTargetedNotification = async ({
                 type: type || 'info',
                 link: trimmedLink,
                 expires_at: expiresAt,
+                metadata: trimmedMetadata,
                 created_at: nowIso
             }])
             .select()
@@ -608,6 +664,7 @@ export const createTargetedNotification = async ({
         type: type || 'broadcast',
         link: trimmedLink,
         expires_at: expiresAt,
+        metadata: trimmedMetadata,
         created_at: nowIso
     }));
 

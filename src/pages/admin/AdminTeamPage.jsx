@@ -163,7 +163,7 @@ const AdminTeamPage = () => {
         }
 
         try {
-            await deleteAdminMember(member.id);
+            await deleteAdminMember(member.id, member.user_id);
             loadTeam();
         } catch (err) {
             alert('Gagal menghapus anggota tim: ' + err.message);

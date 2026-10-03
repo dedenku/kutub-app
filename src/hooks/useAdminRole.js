@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 
 export const useAdminRole = () => {
-    const { user, isLoading: authLoading, isAdmin: legacyIsAdmin } = useAuth();
+    const { user, isLoading: authLoading } = useAuth();
     const [adminData, setAdminData] = useState(() => {
         try {
             const cached = sessionStorage.getItem('kutub_admin_role_cache');
@@ -47,19 +47,8 @@ export const useAdminRole = () => {
                 console.warn('admin_users check notice:', err.message);
             }
 
-            let result = null;
-            if (data) {
-                result = data;
-            } else if (legacyIsAdmin) {
-                result = {
-                    id: user.id,
-                    user_id: user.id,
-                    email: user.email,
-                    role: 'super_admin',
-                    display_name: user.user_metadata?.full_name || 'Super Admin',
-                    is_active: true
-                };
-            }
+            // admin_users adalah Single Source of Truth untuk Admin
+            const result = (data && data.is_active) ? data : null;
 
             setAdminData(result);
             if (result) {
@@ -70,22 +59,13 @@ export const useAdminRole = () => {
         } catch (e) {
             console.error('Failed to check admin role:', e);
             setError(e);
-            if (legacyIsAdmin) {
-                const fallback = {
-                    id: user.id,
-                    user_id: user.id,
-                    email: user.email,
-                    role: 'super_admin',
-                    is_active: true
-                };
-                setAdminData(fallback);
-                sessionStorage.setItem('kutub_admin_role_cache', JSON.stringify(fallback));
-            }
+            setAdminData(null);
+            sessionStorage.removeItem('kutub_admin_role_cache');
         } finally {
             setLoading(false);
             lastCheckedUserIdRef.current = user.id;
         }
-    }, [user?.id, legacyIsAdmin]);
+    }, [user?.id]);
 
     useEffect(() => {
         if (!authLoading) {

@@ -282,6 +282,7 @@ export const NotificationBell = () => {
                                 const meta = getNotifMeta(notif.type);
                                 const IconComp = meta.icon;
                                 const isBroadcast = !notif.user_id || notif.type === 'broadcast' || notif.type === 'promo';
+                                const canClose = notif.metadata?.can_close !== false;
 
                                 return (
                                     <div
@@ -328,8 +329,8 @@ export const NotificationBell = () => {
                                             )}
                                         </div>
 
-                                        {/* Tombol Hapus Individual (Hanya untuk notifikasi personal, broadcast/pengumuman resmi tidak bisa di-close) */}
-                                        {!isBroadcast && (
+                                        {/* Tombol Tutup / Dismiss (X) */}
+                                        {canClose && (
                                             <button
                                                 type="button"
                                                 onClick={(e) => {
@@ -337,7 +338,7 @@ export const NotificationBell = () => {
                                                     deleteNotificationItem(notif.id);
                                                 }}
                                                 className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-muted-foreground hover:text-rose-500 hover:bg-muted transition cursor-pointer"
-                                                title="Hapus notifikasi ini"
+                                                title="Tutup notifikasi ini"
                                             >
                                                 <X className="w-3.5 h-3.5" />
                                             </button>

@@ -80,6 +80,7 @@ export const AdminBroadcastSection = () => {
     const [customDateTime, setCustomDateTime] = useState('');
     const [link, setLink] = useState('');
     const [sendPush, setSendPush] = useState(true);
+    const [canClose, setCanClose] = useState(true);
 
     // Modal Preview Target Audiens
     const [showAudienceModal, setShowAudienceModal] = useState(false);
@@ -408,7 +409,8 @@ export const AdminBroadcastSection = () => {
                 customExpiresAt,
                 targetType,
                 targetUserIds,
-                targetBookSlug: (targetType === 'missing_book' || targetType === 'owns_book') ? targetBookSlug : null
+                targetBookSlug: (targetType === 'missing_book' || targetType === 'owns_book') ? targetBookSlug : null,
+                canClose
             });
 
             // Kirim Web Push Notification jika dicentang
@@ -433,6 +435,7 @@ export const AdminBroadcastSection = () => {
             setMessage('');
             setLink('');
             setDurationMode('30');
+            setCanClose(true);
             setCustomDays(5);
             setCustomDateTime('');
             loadBroadcasts();
@@ -864,6 +867,33 @@ export const AdminBroadcastSection = () => {
                             />
                         </div>
 
+                        {/* Opsi Switch: Notifikasi In-App Bisa di-Close (X) oleh User */}
+                        <div className="p-3 rounded-2xl bg-card border border-border transition hover:border-primary/40">
+                            <label className="flex items-start gap-2.5 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={canClose}
+                                    onChange={(e) => setCanClose(e.target.checked)}
+                                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer mt-0.5"
+                                />
+                                <div className="space-y-0.5 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-bold text-xs text-foreground">
+                                            Bisa di-close (X) oleh santri
+                                        </span>
+                                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${canClose ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'}`}>
+                                            {canClose ? 'Tampil Tombol (X)' : 'Terkunci / Wajib'}
+                                        </span>
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                        {canClose 
+                                            ? 'Santri dapat menutup / menghapus pesan ini dari lonceng notifikasi mereka.' 
+                                            : 'Pesan akan terkunci di lonceng notifikasi dan tidak bisa ditutup sampai masa berlaku habis.'}
+                                    </p>
+                                </div>
+                            </label>
+                        </div>
+
                         {/* Opsi Kirim Push Notification HP / Layar PWA */}
                         <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-purple-500/10 border border-purple-500/25 cursor-pointer text-xs hover:bg-purple-500/15 transition">
                             <input
@@ -980,6 +1010,16 @@ export const AdminBroadcastSection = () => {
                                                 ) : (
                                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                                                         <CheckCircle2 size={10} /> Aktif Tayang
+                                                    </span>
+                                                )}
+
+                                                {b.metadata?.can_close !== false ? (
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1" title="Santri dapat menutup notifikasi ini">
+                                                        <span>✕</span> Bisa Di-close
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1" title="Notifikasi terkunci / wajib, tanpa tombol X">
+                                                        <span>🔒</span> Terkunci
                                                     </span>
                                                 )}
                                             </div>

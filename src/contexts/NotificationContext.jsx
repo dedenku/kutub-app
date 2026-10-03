@@ -5,7 +5,8 @@ import {
     fetchUserNotifications, 
     markNotificationAsRead as apiMarkAsRead, 
     markAllNotificationsAsRead as apiMarkAllAsRead,
-    deleteNotification as apiDeleteNotification
+    deleteNotification as apiDeleteNotification,
+    dismissUserNotification
 } from '../utils/notificationService';
 
 const NotificationContext = createContext({
@@ -131,19 +132,17 @@ export const NotificationProvider = ({ children }) => {
         }
     }, [user?.id, notifications]);
 
-    // Hapus notifikasi item
+    // Hapus / Dismiss notifikasi item (Bisa untuk notifikasi personal maupun broadcast)
     const deleteNotificationItem = useCallback(async (notificationId) => {
         // Optimistic remove
         setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
 
-        if (!String(notificationId).startsWith('virt-')) {
-            try {
-                await apiDeleteNotification(notificationId);
-            } catch (err) {
-                console.error('Gagal menghapus notifikasi:', err);
-            }
+        try {
+            await dismissUserNotification(notificationId, user?.id);
+        } catch (err) {
+            console.error('Gagal menutup notifikasi:', err);
         }
-    }, []);
+    }, [user?.id]);
 
     // Hitung jumlah belum dibaca
     const unreadCount = useMemo(() => {
