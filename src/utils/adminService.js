@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient';
 import { formatWhatsAppNumber } from './whatsappTemplates';
 import { createUserNotification } from './notificationService';
+import { sendWebPushNotification } from './pushNotificationService';
 
 /**
  * Mengambil ringkasan statistik untuk Dashboard Admin
@@ -877,19 +878,32 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
         }
     }
 
-    // SELALU Kirim Notifikasi In-App Transaksi Sukses ke Akun Santri
+    // SELALU Kirim Notifikasi In-App & Web Push Transaksi Sukses ke Akun Santri
     if (order && order.user_id) {
         try {
             const isVip = order.order_type === 'vip' || order.book_slug === 'all-books-vip';
             const itemTitle = isVip ? 'Akses VIP Seluruh Kitab' : (order.book_title || order.book_slug || 'Akses Kitab');
+            const notifTitle = 'Transaksi Berhasil! Pembayaran Dikonfirmasi 🎉';
+            const notifMsg = `Alhamdulillah! Pesanan #${order.order_number} (${itemTitle}) telah diverifikasi oleh Admin. Hak akses Anda sudah aktif. Selamat mempelajari kitab!`;
+            const notifLink = isVip ? '/profil' : (order.book_slug ? `/baca/${order.book_slug}` : '/profil');
+
             await createUserNotification({
                 userId: order.user_id,
-                title: 'Transaksi Berhasil! Pembayaran Dikonfirmasi 🎉',
-                message: `Alhamdulillah! Pesanan #${order.order_number} (${itemTitle}) telah diverifikasi oleh Admin. Hak akses Anda sudah aktif. Selamat mempelajari kitab!`,
+                title: notifTitle,
+                message: notifMsg,
                 type: 'transaction',
-                link: '/profil',
+                link: notifLink,
                 metadata: { order_id: order.id, order_number: order.order_number, status: 'confirmed' }
             });
+
+            // Kirim Web Push Notification langsung ke perangkat/HP santri
+            sendWebPushNotification({
+                title: notifTitle,
+                message: notifMsg,
+                link: notifLink,
+                targetType: 'single',
+                targetUserIds: [order.user_id]
+            }).catch(pushErr => console.warn('Peringatan Web Push saat konfirmasi pesanan:', pushErr));
         } catch (notifErr) {
             console.warn('Gagal membuat notifikasi konfirmasi:', notifErr);
         }
@@ -915,17 +929,30 @@ export const rejectOrderRpc = async ({ orderId, reason }) => {
 
     if (error) throw error;
 
-    // Kirim Notifikasi In-App penolakan ke Akun Santri
+    // Kirim Notifikasi In-App & Web Push penolakan ke Akun Santri
     try {
         if (data?.user_id) {
+            const notifTitle = 'Pesanan Dibatalkan / Ditolak';
+            const notifMsg = `Pesanan #${data.order_number} tidak dapat diproses: ${reason || 'Bukti pembayaran tidak valid'}. Silakan hubungi admin jika butuh bantuan.`;
+            const notifLink = '/profil';
+
             await createUserNotification({
                 userId: data.user_id,
-                title: 'Pesanan Dibatalkan / Ditolak',
-                message: `Pesanan #${data.order_number} tidak dapat diproses: ${reason || 'Bukti pembayaran tidak valid'}. Silakan hubungi admin jika butuh bantuan.`,
+                title: notifTitle,
+                message: notifMsg,
                 type: 'transaction',
-                link: '/profil',
+                link: notifLink,
                 metadata: { order_id: data.id, order_number: data.order_number }
             });
+
+            // Kirim Web Push Notification langsung ke perangkat/HP santri
+            sendWebPushNotification({
+                title: notifTitle,
+                message: notifMsg,
+                link: notifLink,
+                targetType: 'single',
+                targetUserIds: [data.user_id]
+            }).catch(pushErr => console.warn('Peringatan Web Push saat tolak pesanan:', pushErr));
         }
     } catch (notifErr) {
         console.warn('Gagal membuat notifikasi penolakan:', notifErr);
