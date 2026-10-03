@@ -98,13 +98,6 @@ export const AuthProvider = ({ children }) => {
                         purchased_at: e.starts_at,
                         payment_status: 'success'
                     }));
-            } else {
-                // Fallback legacy user_book_access
-                const { data: purchases } = await supabase
-                    .from('user_book_access')
-                    .select('book_slug, payment_status, rental_plan, expires_at, purchased_at')
-                    .eq('user_id', userId);
-                activePurchases = (purchases || []).filter(p => p.payment_status === 'success');
             }
 
             setUserPurchases(activePurchases);
@@ -354,7 +347,7 @@ export const AuthProvider = ({ children }) => {
         userPurchases,
         unlockedBooks,
         isPro: isProActive,
-        isAdmin: Boolean(profile?.is_admin === true || profile?.role === 'admin'),
+        isAdmin: Boolean(profile?.is_admin === true || profile?.role === 'admin' || profile?.role === 'super_admin'),
         isLoading,
         isSupabaseConfigured,
         signInWithGoogle,

@@ -18,6 +18,7 @@ import { fetchOrders, confirmOrderRpc, rejectOrderRpc, exportOrdersToCsv } from 
 import OrderConfirmationSuccessModal from '../../components/admin/OrderConfirmationSuccessModal';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { formatBookTitleLatin } from '../../utils/accessMeta';
+import { useDialog } from '../../contexts/DialogContext';
 
 const AdminOrdersPage = () => {
     const { isSuperAdmin } = useAdminRole();
@@ -58,15 +59,28 @@ const AdminOrdersPage = () => {
         loadOrders();
     };
 
+    const { showConfirm, showAlert } = useDialog();
+
     const handleConfirmOrder = async (order) => {
-        if (!window.confirm(`Konfirmasi pembayaran untuk pesanan ${order.order_number}?`)) return;
+        const isConfirmed = await showConfirm({
+            title: 'Konfirmasi Pembayaran?',
+            message: `Verifikasi pembayaran untuk pesanan ${order.order_number}? Hak akses kitab akan langsung diaktifkan ke akun santri (${order.user_email || '-'}).`,
+            variant: 'success',
+            confirmText: 'Ya, Konfirmasi & Aktifkan'
+        });
+        if (!isConfirmed) return;
+
         setActionLoading(true);
         try {
             await confirmOrderRpc({ orderId: order.id });
             setConfirmedSuccessOrder(order);
             loadOrders();
         } catch (err) {
-            alert('Gagal mengonfirmasi pesanan: ' + err.message);
+            showAlert({
+                title: 'Gagal Mengonfirmasi',
+                message: 'Gagal mengonfirmasi pesanan: ' + err.message,
+                variant: 'danger'
+            });
         } finally {
             setActionLoading(false);
         }
@@ -78,11 +92,19 @@ const AdminOrdersPage = () => {
         setActionLoading(true);
         try {
             await rejectOrderRpc({ orderId: selectedOrder.id, reason: rejectReason });
-            alert('Pesanan berhasil ditolak.');
             setIsRejectModalOpen(false);
+            showAlert({
+                title: 'Pesanan Ditolak',
+                message: `Pesanan ${selectedOrder.order_number} telah berhasil ditolak.`,
+                variant: 'info'
+            });
             loadOrders();
         } catch (err) {
-            alert('Gagal menolak pesanan: ' + err.message);
+            showAlert({
+                title: 'Gagal Menolak',
+                message: 'Gagal menolak pesanan: ' + err.message,
+                variant: 'danger'
+            });
         } finally {
             setActionLoading(false);
         }
@@ -131,6 +153,7 @@ const AdminOrdersPage = () => {
                         { id: 'pending', label: 'Menunggu Konfirmasi', icon: Clock, badge: pendingCount },
                         { id: 'confirmed', label: 'Terkonfirmasi', icon: CheckCircle2 },
                         { id: 'rejected', label: 'Ditolak', icon: XCircle },
+                        { id: 'cancelled', label: 'Dibatalkan', icon: XCircle },
                         { id: 'all', label: 'Semua Status' }
                     ].map(tab => (
                         <button
@@ -240,37 +263,67 @@ const AdminOrdersPage = () => {
                                                 );
                                             })()}
                                         </td>
-                                        <td className="p-4 font-bold text-foreground">
-                                            Rp {Number(order.amount || 0).toLocaleString('id-ID')}
-                                        </td>
                                         <td className="p-4">
-                                            {order.payment_proof_url ? (
-                                                <button
-                                                    onClick={() => setPreviewProofUrl(order.payment_proof_url)}
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-[11px] transition cursor-pointer"
-                                                >
-                                                    <Eye size={13} />
-                                                    <span>Lihat Bukti</span>
-                                                </button>
-                                            ) : (
-                                                <span className="text-[10px] text-muted-foreground italic">Belum diunggah</span>
+                                            <div className="font-bold text-foreground">
+                                                Rp {Number(order.amount || 0).toLocaleString('id-ID')}
+                                            </div>
+                                            {Number(order.discount_amount || 0) > 0 && (
+                                                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 mt-0.5">
+                                                    <span>Hemat Rp {Number(order.discount_amount).toLocaleString('id-ID')}</span>
+                                                    {order.voucher_code && (
+                                                        <span className="font-mono text-[9px] px-1 py-0.2 bg-emerald-500/10 rounded uppercase">
+                                                            [{order.voucher_code}]
+                                                        </span>
+                                                    )}
+                                                </div>
                                             )}
                                         </td>
                                         <td className="p-4">
-                                            <span className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] inline-flex items-center gap-1 ${
-                                                order.status === 'confirmed'
-                                                    ? 'bg-emerald-500/10 text-emerald-600'
-                                                    : order.status === 'pending'
-                                                        ? 'bg-amber-500/10 text-amber-600'
-                                                        : 'bg-rose-500/10 text-rose-600'
-                                            }`}>
-                                                {order.status === 'confirmed' && <CheckCircle2 size={11} />}
-                                                {order.status === 'pending' && <Clock size={11} />}
-                                                {order.status === 'rejected' && <XCircle size={11} />}
-                                                <span>
-                                                    {order.status === 'confirmed' ? 'Terkonfirmasi' : order.status === 'pending' ? 'Menunggu Konfirmasi' : 'Ditolak'}
+                                            {(() => {
+                                                const proofUrl = order.payment_proof_url || order.proof_url;
+                                                return proofUrl ? (
+                                                    <button
+                                                        onClick={() => setPreviewProofUrl(proofUrl)}
+                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-[11px] transition cursor-pointer"
+                                                    >
+                                                        <Eye size={13} />
+                                                        <span>Lihat Bukti</span>
+                                                    </button>
+                                                ) : (
+                                                    <span className="text-[10px] text-muted-foreground italic">Belum diunggah</span>
+                                                );
+                                            })()}
+                                        </td>
+                                        <td className="p-4">
+                                            <div className="space-y-1">
+                                                <span className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] inline-flex items-center gap-1 ${
+                                                    order.status === 'confirmed'
+                                                        ? 'bg-emerald-500/10 text-emerald-600'
+                                                        : order.status === 'pending'
+                                                            ? 'bg-amber-500/10 text-amber-600'
+                                                            : order.status === 'rejected'
+                                                                ? 'bg-rose-500/10 text-rose-600'
+                                                                : 'bg-muted text-muted-foreground'
+                                                }`}>
+                                                    {order.status === 'confirmed' && <CheckCircle2 size={11} />}
+                                                    {order.status === 'pending' && <Clock size={11} />}
+                                                    {order.status === 'rejected' && <XCircle size={11} />}
+                                                    <span>
+                                                        {order.status === 'confirmed' 
+                                                            ? 'Terkonfirmasi' 
+                                                            : order.status === 'pending' 
+                                                                ? 'Menunggu Konfirmasi' 
+                                                                : order.status === 'rejected' 
+                                                                    ? 'Ditolak' 
+                                                                    : 'Dibatalkan'}
+                                                    </span>
                                                 </span>
-                                            </span>
+                                                {order.admin_note && (
+                                                    <div className="text-[10px] text-muted-foreground line-clamp-1 italic max-w-[150px]" title={order.admin_note}>
+                                                        {order.admin_note}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="p-4 text-right space-x-1.5">
                                             {order.status === 'pending' && (

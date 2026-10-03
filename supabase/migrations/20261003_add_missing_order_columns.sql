@@ -16,6 +16,8 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAU
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS voucher_code TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS admin_note TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS proof_url TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_proof_url TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'transfer_bank';
 
 -- Pastikan kolom tabel entitlements lengkap
 ALTER TABLE public.entitlements ADD COLUMN IF NOT EXISTS notes TEXT;
@@ -108,6 +110,7 @@ DECLARE
     v_order RECORD;
     v_ends_at TIMESTAMPTZ := NULL;
     v_existing_ent_id UUID;
+    v_current_ends_at TIMESTAMPTZ := NULL;
     v_access_type TEXT;
 BEGIN
     IF NOT public.is_admin() THEN
@@ -137,11 +140,16 @@ BEGIN
         v_ends_at := now() + (v_order.duration_days || ' days')::INTERVAL;
     END IF;
 
-    -- 1. Jika tipe pesanan VIP / all-books-vip, aktifkan is_pro di profiles
+    -- 1. Jika tipe pesanan VIP / all-books-vip, aktifkan is_pro di profiles (dengan akumulasi sisa waktu)
     IF v_order.order_type = 'vip' OR v_order.book_slug = 'all-books-vip' THEN
         UPDATE public.profiles
         SET is_pro = true,
-            pro_expires_at = v_ends_at,
+            pro_expires_at = CASE
+                WHEN v_ends_at IS NULL THEN NULL
+                WHEN pro_expires_at IS NOT NULL AND pro_expires_at > now()
+                THEN pro_expires_at + (v_order.duration_days || ' days')::INTERVAL
+                ELSE now() + (v_order.duration_days || ' days')::INTERVAL
+            END,
             updated_at = now()
         WHERE id = v_order.user_id;
     END IF;
@@ -149,7 +157,7 @@ BEGIN
     -- 2. Berikan hak akses per-kitab di tabel entitlements
     v_access_type := CASE WHEN v_order.order_type = 'rent' THEN 'rent' ELSE 'buy' END;
 
-    SELECT id INTO v_existing_ent_id 
+    SELECT id, ends_at INTO v_existing_ent_id, v_current_ends_at 
     FROM public.entitlements 
     WHERE user_id = v_order.user_id AND book_slug = v_order.book_slug
     LIMIT 1;
@@ -158,7 +166,12 @@ BEGIN
         UPDATE public.entitlements
         SET access_type = v_access_type,
             starts_at = now(),
-            ends_at = v_ends_at,
+            ends_at = CASE
+                WHEN v_access_type = 'buy' THEN NULL
+                WHEN v_current_ends_at IS NOT NULL AND v_current_ends_at > now() AND v_ends_at IS NOT NULL
+                THEN v_current_ends_at + (v_order.duration_days || ' days')::INTERVAL
+                ELSE v_ends_at
+            END,
             is_revoked = false,
             revocation_reason = NULL,
             notes = 'Aktivasi otomatis dari Order #' || v_order.order_number,

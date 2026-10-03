@@ -238,23 +238,142 @@ export const cancelUserOrder = async (orderId, userId) => {
     }
 };
 
+/**
+ * Validasi voucher ke Supabase (RPC, database table, dan fallback promo code)
+ */
+export const validateVoucher = async ({ code, bookSlug, originalPrice = 0 }) => {
+    if (!code || !code.trim()) {
+        return { isValid: false, discountAmount: 0, message: 'Masukkan kode voucher.' };
+    }
+
+    const cleanCode = code.trim().toUpperCase();
+
+    // 1. Coba RPC validate_voucher_rpc di Supabase
+    try {
+        const { data: rpcRes, error: rpcErr } = await supabase.rpc('validate_voucher_rpc', {
+            p_code: cleanCode,
+            p_book_slug: bookSlug || null
+        });
+
+        if (!rpcErr && rpcRes) {
+            if (rpcRes.is_valid) {
+                let discount = 0;
+                if (rpcRes.discount_percent > 0) {
+                    discount = Math.round(originalPrice * (rpcRes.discount_percent / 100));
+                } else if (rpcRes.discount_amount > 0) {
+                    discount = Math.min(originalPrice, Number(rpcRes.discount_amount));
+                }
+                return {
+                    isValid: true,
+                    discountAmount: discount,
+                    discountPercent: rpcRes.discount_percent || 0,
+                    voucherId: rpcRes.voucher_id,
+                    voucherCode: cleanCode,
+                    message: rpcRes.message || `Kupon diterapkan! Potongan ${formatRupiah(discount)}`
+                };
+            } else if (rpcRes.message) {
+                return { isValid: false, discountAmount: 0, message: rpcRes.message };
+            }
+        }
+    } catch (e) {
+        console.warn('validate_voucher_rpc failed, trying direct table lookup:', e);
+    }
+
+    // 2. Fallback direct select from 'vouchers' table
+    try {
+        const { data: voucher, error: tableErr } = await supabase
+            .from('vouchers')
+            .select('*')
+            .ilike('code', cleanCode)
+            .eq('is_active', true)
+            .maybeSingle();
+
+        if (!tableErr && voucher) {
+            if (voucher.expires_at && new Date(voucher.expires_at) < new Date()) {
+                return { isValid: false, discountAmount: 0, message: 'Kode kupon telah kedaluwarsa.' };
+            }
+            const uses = voucher.current_uses ?? voucher.used_count ?? 0;
+            if (voucher.max_uses && uses >= voucher.max_uses) {
+                return { isValid: false, discountAmount: 0, message: 'Kuota pemakaian kupon telah habis.' };
+            }
+            if (voucher.book_slug && bookSlug && voucher.book_slug !== bookSlug) {
+                return { isValid: false, discountAmount: 0, message: `Kupon hanya berlaku untuk kitab ${voucher.book_slug}` };
+            }
+
+            let discount = 0;
+            if (voucher.discount_percent > 0) {
+                discount = Math.round(originalPrice * (voucher.discount_percent / 100));
+            } else if (voucher.discount_amount > 0) {
+                discount = Math.min(originalPrice, Number(voucher.discount_amount));
+            } else {
+                discount = Math.round(originalPrice * 0.1);
+            }
+
+            return {
+                isValid: true,
+                discountAmount: discount,
+                discountPercent: voucher.discount_percent || 0,
+                voucherId: voucher.id,
+                voucherCode: cleanCode,
+                message: `Kupon berhasil diterapkan! Hemat ${formatRupiah(discount)}`
+            };
+        }
+    } catch (err) {
+        console.warn('Voucher table query error:', err);
+    }
+
+    // 3. Fallback preset promo codes
+    if (cleanCode === 'SANTRIBARU' || cleanCode === 'BERKAHRAMADHAN') {
+        const discount = Math.round(originalPrice * 0.2);
+        return {
+            isValid: true,
+            discountAmount: discount,
+            discountPercent: 20,
+            voucherCode: cleanCode,
+            message: `Kupon diterapkan! Diskon 20% (-${formatRupiah(discount)})`
+        };
+    } else if (cleanCode === 'DISKON5RB') {
+        const discount = Math.min(5000, originalPrice);
+        return {
+            isValid: true,
+            discountAmount: discount,
+            voucherCode: cleanCode,
+            message: `Kupon diterapkan! Potongan Rp 5.000`
+        };
+    }
+
+    return {
+        isValid: false,
+        discountAmount: 0,
+        message: 'Kode kupon tidak valid atau telah berakhir.'
+    };
+};
+
 export const generateWhatsAppOrderUrl = ({
     orderNumber,
     bookTitle,
     planLabel,
     amount,
     userName,
-    userEmail
+    userEmail,
+    adminPhoneOverride,
+    paymentMethodName
 }) => {
-    const adminPhone = appConfig.monetization?.adminWhatsApp || '6283116969991';
+    const adminPhone = adminPhoneOverride || appConfig.monetization?.adminWhatsApp || '6283116969991';
     const adminName = appConfig.monetization?.adminName || 'Admin Pemesanan';
     
-    const message =
+    let message =
         'Assalamu\'alaikum ' + adminName + ',\n\n' +
         'Saya telah membuat pesanan di aplikasi Sorogan Digital:\n' +
         '🔖 No. Invoice: *' + orderNumber + '*\n' +
         '📚 Kitab/Paket: ' + bookTitle + ' (' + planLabel + ')\n' +
-        '💰 Total Tagihan: *' + formatRupiah(amount) + '*\n' +
+        '💰 Total Tagihan: *' + formatRupiah(amount) + '*\n';
+
+    if (paymentMethodName) {
+        message += '🏦 Rekening Tujuan: *' + paymentMethodName + '*\n';
+    }
+
+    message +=
         '👤 Nama Santri: ' + userName + '\n' +
         '📧 Email Akun: ' + userEmail + '\n\n' +
         'Berikut saya lampirkan struk / bukti transfer pembayarannya. Mohon dibantu konfirmasi dan aktivasi hak aksesnya ya. Terima kasih!';

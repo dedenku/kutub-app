@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient';
+import { formatWhatsAppNumber } from './whatsappTemplates';
 
 /**
  * Mengambil ringkasan statistik untuk Dashboard Admin
@@ -25,7 +26,7 @@ export const fetchAdminDashboardStats = async () => {
 
         if (!ordersErr && ordersData) {
             ordersData.forEach(o => {
-                if (o.status === 'success') {
+                if (o.status === 'confirmed' || o.status === 'success') {
                     totalRevenue += Number(o.amount || 0);
                     successOrders++;
                 } else if (o.status === 'pending') {
@@ -1115,7 +1116,7 @@ export const deleteAdminMember = async (id) => {
 export const updateUserPhone = async (userId, phoneNumber) => {
     if (!supabase || !userId) return { success: false, error: 'User ID tidak valid' };
     try {
-        const cleanPhone = (phoneNumber || '').trim();
+        const cleanPhone = formatWhatsAppNumber(phoneNumber);
         
         // 1. Coba update ke kolom phone_number di tabel profiles
         let { error } = await supabase

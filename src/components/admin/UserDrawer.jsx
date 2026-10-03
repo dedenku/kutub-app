@@ -41,7 +41,8 @@ import ExtendAccessModal from './ExtendAccessModal';
 import RevokeAccessModal from './RevokeAccessModal';
 import ConfirmDialog from './ConfirmDialog';
 import GrantAccessModal from './GrantAccessModal';
-import { openWhatsApp, openGmailWeb } from '../../utils/whatsappTemplates';
+import { openWhatsApp, openGmailWeb, formatWhatsAppNumber } from '../../utils/whatsappTemplates';
+import { useDialog } from '../../contexts/DialogContext';
 
 /**
  * UserDrawer Component
@@ -77,20 +78,28 @@ const UserDrawer = ({
         }
     }, [user?.id, user?.phone_number, user?.phone]);
 
+    const { showAlert, showConfirm } = useDialog();
+
     const handleSavePhone = async () => {
         if (!user?.id) return;
         setSavingPhone(true);
         try {
-            const res = await updateUserPhone(user.id, phoneInput);
+            const formattedPhone = formatWhatsAppNumber(phoneInput);
+            const res = await updateUserPhone(user.id, formattedPhone);
             if (res.success) {
-                user.phone_number = phoneInput.trim();
-                user.phone = phoneInput.trim();
+                user.phone_number = formattedPhone;
+                user.phone = formattedPhone;
+                setPhoneInput(formattedPhone);
                 setIsEditingPhone(false);
                 setPhoneSavedFeedback(true);
                 setTimeout(() => setPhoneSavedFeedback(false), 3000);
                 if (onUserUpdated) onUserUpdated();
             } else {
-                alert('Gagal menyimpan nomor WhatsApp: ' + res.error);
+                showAlert({
+                    title: 'Gagal Menyimpan',
+                    message: 'Gagal menyimpan nomor WhatsApp: ' + res.error,
+                    variant: 'danger'
+                });
             }
         } finally {
             setSavingPhone(false);
@@ -182,9 +191,17 @@ const UserDrawer = ({
             });
             if (res.success) {
                 if (onUserUpdated) onUserUpdated();
-                alert('Status VIP berhasil diperbarui!');
+                showAlert({
+                    title: 'Status VIP Diperbarui',
+                    message: `Status VIP santri berhasil diperbarui (${isPermanentVip ? 'Permanen' : `${vipDays} Hari`}).`,
+                    variant: 'success'
+                });
             } else {
-                alert('Gagal memperbarui VIP: ' + res.error);
+                showAlert({
+                    title: 'Gagal Memperbarui VIP',
+                    message: 'Terjadi kesalahan: ' + res.error,
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -201,9 +218,17 @@ const UserDrawer = ({
             if (res.success) {
                 setConfirmRevokeVip(false);
                 if (onUserUpdated) onUserUpdated();
-                alert('Status VIP santri berhasil dicabut.');
+                showAlert({
+                    title: 'VIP Berhasil Dicabut',
+                    message: 'Status VIP santri telah dinonaktifkan.',
+                    variant: 'info'
+                });
             } else {
-                alert('Gagal mencabut VIP: ' + res.error);
+                showAlert({
+                    title: 'Gagal Mencabut VIP',
+                    message: 'Terjadi kesalahan: ' + res.error,
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -218,8 +243,17 @@ const UserDrawer = ({
             if (res.success) {
                 setSelectedForExtend(null);
                 if (onUserUpdated) onUserUpdated();
+                showAlert({
+                    title: 'Perpanjangan Berhasil',
+                    message: `Masa sewa kitab berhasil diperpanjang (+${days} hari).`,
+                    variant: 'success'
+                });
             } else {
-                alert('Gagal memperpanjang: ' + res.error);
+                showAlert({
+                    title: 'Gagal Memperpanjang',
+                    message: 'Terjadi kesalahan: ' + res.error,
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -233,8 +267,17 @@ const UserDrawer = ({
             if (res.success) {
                 setSelectedForRevoke(null);
                 if (onUserUpdated) onUserUpdated();
+                showAlert({
+                    title: 'Akses Dicabut',
+                    message: 'Hak akses kitab santri telah berhasil dicabut.',
+                    variant: 'info'
+                });
             } else {
-                alert('Gagal mencabut akses: ' + res.error);
+                showAlert({
+                    title: 'Gagal Mencabut Akses',
+                    message: 'Terjadi kesalahan: ' + res.error,
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -252,8 +295,17 @@ const UserDrawer = ({
             if (res.success) {
                 setSelectedForReactivate(null);
                 if (onUserUpdated) onUserUpdated();
+                showAlert({
+                    title: 'Akses Diaktifkan Kembali',
+                    message: 'Hak akses kitab santri telah berhasil diaktifkan kembali.',
+                    variant: 'success'
+                });
             } else {
-                alert('Gagal mengaktifkan kembali: ' + res.error);
+                showAlert({
+                    title: 'Gagal Mengaktifkan Kembali',
+                    message: 'Terjadi kesalahan: ' + res.error,
+                    variant: 'danger'
+                });
             }
         } finally {
             setLoading(false);
@@ -424,34 +476,53 @@ const UserDrawer = ({
 
                                             {!isEditingPhone ? (
                                                 <div className="flex items-center justify-between">
-                                                    <span className="text-xs font-bold text-foreground font-mono">
-                                                        {user.phone_number || user.phone || <span className="text-muted-foreground font-sans font-normal italic">Belum diisi</span>}
-                                                    </span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-bold text-foreground font-mono">
+                                                            {user.phone_number || user.phone || <span className="text-muted-foreground font-sans font-normal italic">Belum diisi</span>}
+                                                        </span>
+                                                        {(user.phone_number || user.phone) && (
+                                                            <a
+                                                                href={`https://wa.me/${formatWhatsAppNumber(user.phone_number || user.phone)}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20 inline-flex items-center gap-1 transition"
+                                                                title="Buka Chat WhatsApp"
+                                                            >
+                                                                <span>WA</span>
+                                                                <ExternalLink size={9} />
+                                                            </a>
+                                                        )}
+                                                    </div>
                                                     {phoneSavedFeedback && (
                                                         <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                                                            <CheckCircle2 size={11} /> Tersimpan
+                                                            <CheckCircle2 size={11} /> Tersimpan (62xxxx)
                                                         </span>
                                                     )}
                                                 </div>
                                             ) : (
-                                                <div className="flex items-center gap-1.5 pt-0.5">
-                                                    <input
-                                                        type="text"
-                                                        value={phoneInput}
-                                                        onChange={(e) => setPhoneInput(e.target.value)}
-                                                        placeholder="Contoh: 081234567890"
-                                                        className="w-full px-2.5 py-1 bg-background border border-primary/50 rounded-lg text-xs font-mono font-bold text-foreground focus:outline-hidden focus:border-primary"
-                                                        autoFocus
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleSavePhone}
-                                                        disabled={savingPhone}
-                                                        className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-2xs transition flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
-                                                    >
-                                                        {savingPhone ? <Loader2 size={11} className="animate-spin" /> : <Save size={11} />}
-                                                        <span>Simpan</span>
-                                                    </button>
+                                                <div className="space-y-1 pt-0.5">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <input
+                                                            type="text"
+                                                            value={phoneInput}
+                                                            onChange={(e) => setPhoneInput(e.target.value)}
+                                                            placeholder="Contoh: 6281234567890 atau 081234567890"
+                                                            className="w-full px-2.5 py-1 bg-background border border-primary/50 rounded-lg text-xs font-mono font-bold text-foreground focus:outline-hidden focus:border-primary"
+                                                            autoFocus
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleSavePhone}
+                                                            disabled={savingPhone}
+                                                            className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-2xs transition flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                                                        >
+                                                            {savingPhone ? <Loader2 size={11} className="animate-spin" /> : <Save size={11} />}
+                                                            <span>Simpan</span>
+                                                        </button>
+                                                    </div>
+                                                    <p className="text-[10px] text-muted-foreground">
+                                                        Otomatis dikonversi ke format standar <strong>62xxxx</strong> tanpa spasi.
+                                                    </p>
                                                 </div>
                                             )}
                                         </div>

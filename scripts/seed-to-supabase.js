@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SKRIP SEEDER SUPABASE UNTUK KUTUB APP
  * 
  * Skrip ini membaca seluruh data kitab dan bab lokal dari folder `src/data/books/`
@@ -136,20 +136,17 @@ async function seedData() {
                 }
 
                 const { error: chapterError } = await supabase
-                    .from('chapters')
+                    .from('book_chapters')
                     .upsert({
-                        book_id: bookRecord.id,
                         book_slug: bookSlug,
                         chapter_index: i + 1,
-                        slug: chapterSlug,
+                        chapter_slug: chapterSlug,
                         title: chapterContent.title || chapterSlug,
                         title_arabic: chapterContent.titleArabic || '',
-                        is_free: isFreeChapter,
-                        text_data: chapterContent.textData || [],
-                        quiz_data: chapterContent.quizData || [],
-                        full_translation: chapterContent.fullTranslation || '',
+                        is_free_preview: isFreeChapter,
+                        content_data: chapterContent.textData || [],
                         is_sub_chapter: filePath.split(path.sep).length > folderPath.split(path.sep).length + 1
-                    }, { onConflict: 'book_slug,slug' });
+                    }, { onConflict: 'book_slug,chapter_slug' });
 
                 if (chapterError) {
                     console.error(`   ❌ Gagal unggah bab ${chapterSlug}:`, chapterError.message);

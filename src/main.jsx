@@ -5,13 +5,16 @@ import './index.css';
 import App from './App.jsx';
 import { AppProvider } from './contexts/AppContext.jsx';
 import { AuthProvider } from './contexts/AuthContext.jsx';
+import { DialogProvider } from './contexts/DialogContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename="/">
       <AuthProvider>
         <AppProvider>
-          <App />
+          <DialogProvider>
+            <App />
+          </DialogProvider>
         </AppProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -10,8 +10,9 @@ import { appConfig } from '../../config/app-config';
 import {
     X, BookOpen, Crown, Clock, CheckCircle2, AlertTriangle, 
     ChevronRight, Sparkles, RefreshCw, MessageSquare, 
-    BookMarked, Layers, Hourglass, ShieldCheck
+    BookMarked, Layers, Hourglass, ShieldCheck, Receipt
 } from 'lucide-react';
+import { CheckoutModal } from '../checkout/CheckoutModal';
 
 // Helper perhitungan waktu presisi (hari, jam, menit, detik)
 function calculateTimeLeft(expiresAt) {
@@ -124,6 +125,7 @@ const UserBooksModal = ({ isOpen, onClose }) => {
     const [activeTab, setActiveTab] = useState('all'); // 'all' | 'vip' | 'lifetime' | 'rental' | 'expired'
     const [selectedExtendBook, setSelectedExtendBook] = useState(null);
     const [selectedPlanId, setSelectedPlanId] = useState(null);
+    const [checkoutData, setCheckoutData] = useState({ isOpen: false, book: null, plan: null });
 
     // Keyboard support: ESC to close
     useEffect(() => {
@@ -478,18 +480,27 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                             </div>
 
                             {/* Confirm Action Button */}
-                            {selectedPlanId && (
-                                <button
-                                    onClick={() => {
-                                        const plan = getBookPricing(selectedExtendBook).plans.find(p => p.id === selectedPlanId);
-                                        if (plan) handleOrderExtendWhatsApp(selectedExtendBook, plan);
-                                    }}
-                                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 active:scale-98"
-                                >
-                                    <MessageSquare className="w-4 h-4 fill-white" />
-                                    <span>Pesan via WhatsApp</span>
-                                </button>
-                            )}
+                            {selectedPlanId && (() => {
+                                const currentPricing = getBookPricing(selectedExtendBook);
+                                const currentPlan = currentPricing.plans.find(p => p.id === selectedPlanId);
+                                return (
+                                    <button
+                                        onClick={() => {
+                                            if (currentPlan) {
+                                                setCheckoutData({
+                                                    isOpen: true,
+                                                    book: selectedExtendBook,
+                                                    plan: currentPlan
+                                                });
+                                            }
+                                        }}
+                                        className="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer"
+                                    >
+                                        <Receipt className="w-4 h-4" />
+                                        <span>Lanjut Pembayaran ({currentPlan?.priceFormatted || 'Pesan'})</span>
+                                    </button>
+                                );
+                            })()}
                         </div>
                     ) : null}
 
@@ -672,6 +683,15 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                     </button>
                 </div>
             </div>
+
+            {/* Modal Checkout Pembayaran Resmi */}
+            <CheckoutModal
+                isOpen={checkoutData.isOpen}
+                onClose={() => setCheckoutData({ isOpen: false, book: null, plan: null })}
+                book={checkoutData.book}
+                plan={checkoutData.plan}
+                user={user}
+            />
         </div>
     );
 

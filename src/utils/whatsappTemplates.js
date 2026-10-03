@@ -225,11 +225,31 @@ Pengelola Sorogan Digital`;
 // 3. ACTION DISPATCHERS
 // ==========================================
 
-export const openWhatsApp = (phone = '', encodedText = '') => {
-    let cleanPhone = (phone || '').replace(/[^0-9]/g, '');
-    if (cleanPhone.startsWith('0')) {
-        cleanPhone = '62' + cleanPhone.slice(1);
+/**
+ * Normalisasi format nomor WhatsApp ke standar 62xxxx (tanpa spasi/simbol)
+ * agar langsung dapat diteruskan ke tautan WhatsApp (wa.me/62xxxx).
+ * Contoh:
+ * - "0812-3456-7890" -> "6281234567890"
+ * - "+62 812 3456"   -> "628123456"
+ * - "81234567890"    -> "6281234567890"
+ * - "6281234567890"  -> "6281234567890"
+ */
+export const formatWhatsAppNumber = (phone) => {
+    if (!phone) return '';
+    let cleaned = String(phone).trim().replace(/[^0-9]/g, '');
+    if (!cleaned) return '';
+
+    if (cleaned.startsWith('0')) {
+        cleaned = '62' + cleaned.slice(1);
+    } else if (cleaned.startsWith('8')) {
+        cleaned = '62' + cleaned;
     }
+
+    return cleaned;
+};
+
+export const openWhatsApp = (phone = '', encodedText = '') => {
+    const cleanPhone = formatWhatsAppNumber(phone);
     const url = cleanPhone
         ? `https://wa.me/${cleanPhone}?text=${encodedText}`
         : `https://wa.me/?text=${encodedText}`;
