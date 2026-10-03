@@ -522,3 +522,50 @@ TO authenticated
 USING (user_id = auth.uid())
 WITH CHECK (user_id = auth.uid());
 
+-- Tabel langganan Web Push PWA
+CREATE TABLE IF NOT EXISTS public.push_subscriptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_sub_user ON public.push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_sub_endpoint ON public.push_subscriptions(endpoint);
+
+ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can insert their own push subscription" ON public.push_subscriptions;
+CREATE POLICY "Users can insert their own push subscription"
+    ON public.push_subscriptions FOR INSERT TO authenticated, anon
+    WITH CHECK (auth.uid() = user_id OR user_id IS NULL);
+
+DROP POLICY IF EXISTS "Users can view their own push subscription" ON public.push_subscriptions;
+CREATE POLICY "Users can view their own push subscription"
+    ON public.push_subscriptions FOR SELECT TO authenticated, anon
+    USING (auth.uid() = user_id OR user_id IS NULL);
+
+DROP POLICY IF EXISTS "Users can update their own push subscription" ON public.push_subscriptions;
+CREATE POLICY "Users can update their own push subscription"
+    ON public.push_subscriptions FOR UPDATE TO authenticated, anon
+    USING (auth.uid() = user_id OR user_id IS NULL);
+
+DROP POLICY IF EXISTS "Users can delete their own push subscription" ON public.push_subscriptions;
+CREATE POLICY "Users can delete their own push subscription"
+    ON public.push_subscriptions FOR DELETE TO authenticated, anon
+    USING (auth.uid() = user_id OR user_id IS NULL);
+
+DROP POLICY IF EXISTS "Admins full access to push_subscriptions" ON public.push_subscriptions;
+CREATE POLICY "Admins full access to push_subscriptions"
+    ON public.push_subscriptions FOR ALL TO authenticated, service_role
+    USING (
+        public.is_admin() 
+        OR (auth.jwt() ->> 'role') = 'service_role'
+        OR auth.role() = 'service_role'
+    );
+
+

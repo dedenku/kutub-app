@@ -11,11 +11,17 @@ import {
     Info, 
     Trash2, 
     ExternalLink,
-    X
+    X,
+    BellRing
 } from 'lucide-react';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserOrdersModal } from '../orders/UserOrdersModal';
+import { 
+    isPushNotificationSupported, 
+    getPushPermissionState, 
+    subscribeToPushNotification 
+} from '../../utils/pushNotificationService';
 
 // Helper format waktu relatif ramah Indonesia
 const formatRelativeTime = (dateStr) => {
@@ -91,8 +97,28 @@ export const NotificationBell = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
     const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'unread' | 'transaction' | 'expiry' | 'broadcast'
+    const [pushPermission, setPushPermission] = useState(() => getPushPermissionState());
+    const [subscribingPush, setSubscribingPush] = useState(false);
+    const [pushFeedback, setPushFeedback] = useState('');
     const bellRef = useRef(null);
     const navigate = useNavigate();
+
+    const handleEnablePush = async () => {
+        setSubscribingPush(true);
+        try {
+            const res = await subscribeToPushNotification(user?.id);
+            if (res.success) {
+                setPushPermission('granted');
+                setPushFeedback('Notifikasi push berhasil diaktifkan! 🎉');
+                setTimeout(() => setPushFeedback(''), 4000);
+            }
+        } catch (err) {
+            setPushFeedback(err.message || 'Gagal mengaktifkan');
+            setTimeout(() => setPushFeedback(''), 4000);
+        } finally {
+            setSubscribingPush(false);
+        }
+    };
 
     // Tutup dropdown saat klik di luar
     useEffect(() => {
@@ -180,6 +206,33 @@ export const NotificationBell = () => {
                             </button>
                         )}
                     </div>
+
+                    {/* Push Notification Enablement Banner */}
+                    {pushPermission === 'default' && isPushNotificationSupported() && (
+                        <div className="p-3 bg-primary/10 border-b border-primary/20 flex items-center justify-between gap-2.5">
+                            <div className="flex items-center gap-2">
+                                <BellRing className="w-4 h-4 text-primary shrink-0" />
+                                <div className="text-[11px] leading-tight">
+                                    <strong className="text-foreground block font-bold">Aktifkan Notifikasi HP/Layar</strong>
+                                    <span className="text-muted-foreground">Info transaksi & sisa waktu muncul di layar Anda.</span>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleEnablePush}
+                                disabled={subscribingPush}
+                                className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[10px] shrink-0 cursor-pointer shadow-xs transition disabled:opacity-50"
+                            >
+                                {subscribingPush ? 'Memproses...' : 'Aktifkan'}
+                            </button>
+                        </div>
+                    )}
+
+                    {pushFeedback && (
+                        <div className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border-b border-emerald-500/20 text-center">
+                            {pushFeedback}
+                        </div>
+                    )}
 
                     {/* Filter Tabs Mini */}
                     <div className="flex items-center gap-1 p-2 border-b border-border/60 bg-card overflow-x-auto no-scrollbar text-xs">

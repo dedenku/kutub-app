@@ -352,6 +352,49 @@ export const createTargetedNotification = async ({
         if (rentErr) throw rentErr;
         const uniqueSet = new Set((rentEnts || []).map(e => e.user_id));
         recipientIds = Array.from(uniqueSet);
+    } else if (targetType === 'regular' || targetType === 'free_only') {
+        // Ambil santri yang HANYA memiliki akses kitab gratis:
+        // Yaitu: Tidak punya VIP aktif DAN tidak punya kepemilikan/sewa kitab berbayar aktif
+
+        // 1. Ambil semua profiles santri
+        const { data: allProfiles, error: profErr } = await supabase
+            .from('profiles')
+            .select('id, is_pro, pro_expires_at, vip_ends_at');
+
+        if (profErr) throw profErr;
+
+        // 2. Ambil seluruh entitlements yang tidak dicabut
+        const { data: allEnts, error: entErr } = await supabase
+            .from('entitlements')
+            .select('user_id, access_type, ends_at, is_revoked')
+            .eq('is_revoked', false);
+
+        if (entErr) throw entErr;
+
+        // Kumpulkan user_id yang memiliki akses berbayar aktif
+        const paidUserIds = new Set();
+        (allEnts || []).forEach(e => {
+            if (!e.user_id) return;
+            if (e.access_type === 'buy' || e.access_type === 'lifetime' || e.access_type === 'gift') {
+                paidUserIds.add(e.user_id);
+            } else if (e.access_type === 'rent' && e.ends_at && new Date(e.ends_at) > new Date(nowIso)) {
+                paidUserIds.add(e.user_id);
+            }
+        });
+
+        // Saring santri yang tidak aktif VIP dan tidak ada di paidUserIds
+        recipientIds = (allProfiles || [])
+            .filter(p => {
+                const isVipActive = p.is_pro && (
+                    (!p.pro_expires_at && !p.vip_ends_at) ||
+                    (p.pro_expires_at && new Date(p.pro_expires_at) > new Date(nowIso)) ||
+                    (p.vip_ends_at && new Date(p.vip_ends_at) > new Date(nowIso))
+                );
+                if (isVipActive) return false;
+                if (paidUserIds.has(p.id)) return false;
+                return true;
+            })
+            .map(p => p.id);
     }
 
     if (recipientIds.length === 0) {
@@ -374,7 +417,7 @@ export const createTargetedNotification = async ({
         .insert(insertPayload);
 
     if (error) throw error;
-    return { success: true, count: recipientIds.length, data };
+    return { success: true, count: recipientIds.length, data, recipientIds };
 };
 
 /**

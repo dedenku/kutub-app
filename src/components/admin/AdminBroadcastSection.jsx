@@ -19,13 +19,15 @@ import {
     User,
     X,
     UserCheck,
-    Radio
+    Radio,
+    Gift
 } from 'lucide-react';
 import { 
     createTargetedNotification, 
     fetchAllNotificationsForAdmin, 
     deleteNotification 
 } from '../../utils/notificationService';
+import { sendWebPushNotification } from '../../utils/pushNotificationService';
 import { useDialog } from '../../contexts/DialogContext';
 
 export const AdminBroadcastSection = () => {
@@ -50,6 +52,7 @@ export const AdminBroadcastSection = () => {
     const [customDays, setCustomDays] = useState(5);
     const [customDateTime, setCustomDateTime] = useState('');
     const [link, setLink] = useState('');
+    const [sendPush, setSendPush] = useState(true);
 
     // Sinkronisasi Target Audiens dari URL Search Params & SessionStorage
     useEffect(() => {
@@ -83,6 +86,8 @@ export const AdminBroadcastSection = () => {
             setTargetType('vip');
         } else if (paramTarget === 'active_rent') {
             setTargetType('active_rent');
+        } else if (paramTarget === 'regular' || paramTarget === 'free_only') {
+            setTargetType('regular');
         }
     }, [searchParams]);
 
@@ -162,6 +167,8 @@ export const AdminBroadcastSection = () => {
                 return 'Pesan broadcast ini akan dikirimkan ke lonceng notifikasi seluruh Santri VIP.';
             case 'active_rent':
                 return 'Pesan broadcast ini akan dikirimkan ke lonceng notifikasi santri dengan status sewa aktif.';
+            case 'regular':
+                return 'Pesan ini akan dikirimkan khusus ke santri yang BELUM memiliki akses kitab berbayar/VIP (hanya akses kitab gratis). Sangat pas untuk promo atau diskon!';
             case 'selected':
                 return `Pesan notifikasi ini akan dikirimkan serentak ke ${targetUsers.length} santri terpilih.`;
             case 'single':
@@ -263,6 +270,17 @@ export const AdminBroadcastSection = () => {
                 targetType,
                 targetUserIds
             });
+
+            // Kirim Web Push Notification jika dicentang
+            if (sendPush) {
+                sendWebPushNotification({
+                    title,
+                    message,
+                    link: link.trim() || '/',
+                    targetType,
+                    targetUserIds: result.recipientIds || targetUserIds
+                }).catch(pushErr => console.warn('Peringatan pengiriman Web Push:', pushErr));
+            }
 
             showAlert({
                 title: 'Berhasil Dikirim! 📢',
@@ -374,6 +392,7 @@ export const AdminBroadcastSection = () => {
                             {targetType === 'all' && <><Users size={11} /> Seluruh Santri</>}
                             {targetType === 'vip' && <><Crown size={11} /> Santri VIP</>}
                             {targetType === 'active_rent' && <><BookOpen size={11} /> Sewa Aktif</>}
+                            {targetType === 'regular' && <><Gift size={11} /> Hanya Kitab Gratis</>}
                             {targetType === 'selected' && <><UserCheck size={11} /> {targetUsers.length} Terpilih</>}
                             {targetType === 'single' && <><User size={11} /> 1 Santri</>}
                         </span>
@@ -433,6 +452,19 @@ export const AdminBroadcastSection = () => {
                                 >
                                     <BookOpen size={13} className="shrink-0" />
                                     <span className="truncate">📖 Sewa Aktif</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setTargetType('regular')}
+                                    className={`p-2 rounded-xl border text-left transition flex items-center gap-1.5 cursor-pointer ${
+                                        targetType === 'regular'
+                                            ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                                            : 'bg-background border-border text-foreground hover:border-purple-500/50'
+                                    }`}
+                                >
+                                    <Gift size={13} className="shrink-0" />
+                                    <span className="truncate">🎁 Hanya Kitab Gratis</span>
                                 </button>
 
                                 {targetUsers.length > 0 && (
@@ -663,6 +695,24 @@ export const AdminBroadcastSection = () => {
                                 className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-input bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/40 transition leading-relaxed resize-none"
                             />
                         </div>
+
+                        {/* Opsi Kirim Push Notification HP / Layar PWA */}
+                        <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-purple-500/10 border border-purple-500/25 cursor-pointer text-xs hover:bg-purple-500/15 transition">
+                            <input
+                                type="checkbox"
+                                checked={sendPush}
+                                onChange={(e) => setSendPush(e.target.checked)}
+                                className="w-4 h-4 rounded text-purple-600 accent-purple-600 cursor-pointer mt-0.5"
+                            />
+                            <div className="space-y-0.5">
+                                <span className="font-bold text-foreground block">
+                                    Kirimkan juga sebagai Web Push Notification (Layar HP/Desktop)
+                                </span>
+                                <span className="text-[10px] text-muted-foreground block leading-relaxed">
+                                    Pesan akan memicu notifikasi pop-up sistem di perangkat santri yang telah berlangganan push.
+                                </span>
+                            </div>
+                        </label>
 
                         {/* Tombol Kirim */}
                         <button
