@@ -1,549 +1,675 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
     Users, 
     Search, 
-    Shield, 
-    BookOpen, 
-    Clock, 
-    CheckCircle2, 
-    KeyRound, 
     RefreshCw, 
     Plus, 
     Loader2, 
     Crown, 
-    Sparkles, 
-    Calendar, 
+    BookOpen, 
+    Clock, 
+    CheckCircle2, 
     XCircle, 
     CheckSquare, 
     Square, 
-    Check, 
-    X,
+    ChevronDown,
+    ExternalLink,
+    Filter,
     Layers,
-    Award
+    UserCheck,
+    SlidersHorizontal,
+    Sparkles
 } from 'lucide-react';
-import { fetchUsersWithAccess, grantVipAccess, revokeVipAccess } from '../../utils/adminService';
+import { fetchUsersWithAccess, grantBatchVipAccess } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
+import { VIPBadge } from '../../components/admin/StatusBadge';
+import { formatDateTimeIndo, formatBookTitleLatin } from '../../utils/accessMeta';
+import UserDrawer from '../../components/admin/UserDrawer';
 import GrantAccessModal from '../../components/admin/GrantAccessModal';
+import ConfirmDialog from '../../components/admin/ConfirmDialog';
 
 const AdminUsersPage = () => {
     const { isSuperAdmin } = useAdminRole();
-    const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState('');
-    const [vipFilter, setVipFilter] = useState('all'); // 'all', 'vip_all', 'vip_permanent', 'vip_active', 'book_owners', 'regular'
+    const [searchParams, setSearchParams] = useSearchParams();
 
-    // Multi-Select Checkbox State
+    const [rawUsers, setRawUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [actionLoading, setActionLoading] = useState(false);
+
+    // Filters
+    const [segmentFilter, setSegmentFilter] = useState('all'); // 'all' | 'vip' | 'book_owners' | 'renters' | 'regular'
+    const [vipTypeFilter, setVipTypeFilter] = useState('all'); // 'all' | 'permanent' | 'active' | 'expired'
+    const [searchInput, setSearchInput] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+
+    // Multi-Select Checkboxes
     const [selectedUserIds, setSelectedUserIds] = useState([]);
 
-    // Modal Beri Akses / Hibah
+    // Modals & Drawer
+    const [drawerUser, setDrawerUser] = useState(null);
     const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
-    const [grantTargetUsers, setGrantTargetUsers] = useState([]);
-    const [grantInitialMode, setGrantInitialMode] = useState('book');
+    const [isBatchVipModalOpen, setIsBatchVipModalOpen] = useState(false);
+    const [batchVipDays, setBatchVipDays] = useState(30);
+    const [batchVipPermanent, setBatchVipPermanent] = useState(false);
 
-    const [actionLoadingId, setActionLoadingId] = useState(null);
+    // Debounce search input (300ms)
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput.trim().toLowerCase());
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
 
-    const loadData = async () => {
+    const loadUsers = async () => {
         setLoading(true);
         try {
             const data = await fetchUsersWithAccess();
-            setUsers(data || []);
-            // Bersihkan seleksi jika user tidak ada lagi
-            setSelectedUserIds(prev => prev.filter(id => data.some(u => u.id === id)));
+            setRawUsers(data || []);
         } catch (err) {
-            console.error('Failed to load users:', err);
+            console.error('Error fetching users:', err);
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        loadData();
+        loadUsers();
     }, []);
 
-    // Perhitungan Statistik
-    const totalUsers = users.length;
-    const totalVipPermanent = users.filter(u => u.vipStatus === 'permanent').length;
-    const totalVipActive = users.filter(u => u.vipStatus === 'active').length;
-    const totalBookOwners = users.filter(u => u.totalOwnedBooks > 0).length;
+    // Check URL focus param to auto-open drawer
+    useEffect(() => {
+        const focusId = searchParams.get('focus') || searchParams.get('userId');
+        if (focusId && rawUsers.length > 0) {
+            const target = rawUsers.find(u => u.id === focusId);
+            if (target) {
+                setDrawerUser(target);
+            }
+        }
+    }, [searchParams, rawUsers]);
 
-    // Filter Santri
-    const filteredUsers = users.filter(u => {
-        const s = search.toLowerCase();
-        const matchSearch = (
-            (u.email || '').toLowerCase().includes(s) ||
-            (u.full_name || '').toLowerCase().includes(s) ||
-            (u.id || '').toLowerCase().includes(s)
-        );
-        if (!matchSearch) return false;
+    // Independent Stat Counts
+    const stats = useMemo(() => {
+        let vipCount = 0;
+        let ownerCount = 0;
+        let renterCount = 0;
+        let regularCount = 0;
 
-        if (vipFilter === 'vip_all') return u.vipStatus === 'permanent' || u.vipStatus === 'active';
-        if (vipFilter === 'vip_permanent') return u.vipStatus === 'permanent';
-        if (vipFilter === 'vip_active') return u.vipStatus === 'active';
-        if (vipFilter === 'book_owners') return u.totalOwnedBooks > 0;
-        if (vipFilter === 'regular') return u.vipStatus === 'none' && u.totalOwnedBooks === 0 && u.totalRentedBooks === 0;
+        rawUsers.forEach(u => {
+            if (u.is_pro) vipCount++;
+            if ((u.ownedBooks || []).length > 0) ownerCount++;
+            if ((u.rentedBooks || []).length > 0) renterCount++;
+            if (!u.is_pro && (u.ownedBooks || []).length === 0 && (u.rentedBooks || []).length === 0) {
+                regularCount++;
+            }
+        });
 
-        return true;
-    });
+        return {
+            total: rawUsers.length,
+            vip: vipCount,
+            owners: ownerCount,
+            renters: renterCount,
+            regular: regularCount
+        };
+    }, [rawUsers]);
+
+    // Filtered Users List
+    const filteredUsers = useMemo(() => {
+        return rawUsers.filter(user => {
+            // 1. Segment Filter
+            if (segmentFilter === 'vip' && !user.is_pro) return false;
+            if (segmentFilter === 'book_owners' && (user.ownedBooks || []).length === 0) return false;
+            if (segmentFilter === 'renters' && (user.rentedBooks || []).length === 0) return false;
+            if (segmentFilter === 'regular' && (user.is_pro || (user.ownedBooks || []).length > 0 || (user.rentedBooks || []).length > 0)) return false;
+
+            // 2. VIP Sub-Type Filter
+            if (vipTypeFilter !== 'all') {
+                if (vipTypeFilter === 'permanent' && (!user.is_pro || user.pro_expires_at)) return false;
+                if (vipTypeFilter === 'active' && (!user.is_pro || !user.pro_expires_at || new Date(user.pro_expires_at) <= new Date())) return false;
+                if (vipTypeFilter === 'expired' && (!user.pro_expires_at || new Date(user.pro_expires_at) > new Date())) return false;
+            }
+
+            // 3. Search Filter
+            if (debouncedSearch) {
+                const s = debouncedSearch;
+                const matchName = (user.full_name || user.display_name || '').toLowerCase().includes(s);
+                const matchEmail = (user.email || '').toLowerCase().includes(s);
+                const matchId = (user.id || '').toLowerCase().includes(s);
+                if (!matchName && !matchEmail && !matchId) return false;
+            }
+
+            return true;
+        });
+    }, [rawUsers, segmentFilter, vipTypeFilter, debouncedSearch]);
 
     // Multi-Select Handlers
-    const isAllFilteredSelected = filteredUsers.length > 0 && filteredUsers.every(u => selectedUserIds.includes(u.id));
+    const isAllVisibleSelected = filteredUsers.length > 0 && filteredUsers.every(u => selectedUserIds.includes(u.id));
 
     const handleToggleSelectAll = () => {
-        if (isAllFilteredSelected) {
-            // Deselect all filtered
-            const filteredIds = new Set(filteredUsers.map(u => u.id));
-            setSelectedUserIds(prev => prev.filter(id => !filteredIds.has(id)));
+        if (isAllVisibleSelected) {
+            // Uncheck all visible
+            const visibleIds = filteredUsers.map(u => u.id);
+            setSelectedUserIds(prev => prev.filter(id => !visibleIds.includes(id)));
         } else {
-            // Select all filtered
+            // Check all visible
             const newIds = new Set([...selectedUserIds, ...filteredUsers.map(u => u.id)]);
             setSelectedUserIds(Array.from(newIds));
         }
     };
 
-    const handleToggleSelectUser = (userId) => {
-        setSelectedUserIds(prev => {
-            if (prev.includes(userId)) {
-                return prev.filter(id => id !== userId);
+    const handleToggleSelectOne = (userId) => {
+        setSelectedUserIds(prev => 
+            prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
+        );
+    };
+
+    // Calculate how many selected users are hidden by current filter
+    const hiddenSelectedCount = useMemo(() => {
+        const visibleIdSet = new Set(filteredUsers.map(u => u.id));
+        return selectedUserIds.filter(id => !visibleIdSet.has(id)).length;
+    }, [selectedUserIds, filteredUsers]);
+
+    // Batch VIP Submission
+    const handleExecuteBatchVip = async () => {
+        if (selectedUserIds.length === 0) return;
+        setActionLoading(true);
+        try {
+            const res = await grantBatchVipAccess({
+                userIds: selectedUserIds,
+                durationDays: batchVipDays,
+                isPermanent: batchVipPermanent,
+                notes: batchVipPermanent ? 'Aktivasi VIP Massal Permanen' : `Aktivasi VIP Massal ${batchVipDays} Hari`
+            });
+            if (res.success) {
+                setIsBatchVipModalOpen(false);
+                setSelectedUserIds([]);
+                await loadUsers();
+                alert(`Berhasil memperbarui status VIP untuk ${selectedUserIds.length} santri!`);
             } else {
-                return [...prev, userId];
+                alert('Gagal memproses VIP massal: ' + res.error);
             }
-        });
-    };
-
-    const handleOpenGrantForSelected = (mode = 'book') => {
-        const targetList = users.filter(u => selectedUserIds.includes(u.id));
-        setGrantTargetUsers(targetList);
-        setGrantInitialMode(mode);
-        setIsGrantModalOpen(true);
-    };
-
-    const handleOpenGrantSingleUser = (userObj, mode = 'book') => {
-        setGrantTargetUsers([userObj]);
-        setGrantInitialMode(mode);
-        setIsGrantModalOpen(true);
-    };
-
-    const handleQuickVipToggle = async (userObj, isPermanent = false, days = 30) => {
-        if (!window.confirm(`Konfirmasi: Berikan status VIP ${isPermanent ? 'Permanen (Selamanya)' : `${days} Hari`} ke ${userObj.full_name || userObj.email}?`)) {
-            return;
-        }
-
-        setActionLoadingId(userObj.id);
-        try {
-            await grantVipAccess({
-                userId: userObj.id,
-                durationDays: days,
-                isPermanent,
-                notes: isPermanent ? 'Aktivasi VIP Permanen dari Tab Pengguna' : `Aktivasi VIP ${days} Hari dari Tab Pengguna`
-            });
-            await loadData();
-        } catch (err) {
-            alert('Gagal mengaktifkan VIP: ' + err.message);
         } finally {
-            setActionLoadingId(null);
-        }
-    };
-
-    const handleRevokeVip = async (userObj) => {
-        if (!window.confirm(`Cabut status VIP dari ${userObj.full_name || userObj.email}?`)) {
-            return;
-        }
-
-        setActionLoadingId(userObj.id);
-        try {
-            await revokeVipAccess({
-                userId: userObj.id,
-                reason: 'Pencabutan status VIP oleh admin'
-            });
-            await loadData();
-        } catch (err) {
-            alert('Gagal mencabut VIP: ' + err.message);
-        } finally {
-            setActionLoadingId(null);
+            setActionLoading(false);
         }
     };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-200 pb-20">
+        <div className="space-y-6 animate-in fade-in duration-200">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
+                    <h1 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
                         <Users className="w-6 h-6 text-primary" />
-                        <span>Santri & Pengguna Terdaftar</span>
+                        <span>Manajemen Santri & Pengguna</span>
                     </h1>
-                    <p className="text-xs text-muted-foreground mt-1">
-                        Kelola akun santri, status VIP perpustakaan, kepemilikan kitab, dan pemberian hak akses batch massal
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                        Pusat pengelolaan profil santri, hak akses perpustakaan VIP, kepemilikan kitab, dan tindakan massal.
                     </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                     <button
-                        onClick={loadData}
+                        onClick={loadUsers}
                         disabled={loading}
-                        className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-muted transition flex items-center gap-2 text-foreground"
+                        className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
+                        title="Segarkan Data"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                        <span>Refresh</span>
+                        <RefreshCw size={15} className={loading ? 'animate-spin text-primary' : ''} />
                     </button>
+
                     <button
-                        onClick={() => {
-                            setGrantTargetUsers([]);
-                            setGrantInitialMode('book');
-                            setIsGrantModalOpen(true);
-                        }}
-                        className="px-4 py-2 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition flex items-center gap-2"
+                        onClick={() => setIsGrantModalOpen(true)}
+                        className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 transition flex items-center gap-1.5 cursor-pointer"
                     >
-                        <Plus className="w-4 h-4" />
-                        <span>Beri Hak Akses / Hibah</span>
+                        <Plus size={16} />
+                        <span>Beri Akses / Hibah</span>
                     </button>
                 </div>
             </div>
 
-            {/* Statistik Ringkas */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-sm">
-                    <div className="text-xs font-medium text-muted-foreground">Total Santri</div>
-                    <div className="text-2xl font-black text-foreground mt-1">{totalUsers}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Akun terdaftar</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 to-amber-500/5 border border-amber-500/20 shadow-sm">
-                    <div className="text-xs font-bold text-amber-600 flex items-center gap-1">
-                        <Crown className="w-3.5 h-3.5" />
-                        <span>VIP Permanen</span>
+            {/* Kartu Statistik Interaktif */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <button
+                    onClick={() => { setSegmentFilter('all'); setVipTypeFilter('all'); }}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        segmentFilter === 'all'
+                            ? 'bg-primary/10 border-primary shadow-xs'
+                            : 'bg-card border-border hover:border-primary/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                            <Users size={13} /> Total Santri
+                        </span>
+                        <span className="text-lg font-black text-foreground">{stats.total}</span>
                     </div>
-                    <div className="text-2xl font-black text-amber-600 mt-1">{totalVipPermanent}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Akses seumur hidup</div>
-                </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Akun terdaftar di sistem</p>
+                </button>
 
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 border border-emerald-500/20 shadow-sm">
-                    <div className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>VIP Aktif (Waktu)</span>
+                <button
+                    onClick={() => { setSegmentFilter('vip'); setVipTypeFilter('all'); }}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        segmentFilter === 'vip'
+                            ? 'bg-indigo-500/15 border-indigo-500 shadow-xs'
+                            : 'bg-card border-border hover:border-indigo-500/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                            <Crown size={13} /> VIP Aktif
+                        </span>
+                        <span className="text-lg font-black text-indigo-700 dark:text-indigo-300">{stats.vip}</span>
                     </div>
-                    <div className="text-2xl font-black text-emerald-600 mt-1">{totalVipActive}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Langganan perpustakaan</div>
-                </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Langganan perpustakaan</p>
+                </button>
 
-                <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-sm">
-                    <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5 text-primary" />
-                        <span>Pemilik Kitab Mandiri</span>
+                <button
+                    onClick={() => { setSegmentFilter('book_owners'); setVipTypeFilter('all'); }}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        segmentFilter === 'book_owners'
+                            ? 'bg-emerald-500/15 border-emerald-500 shadow-xs'
+                            : 'bg-card border-border hover:border-emerald-500/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <BookOpen size={13} /> Pemilik Kitab
+                        </span>
+                        <span className="text-lg font-black text-emerald-700 dark:text-emerald-300">{stats.owners}</span>
                     </div>
-                    <div className="text-2xl font-black text-primary mt-1">{totalBookOwners}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Beli kitab permanen</div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Beli permanen mandiri</p>
+                </button>
+
+                <button
+                    onClick={() => { setSegmentFilter('renters'); setVipTypeFilter('all'); }}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        segmentFilter === 'renters'
+                            ? 'bg-amber-500/15 border-amber-500 shadow-xs'
+                            : 'bg-card border-border hover:border-amber-500/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                            <Clock size={13} /> Penyewa Aktif
+                        </span>
+                        <span className="text-lg font-black text-amber-700 dark:text-amber-300">{stats.renters}</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Memiliki sewa berjalan</p>
+                </button>
+
+                <button
+                    onClick={() => { setSegmentFilter('regular'); setVipTypeFilter('all'); }}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        segmentFilter === 'regular'
+                            ? 'bg-muted border-foreground/30 shadow-xs'
+                            : 'bg-card border-border hover:border-foreground/30'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                            <UserCheck size={13} /> Akun Reguler
+                        </span>
+                        <span className="text-lg font-black text-muted-foreground">{stats.regular}</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Belum memiliki akses</p>
+                </button>
+            </div>
+
+            {/* Toolbar Filters: Segmen + Sub Dropdown + Debounce Search */}
+            <div className="p-4 rounded-3xl bg-card border border-border shadow-xs space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    {/* Segment Filter Tabs */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+                        {[
+                            { id: 'all', label: 'Semua Santri', count: stats.total },
+                            { id: 'vip', label: 'VIP Perpustakaan', count: stats.vip },
+                            { id: 'book_owners', label: 'Pemilik Kitab', count: stats.owners },
+                            { id: 'renters', label: 'Penyewa', count: stats.renters },
+                            { id: 'regular', label: 'Reguler', count: stats.regular }
+                        ].map(t => (
+                            <button
+                                key={t.id}
+                                onClick={() => setSegmentFilter(t.id)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                                    segmentFilter === t.id
+                                        ? 'bg-primary text-primary-foreground shadow-xs'
+                                        : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <span>{t.label}</span>
+                                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                                    segmentFilter === t.id ? 'bg-white/20 text-white' : 'bg-background/80 text-muted-foreground'
+                                }`}>
+                                    {t.count}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Secondary Filters */}
+                    <div className="flex items-center gap-2">
+                        {/* VIP Sub-type Dropdown */}
+                        <div className="relative shrink-0">
+                            <select
+                                value={vipTypeFilter}
+                                onChange={(e) => setVipTypeFilter(e.target.value)}
+                                className="px-3 py-2 pr-8 rounded-xl bg-background border border-border text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden focus:border-primary"
+                            >
+                                <option value="all">Semua Jenis VIP</option>
+                                <option value="permanent">VIP Permanen</option>
+                                <option value="active">VIP Berwaktu Aktif</option>
+                                <option value="expired">VIP Kedaluwarsa</option>
+                            </select>
+                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                        </div>
+
+                        {/* Search Input */}
+                        <div className="relative flex-1 sm:w-64">
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="text"
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                                placeholder="Cari nama, email, user ID..."
+                                className="w-full pl-8 pr-3 py-2 bg-background border border-border rounded-xl text-foreground text-xs font-medium focus:outline-hidden focus:border-primary"
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            {/* Filter & Search Bar */}
-            <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-                <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                        type="text"
-                        placeholder="Cari berdasarkan nama santri, email, atau user ID..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    />
-                </div>
-
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-                    {[
-                        { id: 'all', label: 'Semua Santri' },
-                        { id: 'vip_all', label: '👑 Semua VIP' },
-                        { id: 'vip_permanent', label: '👑 VIP Permanen' },
-                        { id: 'vip_active', label: '🌟 VIP Aktif' },
-                        { id: 'book_owners', label: '💎 Pemilik Kitab' },
-                        { id: 'regular', label: 'Reguler' },
-                    ].map(f => (
-                        <button
-                            key={f.id}
-                            onClick={() => setVipFilter(f.id)}
-                            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition whitespace-nowrap ${
-                                vipFilter === f.id
-                                    ? 'bg-primary text-primary-foreground shadow-sm'
-                                    : 'bg-card border border-border text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            {/* Tabel Santri & Pengguna */}
-            <div className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-sm">
-                {loading ? (
-                    <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
-                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                        <span className="text-xs text-muted-foreground">Memuat data santri & hak akses...</span>
-                    </div>
-                ) : filteredUsers.length === 0 ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground">
-                        Tidak ada santri yang sesuai dengan filter pencarian.
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr className="border-b border-border/60 bg-muted/30 text-muted-foreground font-bold uppercase text-[10px] tracking-wider">
-                                    <th className="p-4 w-10">
-                                        <button
-                                            type="button"
-                                            onClick={handleToggleSelectAll}
-                                            className="text-foreground hover:text-primary transition"
-                                            title={isAllFilteredSelected ? "Batal pilih semua" : "Pilih semua santri terfilter"}
-                                        >
-                                            {isAllFilteredSelected ? (
-                                                <CheckSquare className="w-4 h-4 text-primary" />
-                                            ) : (
-                                                <Square className="w-4 h-4 text-muted-foreground" />
-                                            )}
-                                        </button>
-                                    </th>
-                                    <th className="p-4">Santri / Pengguna</th>
-                                    <th className="p-4">Status VIP Perpustakaan</th>
-                                    <th className="p-4">Kitab Milik Sendiri (Permanen)</th>
-                                    <th className="p-4">Sewa Kitab Aktif</th>
-                                    <th className="p-4 text-right">Aksi Cepat</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/40">
-                                {filteredUsers.map((user) => {
-                                    const isSelected = selectedUserIds.includes(user.id);
-                                    const ownedEnts = (user.activeEntitlements || []).filter(e => e.access_type === 'buy' || !e.ends_at);
-                                    const rentedEnts = (user.activeEntitlements || []).filter(e => e.access_type === 'rent' && e.ends_at);
-                                    const isLoadingAction = actionLoadingId === user.id;
-
-                                    return (
-                                        <tr key={user.id} className={`transition ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/20'}`}>
-                                            {/* Checkbox Baris */}
-                                            <td className="p-4">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleToggleSelectUser(user.id)}
-                                                    className="text-foreground hover:text-primary transition"
-                                                >
-                                                    {isSelected ? (
-                                                        <CheckSquare className="w-4 h-4 text-primary" />
-                                                    ) : (
-                                                        <Square className="w-4 h-4 text-muted-foreground/60" />
-                                                    )}
-                                                </button>
-                                            </td>
-
-                                            {/* Profil Santri */}
-                                            <td className="p-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm border border-primary/20">
-                                                        {(user.full_name || user.email || 'S')[0].toUpperCase()}
-                                                    </div>
-                                                    <div>
-                                                        <div className="font-bold text-foreground text-sm flex items-center gap-1.5">
-                                                            <span>{user.full_name || 'Tanpa Nama'}</span>
-                                                        </div>
-                                                        <div className="text-[11px] text-muted-foreground">{user.email}</div>
-                                                        <div className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">
-                                                            ID: {user.id.slice(0, 8)}... • Daftar: {new Date(user.created_at).toLocaleDateString('id-ID')}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Status VIP Perpustakaan */}
-                                            <td className="p-4">
-                                                {user.vipStatus === 'permanent' ? (
-                                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-amber-600/20 text-amber-600 font-bold border border-amber-500/30 shadow-xs">
-                                                        <Crown className="w-3.5 h-3.5 text-amber-500" />
-                                                        <span>VIP Permanen</span>
-                                                    </div>
-                                                ) : user.vipStatus === 'active' ? (
-                                                    <div>
-                                                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 font-bold border border-emerald-500/25">
-                                                            <Sparkles className="w-3.5 h-3.5" />
-                                                            <span>VIP Aktif ({user.vipRemainingDays} Hari)</span>
-                                                        </div>
-                                                        <div className="text-[10px] text-muted-foreground mt-1">
-                                                            s/d {new Date(user.pro_expires_at).toLocaleDateString('id-ID')}
-                                                        </div>
-                                                    </div>
-                                                ) : user.vipStatus === 'expired' ? (
-                                                    <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 text-[11px] font-medium border border-amber-500/20">
-                                                        <Clock className="w-3 h-3" />
-                                                        <span>VIP Kedaluwarsa</span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-muted-foreground text-[11px]">
-                                                        Non-VIP (Reguler)
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {/* Kitab Milik Sendiri */}
-                                            <td className="p-4">
-                                                {ownedEnts.length > 0 ? (
-                                                    <div className="space-y-1">
-                                                        <div className="flex flex-wrap gap-1">
-                                                            {ownedEnts.map(e => (
-                                                                <span 
-                                                                    key={e.id}
-                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-semibold border border-primary/20"
-                                                                >
-                                                                    <span>💎</span>
-                                                                    <span>{e.book_slug}</span>
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                        {user.vipStatus === 'permanent' || user.vipStatus === 'active' ? (
-                                                            <div className="text-[10px] text-muted-foreground italic">
-                                                                *Tercatat permanen (mandiri)
-                                                            </div>
-                                                        ) : null}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-muted-foreground text-[11px]">-</span>
-                                                )}
-                                            </td>
-
-                                            {/* Sewa Kitab Aktif */}
-                                            <td className="p-4">
-                                                {rentedEnts.length > 0 ? (
-                                                    <div className="flex flex-wrap gap-1">
-                                                        {rentedEnts.map(e => (
-                                                            <span 
-                                                                key={e.id}
-                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 text-[11px] font-medium border border-blue-500/20"
-                                                                title={`Sewa s/d ${e.ends_at ? new Date(e.ends_at).toLocaleDateString('id-ID') : ''}`}
-                                                            >
-                                                                <Clock className="w-3 h-3" />
-                                                                <span>{e.book_slug}</span>
-                                                                <span>({e.remaining_days || '?'}h)</span>
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-muted-foreground text-[11px]">-</span>
-                                                )}
-                                            </td>
-
-                                            {/* Aksi Cepat Baris */}
-                                            <td className="p-4 text-right">
-                                                <div className="flex items-center justify-end gap-1.5">
-                                                    <button
-                                                        onClick={() => handleOpenGrantSingleUser(user, 'book')}
-                                                        className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition flex items-center gap-1"
-                                                        title="Beri hibah akses kitab spesifik"
-                                                    >
-                                                        <BookOpen className="w-3 h-3 text-primary" />
-                                                        <span>Beri Kitab</span>
-                                                    </button>
-
-                                                    {user.vipStatus === 'permanent' || user.vipStatus === 'active' ? (
-                                                        <button
-                                                            onClick={() => handleRevokeVip(user)}
-                                                            disabled={isLoadingAction}
-                                                            className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-destructive/30 bg-destructive/5 hover:bg-destructive/10 text-destructive transition flex items-center gap-1"
-                                                            title="Cabut status VIP"
-                                                        >
-                                                            <XCircle className="w-3 h-3" />
-                                                            <span>Cabut VIP</span>
-                                                        </button>
-                                                    ) : (
-                                                        <div className="inline-flex items-center rounded-lg border border-amber-500/30 bg-amber-500/10 overflow-hidden">
-                                                            <button
-                                                                onClick={() => handleQuickVipToggle(user, false, 30)}
-                                                                disabled={isLoadingAction}
-                                                                className="px-2 py-1.5 text-[11px] font-bold text-amber-600 hover:bg-amber-500/20 transition flex items-center gap-1"
-                                                                title="Aktifkan VIP 1 Bulan (30 Hari)"
-                                                            >
-                                                                <Crown className="w-3 h-3" />
-                                                                <span>+VIP 1 Bln</span>
-                                                            </button>
-                                                            <span className="w-px h-4 bg-amber-500/30"></span>
-                                                            <button
-                                                                onClick={() => handleQuickVipToggle(user, true)}
-                                                                disabled={isLoadingAction}
-                                                                className="px-2 py-1.5 text-[11px] font-black text-amber-600 hover:bg-amber-500/20 transition"
-                                                                title="Aktifkan VIP Permanen (Selamanya)"
-                                                            >
-                                                                👑 Selamanya
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            {/* FLOATING BULK ACTION BAR (MUNCUL SAAT ADA SANTRI YANG DICENTANG) */}
+            {/* Multi-Select Action Banner */}
             {selectedUserIds.length > 0 && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-xl px-4 animate-in slide-in-from-bottom-5 duration-200">
-                    <div className="p-3 bg-card/95 backdrop-blur-md border border-primary/40 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 pl-2">
-                            <div className="w-7 h-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
-                                {selectedUserIds.length}
+                <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-150">
+                    <div className="flex items-center gap-2">
+                        <CheckSquare className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <div>
+                            <span className="text-xs font-bold text-foreground">
+                                {selectedUserIds.length} Santri Terpilih
+                            </span>
+                            {hiddenSelectedCount > 0 && (
+                                <span className="text-[11px] text-amber-600 dark:text-amber-400 block">
+                                    ⚠️ {hiddenSelectedCount} santri terpilih berada di luar filter aktif saat ini.
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setIsBatchVipModalOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Crown size={13} />
+                            <span>Beri VIP Massal</span>
+                        </button>
+
+                        <button
+                            onClick={() => setIsGrantModalOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-card hover:bg-muted text-foreground border border-border font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <BookOpen size={13} />
+                            <span>Beri Kitab Massal</span>
+                        </button>
+
+                        <button
+                            onClick={() => setSelectedUserIds([])}
+                            className="px-2.5 py-1.5 rounded-xl text-muted-foreground hover:text-foreground text-xs font-semibold cursor-pointer"
+                        >
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Table / Cards List */}
+            {loading ? (
+                <div className="py-16 text-center space-y-3">
+                    <Loader2 size={28} className="animate-spin text-primary mx-auto" />
+                    <p className="text-xs text-muted-foreground font-semibold">Memuat data santri...</p>
+                </div>
+            ) : filteredUsers.length === 0 ? (
+                <div className="py-16 px-4 bg-card border border-dashed border-border rounded-3xl text-center space-y-2">
+                    <Users size={32} className="text-muted-foreground/50 mx-auto" />
+                    <h4 className="text-sm font-bold text-foreground">Tidak Ada Santri yang Cocok</h4>
+                    <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                        Coba sesuaikan kata kunci pencarian atau ubah filter di atas.
+                    </p>
+                </div>
+            ) : (
+                <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-xs">
+                    <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-bold text-[11px] uppercase tracking-wider">
+                                <th className="py-3.5 px-4 w-10 text-center">
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleSelectAll}
+                                        className="text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                    >
+                                        {isAllVisibleSelected ? <CheckSquare size={16} className="text-primary" /> : <Square size={16} />}
+                                    </button>
+                                </th>
+                                <th className="py-3.5 px-4">Santri / Profil</th>
+                                <th className="py-3.5 px-4">Status VIP & Akses Kitab</th>
+                                <th className="py-3.5 px-4 text-right">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60">
+                            {filteredUsers.map((user) => {
+                                const isSelected = selectedUserIds.includes(user.id);
+                                const displayName = user.full_name || user.display_name || user.email || 'Santri';
+                                const ownedCount = (user.ownedBooks || []).length;
+                                const rentedCount = (user.rentedBooks || []).length;
+
+                                return (
+                                    <tr 
+                                        key={user.id} 
+                                        className={`hover:bg-muted/30 transition ${isSelected ? 'bg-primary/5' : ''}`}
+                                    >
+                                        {/* Checkbox */}
+                                        <td className="py-3.5 px-4 text-center">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleSelectOne(user.id)}
+                                                className="text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                            >
+                                                {isSelected ? <CheckSquare size={16} className="text-primary" /> : <Square size={16} />}
+                                            </button>
+                                        </td>
+
+                                        {/* 1. Profil Santri */}
+                                        <td className="py-3.5 px-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0 border border-primary/20">
+                                                    {displayName.charAt(0).toUpperCase()}
+                                                </div>
+                                                <div className="space-y-0.5">
+                                                    <strong className="text-foreground font-bold block">
+                                                        {displayName}
+                                                    </strong>
+                                                    <span className="text-[11px] text-muted-foreground font-mono block">
+                                                        {user.email}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        {/* 2. Status Ringkas & Kitab */}
+                                        <td className="py-3.5 px-4">
+                                            <div className="space-y-1.5">
+                                                <div className="flex items-center gap-2">
+                                                    <VIPBadge isPro={user.is_pro} proExpiresAt={user.pro_expires_at} />
+                                                    <span className="text-[11px] text-muted-foreground font-medium">
+                                                        {ownedCount > 0 || rentedCount > 0 ? (
+                                                            <span>{ownedCount} Kitab Milik · {rentedCount} Sewa Aktif</span>
+                                                        ) : (
+                                                            <span>Belum memiliki hak akses kitab</span>
+                                                        )}
+                                                    </span>
+                                                </div>
+
+                                                {/* Preview up to 2 books chips */}
+                                                {((user.ownedBooks || []).length > 0 || (user.rentedBooks || []).length > 0) && (
+                                                    <div className="flex items-center gap-1 flex-wrap">
+                                                        {[...(user.ownedBooks || []), ...(user.rentedBooks || [])].slice(0, 2).map((b, idx) => {
+                                                            const isRent = b.access_type === 'rent';
+                                                            return (
+                                                                <span 
+                                                                    key={idx} 
+                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                                                                        isRent 
+                                                                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' 
+                                                                            : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                                                                    }`}
+                                                                >
+                                                                    <BookOpen size={10} />
+                                                                    <span>{formatBookTitleLatin(b.book_slug)}</span>
+                                                                    {isRent && <span className="text-[9px] opacity-80">(Sewa)</span>}
+                                                                </span>
+                                                            );
+                                                        })}
+                                                        {([...(user.ownedBooks || []), ...(user.rentedBooks || [])].length > 2) && (
+                                                            <span className="text-[10px] text-muted-foreground font-bold">
+                                                                +{([...(user.ownedBooks || []), ...(user.rentedBooks || [])].length - 2)} lainnya
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </td>
+
+                                        {/* 3. Aksi: Satu Tombol Utama "Kelola" */}
+                                        <td className="py-3.5 px-4 text-right">
+                                            <button
+                                                onClick={() => setDrawerUser(user)}
+                                                className="px-4 py-2 rounded-xl bg-card hover:bg-muted text-foreground border border-border font-bold text-xs shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <SlidersHorizontal size={13} className="text-primary" />
+                                                <span>Kelola Santri</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {/* Drawer Panel Santri */}
+            <UserDrawer
+                isOpen={Boolean(drawerUser)}
+                onClose={() => {
+                    setDrawerUser(null);
+                    // Clear focus param from URL without page reload
+                    searchParams.delete('focus');
+                    searchParams.delete('userId');
+                    setSearchParams(searchParams);
+                }}
+                user={drawerUser}
+                onUserUpdated={async () => {
+                    await loadUsers();
+                    // Keep drawer user fresh
+                    if (drawerUser) {
+                        const updated = (await fetchUsersWithAccess()).find(u => u.id === drawerUser.id);
+                        if (updated) setDrawerUser(updated);
+                    }
+                }}
+            />
+
+            {/* Modal Beri Akses */}
+            <GrantAccessModal
+                isOpen={isGrantModalOpen}
+                onClose={() => setIsGrantModalOpen(false)}
+                onSuccess={() => {
+                    setIsGrantModalOpen(false);
+                    setSelectedUserIds([]);
+                    loadUsers();
+                }}
+            />
+
+            {/* Modal VIP Massal */}
+            {isBatchVipModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200">
+                    <div className="relative w-full max-w-md bg-card border border-border rounded-3xl p-6 shadow-2xl space-y-4">
+                        <div className="flex items-center gap-3 border-b border-border/80 pb-3">
+                            <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-600">
+                                <Crown size={22} />
                             </div>
                             <div>
-                                <div className="text-xs font-bold text-foreground">
-                                    Santri Terpilih
-                                </div>
-                                <div className="text-[10px] text-muted-foreground">
-                                    Siap untuk proses aksi massal
-                                </div>
+                                <h3 className="text-base font-black text-foreground">Beri VIP Massal</h3>
+                                <p className="text-xs text-muted-foreground">{selectedUserIds.length} santri terpilih</p>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => handleOpenGrantForSelected('book')}
-                                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition flex items-center gap-1.5"
-                            >
-                                <BookOpen className="w-3.5 h-3.5" />
-                                <span>Beri Kitab Massal</span>
-                            </button>
+                        <div className="space-y-3 text-xs">
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setBatchVipPermanent(false)}
+                                    className={`p-3 rounded-2xl border text-left cursor-pointer transition ${
+                                        !batchVipPermanent ? 'bg-indigo-500/10 border-indigo-500/40 text-foreground font-bold' : 'bg-muted/30 border-border text-muted-foreground'
+                                    }`}
+                                >
+                                    <strong className="block text-xs">VIP Berwaktu</strong>
+                                    <span className="text-[10px] text-muted-foreground">Durasi hari tertentu</span>
+                                </button>
 
-                            <button
-                                type="button"
-                                onClick={() => handleOpenGrantForSelected('vip')}
-                                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition flex items-center gap-1.5"
-                            >
-                                <Crown className="w-3.5 h-3.5" />
-                                <span>👑 VIP Massal</span>
-                            </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBatchVipPermanent(true)}
+                                    className={`p-3 rounded-2xl border text-left cursor-pointer transition ${
+                                        batchVipPermanent ? 'bg-indigo-500/10 border-indigo-500/40 text-foreground font-bold' : 'bg-muted/30 border-border text-muted-foreground'
+                                    }`}
+                                >
+                                    <strong className="block text-xs">VIP Permanen</strong>
+                                    <span className="text-[10px] text-muted-foreground">Aktif selamanya</span>
+                                </button>
+                            </div>
 
+                            {!batchVipPermanent && (
+                                <div className="space-y-1.5">
+                                    <label className="font-bold text-foreground block">Pilih Durasi Hari</label>
+                                    <div className="grid grid-cols-4 gap-2">
+                                        {[30, 90, 180, 365].map(d => (
+                                            <button
+                                                key={d}
+                                                type="button"
+                                                onClick={() => setBatchVipDays(d)}
+                                                className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                                    batchVipDays === d ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-background hover:bg-muted border-border text-foreground'
+                                                }`}
+                                            >
+                                                {d === 365 ? '1 Tahun' : `+${d}h`}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/80">
                             <button
                                 type="button"
-                                onClick={() => setSelectedUserIds([])}
-                                className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition"
-                                title="Batal Pilih"
+                                onClick={() => setIsBatchVipModalOpen(false)}
+                                className="px-4 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted border border-border cursor-pointer"
                             >
-                                <X className="w-4 h-4" />
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleExecuteBatchVip}
+                                disabled={actionLoading}
+                                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-lg shadow-indigo-600/20 cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                            >
+                                {actionLoading && <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+                                <span>Konfirmasi VIP Massal</span>
                             </button>
                         </div>
                     </div>
                 </div>
             )}
-
-            {/* Modal Beri Hak Akses / Hibah */}
-            <GrantAccessModal
-                isOpen={isGrantModalOpen}
-                onClose={() => setIsGrantModalOpen(false)}
-                initialUsers={grantTargetUsers}
-                initialMode={grantInitialMode}
-                onSuccess={() => {
-                    setSelectedUserIds([]);
-                    loadData();
-                }}
-            />
         </div>
     );
 };

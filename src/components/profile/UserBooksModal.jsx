@@ -111,39 +111,21 @@ const RentalDigitalCountdown = ({ expiresAt }) => {
                 </span>
                 <span className="text-[9px] text-muted-foreground uppercase font-sans">d</span>
             </div>
-
-            {isUnder24Hours && (
-                <span className="ml-1 text-[9px] font-sans font-bold text-red-600 dark:text-red-400 uppercase bg-red-500/20 px-1 py-0.2 rounded shrink-0">
-                    Segera Habis
-                </span>
-            )}
         </div>
     );
 };
 
 const UserBooksModal = ({ isOpen, onClose }) => {
     const navigate = useNavigate();
-    const { user, profile, isPro, userPurchases, getRentalStatus, hasBookAccess } = useAuth();
+    const { user, profile, isPro, userPurchases, hasBookAccess } = useAuth();
     const { books } = useLibrary();
-    const { settings } = useContext(AppContext);
+    const { settings } = useContext(AppContext) || {};
 
-    const [activeTab, setActiveTab] = useState('all'); // 'all' | 'rental' | 'lifetime' | 'expired'
+    const [activeTab, setActiveTab] = useState('all'); // 'all' | 'vip' | 'lifetime' | 'rental' | 'expired'
     const [selectedExtendBook, setSelectedExtendBook] = useState(null);
     const [selectedPlanId, setSelectedPlanId] = useState(null);
 
-    // Prevent body scrolling when modal is open
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
-        return () => {
-            document.body.style.overflow = 'unset';
-        };
-    }, [isOpen]);
-
-    // Close on Escape
+    // Keyboard support: ESC to close
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === 'Escape' && isOpen) {
@@ -163,36 +145,44 @@ const UserBooksModal = ({ isOpen, onClose }) => {
     const numeralPref = settings?.arabicNumeralPreference || 'arabic';
     const now = new Date();
 
+    const isProActive = Boolean(isPro && (!profile?.pro_expires_at || new Date(profile.pro_expires_at) > now));
+    const isProPermanent = Boolean(isPro && !profile?.pro_expires_at);
+    const vipExpiresAt = profile?.pro_expires_at ? new Date(profile.pro_expires_at) : null;
+
     // Map each book with its access status
     const allBookStatuses = books.map(book => {
-        const rentalStatus = getRentalStatus(book.slug);
-        const purchase = userPurchases.find(p => p.book_slug === book.slug);
+        const purchase = (userPurchases || []).find(p => p.book_slug === book.slug);
         const isFree = Boolean(book.isFree);
-        const hasAccess = hasBookAccess(book.slug, isFree);
+        const hasIndividualLifetime = Boolean(purchase && !purchase.expires_at);
+        const hasIndividualRental = Boolean(purchase && purchase.expires_at && new Date(purchase.expires_at) > now);
+        const isIndividualExpired = Boolean(purchase && purchase.expires_at && new Date(purchase.expires_at) <= now);
 
-        let accessType = 'locked'; // 'free' | 'vip' | 'lifetime' | 'rental' | 'expired' | 'locked'
+        let accessType = 'locked'; // 'free' | 'lifetime' | 'rental' | 'vip' | 'expired' | 'locked'
+        let expiresAt = null;
 
-        if (isPro) {
+        if (hasIndividualLifetime) {
+            accessType = 'lifetime';
+        } else if (hasIndividualRental) {
+            accessType = 'rental';
+            expiresAt = new Date(purchase.expires_at);
+        } else if (isProActive) {
             accessType = 'vip';
+            expiresAt = vipExpiresAt;
         } else if (isFree) {
             accessType = 'free';
-        } else if (purchase) {
-            if (!purchase.expires_at) {
-                accessType = 'lifetime';
-            } else if (new Date(purchase.expires_at) > now) {
-                accessType = 'rental';
-            } else {
-                accessType = 'expired';
-            }
+        } else if (isIndividualExpired) {
+            accessType = 'expired';
+            expiresAt = new Date(purchase.expires_at);
         }
+
+        const hasAccess = hasBookAccess(book.slug, isFree);
 
         return {
             book,
             purchase,
-            rentalStatus,
             accessType,
             hasAccess,
-            expiresAt: purchase?.expires_at ? new Date(purchase.expires_at) : null,
+            expiresAt,
             purchasedAt: purchase?.purchased_at ? new Date(purchase.purchased_at) : null,
             rentalPlan: purchase?.rental_plan
         };
@@ -200,14 +190,17 @@ const UserBooksModal = ({ isOpen, onClose }) => {
 
     // Categorized lists
     const activeBooks = allBookStatuses.filter(b => b.hasAccess);
+    const vipBooks = allBookStatuses.filter(b => b.accessType === 'vip');
+    const lifetimeBooks = allBookStatuses.filter(b => b.accessType === 'lifetime');
     const rentalBooks = allBookStatuses.filter(b => b.accessType === 'rental');
-    const lifetimeBooks = allBookStatuses.filter(b => b.accessType === 'lifetime' || b.accessType === 'vip');
     const expiredBooks = allBookStatuses.filter(b => b.accessType === 'expired');
 
     // Filter displayed list based on active tab
     let displayList = [];
     if (activeTab === 'all') {
         displayList = allBookStatuses.filter(b => b.hasAccess || b.accessType === 'expired');
+    } else if (activeTab === 'vip') {
+        displayList = vipBooks;
     } else if (activeTab === 'rental') {
         displayList = rentalBooks;
     } else if (activeTab === 'lifetime') {
@@ -230,15 +223,20 @@ const UserBooksModal = ({ isOpen, onClose }) => {
         const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Santri';
         const userEmail = user?.email || 'Belum Login';
 
-        const message = "Assalamu'alaikum Admin " + (appConfig.monetization?.adminName || appConfig.appName) + ", saya ingin memperpanjang/menyewa akses kitab:\n\n" +
-            "📚 Kitab: " + book.title + " (" + (book.titleArabic || '') + ")\n" +
-            "⏱️ Paket: " + plan.label + "\n" +
-            "💰 Biaya: " + (plan.priceFormatted || formatRupiah(plan.price)) + "\n" +
-            "👤 Nama Akun: " + userName + "\n" +
-            "📧 Email Google: " + userEmail + "\n\n" +
-            "Mohon informasi nomor rekening/QRIS untuk pembayaran dan perpanjangan akses. Terima kasih!";
+        const lines = [
+            `Assalamu'alaikum Admin ${appConfig.monetization?.adminName || appConfig.appName}, saya ingin memperpanjang/menyewa akses kitab:`,
+            '',
+            `📚 Kitab: ${book.title}${book.titleArabic ? ' (' + book.titleArabic + ')' : ''}`,
+            `⏱️ Paket: ${plan.label}`,
+            `💰 Biaya: ${plan.priceFormatted || formatRupiah(plan.price)}`,
+            `👤 Nama Akun: ${userName}`,
+            `📧 Email Google: ${userEmail}`,
+            '',
+            'Mohon informasi nomor rekening/QRIS untuk pembayaran dan perpanjangan akses. Terima kasih!'
+        ];
 
-        const waUrl = "https://wa.me/" + (appConfig.monetization?.adminWhatsApp || '6283116969991') + "?text=" + encodeURIComponent(message);
+        const message = lines.join('\n');
+        const waUrl = `https://wa.me/${appConfig.monetization?.adminWhatsApp || '6283116969991'}?text=${encodeURIComponent(message)}`;
         window.open(waUrl, '_blank');
     };
 
@@ -259,15 +257,16 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                         </div>
                         <div>
                             <h2 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-1.5">
-                                <span>Kitab Saya & Status Sewa</span>
-                                {isPro && (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[9px] font-extrabold border border-amber-500/30">
-                                        <Crown className="w-2.5 h-2.5" /> VIP
+                                <span>Kitab Saya & Status Akses</span>
+                                {isProActive && (
+                                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold border border-amber-500/30">
+                                        <Crown className="w-3 h-3 text-amber-500" />
+                                        <span>{isProPermanent ? 'VIP Permanen' : 'Langganan VIP'}</span>
                                     </span>
                                 )}
                             </h2>
                             <p className="text-[11px] text-muted-foreground line-clamp-1">
-                                Pantau masa aktif, sisa sewa, dan kepemilikan kitab
+                                Pantau masa aktif, sisa sewa, dan status kepemilikan kitab
                             </p>
                         </div>
                     </div>
@@ -279,6 +278,23 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                         <X className="w-3.5 h-3.5" />
                     </button>
                 </div>
+
+                {/* VIP Banner Notification if User has VIP */}
+                {isProActive && (
+                    <div className="px-3.5 sm:px-5 py-2.5 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent border-b border-amber-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2">
+                            <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span className="font-semibold text-foreground">
+                                Paket VIP Aktif: <strong className="text-amber-600 dark:text-amber-400">Bebas Akses Seluruh Perpustakaan Kitab</strong>
+                            </span>
+                        </div>
+                        {vipExpiresAt && (
+                            <div className="flex items-center gap-2">
+                                <RentalDigitalCountdown expiresAt={vipExpiresAt} />
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Profile & Metric Bar Streamlined */}
                 <div className="px-3.5 sm:px-5 py-2.5 bg-muted/30 border-b border-border/60 shrink-0">
@@ -299,28 +315,32 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                                     {displayName.charAt(0).toUpperCase()}
                                 </div>
                             )}
-                            <div className="truncate text-xs">
-                                <span className="font-bold text-foreground mr-1.5">{displayName}</span>
-                                <span className="text-[11px] text-muted-foreground hidden sm:inline">({user?.email})</span>
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold text-foreground truncate max-w-[140px] sm:max-w-[180px]">
+                                    {displayName}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground font-mono truncate max-w-[140px] sm:max-w-[180px]">
+                                    {user?.email}
+                                </p>
                             </div>
                         </div>
 
-                        {/* Metric Counter Chips */}
+                        {/* Badges metrics */}
                         <div className="flex items-center gap-1.5 flex-wrap">
                             <div className="px-2 py-0.5 rounded-lg bg-card border border-border/80 text-[11px] flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                <span className="text-muted-foreground">Aktif:</span>
+                                <span className="text-muted-foreground">Terbuka:</span>
                                 <strong className="text-foreground font-bold">{activeBooks.length}</strong>
                             </div>
                             <div className="px-2 py-0.5 rounded-lg bg-card border border-border/80 text-[11px] flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                <span className="text-muted-foreground">Sewa:</span>
-                                <strong className="text-foreground font-bold">{rentalBooks.length}</strong>
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                                <span className="text-muted-foreground">Milik Permanen:</span>
+                                <strong className="text-foreground font-bold">{lifetimeBooks.length}</strong>
                             </div>
                             <div className="px-2 py-0.5 rounded-lg bg-card border border-border/80 text-[11px] flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                                <span className="text-muted-foreground">Permanen:</span>
-                                <strong className="text-foreground font-bold">{lifetimeBooks.length}</strong>
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                <span className="text-muted-foreground">Sewa Kitab:</span>
+                                <strong className="text-foreground font-bold">{rentalBooks.length}</strong>
                             </div>
                             {expiredBooks.length > 0 && (
                                 <div className="px-2 py-0.5 rounded-lg bg-card border border-border/80 text-[11px] flex items-center gap-1">
@@ -348,6 +368,39 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                     >
                         Semua ({activeBooks.length + expiredBooks.length})
                     </button>
+
+                    {isProActive && (
+                        <button
+                            onClick={() => {
+                                setActiveTab('vip');
+                                setSelectedExtendBook(null);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
+                                activeTab === 'vip'
+                                    ? 'bg-amber-500 text-white shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                            }`}
+                        >
+                            <Crown className="w-3 h-3" />
+                            <span>Akses VIP ({vipBooks.length})</span>
+                        </button>
+                    )}
+
+                    <button
+                        onClick={() => {
+                            setActiveTab('lifetime');
+                            setSelectedExtendBook(null);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
+                            activeTab === 'lifetime'
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                        }`}
+                    >
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Milik Permanen ({lifetimeBooks.length})</span>
+                    </button>
+
                     <button
                         onClick={() => {
                             setActiveTab('rental');
@@ -360,22 +413,9 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                         }`}
                     >
                         <Clock className="w-3 h-3" />
-                        <span>Sewa ({rentalBooks.length})</span>
+                        <span>Sewa Kitab ({rentalBooks.length})</span>
                     </button>
-                    <button
-                        onClick={() => {
-                            setActiveTab('lifetime');
-                            setSelectedExtendBook(null);
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${
-                            activeTab === 'lifetime'
-                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                        }`}
-                    >
-                        <Crown className="w-3 h-3" />
-                        <span>Permanen ({lifetimeBooks.length})</span>
-                    </button>
+
                     {expiredBooks.length > 0 && (
                         <button
                             onClick={() => {
@@ -453,20 +493,20 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                         </div>
                     ) : null}
 
-                    {/* Book Cards List */}
+                    {/* Empty State */}
                     {displayList.length === 0 ? (
-                        <div className="py-8 text-center space-y-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-                                <BookOpen className="w-5 h-5 opacity-60" />
+                        <div className="text-center py-10 space-y-3">
+                            <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+                                <BookOpen className="w-6 h-6" />
                             </div>
-                            <h3 className="text-xs sm:text-sm font-bold text-foreground">
-                                {activeTab === 'rental' 
-                                    ? 'Tidak ada kitab yang sedang disewa' 
-                                    : activeTab === 'expired' 
-                                    ? 'Tidak ada riwayat sewa kedaluwarsa' 
-                                    : activeTab === 'lifetime' 
-                                    ? 'Belum ada kitab permanen' 
-                                    : 'Belum ada data akses kitab'}
+                            <h3 className="text-sm font-bold text-foreground">
+                                {activeTab === 'lifetime' 
+                                    ? 'Belum ada kitab yang dibeli permanen' 
+                                    : activeTab === 'rental' 
+                                    ? 'Belum ada sewa spesifik per-kitab yang aktif' 
+                                    : activeTab === 'expired'
+                                    ? 'Tidak ada masa sewa yang kedaluwarsa'
+                                    : 'Belum ada kitab di kategori ini'}
                             </h3>
                             <p className="text-xs text-muted-foreground max-w-xs mx-auto">
                                 Jelajahi katalog untuk menemukan berbagai kitab kuning pilihan.
@@ -497,7 +537,9 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                                                 ? 'bg-red-500/5 border-red-500/20 dark:bg-red-950/10'
                                                 : isRental
                                                 ? 'bg-card border-amber-500/30 shadow-2xs hover:border-amber-500/60'
-                                                : isLifetime || isVip
+                                                : isVip
+                                                ? 'bg-card border-amber-500/30 shadow-2xs hover:border-amber-500/50'
+                                                : isLifetime
                                                 ? 'bg-card border-primary/25 shadow-2xs hover:border-primary/50'
                                                 : 'bg-card border-border hover:border-border/80'
                                         }`}
@@ -513,12 +555,17 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                                                     {/* Access Type Badges */}
                                                     {isVip && (
                                                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold border border-amber-500/30">
-                                                            <Crown className="w-2.5 h-2.5" /> VIP Pro
+                                                            <Crown className="w-2.5 h-2.5 text-amber-500" /> Akses Langganan VIP
                                                         </span>
                                                     )}
-                                                    {isLifetime && !isVip && (
+                                                    {isLifetime && (
                                                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/30">
                                                             <CheckCircle2 className="w-2.5 h-2.5" /> Milik Permanen
+                                                        </span>
+                                                    )}
+                                                    {isRental && (
+                                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-500/30">
+                                                            <Clock className="w-2.5 h-2.5" /> Sewa Berjangka
                                                         </span>
                                                     )}
                                                     {isFree && !isVip && (
@@ -540,8 +587,8 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                                                     )}
                                                 </div>
 
-                                                {/* Digital Live Countdown for Rentals */}
-                                                {isRental && expiresAt && (
+                                                {/* Digital Live Countdown for Rentals or Time-limited VIP */}
+                                                {(isRental || isVip) && expiresAt && (
                                                     <div className="pt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
                                                         <RentalDigitalCountdown expiresAt={expiresAt} />
                                                         <span className="text-[10px] text-muted-foreground">

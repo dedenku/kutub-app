@@ -1024,7 +1024,7 @@ const StudioEditor = ({
 
                 {/* Panel Kanan: Inspector Kata */}
                 {activeTab === 'editor' && (
-                    <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'} sticky top-4 z-20 animate-in fade-in duration-200`}>
+                    <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'} sticky top-[84px] z-20 h-[calc(100vh-104px)] max-h-[calc(100vh-104px)] animate-in fade-in duration-200`}>
                         <WordInspector
                             word={selectedWord}
                             selectedWordLoc={selectedWordLoc}
@@ -1044,7 +1044,7 @@ const StudioEditor = ({
                 {/* Panel Split View: Live Preview Simulator */}
                 {isSplitView && activeTab === 'editor' && (
                     <div className="lg:col-span-4 space-y-4">
-                        <div className="bg-card border border-border rounded-3xl p-5 shadow-xs sticky top-20 max-h-[85vh] overflow-y-auto space-y-4">
+                        <div className="bg-card border border-border rounded-3xl p-5 shadow-xs sticky top-[84px] max-h-[calc(100vh-104px)] h-[calc(100vh-104px)] overflow-y-auto space-y-4 [scrollbar-width:thin]">
                             <div className="flex items-center justify-between pb-2 border-b border-border">
                                 <div className="flex items-center gap-1.5">
                                     <Eye className="w-4 h-4 text-primary" />

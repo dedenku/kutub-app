@@ -9,6 +9,9 @@ import {
     ArrowRight, HelpCircle, Check, Zap, Smartphone, RefreshCw, Tag
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
+import { CheckoutModal } from '../components/checkout/CheckoutModal';
+import { UserOrdersModal } from '../components/orders/UserOrdersModal';
+import { Receipt } from 'lucide-react';
 
 // Warna badge fan harmonis mengikuti warna tema aktif aplikasi
 const fanBadgeStyle = 'bg-primary/10 text-primary border-primary/25 dark:bg-primary/15 dark:text-primary dark:border-primary/30';
@@ -21,6 +24,8 @@ const CatalogPage = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedFan, setSelectedFan] = useState('Semua Fan');
     const [selectedPlans, setSelectedPlans] = useState({});
+    const [checkoutData, setCheckoutData] = useState({ isOpen: false, book: null, plan: null });
+    const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
 
     const fans = ['Semua Fan', ...Array.from(new Set(books.map(b => b.fan || 'Fikih')))];
 
@@ -55,27 +60,15 @@ const CatalogPage = () => {
     };
 
     const handleOrderWhatsApp = (book, plan) => {
-        const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Santri';
-        const userEmail = user?.email || 'Belum Login';
-
-        const isVip = plan.isAllBooks;
-        const message = isVip
-            ? `Assalamu'alaikum Admin ${appConfig.monetization?.adminName || appConfig.appName}, saya ingin memesan Paket VIP:\n\n` +
-              `👑 Paket: ${plan.label}\n` +
-              `💰 Biaya: ${plan.priceFormatted || formatRupiah(plan.price)}\n` +
-              `👤 Nama Akun: ${userName}\n` +
-              `📧 Email Google: ${userEmail}\n\n` +
-              `Mohon informasi nomor rekening/QRIS untuk pembayaran dan aktivasi. Terima kasih!`
-            : `Assalamu'alaikum Admin ${appConfig.monetization?.adminName || appConfig.appName}, saya ingin memesan akses kitab:\n\n` +
-              `📚 Kitab: ${book.title} (${book.titleArabic || ''})\n` +
-              `⏱️ Paket: ${plan.label}\n` +
-              `💰 Biaya: ${plan.priceFormatted || formatRupiah(plan.price)}\n` +
-              `👤 Nama Akun: ${userName}\n` +
-              `📧 Email Google: ${userEmail}\n\n` +
-              `Mohon informasi nomor rekening/QRIS untuk pembayaran dan aktivasi. Terima kasih!`;
-
-        const waUrl = `https://wa.me/${appConfig.monetization?.adminWhatsApp || '6283116969991'}?text=${encodeURIComponent(message)}`;
-        window.open(waUrl, '_blank');
+        if (!user) {
+            alert('Silakan login terlebih dahulu untuk memesan kitab.');
+            return;
+        }
+        setCheckoutData({
+            isOpen: true,
+            book: book,
+            plan: plan
+        });
     };
 
     const vipPlan = getVIPPlan();
@@ -86,9 +79,20 @@ const CatalogPage = () => {
             
             {/* --- HERO HEADER --- */}
             <div className="text-center max-w-3xl mx-auto space-y-4">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold border border-primary/20 shadow-sm">
+                <div className="flex items-center justify-center gap-2 flex-wrap mb-2">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold border border-primary/20 shadow-sm">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Katalog Kitab & Pilihan Langganan</span>
+                </div>
+                {user && (
+                    <button
+                        onClick={() => setIsOrdersModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card hover:bg-muted text-foreground text-xs font-bold border border-border shadow-xs transition-colors cursor-pointer"
+                    >
+                        <Receipt className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Riwayat Pesanan Saya</span>
+                    </button>
+                )}
                 </div>
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
                     Katalog Kitab & Tarif Belajar
@@ -618,6 +622,20 @@ const CatalogPage = () => {
                 </div>
             </div>
 
+                    {/* Modal Checkout & Riwayat Pesanan */}
+            <CheckoutModal
+                isOpen={checkoutData.isOpen}
+                onClose={() => setCheckoutData({ isOpen: false, book: null, plan: null })}
+                book={checkoutData.book}
+                plan={checkoutData.plan}
+                user={user}
+            />
+
+            <UserOrdersModal
+                isOpen={isOrdersModalOpen}
+                onClose={() => setIsOrdersModalOpen(false)}
+                user={user}
+            />
         </div>
     );
 };

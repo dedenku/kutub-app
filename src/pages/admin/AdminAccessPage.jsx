@@ -1,57 +1,69 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { 
     KeyRound, 
     Search, 
-    CheckCircle2, 
-    Clock, 
-    XCircle, 
-    ShieldAlert, 
     Plus, 
     RefreshCw, 
-    UserCheck,
-    Loader2,
-    BookOpen,
-    Sparkles,
-    Calendar,
-    Crown,
-    Filter
+    Loader2, 
+    BookOpen, 
+    AlertTriangle,
+    Clock,
+    CheckCircle2,
+    XCircle,
+    ShieldAlert,
+    RotateCcw,
+    ExternalLink,
+    Filter,
+    Layers,
+    User,
+    ChevronDown,
+    MoreVertical
 } from 'lucide-react';
-import { fetchEntitlements, extendBookAccess, revokeBookAccess } from '../../utils/adminService';
+import { fetchEntitlements, extendBookAccess, revokeBookAccess, reactivateBookAccess } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
+import { getAccessMeta, formatBookTitleLatin, formatDateTimeIndo } from '../../utils/accessMeta';
+import { StatusBadge, VIPBadge } from '../../components/admin/StatusBadge';
+import ExtendAccessModal from '../../components/admin/ExtendAccessModal';
+import RevokeAccessModal from '../../components/admin/RevokeAccessModal';
+import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import GrantAccessModal from '../../components/admin/GrantAccessModal';
 
 const AdminAccessPage = () => {
     const { isSuperAdmin } = useAdminRole();
-    const [entitlements, setEntitlements] = useState([]);
+    const [rawEntitlements, setRawEntitlements] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'active', 'expiring_soon', 'expired', 'revoked'
-    const [accessTypeFilter, setAccessTypeFilter] = useState('all'); // 'all', 'buy', 'rent'
-    const [search, setSearch] = useState('');
-
-    // Modal Beri Akses
-    const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
-
-    // Modal Perpanjang Masa Sewa
-    const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
-    const [selectedItem, setSelectedItem] = useState(null);
-    const [extendDays, setExtendDays] = useState(30);
-
-    // Modal Cabut Hak Akses
-    const [isRevokeModalOpen, setIsRevokeModalOpen] = useState(false);
-    const [revokeReason, setRevokeReason] = useState('');
     const [actionLoading, setActionLoading] = useState(false);
+
+    // Filters
+    const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'expiring_soon' | 'expired' | 'revoked'
+    const [typeFilter, setTypeFilter] = useState('all');     // 'all' | 'buy' | 'rent' | 'gift' | 'lifetime'
+    const [bookFilter, setBookFilter] = useState('all');     // 'all' | '<book_slug>'
+    const [searchInput, setSearchInput] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+
+    // Modals
+    const [isGrantOpen, setIsGrantOpen] = useState(false);
+    const [selectedForExtend, setSelectedForExtend] = useState(null);
+    const [selectedForRevoke, setSelectedForRevoke] = useState(null);
+    const [selectedForReactivate, setSelectedForReactivate] = useState(null);
+
+    // Debounce search input (300ms)
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput.trim().toLowerCase());
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
 
     const loadData = async () => {
         setLoading(true);
         try {
-            const data = await fetchEntitlements({ 
-                statusFilter: statusFilter !== 'all' ? statusFilter : undefined,
-                accessType: accessTypeFilter !== 'all' ? accessTypeFilter : undefined,
-                search 
-            });
-            setEntitlements(data || []);
+            // Selalu ambil seluruh data dari DB agar statistik & tab berhitungan akurat
+            const data = await fetchEntitlements({ statusFilter: 'all' });
+            setRawEntitlements(data || []);
         } catch (err) {
-            console.error('Failed to load entitlements:', err);
+            console.error('Error fetching entitlements:', err);
         } finally {
             setLoading(false);
         }
@@ -59,78 +71,154 @@ const AdminAccessPage = () => {
 
     useEffect(() => {
         loadData();
-    }, [statusFilter, accessTypeFilter]);
+    }, []);
 
-    // Handle Search on Enter or debounce
-    const handleSearchSubmit = (e) => {
-        e.preventDefault();
-        loadData();
-    };
+    // Enrich raw entitlements with parsed metadata
+    const enrichedList = useMemo(() => {
+        return rawEntitlements.map(item => {
+            const meta = getAccessMeta(item);
+            return {
+                ...item,
+                _meta: meta
+            };
+        });
+    }, [rawEntitlements]);
 
-    const handleOpenExtend = (item) => {
-        setSelectedItem(item);
-        setExtendDays(30);
-        setIsExtendModalOpen(true);
-    };
+    // Daftar Kitab Unik untuk Dropdown Filter
+    const uniqueBooks = useMemo(() => {
+        const bookMap = new Map();
+        enrichedList.forEach(item => {
+            const slug = item.book_slug;
+            if (!slug) return;
+            const current = bookMap.get(slug) || {
+                slug,
+                titleLatin: item._meta?.bookTitleLatin || formatBookTitleLatin(slug),
+                count: 0
+            };
+            current.count += 1;
+            bookMap.set(slug, current);
+        });
+        return Array.from(bookMap.values()).sort((a, b) => a.titleLatin.localeCompare(b.titleLatin));
+    }, [enrichedList]);
 
-    const handleConfirmExtend = async () => {
-        if (!selectedItem) return;
+    // Hitung statistik independen (Murni dari seluruh data di DB)
+    const stats = useMemo(() => {
+        let totalActive = 0;
+        let totalExpiring = 0;
+        let totalExpired = 0;
+        let totalRevoked = 0;
+
+        enrichedList.forEach(e => {
+            if (e._meta.statusKey === 'revoked') totalRevoked++;
+            else if (e._meta.statusKey === 'expired') totalExpired++;
+            else if (e._meta.statusKey === 'expiring_soon') {
+                totalExpiring++;
+                totalActive++; // Tetap bagian dari aktif
+            } else if (e._meta.statusKey === 'active') {
+                totalActive++;
+            }
+        });
+
+        return {
+            total: enrichedList.length,
+            active: totalActive,
+            expiring: totalExpiring,
+            expired: totalExpired,
+            revoked: totalRevoked
+        };
+    }, [enrichedList]);
+
+    // Filter List sesuai Status, Tipe Akses, Judul Kitab, dan Pencarian
+    const filteredList = useMemo(() => {
+        return enrichedList.filter(item => {
+            // 1. Filter Status
+            if (statusFilter === 'active' && item._meta.statusKey !== 'active' && item._meta.statusKey !== 'expiring_soon') return false;
+            if (statusFilter === 'expiring_soon' && item._meta.statusKey !== 'expiring_soon') return false;
+            if (statusFilter === 'expired' && item._meta.statusKey !== 'expired') return false;
+            if (statusFilter === 'revoked' && item._meta.statusKey !== 'revoked') return false;
+
+            // 2. Filter Tipe Akses
+            if (typeFilter !== 'all' && item._meta.typeKey !== typeFilter) return false;
+
+            // 3. Filter Judul Kitab Spesifik
+            if (bookFilter !== 'all' && item.book_slug !== bookFilter) return false;
+
+            // 4. Filter Pencarian
+            if (debouncedSearch) {
+                const s = debouncedSearch;
+                const matchName = (item.user_name || '').toLowerCase().includes(s);
+                const matchEmail = (item.user_email || '').toLowerCase().includes(s);
+                const matchSlug = (item.book_slug || '').toLowerCase().includes(s);
+                const matchTitle = (item._meta?.bookTitleLatin || '').toLowerCase().includes(s);
+                const matchNotes = (item.notes || '').toLowerCase().includes(s);
+                if (!matchName && !matchEmail && !matchSlug && !matchTitle && !matchNotes) return false;
+            }
+
+            return true;
+        });
+    }, [enrichedList, statusFilter, typeFilter, bookFilter, debouncedSearch]);
+
+    // Action Handlers
+    const handleExtend = async ({ days, reason, entitlementId }) => {
         setActionLoading(true);
         try {
-            await extendBookAccess({
-                entitlementId: selectedItem.id,
-                addDays: extendDays,
-                reason: `Perpanjangan sewa ${extendDays} hari oleh admin`
-            });
-            setIsExtendModalOpen(false);
-            loadData();
-        } catch (err) {
-            alert('Gagal memperpanjang akses: ' + err.message);
+            const res = await extendBookAccess({ entitlementId, addDays: days, reason });
+            if (res.success) {
+                setSelectedForExtend(null);
+                await loadData();
+            } else {
+                alert('Gagal memperpanjang akses: ' + res.error);
+            }
         } finally {
             setActionLoading(false);
         }
     };
 
-    const handleOpenRevoke = (item) => {
-        setSelectedItem(item);
-        setRevokeReason('');
-        setIsRevokeModalOpen(true);
-    };
-
-    const handleConfirmRevoke = async () => {
-        if (!selectedItem) return;
+    const handleRevoke = async ({ reason, entitlementId }) => {
         setActionLoading(true);
         try {
-            await revokeBookAccess({
-                entitlementId: selectedItem.id,
-                reason: revokeReason || 'Dicabut oleh admin'
-            });
-            setIsRevokeModalOpen(false);
-            loadData();
-        } catch (err) {
-            alert('Gagal mencabut hak akses: ' + err.message);
+            const res = await revokeBookAccess({ entitlementId, reason });
+            if (res.success) {
+                setSelectedForRevoke(null);
+                await loadData();
+            } else {
+                alert('Gagal mencabut akses: ' + res.error);
+            }
         } finally {
             setActionLoading(false);
         }
     };
 
-    // Statistik Ringkas
-    const totalCount = entitlements.length;
-    const permanentCount = entitlements.filter(e => e.access_type === 'buy' || !e.ends_at).length;
-    const activeRentalCount = entitlements.filter(e => e.access_type === 'rent' && e.status === 'active').length;
-    const expiredCount = entitlements.filter(e => e.status === 'expired' || e.status === 'revoked').length;
+    const handleReactivate = async () => {
+        if (!selectedForReactivate) return;
+        setActionLoading(true);
+        try {
+            const res = await reactivateBookAccess({ 
+                entitlementId: selectedForReactivate.id, 
+                reason: 'Diaktifkan kembali oleh admin' 
+            });
+            if (res.success) {
+                setSelectedForReactivate(null);
+                await loadData();
+            } else {
+                alert('Gagal mengaktifkan kembali: ' + res.error);
+            }
+        } finally {
+            setActionLoading(false);
+        }
+    };
 
     return (
         <div className="space-y-6 animate-in fade-in duration-200">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
+                    <h1 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
                         <KeyRound className="w-6 h-6 text-primary" />
-                        <span>Hak Akses Kitab Santri</span>
+                        <span>Buku Besar Hak Akses Kitab</span>
                     </h1>
-                    <p className="text-xs text-muted-foreground mt-1">
-                        Daftar kepemilikan kitab permanen (beli) dan sewa berbatas waktu per-santri
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                        Pusat pemantauan seluruh hak akses kitab santri, antrean sewa segera habis, perpanjangan, dan pencabutan akses.
                     </p>
                 </div>
 
@@ -138,244 +226,351 @@ const AdminAccessPage = () => {
                     <button
                         onClick={loadData}
                         disabled={loading}
-                        className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-muted transition flex items-center gap-2 text-foreground"
+                        className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
+                        title="Segarkan Data"
                     >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                        <span>Refresh</span>
+                        <RefreshCw size={15} className={loading ? 'animate-spin text-primary' : ''} />
                     </button>
+
                     <button
-                        onClick={() => setIsGrantModalOpen(true)}
-                        className="px-4 py-2 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition flex items-center gap-2"
+                        onClick={() => setIsGrantOpen(true)}
+                        className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-lg shadow-primary/20 transition flex items-center gap-1.5 cursor-pointer"
                     >
-                        <Plus className="w-4 h-4" />
-                        <span>Beri Akses / Hibah</span>
+                        <Plus size={16} />
+                        <span>Beri Akses Baru</span>
                     </button>
                 </div>
             </div>
 
-            {/* Statistik Ringkas */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-sm">
-                    <div className="text-xs font-medium text-muted-foreground">Total Hak Akses</div>
-                    <div className="text-2xl font-black text-foreground mt-1">{totalCount}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Tercatat di sistem</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 shadow-sm">
-                    <div className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span>💎</span>
-                        <span>Beli Permanen</span>
+            {/* Kartu Statistik Interaktif (Actionable Filters) */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <button
+                    onClick={() => setStatusFilter('all')}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        statusFilter === 'all'
+                            ? 'bg-primary/10 border-primary shadow-xs'
+                            : 'bg-card border-border hover:border-primary/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                            <Layers size={13} /> Total Akses
+                        </span>
+                        <span className="text-lg font-black text-foreground">{stats.total}</span>
                     </div>
-                    <div className="text-2xl font-black text-primary mt-1">{permanentCount}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Akses seumur hidup</div>
-                </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Seluruh catatan di sistem</p>
+                </button>
 
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-500/10 to-blue-500/5 border border-blue-500/20 shadow-sm">
-                    <div className="text-xs font-bold text-blue-600 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>Sewa Aktif</span>
+                <button
+                    onClick={() => setStatusFilter('active')}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        statusFilter === 'active'
+                            ? 'bg-emerald-500/15 border-emerald-500 shadow-xs'
+                            : 'bg-card border-border hover:border-emerald-500/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <CheckCircle2 size={13} /> Aktif
+                        </span>
+                        <span className="text-lg font-black text-emerald-700 dark:text-emerald-300">{stats.active}</span>
                     </div>
-                    <div className="text-2xl font-black text-blue-600 mt-1">{activeRentalCount}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Masa sewa berjalan</div>
-                </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Dapat dibaca santri</p>
+                </button>
 
-                <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-sm">
-                    <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                        <XCircle className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span>Habis / Dicabut</span>
+                <button
+                    onClick={() => setStatusFilter('expiring_soon')}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        statusFilter === 'expiring_soon'
+                            ? 'bg-amber-500/15 border-amber-500 shadow-xs'
+                            : 'bg-card border-border hover:border-amber-500/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                            <AlertTriangle size={13} /> &le; 7 Hari
+                        </span>
+                        <span className="text-lg font-black text-amber-700 dark:text-amber-300">{stats.expiring}</span>
                     </div>
-                    <div className="text-2xl font-black text-muted-foreground mt-1">{expiredCount}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">Perlu perpanjangan</div>
-                </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Perlu perpanjangan</p>
+                </button>
+
+                <button
+                    onClick={() => setStatusFilter('expired')}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        statusFilter === 'expired'
+                            ? 'bg-rose-500/15 border-rose-500 shadow-xs'
+                            : 'bg-card border-border hover:border-rose-500/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                            <Clock size={13} /> Kedaluwarsa
+                        </span>
+                        <span className="text-lg font-black text-rose-700 dark:text-rose-300">{stats.expired}</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Sewa telah berakhir</p>
+                </button>
+
+                <button
+                    onClick={() => setStatusFilter('revoked')}
+                    className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                        statusFilter === 'revoked'
+                            ? 'bg-muted border-foreground/30 shadow-xs'
+                            : 'bg-card border-border hover:border-foreground/30'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                            <ShieldAlert size={13} /> Dicabut
+                        </span>
+                        <span className="text-lg font-black text-muted-foreground">{stats.revoked}</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Dinonaktifkan admin</p>
+                </button>
             </div>
 
-            {/* Filter Skema & Search Bar */}
-            <div className="space-y-3">
-                <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-                    <form onSubmit={handleSearchSubmit} className="relative flex-1">
-                        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                            type="text"
-                            placeholder="Cari santri, email, judul kitab, atau catatan..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        />
-                    </form>
-
-                    {/* Filter Jenis Skema (Beli vs Sewa) */}
-                    <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/80">
+            {/* Filter Toolbar: Tab Status Berhitungan + Dropdown Tipe + Debounced Search */}
+            <div className="p-4 rounded-3xl bg-card border border-border shadow-xs space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    {/* Status Tabs with Counts */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
                         {[
-                            { id: 'all', label: 'Semua Skema' },
-                            { id: 'buy', label: '💎 Beli Permanen' },
-                            { id: 'rent', label: '⏱️ Sewa Waktu' },
+                            { id: 'all', label: 'Semua', count: stats.total },
+                            { id: 'active', label: 'Aktif', count: stats.active },
+                            { id: 'expiring_soon', label: 'Segera Habis', count: stats.expiring },
+                            { id: 'expired', label: 'Kedaluwarsa', count: stats.expired },
+                            { id: 'revoked', label: 'Dicabut', count: stats.revoked }
                         ].map(t => (
                             <button
                                 key={t.id}
-                                onClick={() => setAccessTypeFilter(t.id)}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${
-                                    accessTypeFilter === t.id
-                                        ? 'bg-card text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground'
+                                onClick={() => setStatusFilter(t.id)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                                    statusFilter === t.id
+                                        ? 'bg-primary text-primary-foreground shadow-xs'
+                                        : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
                                 }`}
                             >
-                                {t.label}
+                                <span>{t.label}</span>
+                                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                                    statusFilter === t.id ? 'bg-white/20 text-white' : 'bg-background/80 text-muted-foreground'
+                                }`}>
+                                    {t.count}
+                                </span>
                             </button>
                         ))}
                     </div>
-                </div>
 
-                {/* Filter Status Waktu */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {[
-                        { id: 'all', label: 'Semua Status' },
-                        { id: 'active', label: '🟢 Aktif' },
-                        { id: 'expiring_soon', label: '🟡 Segera Berakhir (<3 Hari)' },
-                        { id: 'expired', label: '🔴 Kedaluwarsa' },
-                        { id: 'revoked', label: '⛔ Dicabut' },
-                    ].map(f => (
-                        <button
-                            key={f.id}
-                            onClick={() => setStatusFilter(f.id)}
-                            className={`px-3 py-1 text-xs font-medium rounded-lg transition whitespace-nowrap ${
-                                statusFilter === f.id
-                                    ? 'bg-primary/10 text-primary border border-primary/30 font-bold'
-                                    : 'bg-card border border-border text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
+                    {/* Secondary Filters: Book Selector, Type Dropdown & Search */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                        {/* Book Filter Dropdown */}
+                        <div className="relative shrink-0">
+                            <select
+                                value={bookFilter}
+                                onChange={(e) => setBookFilter(e.target.value)}
+                                className="px-3 py-2 pr-8 rounded-xl bg-background border border-border text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden focus:border-primary max-w-[180px] sm:max-w-[220px] truncate"
+                            >
+                                <option value="all">📖 Semua Kitab ({rawEntitlements.length})</option>
+                                {uniqueBooks.map(b => (
+                                    <option key={b.slug} value={b.slug}>
+                                        {b.titleLatin} ({b.count})
+                                    </option>
+                                ))}
+                            </select>
+                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                        </div>
+
+                        {/* Type Dropdown */}
+                        <div className="relative shrink-0">
+                            <select
+                                value={typeFilter}
+                                onChange={(e) => setTypeFilter(e.target.value)}
+                                className="px-3 py-2 pr-8 rounded-xl bg-background border border-border text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden focus:border-primary"
+                            >
+                                <option value="all">Semua Tipe Akses</option>
+                                <option value="buy">Beli Penuh</option>
+                                <option value="rent">Sewa Berwaktu</option>
+                                <option value="gift">Hibah / Hadiah</option>
+                                <option value="trial">Uji Coba</option>
+                            </select>
+                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                        </div>
+
+                        {/* Search Input */}
+                        <div className="relative flex-1 min-w-[180px] sm:w-64">
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="text"
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                                placeholder="Cari santri, email, kitab..."
+                                className="w-full pl-8 pr-3 py-2 bg-background border border-border rounded-xl text-foreground text-xs font-medium focus:outline-hidden focus:border-primary"
+                            />
+                        </div>
+
+                        {/* Reset Filter Button if active */}
+                        {(statusFilter !== 'all' || typeFilter !== 'all' || bookFilter !== 'all' || searchInput) && (
+                            <button
+                                onClick={() => {
+                                    setStatusFilter('all');
+                                    setTypeFilter('all');
+                                    setBookFilter('all');
+                                    setSearchInput('');
+                                }}
+                                className="px-2.5 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 transition cursor-pointer"
+                                title="Reset Semua Filter"
+                            >
+                                Reset
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            {/* Tabel Hak Akses Kitab */}
-            <div className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-sm">
-                {loading ? (
-                    <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
-                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                        <span className="text-xs text-muted-foreground">Memuat daftar hak akses...</span>
-                    </div>
-                ) : entitlements.length === 0 ? (
-                    <div className="p-12 text-center text-xs text-muted-foreground">
-                        Tidak ada hak akses yang sesuai dengan filter.
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
+            {/* Content Table / Cards */}
+            {loading ? (
+                <div className="py-16 text-center space-y-3">
+                    <Loader2 size={28} className="animate-spin text-primary mx-auto" />
+                    <p className="text-xs text-muted-foreground font-semibold">Memuat data hak akses...</p>
+                </div>
+            ) : filteredList.length === 0 ? (
+                <div className="py-16 px-4 bg-card border border-dashed border-border rounded-3xl text-center space-y-2">
+                    <KeyRound size={32} className="text-muted-foreground/50 mx-auto" />
+                    <h4 className="text-sm font-bold text-foreground">Tidak Ada Hak Akses yang Cocok</h4>
+                    <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                        Coba sesuaikan kata kunci pencarian atau ganti filter status di atas.
+                    </p>
+                </div>
+            ) : (
+                <>
+                    {/* Desktop Table View (5 Consolidated Columns) */}
+                    <div className="hidden md:block bg-card border border-border rounded-3xl overflow-hidden shadow-xs">
+                        <table className="w-full text-left border-collapse text-xs">
                             <thead>
-                                <tr className="border-b border-border/60 bg-muted/30 text-muted-foreground font-bold uppercase text-[10px] tracking-wider">
-                                    <th className="p-4">Santri / Pengguna</th>
-                                    <th className="p-4">Judul Kitab</th>
-                                    <th className="p-4">Skema Akses</th>
-                                    <th className="p-4">Status & Masa Berlaku</th>
-                                    <th className="p-4">Catatan / Keterangan</th>
-                                    <th className="p-4 text-right">Aksi</th>
+                                <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-bold text-[11px] uppercase tracking-wider">
+                                    <th className="py-3.5 px-4">Santri / Akun</th>
+                                    <th className="py-3.5 px-4">Kitab</th>
+                                    <th className="py-3.5 px-4">Skema & Masa Aktif</th>
+                                    <th className="py-3.5 px-4">Keterangan / Alasan</th>
+                                    <th className="py-3.5 px-4 text-right">Tindakan</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-border/40">
-                                {entitlements.map((item) => {
-                                    const isBuy = item.access_type === 'buy' || !item.ends_at;
+                            <tbody className="divide-y divide-border/60">
+                                {filteredList.map((item) => {
+                                    const meta = item._meta;
+                                    const isRevoked = meta.statusKey === 'revoked';
+                                    const isExpiringOrExpired = meta.statusKey === 'expiring_soon' || meta.statusKey === 'expired';
 
                                     return (
-                                        <tr key={item.id} className="hover:bg-muted/20 transition">
-                                            {/* Santri */}
-                                            <td className="p-4">
-                                                <div className="font-bold text-foreground text-xs">
-                                                    {item.user_name || item.user_email || 'Santri'}
+                                        <tr key={item.id} className="hover:bg-muted/30 transition">
+                                            {/* 1. Profil Santri with Link */}
+                                            <td className="py-3.5 px-4">
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                                                        {(item.user_name || item.user_email || 'S').charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                            <Link 
+                                                                to={`/admin/users?focus=${item.user_id}`}
+                                                                className="font-bold text-foreground hover:text-primary transition flex items-center gap-1 group"
+                                                                title="Buka profil santri di Manajemen Santri"
+                                                            >
+                                                                <span>{item.user_name || item.user_email}</span>
+                                                                <ExternalLink size={11} className="opacity-0 group-hover:opacity-100 transition text-primary" />
+                                                            </Link>
+                                                            {item.is_pro && (
+                                                                <VIPBadge isPro={item.is_pro} proExpiresAt={item.pro_expires_at} />
+                                                            )}
+                                                        </div>
+                                                        <span className="text-[11px] text-muted-foreground block font-mono">
+                                                            {item.user_email}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <div className="text-[11px] text-muted-foreground">{item.user_email}</div>
                                             </td>
 
-                                            {/* Kitab */}
-                                            <td className="p-4">
-                                                <div className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                                                    <BookOpen className="w-3.5 h-3.5 text-primary" />
-                                                    <span>{item.book_title || item.book_slug}</span>
-                                                </div>
-                                            </td>
-
-                                            {/* Skema */}
-                                            <td className="p-4">
-                                                {isBuy ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold border border-primary/20 text-[11px]">
-                                                        <span>💎</span>
-                                                        <span>Beli Permanen</span>
+                                            {/* 2. Kitab */}
+                                            <td className="py-3.5 px-4">
+                                                <div className="space-y-0.5">
+                                                    <div className="font-bold text-foreground flex items-center gap-1.5">
+                                                        <BookOpen size={13} className="text-primary shrink-0" />
+                                                        <span>{meta.bookTitleLatin}</span>
+                                                    </div>
+                                                    <span className="text-[10px] text-muted-foreground font-mono block">
+                                                        {item.book_slug}
                                                     </span>
+                                                </div>
+                                            </td>
+
+                                            {/* 3. Skema & Status Masa Aktif (Consolidated) */}
+                                            <td className="py-3.5 px-4">
+                                                <div className="space-y-1">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <StatusBadge item={item} variant="type" />
+                                                        <StatusBadge item={item} variant="status" />
+                                                    </div>
+                                                    <span className="text-[11px] text-muted-foreground block">
+                                                        {meta.hasEnd ? `Berakhir: ${meta.formattedEndsAt}` : 'Akses Permanen'}
+                                                    </span>
+                                                </div>
+                                            </td>
+
+                                            {/* 4. Keterangan / Alasan */}
+                                            <td className="py-3.5 px-4 max-w-[200px]">
+                                                {isRevoked ? (
+                                                    <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 text-[11px]">
+                                                        <span className="font-bold block flex items-center gap-1">
+                                                            <ShieldAlert size={11} /> Alasan Pencabutan:
+                                                        </span>
+                                                        <span className="line-clamp-2">{item.notes || 'Dicabut oleh admin'}</span>
+                                                    </div>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 font-medium border border-blue-500/20 text-[11px]">
-                                                        <Clock className="w-3 h-3" />
-                                                        <span>Sewa Waktu</span>
+                                                    <span className="text-[11px] text-muted-foreground line-clamp-2">
+                                                        {item.notes || '-'}
                                                     </span>
                                                 )}
                                             </td>
 
-                                            {/* Status & Masa Berlaku */}
-                                            <td className="p-4">
-                                                {isBuy ? (
-                                                    <div className="flex items-center gap-1 text-emerald-600 font-semibold text-[11px]">
-                                                        <CheckCircle2 className="w-3.5 h-3.5" />
-                                                        <span>Aktif Selamanya</span>
-                                                    </div>
-                                                ) : item.status === 'active' ? (
-                                                    <div>
-                                                        <div className="flex items-center gap-1 text-emerald-600 font-semibold text-[11px]">
-                                                            <CheckCircle2 className="w-3.5 h-3.5" />
-                                                            <span>Aktif ({item.remaining_days} hari lagi)</span>
-                                                        </div>
-                                                        <div className="text-[10px] text-muted-foreground mt-0.5">
-                                                            s/d {item.ends_at ? new Date(item.ends_at).toLocaleDateString('id-ID') : '-'}
-                                                        </div>
-                                                    </div>
-                                                ) : item.status === 'expiring_soon' ? (
-                                                    <div>
-                                                        <div className="flex items-center gap-1 text-amber-600 font-bold text-[11px]">
-                                                            <Clock className="w-3.5 h-3.5" />
-                                                            <span>Segera Habis ({item.remaining_days} hari)</span>
-                                                        </div>
-                                                        <div className="text-[10px] text-muted-foreground mt-0.5">
-                                                            s/d {item.ends_at ? new Date(item.ends_at).toLocaleDateString('id-ID') : '-'}
-                                                        </div>
-                                                    </div>
-                                                ) : item.status === 'expired' ? (
-                                                    <div className="text-destructive font-medium text-[11px] flex items-center gap-1">
-                                                        <XCircle className="w-3.5 h-3.5" />
-                                                        <span>Kedaluwarsa</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="text-muted-foreground text-[11px] flex items-center gap-1">
-                                                        <ShieldAlert className="w-3.5 h-3.5" />
-                                                        <span>Dicabut</span>
-                                                    </div>
-                                                )}
-                                            </td>
-
-                                            {/* Catatan */}
-                                            <td className="p-4 text-muted-foreground text-[11px]">
-                                                {item.notes || '-'}
-                                            </td>
-
-                                            {/* Aksi */}
-                                            <td className="p-4 text-right">
+                                            {/* 5. Aksi Kontekstual */}
+                                            <td className="py-3.5 px-4 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
-                                                    {!isBuy && (
+                                                    {/* Jika Dicabut -> Tombol Aktifkan Kembali */}
+                                                    {isRevoked ? (
                                                         <button
-                                                            onClick={() => handleOpenExtend(item)}
-                                                            className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition"
-                                                            title="Perpanjang masa sewa"
+                                                            onClick={() => setSelectedForReactivate(item)}
+                                                            className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] border border-emerald-500/30 transition flex items-center gap-1 cursor-pointer"
                                                         >
-                                                            + Perpanjang
+                                                            <RotateCcw size={12} />
+                                                            <span>Aktifkan Kembali</span>
                                                         </button>
-                                                    )}
+                                                    ) : (
+                                                        <>
+                                                            {/* Tombol Perpanjang (Jika Sewa/Berwaktu) */}
+                                                            {meta.hasEnd && (
+                                                                <button
+                                                                    onClick={() => setSelectedForExtend(item)}
+                                                                    className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition flex items-center gap-1 cursor-pointer ${
+                                                                        isExpiringOrExpired
+                                                                            ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                                                                            : 'bg-muted hover:bg-muted/80 text-foreground border border-border'
+                                                                    }`}
+                                                                >
+                                                                    <Clock size={12} />
+                                                                    <span>Perpanjang</span>
+                                                                </button>
+                                                            )}
 
-                                                    {!item.is_revoked && (
-                                                        <button
-                                                            onClick={() => handleOpenRevoke(item)}
-                                                            className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-destructive/20 bg-destructive/5 hover:bg-destructive/10 text-destructive transition"
-                                                            title="Cabut hak akses kitab ini"
-                                                        >
-                                                            Cabut
-                                                        </button>
+                                                            {/* Tombol Cabut Akses */}
+                                                            <button
+                                                                onClick={() => setSelectedForRevoke(item)}
+                                                                className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] border border-rose-500/20 transition flex items-center gap-1 cursor-pointer"
+                                                                title="Cabut Hak Akses Kitab"
+                                                            >
+                                                                <ShieldAlert size={12} />
+                                                                <span>Cabut</span>
+                                                            </button>
+                                                        </>
                                                     )}
                                                 </div>
                                             </td>
@@ -385,115 +580,138 @@ const AdminAccessPage = () => {
                             </tbody>
                         </table>
                     </div>
-                )}
-            </div>
 
-            {/* Modal Perpanjang Masa Sewa */}
-            {isExtendModalOpen && selectedItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="relative w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl p-6 space-y-4">
-                        <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                            <Clock className="w-5 h-5 text-primary" />
-                            <span>Perpanjang Masa Sewa Kitab</span>
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                            Perpanjang akses <b>{selectedItem.book_title || selectedItem.book_slug}</b> untuk <b>{selectedItem.user_name || selectedItem.user_email}</b>.
-                        </p>
+                    {/* Mobile Card View (Optimized for Phones) */}
+                    <div className="grid grid-cols-1 gap-3 md:hidden">
+                        {filteredList.map((item) => {
+                            const meta = item._meta;
+                            const isRevoked = meta.statusKey === 'revoked';
+                            const isExpiringOrExpired = meta.statusKey === 'expiring_soon' || meta.statusKey === 'expired';
 
-                        <div className="space-y-2">
-                            <label className="text-xs font-semibold text-foreground">Tambah Durasi</label>
-                            <div className="grid grid-cols-3 gap-2">
-                                {[
-                                    { days: 7, label: '+7 Hari' },
-                                    { days: 30, label: '+30 Hari (1 Bulan)' },
-                                    { days: 90, label: '+90 Hari (3 Bulan)' },
-                                ].map(p => (
-                                    <button
-                                        key={p.days}
-                                        type="button"
-                                        onClick={() => setExtendDays(p.days)}
-                                        className={`p-2 text-center rounded-lg border text-xs font-semibold transition ${
-                                            extendDays === p.days
-                                                ? 'border-primary bg-primary text-primary-foreground'
-                                                : 'border-border bg-card text-muted-foreground hover:bg-muted'
-                                        }`}
-                                    >
-                                        {p.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                            return (
+                                <div key={item.id} className="p-4 rounded-3xl bg-card border border-border shadow-xs space-y-3">
+                                    {/* Header: Santri & Book */}
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="space-y-1">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <Link 
+                                                    to={`/admin/users?focus=${item.user_id}`}
+                                                    className="font-bold text-foreground text-sm flex items-center gap-1"
+                                                >
+                                                    <span>{item.user_name || item.user_email}</span>
+                                                    <ExternalLink size={12} className="text-primary" />
+                                                </Link>
+                                                {item.is_pro && (
+                                                    <VIPBadge isPro={item.is_pro} proExpiresAt={item.pro_expires_at} />
+                                                )}
+                                            </div>
+                                            <span className="text-xs text-muted-foreground font-mono block">
+                                                {item.user_email}
+                                            </span>
+                                        </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-2">
-                            <button
-                                onClick={() => setIsExtendModalOpen(false)}
-                                disabled={actionLoading}
-                                className="px-4 py-2 text-xs font-semibold rounded-xl border border-border hover:bg-muted transition text-muted-foreground"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                onClick={handleConfirmExtend}
-                                disabled={actionLoading}
-                                className="px-4 py-2 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition flex items-center gap-2"
-                            >
-                                {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                                <span>Simpan Perpanjangan</span>
-                            </button>
-                        </div>
+                                        <StatusBadge item={item} variant="status" />
+                                    </div>
+
+                                    {/* Book info & Badges */}
+                                    <div className="p-3 rounded-2xl bg-muted/30 border border-border/60 space-y-1.5 text-xs">
+                                        <div className="flex items-center justify-between">
+                                            <span className="font-bold text-foreground flex items-center gap-1.5">
+                                                <BookOpen size={13} className="text-primary" />
+                                                <span>{meta.bookTitleLatin}</span>
+                                            </span>
+                                            <StatusBadge item={item} variant="type" />
+                                        </div>
+                                        <span className="text-[11px] text-muted-foreground block">
+                                            {meta.hasEnd ? `Waktu Berakhir: ${meta.formattedEndsAt}` : 'Akses Kitab Permanen'}
+                                        </span>
+                                    </div>
+
+                                    {/* Reason if revoked */}
+                                    {isRevoked && (
+                                        <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 text-xs">
+                                            <strong className="block text-[11px]">Alasan Pencabutan:</strong>
+                                            <span>{item.notes || 'Dicabut oleh admin'}</span>
+                                        </div>
+                                    )}
+
+                                    {/* Action Buttons Full Width */}
+                                    <div className="flex items-center gap-2 pt-1">
+                                        {isRevoked ? (
+                                            <button
+                                                onClick={() => setSelectedForReactivate(item)}
+                                                className="w-full py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-500/30 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                            >
+                                                <RotateCcw size={14} />
+                                                <span>Aktifkan Kembali Akses</span>
+                                            </button>
+                                        ) : (
+                                            <>
+                                                {meta.hasEnd && (
+                                                    <button
+                                                        onClick={() => setSelectedForExtend(item)}
+                                                        className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                                                            isExpiringOrExpired
+                                                                ? 'bg-amber-600 text-white shadow-xs'
+                                                                : 'bg-muted text-foreground border border-border'
+                                                        }`}
+                                                    >
+                                                        <Clock size={14} />
+                                                        <span>Perpanjang</span>
+                                                    </button>
+                                                )}
+                                                <button
+                                                    onClick={() => setSelectedForRevoke(item)}
+                                                    className="flex-1 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-500/20 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                                >
+                                                    <ShieldAlert size={14} />
+                                                    <span>Cabut Akses</span>
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-                </div>
+                </>
             )}
 
-            {/* Modal Cabut Hak Akses */}
-            {isRevokeModalOpen && selectedItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="relative w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl p-6 space-y-4">
-                        <h3 className="text-base font-bold text-destructive flex items-center gap-2">
-                            <ShieldAlert className="w-5 h-5" />
-                            <span>Konfirmasi Pencabutan Akses</span>
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                            Apakah Anda yakin ingin mencabut akses <b>{selectedItem.book_title || selectedItem.book_slug}</b> dari <b>{selectedItem.user_name || selectedItem.user_email}</b>?
-                        </p>
+            {/* Modals & Action Dialogs */}
+            <ExtendAccessModal
+                isOpen={Boolean(selectedForExtend)}
+                onClose={() => setSelectedForExtend(null)}
+                onExtend={handleExtend}
+                entitlement={selectedForExtend}
+                loading={actionLoading}
+            />
 
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-foreground">Alasan Pencabutan (Opsional)</label>
-                            <input
-                                type="text"
-                                placeholder="Contoh: Permintaan pembatalan, pelanggaran hak cipta..."
-                                value={revokeReason}
-                                onChange={(e) => setRevokeReason(e.target.value)}
-                                className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-destructive/20"
-                            />
-                        </div>
+            <RevokeAccessModal
+                isOpen={Boolean(selectedForRevoke)}
+                onClose={() => setSelectedForRevoke(null)}
+                onRevoke={handleRevoke}
+                entitlement={selectedForRevoke}
+                loading={actionLoading}
+            />
 
-                        <div className="flex items-center justify-end gap-2 pt-2">
-                            <button
-                                onClick={() => setIsRevokeModalOpen(false)}
-                                disabled={actionLoading}
-                                className="px-4 py-2 text-xs font-semibold rounded-xl border border-border hover:bg-muted transition text-muted-foreground"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                onClick={handleConfirmRevoke}
-                                disabled={actionLoading}
-                                className="px-4 py-2 text-xs font-bold rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm transition flex items-center gap-2"
-                            >
-                                {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                                <span>Ya, Cabut Akses</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDialog
+                isOpen={Boolean(selectedForReactivate)}
+                onClose={() => setSelectedForReactivate(null)}
+                onConfirm={handleReactivate}
+                title="Aktifkan Kembali Hak Akses?"
+                message={`Apakah Anda yakin ingin mengaktifkan kembali hak akses kitab ${formatBookTitleLatin(selectedForReactivate?.book_slug)} untuk santri ${selectedForReactivate?.user_name || selectedForReactivate?.user_email}?`}
+                confirmText="Ya, Aktifkan Kembali"
+                variant="success"
+                loading={actionLoading}
+            />
 
-            {/* Modal Beri Hak Akses / Hibah */}
             <GrantAccessModal
-                isOpen={isGrantModalOpen}
-                onClose={() => setIsGrantModalOpen(false)}
-                onSuccess={loadData}
+                isOpen={isGrantOpen}
+                onClose={() => setIsGrantOpen(false)}
+                onSuccess={() => {
+                    setIsGrantOpen(false);
+                    loadData();
+                }}
             />
         </div>
     );

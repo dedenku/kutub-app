@@ -10,14 +10,12 @@ import {
     ChevronDown, 
     ChevronUp, 
     Heading1, 
-    BookOpen, 
-    Layers, 
-    Type, 
     Languages, 
     Scale, 
-    FileText, 
-    CheckCircle2, 
-    Eye 
+    Eye,
+    Plus,
+    X,
+    CheckSquare
 } from 'lucide-react';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
@@ -48,36 +46,89 @@ const parseLogatSymbols = (simbolLogatProp) => {
 };
 
 const getLogatPositionClasses = (position) => {
-    const p = (position || 'top-right').toLowerCase().trim();
-    switch (p) {
-        case 'top-right':
-        case 'tr':
-            return 'top-0 right-0 translate-x-1/2 -translate-y-1/2';
+    switch (position) {
         case 'top-left':
-        case 'tl':
-            return 'top-0 left-0 -translate-x-1/2 -translate-y-1/2';
-        case 'bottom-right':
-        case 'br':
-            return 'bottom-0 right-0 translate-x-1/2 translate-y-1/2';
-        case 'bottom-left':
-        case 'bl':
-            return 'bottom-0 left-0 -translate-x-1/2 translate-y-1/2';
+            return '-top-3.5 -left-2';
+        case 'top-center':
         case 'top':
-        case 't':
-            return 'top-0 left-1/2 -translate-x-1/2 -translate-y-1/2';
+            return '-top-4 left-1/2 -translate-x-1/2';
+        case 'top-right':
+            return '-top-3.5 -right-2';
+        case 'bottom-left':
+            return '-bottom-3.5 -left-2';
+        case 'bottom-center':
         case 'bottom':
-        case 'b':
-            return 'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2';
+            return '-bottom-4 left-1/2 -translate-x-1/2';
+        case 'bottom-right':
+            return '-bottom-3.5 -right-2';
         default:
-            return 'top-0 right-0 translate-x-1/2 -translate-y-1/2';
+            return '-top-3.5 -right-2';
     }
+};
+
+// Helper normalisasi tasykil options ke array
+const normalizeTasykilOptions = (opts) => {
+    if (!opts) return [];
+    if (Array.isArray(opts)) return opts.map(s => String(s || '').trim()).filter(Boolean);
+    if (typeof opts === 'string') {
+        return opts.split(',').map(s => s.trim()).filter(Boolean);
+    }
+    return [];
+};
+
+// Helper pembersih harakat akhir untuk variasi otomatis
+const stripEndHarakat = (text) => {
+    if (!text) return '';
+    return text.replace(/[\u064B-\u0650\u0652]+$/g, '');
+};
+
+// Generator Variasi Harakat Otomatis
+const generateHarakatOptions = (baseWord, type = 'isim') => {
+    if (!baseWord) return [];
+    const cleanBase = stripEndHarakat(baseWord.trim());
+    let variations = [];
+    
+    if (type === 'isim') {
+        // Rafa (Dhammah), Nashab (Fathah), Jar (Kasrah)
+        variations = [
+            cleanBase + '\u064F',
+            cleanBase + '\u064E',
+            cleanBase + '\u0650'
+        ];
+    } else if (type === 'tanwin') {
+        // Dammatain, Fathatain, Kasratain
+        variations = [
+            cleanBase + '\u064C',
+            cleanBase + '\u064B',
+            cleanBase + '\u064D'
+        ];
+    } else if (type === 'fiil') {
+        // Rafa (Dhammah), Nashab (Fathah), Jazm (Sukun)
+        variations = [
+            cleanBase + '\u064F',
+            cleanBase + '\u064E',
+            cleanBase + '\u0652'
+        ];
+    } else if (type === 'all4') {
+        // 4 Harakat Dasar
+        variations = [
+            cleanBase + '\u064F',
+            cleanBase + '\u064E',
+            cleanBase + '\u0650',
+            cleanBase + '\u0652'
+        ];
+    }
+
+    const correctWord = baseWord.trim();
+    return Array.from(new Set(variations.filter(v => v !== correctWord)));
 };
 
 const WordInspector = ({
     word,
     selectedWordLoc,
-    wordIndexInChapter = 0,
-    totalWords = 0,
+    wordIndexInChapter,
+    totalWords,
+    onAddWord,
     onUpdateWord,
     onApplyToAllSimilar,
     onNavigatePrev,
@@ -85,22 +136,23 @@ const WordInspector = ({
     onJumpNextEmpty,
     onDeleteWord
 }) => {
-    // Tab Mode Kerja: 'makna' | 'nahwu' | 'format'
+    // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format'
     const [inspectorTab, setInspectorTab] = useState('makna');
     const [pegonTab, setPegonTab] = useState('id'); // 'id' | 'su' | 'jv'
     const [previewShowGundul, setPreviewShowGundul] = useState(false);
     const [isSyairAccordionOpen, setIsSyairAccordionOpen] = useState(false);
+    const [customOptionInput, setCustomOptionInput] = useState('');
 
     if (!word || !selectedWordLoc) {
         return (
-            <div className="bg-card border border-border rounded-3xl p-8 text-center text-muted-foreground space-y-3 sticky top-4 shadow-xs">
+            <div className="bg-card border border-border rounded-3xl p-8 text-center text-muted-foreground space-y-3 shadow-xs h-full flex flex-col justify-center items-center">
                 <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
                     <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
                     <h4 className="text-sm font-bold text-foreground">Pilih Sebuah Kata</h4>
                     <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                        Klik kata mana saja di editor naskah untuk membuka panel rincian terjemah, makna gandul, logat, dan format struktur.
+                        Klik kata mana saja di editor naskah untuk membuka panel rincian terjemah, makna gandul, mode tasykil, dan format struktur.
                     </p>
                 </div>
             </div>
@@ -140,10 +192,14 @@ const WordInspector = ({
         : (word.terjemahan || '');
 
     const currentLogat = Array.isArray(word.simbol_logat)
-        ? word.simbol_logat.map(s => typeof s === 'object' ? `${s.position || 'top-right'}:${s.symbol || ''}` : s).join(', ')
+        ? word.simbol_logat.map(s => typeof s === 'object' ? (s.position || 'top-right') + ':' + (s.symbol || '') : s).join(', ')
         : (word.simbol_logat || word.simbolLogat || '');
 
     const parsedLogatList = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
+
+    // Opsi Mode Tasykil
+    const currentTasykilOptions = normalizeTasykilOptions(word.tasykil_options);
+    const isTasykilActive = currentTasykilOptions.length > 0;
 
     // Terapkan Token Standar XLSX & Judul secara atomik
     const applyToken = (type) => {
@@ -228,48 +284,107 @@ const WordInspector = ({
     // Palet Logat Tematik Terstruktur
     const logatGroups = [
         {
-            category: 'Marfu\'at (Rafa\')',
+            category: "Marfu'at (Rafa')",
             color: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30',
             items: [
                 { label: 'U. (Mubtada)', val: 'top-right:U.' },
                 { label: 'Or (Khabar)', val: 'top-right:Or' },
-                { label: 'U? (Fa\'il)', val: 'top-right:U?' },
-                { label: 'U+ (Naibul Fa\'il)', val: 'top-right:U+' }
+                { label: "U? (Fa'il)", val: 'top-right:U?' },
+                { label: "U+ (Naibul Fa'il)", val: 'top-right:U+' }
             ]
         },
         {
             category: 'Manshubat (Nashab)',
-            color: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30',
+            color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30',
             items: [
-                { label: 'U.U? (Maf\'ul)', val: 'top-right:U.U?' },
-                { label: 'UU? (Hal)', val: 'top-right:UU?' },
-                { label: 'O (Tamyiz)', val: 'top-right:O' },
-                { label: 'O, (Zharf)', val: 'top-right:O,' }
+                { label: "E (Maf'ul Bih)", val: 'top-right:E' },
+                { label: 'H (Hal)', val: 'top-right:H' },
+                { label: 'T (Tamyiz)', val: 'top-right:T' },
+                { label: 'D (Dhorof)', val: 'top-right:D' },
+                { label: "M (Maf'ul Muthlaq)", val: 'top-right:M' }
             ]
         },
         {
-            category: 'Majrurat & Tawabi\'',
-            color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30',
+            category: 'Majrurat & Majzumat (Khafadh & Jazm)',
+            color: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30',
             items: [
-                { label: 'U.O O U? OU,USU (Mudhaf Ilaih)', val: 'top-right:U.O ' },
-                { label: 'J. (Jawab)', val: 'top-right:J.' }
+                { label: 'I (Mudhaf Ilaih)', val: 'top-right:I' },
+                { label: 'J (Majrur Harf)', val: 'top-right:J' },
+                { label: "Jz (Fi'il Majzum)", val: 'top-right:Jz' }
+            ]
+        },
+        {
+            category: "Tawabi' & Tambahan",
+            color: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30',
+            items: [
+                { label: "N (Na'at/Sifat)", val: 'top-right:N' },
+                { label: 'A (Athaf)', val: 'top-right:A' },
+                { label: 'Tk (Taukid)', val: 'top-right:Tk' },
+                { label: 'B (Badal)', val: 'top-right:B' },
+                { label: "M (Muta'alliq Bawah)", val: 'bottom:M' }
             ]
         }
     ];
 
-    const handleAddLogatShortcut = (val) => {
-        let existing = currentLogat.trim();
-        if (!existing) {
-            onUpdateWord('simbol_logat', val);
-        } else if (!existing.includes(val)) {
-            onUpdateWord('simbol_logat', `${existing}, ${val}`);
+    const handleAddLogatShortcut = (symbolCode) => {
+        let currentArr = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
+        const incoming = parseLogatSymbols(symbolCode);
+        
+        incoming.forEach(inc => {
+            const existsIndex = currentArr.findIndex(x => x.position === inc.position);
+            if (existsIndex !== -1) {
+                currentArr[existsIndex] = inc;
+            } else {
+                currentArr.push(inc);
+            }
+        });
+
+        const newStr = currentArr.map(s => s.position + ':' + s.symbol).join(', ');
+        onUpdateWord('simbol_logat', newStr);
+    };
+
+    // Handler Toggle Mode Tasykil
+    const handleToggleTasykil = () => {
+        if (isTasykilActive) {
+            onUpdateWord('tasykil_options', []);
+        } else {
+            const defaultOpts = generateHarakatOptions(rawArab || 'كلمة', 'isim');
+            onUpdateWord('tasykil_options', defaultOpts.length > 0 ? defaultOpts : ['َ', 'ِ']);
         }
     };
 
+    // Handler Generate Pilihan Otomatis
+    const handleApplyGeneratedOptions = (type) => {
+        const opts = generateHarakatOptions(rawArab, type);
+        if (opts.length > 0) {
+            onUpdateWord('tasykil_options', opts);
+        }
+    };
+
+    // Handler Tambah Opsi Harakat Custom
+    const handleAddCustomOption = (e) => {
+        e?.preventDefault();
+        const trimmed = customOptionInput.trim();
+        if (!trimmed) return;
+        
+        const existing = [...currentTasykilOptions];
+        if (!existing.includes(trimmed) && trimmed !== rawArab) {
+            existing.push(trimmed);
+            onUpdateWord('tasykil_options', existing);
+        }
+        setCustomOptionInput('');
+    };
+
+    // Handler Hapus Satu Opsi
+    const handleRemoveOption = (optToRemove) => {
+        const updated = currentTasykilOptions.filter(o => o !== optToRemove);
+        onUpdateWord('tasykil_options', updated);
+    };
+
     return (
-        <div className="bg-card border border-border rounded-3xl shadow-sm sticky top-4 max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden transition-all">
+        <div className="h-full flex flex-col bg-card border border-border rounded-3xl overflow-hidden shadow-xs relative">
             {/* 1. HEADER INSPECTOR (PINNED / TETAP DI ATAS) */}
-            <div className="p-4 border-b border-border bg-card/95 backdrop-blur-xs shrink-0 flex items-center justify-between z-10">
+            <div className="p-3.5 md:p-4 border-b border-border bg-card/95 backdrop-blur-xs shrink-0 flex items-center justify-between z-10">
                 <div className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                         {wordIndexInChapter + 1}
@@ -311,7 +426,65 @@ const WordInspector = ({
                 </div>
             </div>
 
-            {/* 2. BODY SCROLLABLE DENGAN SCROLLBAR SENDIRI */}
+            {/* 2. TAB SWITCHER (PINNED / TETAP DI ATAS) */}
+            <div className="p-2 border-b border-border bg-muted/20 shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <button
+                    type="button"
+                    onClick={() => setInspectorTab('makna')}
+                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                        inspectorTab === 'makna'
+                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                    )}
+                >
+                    <Languages className="w-3.5 h-3.5 text-primary" />
+                    <span>Makna</span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setInspectorTab('nahwu')}
+                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                        inspectorTab === 'nahwu'
+                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                    )}
+                >
+                    <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Nahwu</span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setInspectorTab('tasykil')}
+                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap relative ' + (
+                        inspectorTab === 'tasykil'
+                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                    )}
+                >
+                    <CheckSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <span>Tasykil</span>
+                    {isTasykilActive && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block"></span>
+                    )}
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setInspectorTab('format')}
+                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                        inspectorTab === 'format'
+                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                    )}
+                >
+                    <Heading1 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Format</span>
+                </button>
+            </div>
+
+            {/* 3. BODY SCROLLABLE DENGAN SCROLLBAR SENDIRI */}
             <div className="p-4 md:p-5 overflow-y-auto overscroll-contain space-y-4 flex-1 [scrollbar-width:thin]">
                 {/* MINI HERO PREVIEW LIVE (KATA ARAB + SIMBOL LOGAT + MAKNA GANDUL) */}
                 <div className="bg-gradient-to-b from-primary/5 to-muted/30 border border-primary/20 rounded-2xl p-4 text-center space-y-2 relative overflow-hidden">
@@ -343,8 +516,8 @@ const WordInspector = ({
                             {parsedLogatList.map((lg, idx) => (
                                 <span
                                     key={idx}
-                                    className={`absolute ${getLogatPositionClasses(lg.position)} px-1 py-0.2 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10`}
-                                    title={`Simbol: ${lg.symbol} (${lg.position})`}
+                                    className={'absolute ' + getLogatPositionClasses(lg.position) + ' px-1 py-0.2 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10'}
+                                    title={'Simbol: ' + lg.symbol + ' (' + lg.position + ')'}
                                 >
                                     {lg.symbol}
                                 </span>
@@ -359,117 +532,111 @@ const WordInspector = ({
                                 <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 font-sans">
                                     {currentPegonText}
                                 </span>
-                                <span className="text-[9px] font-bold text-muted-foreground ml-1.5 uppercase tracking-wider">
-                                    ({pegonTab === 'su' ? 'Sunda' : pegonTab === 'jv' ? 'Jawa' : 'Indonesia'})
-                                </span>
                             </div>
                         </div>
-                    ) : (
-                        <span className="text-[10px] text-muted-foreground/60 italic block">
-                            (Belum ada makna gandul pegon)
-                        </span>
-                    )}
+                    ) : null}
 
-                    {/* Terjemahan Kata Singkat */}
-                    {currentTrans && (
-                        <div className="text-[11px] text-muted-foreground font-medium truncate max-w-xs mx-auto">
-                            Arti: <strong className="text-foreground">"{currentTrans}"</strong>
+                    {/* Simulasi Popover Pilihan Harakat jika di Tab Tasykil */}
+                    {inspectorTab === 'tasykil' && isTasykilActive && (
+                        <div className="mt-2 pt-2 border-t border-border/40 text-center animate-in fade-in">
+                            <span className="text-[10px] text-muted-foreground block mb-1.5 font-bold">
+                                Pratinjau Popover Soal Latihan:
+                            </span>
+                            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-card/90 border border-indigo-500/30 rounded-xl shadow-xs">
+                                <span className="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-arabic font-bold" title="Kunci Benar">
+                                    {rawArab}
+                                </span>
+                                {currentTasykilOptions.map((opt, oIdx) => (
+                                    <span key={oIdx} className="px-2 py-0.5 bg-muted border border-border text-foreground rounded-lg text-xs font-arabic" title="Pilihan Pengecoh">
+                                        {opt}
+                                    </span>
+                                ))}
+                            </div>
                         </div>
                     )}
                 </div>
 
-                {/* Input Cepat Kata Berharakat & Gundul */}
-                <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label className="text-[10px] font-bold text-muted-foreground block mb-1">
-                            Kata Berharakat
-                        </label>
-                        <input
-                            type="text"
-                            dir="rtl"
-                            value={word.berharakat || word.arab || word.arabic || ''}
-                            onChange={(e) => onUpdateWord('berharakat', e.target.value)}
-                            placeholder="مُقَدَّمَةٌ"
-                            className="w-full px-3 py-1.5 bg-background border border-border rounded-xl text-base font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        />
+                {/* EDIT TEKS ARAB DASAR & AKSI KATA */}
+                <div className="bg-muted/30 p-3 rounded-2xl border border-border space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                        <div>
+                            <label className="text-[10px] font-bold text-muted-foreground block mb-1">
+                                Teks Berharakat
+                            </label>
+                            <input
+                                type="text"
+                                dir="rtl"
+                                value={word.berharakat || word.arab || word.arabic || ''}
+                                onChange={(e) => onUpdateWord('berharakat', e.target.value)}
+                                placeholder="الْكَلِمَةُ"
+                                className="w-full px-3 py-1.5 bg-background border border-border rounded-xl text-base font-arabic font-bold text-foreground text-center focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[10px] font-bold text-muted-foreground block mb-1">
+                                Teks Gundul
+                            </label>
+                            <input
+                                type="text"
+                                dir="rtl"
+                                value={word.gundul || ''}
+                                onChange={(e) => onUpdateWord('gundul', e.target.value)}
+                                placeholder="الكلمة"
+                                className="w-full px-3 py-1.5 bg-background border border-border rounded-xl text-base font-arabic text-muted-foreground text-center focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                        </div>
                     </div>
-                    <div>
-                        <label className="text-[10px] font-bold text-muted-foreground block mb-1">
-                            Kata Gundul
-                        </label>
-                        <input
-                            type="text"
-                            dir="rtl"
-                            value={word.gundul || ''}
-                            onChange={(e) => onUpdateWord('gundul', e.target.value)}
-                            placeholder="مقدمة"
-                            className="w-full px-3 py-1.5 bg-background border border-border rounded-xl text-sm font-arabic text-muted-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        />
+
+                    {/* Toolbar Aksi Kata: Tambah Kanan/Kiri & Hapus */}
+                    <div className="flex items-center justify-between pt-1 border-t border-border/40 text-xs">
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                onClick={() => onAddWord(pIndex, wIndex)}
+                                className="px-2.5 py-1 bg-background hover:bg-muted border border-border rounded-xl text-[11px] font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 cursor-pointer"
+                                title="Tambah Kata di Depan (Kanan Arab)"
+                            >
+                                <Plus className="w-3 h-3 text-primary" />
+                                <span>+ Kanan</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onAddWord(pIndex, wIndex + 1)}
+                                className="px-2.5 py-1 bg-background hover:bg-muted border border-border rounded-xl text-[11px] font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 cursor-pointer"
+                                title="Tambah Kata di Belakang (Kiri Arab)"
+                            >
+                                <Plus className="w-3 h-3 text-primary" />
+                                <span>+ Kiri</span>
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => onDeleteWord(pIndex, wIndex)}
+                            className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition cursor-pointer"
+                            title="Hapus kata ini"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                        </button>
                     </div>
                 </div>
 
-                {/* TAB NAVIGASI MODE KERJA INSPECTOR */}
-                <div className="flex items-center p-1 bg-muted/60 rounded-2xl border border-border text-xs font-bold gap-1">
-                    <button
-                        type="button"
-                        onClick={() => setInspectorTab('makna')}
-                        className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                            inspectorTab === 'makna'
-                                ? 'bg-background text-foreground shadow-2xs border border-border/50'
-                                : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                        <Languages className="w-3.5 h-3.5 text-primary" />
-                        <span>Makna & Pegon</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setInspectorTab('nahwu')}
-                        className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                            inspectorTab === 'nahwu'
-                                ? 'bg-background text-foreground shadow-2xs border border-border/50'
-                                : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                        <Scale className="w-3.5 h-3.5 text-amber-500" />
-                        <span>Nahwu & Logat</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setInspectorTab('format')}
-                        className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                            inspectorTab === 'format'
-                                ? 'bg-background text-foreground shadow-2xs border border-border/50'
-                                : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                        <Type className="w-3.5 h-3.5 text-purple-500" />
-                        <span>Format</span>
-                        {isSpecialToken && (
-                            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-                        )}
-                    </button>
-                </div>
-
-                {/* TAB 1: MAKNA & PEGON (PENERJEMAHAN) */}
+                {/* TAB 1: MAKNA (TERJEMAHAN, GANDUL/PEGON, KAMUS) */}
                 {inspectorTab === 'makna' && (
                     <div className="space-y-3.5 animate-in fade-in">
-                        {/* Terjemahan Kata Indonesia */}
+                        {/* Terjemahan Indonesia */}
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <label className="text-[11px] font-bold text-muted-foreground">
-                                    Terjemahan Kata (Indonesia)
+                                    Terjemahan Indonesia (Kata Per Kata)
                                 </label>
                                 {word.gundul && (
                                     <button
                                         type="button"
                                         onClick={() => onApplyToAllSimilar(word.gundul, currentTrans || word.pegon_id || word.pegon)}
-                                        className="text-[10px] text-primary hover:underline font-bold flex items-center gap-0.5 cursor-pointer"
-                                        title="Salin arti ini ke semua kata yang sama di bab ini"
+                                        className="text-[10px] text-primary hover:underline cursor-pointer"
+                                        title="Salin terjemahan ini ke semua kata yang sama"
                                     >
-                                        <Zap className="w-2.5 h-2.5" />
                                         Terapkan ke semua "{word.gundul}"
                                     </button>
                                 )}
@@ -478,42 +645,43 @@ const WordInspector = ({
                                 type="text"
                                 value={currentTrans}
                                 onChange={(e) => onUpdateWord('terjemahan', e.target.value)}
-                                placeholder="Terjemahan kata Indonesia..."
+                                placeholder="Contoh: pujian, yang maha pemurah..."
                                 className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                             />
                         </div>
 
-                        {/* Makna Gandul Pegon dengan Switcher 3 Bahasa */}
+                        {/* Makna Gandul / Pegon */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <label className="text-[11px] font-bold text-muted-foreground">
-                                    Makna Gandul (Pegon)
+                                <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                    <span>Makna Gandul (Pegon Pesantren)</span>
                                 </label>
-                                <div className="flex items-center p-0.5 bg-muted rounded-xl text-[10px] font-bold">
+                                
+                                <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg text-[10px]">
                                     <button
                                         type="button"
                                         onClick={() => setPegonTab('id')}
-                                        className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
-                                            pegonTab === 'id' ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
-                                        }`}
+                                        className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
+                                            pegonTab === 'id' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
+                                        )}
                                     >
-                                        Indonesia
+                                        Indo
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setPegonTab('su')}
-                                        className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
-                                            pegonTab === 'su' ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
-                                        }`}
+                                        className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
+                                            pegonTab === 'su' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
+                                        )}
                                     >
                                         Sunda
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setPegonTab('jv')}
-                                        className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
-                                            pegonTab === 'jv' ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
-                                        }`}
+                                        className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
+                                            pegonTab === 'jv' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
+                                        )}
                                     >
                                         Jawa
                                     </button>
@@ -523,12 +691,12 @@ const WordInspector = ({
                             {pegonTab === 'id' && (
                                 <input
                                     type="text"
-                                    value={word.pegon_id ?? word.pegon ?? ''}
+                                    value={word.pegon_id || word.pegon || ''}
                                     onChange={(e) => {
                                         onUpdateWord('pegon_id', e.target.value);
                                         onUpdateWord('pegon', e.target.value);
                                     }}
-                                    placeholder="Makna gandul Indonesia (contoh: utawi iki iku)..."
+                                    placeholder="Makna gandul Bahasa Indonesia (contoh: utawi sekabehane puji)..."
                                     className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                                 />
                             )}
@@ -536,9 +704,9 @@ const WordInspector = ({
                             {pegonTab === 'su' && (
                                 <input
                                     type="text"
-                                    value={word.pegon_su ?? ''}
+                                    value={word.pegon_su || ''}
                                     onChange={(e) => onUpdateWord('pegon_su', e.target.value)}
-                                    placeholder="Makna gandul Sunda (contoh: ari ieu eta)..."
+                                    placeholder="Makna gandul Bahasa Sunda (contoh: ari sadayana puji)..."
                                     className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                                 />
                             )}
@@ -546,9 +714,9 @@ const WordInspector = ({
                             {pegonTab === 'jv' && (
                                 <input
                                     type="text"
-                                    value={word.pegon_jv ?? ''}
+                                    value={word.pegon_jv || ''}
                                     onChange={(e) => onUpdateWord('pegon_jv', e.target.value)}
-                                    placeholder="Makna gandul Jawa (contoh: utawi iki iku)..."
+                                    placeholder="Makna gandul Bahasa Jawa (contoh: utawi sekabehane puji)..."
                                     className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                                 />
                             )}
@@ -618,8 +786,8 @@ const WordInspector = ({
                                                     key={sIdx}
                                                     type="button"
                                                     onClick={() => handleAddLogatShortcut(sc.val)}
-                                                    className={`px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer ${grp.color}`}
-                                                    title={`Tambahkan ${sc.label}`}
+                                                    className={'px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer ' + grp.color}
+                                                    title={'Tambahkan ' + sc.label}
                                                 >
                                                     {sc.label}
                                                 </button>
@@ -646,7 +814,184 @@ const WordInspector = ({
                     </div>
                 )}
 
-                {/* TAB 3: FORMAT & STRUKTUR (JUDUL & SYAIR) */}
+                {/* TAB 3: MODE TASYKIL (LATIHAN & KUIS HARAKAT) */}
+                {inspectorTab === 'tasykil' && (
+                    <div className="space-y-3.5 animate-in fade-in">
+                        {/* Toggle Status Latihan Mode Tasykil */}
+                        <div className="p-3.5 bg-muted/40 border border-border rounded-2xl flex items-center justify-between gap-3">
+                            <div>
+                                <h5 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                    <CheckSquare className="w-4 h-4 text-indigo-500" />
+                                    <span>Latihan Mode Tasykil</span>
+                                </h5>
+                                <p className="text-[11px] text-muted-foreground mt-0.5">
+                                    {isTasykilActive 
+                                        ? 'Kata ini aktif diuji pada Mode Tasykil santri' 
+                                        : 'Nonaktif (kata tidak muncul sebagai soal kuis)'}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={handleToggleTasykil}
+                                className={'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ' + (
+                                    isTasykilActive ? 'bg-indigo-600' : 'bg-muted-foreground/30'
+                                )}
+                            >
+                                <span
+                                    className={'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ' + (
+                                        isTasykilActive ? 'translate-x-5' : 'translate-x-0'
+                                    )}
+                                />
+                            </button>
+                        </div>
+
+                        {isTasykilActive ? (
+                            <div className="space-y-3.5 animate-in fade-in">
+                                {/* Kunci Jawaban Benar */}
+                                <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-between">
+                                    <div>
+                                        <span className="text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300 block">
+                                            Kunci Jawaban Benar
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Diambil dari teks berharakat
+                                        </span>
+                                    </div>
+                                    <span className="font-arabic text-xl font-bold text-emerald-700 dark:text-emerald-300 px-3 py-1 bg-background/80 rounded-xl border border-emerald-500/20" dir="rtl">
+                                        {rawArab || '...'}
+                                    </span>
+                                </div>
+
+                                {/* Generator Pilihan Pengecoh Cepat */}
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                                        Generate Pilihan Cepat (Otomatis):
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleApplyGeneratedOptions('isim')}
+                                            className="p-2 rounded-xl border border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold transition text-left cursor-pointer"
+                                            title="Generate Harakat Isim (ُ / َ / ِ)"
+                                        >
+                                            <span>🔤 Isim (ُ / َ / ِ)</span>
+                                            <span className="block text-[9px] text-muted-foreground font-normal">Rafa', Nashab, Jar</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleApplyGeneratedOptions('tanwin')}
+                                            className="p-2 rounded-xl border border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold transition text-left cursor-pointer"
+                                            title="Generate Tanwin (ٌ / ً / ٍ)"
+                                        >
+                                            <span>✨ Tanwin (ٌ / ً / ٍ)</span>
+                                            <span className="block text-[9px] text-muted-foreground font-normal">Dammatain, Fathatain</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleApplyGeneratedOptions('fiil')}
+                                            className="p-2 rounded-xl border border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold transition text-left cursor-pointer"
+                                            title="Generate Harakat Fi'il (ُ / َ / ْ)"
+                                        >
+                                            <span>⚙️ Fi'il (ُ / َ / ْ)</span>
+                                            <span className="block text-[9px] text-muted-foreground font-normal">Rafa', Nashab, Jazm</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleApplyGeneratedOptions('all4')}
+                                            className="p-2 rounded-xl border border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold transition text-left cursor-pointer"
+                                            title="Generate 4 Harakat Standar (ُ / َ / ِ / ْ)"
+                                        >
+                                            <span>🎯 4 Harakat Lengkap</span>
+                                            <span className="block text-[9px] text-muted-foreground font-normal">ُ / َ / ِ / ْ</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Form Tambah Opsi Harakat Custom */}
+                                <form onSubmit={handleAddCustomOption} className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-muted-foreground block">
+                                        Tambah Opsi Harakat Custom
+                                    </label>
+                                    <div className="flex items-center gap-1.5">
+                                        <input
+                                            type="text"
+                                            dir="rtl"
+                                            value={customOptionInput}
+                                            onChange={(e) => setCustomOptionInput(e.target.value)}
+                                            placeholder="Ketik kata berharakat lain..."
+                                            className="flex-1 px-3.5 py-1.5 bg-background border border-border rounded-xl text-base font-arabic text-foreground text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={!customOptionInput.trim()}
+                                            className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+                                        >
+                                            <Plus className="w-3.5 h-3.5" />
+                                            <span>Tambah</span>
+                                        </button>
+                                    </div>
+                                </form>
+
+                                {/* Daftar Opsi Pengecoh */}
+                                <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <label className="text-[11px] font-bold text-muted-foreground">
+                                            Daftar Opsi Pilihan Santri ({currentTasykilOptions.length} Opsi):
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => onUpdateWord('tasykil_options', [])}
+                                            className="text-[10px] text-muted-foreground hover:text-destructive cursor-pointer"
+                                        >
+                                            Hapus Semua
+                                        </button>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2">
+                                        {currentTasykilOptions.map((opt, idx) => (
+                                            <div
+                                                key={idx}
+                                                className="px-3 py-1.5 bg-card border border-border rounded-xl flex items-center gap-2 shadow-2xs group hover:border-indigo-500/40 transition"
+                                            >
+                                                <span className="font-arabic text-base font-semibold text-foreground" dir="rtl">
+                                                    {opt}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveOption(opt)}
+                                                    className="text-muted-foreground hover:text-destructive transition p-0.5 rounded-md hover:bg-destructive/10 cursor-pointer"
+                                                    title="Hapus pilihan ini"
+                                                >
+                                                    <X className="w-3 h-3" />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="p-6 text-center text-muted-foreground bg-muted/20 border border-dashed border-border rounded-2xl space-y-2">
+                                <p className="text-xs font-medium">
+                                    Kata ini belum dijadikan soal kuis Mode Tasykil.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={handleToggleTasykil}
+                                    className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
+                                >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Aktifkan Soal Tasykil untuk Kata Ini</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* TAB 4: FORMAT & STRUKTUR (JUDUL & SYAIR) */}
                 {inspectorTab === 'format' && (
                     <div className="space-y-3.5 animate-in fade-in">
                         {/* Format Judul */}
@@ -672,157 +1017,173 @@ const WordInspector = ({
                                 <button
                                     type="button"
                                     onClick={() => applyToken(isPlainTitle ? 'resetNormal' : 'titlePlain')}
-                                    className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
+                                    className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
                                         isPlainTitle
                                             ? 'bg-amber-500/20 border-amber-500 text-amber-950 dark:text-amber-100 ring-2 ring-amber-500/30'
                                             : 'bg-background hover:bg-muted/60 border-border hover:border-amber-500/40 text-foreground'
-                                    }`}
+                                    )}
                                 >
-                                    <div className="flex items-center gap-1.5 font-bold text-xs">
-                                        <Heading1 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                                        <span>Judul Polos</span>
+                                    <div>
+                                        <span className="font-bold text-xs block">Judul Polos</span>
+                                        <span className="text-[10px] text-muted-foreground">Teks judul besar standar</span>
                                     </div>
-                                    <span className="text-[9px] text-muted-foreground block mt-1">
-                                        Teks tebal tanpa bingkai hias
-                                    </span>
+                                    <span className="text-[10px] font-mono mt-2 opacity-60 font-semibold">isTitle</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => applyToken(isDecoratedTitle ? 'resetNormal' : 'titleDecorated')}
-                                    className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ${
+                                    className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
                                         isDecoratedTitle
-                                            ? 'bg-primary/20 border-primary text-foreground ring-2 ring-primary/30'
-                                            : 'bg-background hover:bg-muted/60 border-border hover:border-primary/40 text-foreground'
-                                    }`}
+                                            ? 'bg-amber-500/20 border-amber-500 text-amber-950 dark:text-amber-100 ring-2 ring-amber-500/30'
+                                            : 'bg-background hover:bg-muted/60 border-border hover:border-amber-500/40 text-foreground'
+                                    )}
                                 >
-                                    <div className="flex items-center gap-1.5 font-bold text-xs">
-                                        <Sparkles className="w-3.5 h-3.5 text-primary" />
-                                        <span>Judul Hias</span>
+                                    <div>
+                                        <span className="font-bold text-xs block">Judul Dekorasi</span>
+                                        <span className="text-[10px] text-muted-foreground">Dengan border ornamen</span>
                                     </div>
-                                    <span className="text-[9px] text-muted-foreground block mt-1">
-                                        Dengan ornamen garis & bintang
-                                    </span>
+                                    <span className="text-[10px] font-mono mt-2 opacity-60 font-semibold">isDecoratedTitle</span>
                                 </button>
                             </div>
                         </div>
 
                         {/* Format Bait Syair dalam Accordion */}
-                        <div className="border border-border rounded-2xl overflow-hidden bg-muted/20">
+                        <div className="border border-border rounded-2xl overflow-hidden bg-card transition-all">
                             <button
                                 type="button"
                                 onClick={() => setIsSyairAccordionOpen(prev => !prev)}
-                                className="w-full p-3 flex items-center justify-between text-left hover:bg-muted/40 transition cursor-pointer"
+                                className="w-full p-3 bg-muted/40 hover:bg-muted/60 flex items-center justify-between text-left transition cursor-pointer"
                             >
                                 <div className="flex items-center gap-2">
                                     <ScrollText className="w-4 h-4 text-primary" />
-                                    <span className="text-xs font-bold text-foreground">Bait Syair (Standar XLSX)</span>
-                                    {isSyairToken && (
-                                        <span className="text-[9px] font-bold font-mono px-2 py-0.5 rounded-md bg-primary/10 text-primary">
-                                            {isSyairStart ? '[SYAIR]' : isSyairEnd ? '[/SYAIR]' : isDecoratedShatr ? '❖ Syathir' : isPlainShatr ? '|| Syathir' : '|||| Bait'}
+                                    <div>
+                                        <span className="text-xs font-bold text-foreground block">
+                                            Format Bait Syair / Nadhom
                                         </span>
-                                    )}
+                                        <span className="text-[10px] text-muted-foreground">
+                                            Pemisah syathr, awal/akhir bait & qasidah
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-1 text-muted-foreground">
-                                    <span className="text-[10px]">
-                                        {isSyairAccordionOpen ? 'Tutup' : 'Buka'}
-                                    </span>
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                    <span>{isSyairAccordionOpen ? 'Tutup' : 'Buka'}</span>
                                     {isSyairAccordionOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                                 </div>
                             </button>
 
                             {isSyairAccordionOpen && (
-                                <div className="p-3.5 pt-1 space-y-3 border-t border-border/60 animate-in fade-in">
+                                <div className="p-3 space-y-2.5 border-t border-border/80 bg-background/50 animate-in fade-in">
                                     <div className="grid grid-cols-2 gap-2">
+                                        {/* Awal Syair */}
                                         <button
                                             type="button"
-                                            onClick={() => applyToken(isSyairStart ? 'resetNormal' : 'startSyair')}
-                                            className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
-                                                isSyairStart
-                                                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500/30'
-                                                    : 'bg-background hover:bg-emerald-500/5 border-border hover:border-emerald-500/40 text-foreground'
-                                            }`}
+                                            onClick={() => applyToken('startSyair')}
+                                            className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
+                                                isSyairStart 
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    : 'bg-card hover:bg-muted border-border text-foreground'
+                                            )}
                                         >
-                                            <div className="flex items-center gap-1.5 font-bold text-xs">
-                                                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                                                <span>[SYAIR]</span>
+                                            <div>
+                                                <span className="font-bold text-xs block">Awal Syair</span>
+                                                <span className="text-[10px] text-muted-foreground">Mulai blok nadhom</span>
                                             </div>
-                                            <span className="text-[10px] text-muted-foreground block mt-0.5">
-                                                Awal Blok Syair
-                                            </span>
+                                            <span className="text-[10px] font-mono mt-2 opacity-60 font-semibold">[SYAIR]</span>
                                         </button>
 
+                                        {/* Pemisah Syathr Berornamen */}
                                         <button
                                             type="button"
-                                            onClick={() => applyToken(isDecoratedShatr ? 'resetNormal' : 'middleShatr')}
-                                            className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
-                                                isDecoratedShatr || isPlainShatr
-                                                    ? 'bg-amber-500/20 border-amber-500 text-amber-950 dark:text-amber-100 ring-2 ring-amber-500/30'
-                                                    : 'bg-background hover:bg-amber-500/5 border-border hover:border-amber-500/40 text-foreground'
-                                            }`}
+                                            onClick={() => applyToken('middleShatr')}
+                                            className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
+                                                isDecoratedShatr
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    : 'bg-card hover:bg-muted border-border text-foreground'
+                                            )}
                                         >
-                                            <div className="flex items-center gap-1.5 font-bold text-xs">
-                                                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                                                <span>❖ / || (Syathir)</span>
+                                            <div>
+                                                <span className="font-bold text-xs block">Pemisah Ornamen</span>
+                                                <span className="text-[10px] text-muted-foreground">Pemisah shadr & ajuz</span>
                                             </div>
-                                            <span className="text-[10px] text-muted-foreground block mt-0.5">
-                                                Tengah (Shadr ➔ 'Ajuz)
-                                            </span>
+                                            <span className="text-[10px] font-mono mt-2 opacity-60 font-semibold">❖ (|*|)</span>
                                         </button>
 
+                                        {/* Pemisah Syathr Polos */}
                                         <button
                                             type="button"
-                                            onClick={() => applyToken(isBait ? 'resetNormal' : 'endBait')}
-                                            className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
+                                            onClick={() => applyToken('middleShatrPlain')}
+                                            className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
+                                                isPlainShatr
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    : 'bg-card hover:bg-muted border-border text-foreground'
+                                            )}
+                                        >
+                                            <div>
+                                                <span className="font-bold text-xs block">Pemisah Polos</span>
+                                                <span className="text-[10px] text-muted-foreground">Pemisah garis dua</span>
+                                            </div>
+                                            <span className="text-[10px] font-mono mt-2 opacity-60 font-semibold">||</span>
+                                        </button>
+
+                                        {/* Akhir Bait */}
+                                        <button
+                                            type="button"
+                                            onClick={() => applyToken('endBait')}
+                                            className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
                                                 isBait
-                                                    ? 'bg-purple-500/20 border-purple-500 text-purple-950 dark:text-purple-100 ring-2 ring-purple-500/30'
-                                                    : 'bg-background hover:bg-purple-500/5 border-border hover:border-purple-500/40 text-foreground'
-                                            }`}
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    : 'bg-card hover:bg-muted border-border text-foreground'
+                                            )}
                                         >
-                                            <div className="flex items-center gap-1.5 font-bold text-xs">
-                                                <span className="w-2 h-2 rounded-full bg-purple-500" />
-                                                <span>|||| (Bait Baru)</span>
+                                            <div>
+                                                <span className="font-bold text-xs block">Akhir Bait</span>
+                                                <span className="text-[10px] text-muted-foreground">Ganti ke baris bait baru</span>
                                             </div>
-                                            <span className="text-[10px] text-muted-foreground block mt-0.5">
-                                                Akhir Bait / Baris Baru
-                                            </span>
+                                            <span className="text-[10px] font-mono mt-2 opacity-60 font-semibold">||||</span>
                                         </button>
 
+                                        {/* Akhir Syair */}
                                         <button
                                             type="button"
-                                            onClick={() => applyToken(isSyairEnd ? 'resetNormal' : 'endSyair')}
-                                            className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
+                                            onClick={() => applyToken('endSyair')}
+                                            className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between col-span-2 ' + (
                                                 isSyairEnd
-                                                    ? 'bg-rose-500/20 border-rose-500 text-rose-950 dark:text-rose-100 ring-2 ring-rose-500/30'
-                                                    : 'bg-background hover:bg-rose-500/5 border-border hover:border-rose-500/40 text-foreground'
-                                            }`}
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    : 'bg-card hover:bg-muted border-border text-foreground'
+                                            )}
                                         >
-                                            <div className="flex items-center gap-1.5 font-bold text-xs">
-                                                <span className="w-2 h-2 rounded-full bg-rose-500" />
-                                                <span>[/SYAIR]</span>
+                                            <div>
+                                                <span className="font-bold text-xs block">Akhir Blok Syair</span>
+                                                <span className="text-[10px] text-muted-foreground">Tutup mode syair, kembali ke teks prosa biasa</span>
                                             </div>
-                                            <span className="text-[10px] text-muted-foreground block mt-0.5">
-                                                Akhir Blok Syair
-                                            </span>
+                                            <span className="text-[10px] font-mono mt-1 opacity-60 font-semibold">[/SYAIR]</span>
                                         </button>
                                     </div>
                                 </div>
                             )}
                         </div>
+
+                        {/* Baris Baru / Line Break */}
+                        <div className="bg-muted/30 p-3 rounded-2xl border border-border flex items-center justify-between">
+                            <div>
+                                <span className="text-xs font-bold text-foreground block">Baris Baru (Enter / Newline)</span>
+                                <span className="text-[10px] text-muted-foreground">Mulai baris baru pada kata ini</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => applyToken(isNewLine ? 'resetNormal' : 'newLine')}
+                                className={'px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ' + (
+                                    isNewLine
+                                        ? 'bg-primary text-primary-foreground shadow-2xs'
+                                        : 'bg-background hover:bg-muted border border-border text-muted-foreground hover:text-foreground'
+                                )}
+                            >
+                                {isNewLine ? 'Aktif' : 'Nonaktif'}
+                            </button>
+                        </div>
                     </div>
                 )}
-            </div>
-
-            {/* 3. FOOTER (PINNED / TETAP DI BAWAH) */}
-            <div className="p-3 border-t border-border bg-card/95 backdrop-blur-xs shrink-0 z-10">
-                <button
-                    type="button"
-                    onClick={() => onDeleteWord(pIndex, wIndex)}
-                    className="w-full py-2 rounded-2xl border border-destructive/30 hover:bg-destructive/10 text-destructive text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus Kata Ini</span>
-                </button>
             </div>
         </div>
     );

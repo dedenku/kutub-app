@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
     MessageSquare, 
     Mail,
@@ -76,6 +77,36 @@ const AdminNotificationsPage = () => {
     const [customBook, setCustomBook] = useState('Matan Taqrib');
     const [customDays, setCustomDays] = useState(1);
     const [customEndsAt, setCustomEndsAt] = useState('');
+    const [searchParams] = useSearchParams();
+
+    // Sinkronisasi otomatis saat dialihkan dari Drawer Santri / Halaman Lain
+    useEffect(() => {
+        const paramChannel = searchParams.get('channel');
+        const paramPhone = searchParams.get('phone');
+        const paramEmail = searchParams.get('email');
+        const paramName = searchParams.get('name');
+        const paramBook = searchParams.get('book');
+        const paramTemplate = searchParams.get('template');
+
+        if (paramChannel === 'email' || paramChannel === 'wa') {
+            setChannel(paramChannel);
+        }
+        if (paramPhone) {
+            setPhone(paramPhone);
+        }
+        if (paramEmail) {
+            setCustomEmail(paramEmail);
+        }
+        if (paramName) {
+            setCustomName(paramName);
+        }
+        if (paramBook) {
+            setCustomBook(formatBookTitleLatin(paramBook));
+        }
+        if (paramTemplate) {
+            setTemplateType(paramTemplate);
+        }
+    }, [searchParams]);
 
     const formatSafeDate = (dateStr, fallback = 'Besok') => {
         return formatDateTimeIndo(dateStr, fallback);

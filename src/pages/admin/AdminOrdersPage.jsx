@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
-    ShoppingCart, 
+    ShoppingCart,
+    Crown,
+    BookOpen, 
     Search, 
     CheckCircle2, 
     XCircle, 
@@ -15,6 +17,7 @@ import {
 import { fetchOrders, confirmOrderRpc, rejectOrderRpc, exportOrdersToCsv } from '../../utils/adminService';
 import OrderConfirmationSuccessModal from '../../components/admin/OrderConfirmationSuccessModal';
 import { useAdminRole } from '../../hooks/useAdminRole';
+import { formatBookTitleLatin } from '../../utils/accessMeta';
 
 const AdminOrdersPage = () => {
     const { isSuperAdmin } = useAdminRole();
@@ -206,10 +209,36 @@ const AdminOrdersPage = () => {
                                             <div className="text-[10px] text-muted-foreground font-mono">{order.user_id}</div>
                                         </td>
                                         <td className="p-4">
-                                            <div className="font-bold text-foreground">{order.book_slug}</div>
-                                            <div className="text-[10px] text-muted-foreground">
-                                                {order.order_type === 'buy' ? 'Beli Permanen' : `Sewa ${order.duration_days} Hari`}
-                                            </div>
+                                            {(() => {
+                                                const isVipOrder = order.order_type === 'vip' || 
+                                                    order.book_slug === 'all-books-vip' || 
+                                                    (order.admin_note && order.admin_note.includes('VIP'));
+                                                return (
+                                                    <div className="space-y-0.5">
+                                                        <div className="font-bold text-foreground flex items-center gap-1.5">
+                                                            {isVipOrder ? (
+                                                                <Crown size={14} className="text-amber-500 shrink-0" />
+                                                            ) : (
+                                                                <BookOpen size={14} className="text-primary shrink-0" />
+                                                            )}
+                                                            <span>
+                                                                {isVipOrder 
+                                                                    ? 'Semua Kitab (VIP Perpustakaan)' 
+                                                                    : (formatBookTitleLatin ? formatBookTitleLatin(order.book_slug) : order.book_slug)}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-[10px] text-muted-foreground">
+                                                            {isVipOrder ? (
+                                                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                                                    👑 Langganan VIP ({order.duration_days || 30} Hari)
+                                                                </span>
+                                                            ) : (
+                                                                order.order_type === 'buy' ? 'Beli Permanen' : `Sewa ${order.duration_days} Hari`
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
                                         </td>
                                         <td className="p-4 font-bold text-foreground">
                                             Rp {Number(order.amount || 0).toLocaleString('id-ID')}

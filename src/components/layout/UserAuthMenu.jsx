@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { 
     User, LogIn, LogOut, Crown, CheckCircle2, Shield, 
-    ChevronDown, Palette, SlidersHorizontal, BookMarked, Sparkles 
+    ChevronDown, Palette, SlidersHorizontal, BookMarked, Sparkles, Receipt 
 } from 'lucide-react';
 import GeneralSettingsModal from '../ui/GeneralSettingsModal';
 import UserBooksModal from '../profile/UserBooksModal';
+import { UserOrdersModal } from '../orders/UserOrdersModal';
 import { useLibrary } from '../../hooks/useLibrary';
 
 const UserAuthMenu = () => {
@@ -27,6 +28,7 @@ const UserAuthMenu = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isUserBooksOpen, setIsUserBooksOpen] = useState(false);
+    const [isUserOrdersOpen, setIsUserOrdersOpen] = useState(false);
     const [imgError, setImgError] = useState(false);
     const menuRef = useRef(null);
 
@@ -181,6 +183,22 @@ const UserAuthMenu = () => {
                             </Link>
                         )}
 
+                        {/* Tombol Riwayat Pesanan Saya */}
+                        <button
+                            onClick={() => {
+                                setIsOpen(false);
+                                setIsUserOrdersOpen(true);
+                            }}
+                            className="w-full px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors flex items-center justify-between group mb-1 border border-border/40 cursor-pointer"
+                        >
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                    <Receipt className="w-3.5 h-3.5" />
+                                </div>
+                                <span>Riwayat Pesanan</span>
+                            </div>
+                        </button>
+
                         {/* Tombol Pengaturan Tema & Warna */}
                         <button
                             onClick={() => {
@@ -215,6 +233,7 @@ const UserAuthMenu = () => {
             {/* Modal Pengaturan Tampilan & Warna */}
             <GeneralSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
             <UserBooksModal isOpen={isUserBooksOpen} onClose={() => setIsUserBooksOpen(false)} />
+            <UserOrdersModal isOpen={isUserOrdersOpen} onClose={() => setIsUserOrdersOpen(false)} user={user} />
         </>
     );
 };

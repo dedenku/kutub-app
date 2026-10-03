@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT,
     full_name TEXT,
+    phone_number TEXT DEFAULT NULL,
     avatar_url TEXT,
     is_pro BOOLEAN DEFAULT false, -- Akses semua kitab (VIP / All-Access Pass)
     pro_expires_at TIMESTAMPTZ DEFAULT NULL, -- Batas kedaluwarsa VIP (NULL = Selamanya)

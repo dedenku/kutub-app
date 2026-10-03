@@ -55,7 +55,9 @@ const GrantAccessModal = ({
     // State untuk Tab 'paste'
     const [pasteEmailText, setPasteEmailText] = useState('');
 
-    // State Pemilihan Kitab (Array of book slugs)
+        // State Pemilihan Kitab (Search & Categories for High Scalability)
+    const [bookSearchQuery, setBookSearchQuery] = useState('');
+    const [bookCategoryFilter, setBookCategoryFilter] = useState('all');
     const [selectedBookSlugs, setSelectedBookSlugs] = useState([initialBookSlug]);
     const [bookAccessType, setBookAccessType] = useState('buy'); // 'buy' | 'rent'
     const [bookPresetDuration, setBookPresetDuration] = useState('30'); // '1', '7', '30', 'custom'
@@ -64,6 +66,9 @@ const GrantAccessModal = ({
     // State Mode VIP Global
     const [vipPreset, setVipPreset] = useState('permanent'); // 'permanent', '30', '90', '365', 'custom'
     const [customVipDays, setCustomVipDays] = useState(180);
+    const [recordAsOrder, setRecordAsOrder] = useState(false);
+    const [orderAmountPerAccess, setOrderAmountPerAccess] = useState(25000);
+    const [paymentMethod, setPaymentMethod] = useState('manual');
 
     // Form umum
     const [reason, setReason] = useState('');
@@ -212,8 +217,42 @@ const GrantAccessModal = ({
         });
     };
 
-    const handleSelectAllBooks = () => {
-        setSelectedBookSlugs(availableBooks.map(b => b.slug));
+    // Ekstraksi Kategori Keilmuan & Filter Kitab
+    const bookCategories = useMemo(() => {
+        const cats = new Set();
+        availableBooks.forEach(b => {
+            if (b.fan) cats.add(b.fan);
+        });
+        return Array.from(cats);
+    }, [availableBooks]);
+
+    const displayedBooks = useMemo(() => {
+        return availableBooks.filter(b => {
+            if (bookCategoryFilter !== 'all' && (b.fan || 'Turats') !== bookCategoryFilter) {
+                return false;
+            }
+            if (bookSearchQuery.trim()) {
+                const q = bookSearchQuery.trim().toLowerCase();
+                const matchTitle = (b.title || '').toLowerCase().includes(q);
+                const matchArabic = (b.titleArabic || b.title_arabic || '').toLowerCase().includes(q);
+                const matchSlug = (b.slug || '').toLowerCase().includes(q);
+                const matchAuthor = (b.author || '').toLowerCase().includes(q);
+                const matchFan = (b.fan || '').toLowerCase().includes(q);
+                if (!matchTitle && !matchArabic && !matchSlug && !matchAuthor && !matchFan) return false;
+            }
+            return true;
+        });
+    }, [availableBooks, bookCategoryFilter, bookSearchQuery]);
+
+    const handleSelectAllVisibleBooks = () => {
+        const visibleSlugs = displayedBooks.map(b => b.slug);
+        const newSlugs = new Set([...selectedBookSlugs, ...visibleSlugs]);
+        setSelectedBookSlugs(Array.from(newSlugs));
+    };
+
+    const handleDeselectAllVisibleBooks = () => {
+        const visibleSlugs = new Set(displayedBooks.map(b => b.slug));
+        setSelectedBookSlugs(prev => prev.filter(s => !visibleSlugs.has(s)));
     };
 
     // Eksekusi Submit Batch Grant
@@ -250,7 +289,10 @@ const GrantAccessModal = ({
                     bookSlugs: selectedBookSlugs,
                     accessType: bookAccessType,
                     durationDays: finalDays,
-                    notes: reason.trim() || (bookAccessType === 'buy' ? 'Hibah Beli Permanen (Batch)' : `Hibah Sewa ${finalDays} Hari (Batch)`)
+                    notes: reason.trim(),
+                recordOrder: recordAsOrder,
+                orderAmount: orderAmountPerAccess,
+                paymentMethod: paymentMethod || (bookAccessType === 'buy' ? 'Hibah Beli Permanen (Batch)' : `Hibah Sewa ${finalDays} Hari (Batch)`)
                 });
             } else {
                 // Skema 2: Hibah Batch VIP Global (Semua Kitab)
@@ -769,6 +811,52 @@ const GrantAccessModal = ({
                             onChange={(e) => setReason(e.target.value)}
                             className="w-full px-3 py-2 text-xs rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
                         />
+                    </div>
+
+                    {/* 4.5. OPSI CATAT SEBAGAI TRANSAKSI DI LAPORAN KEUANGAN */}
+                    <div className="p-3.5 rounded-xl border border-border bg-card space-y-3">
+                        <label className="flex items-center gap-2.5 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={recordAsOrder}
+                                onChange={(e) => setRecordAsOrder(e.target.checked)}
+                                className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 accent-primary"
+                            />
+                            <div className="text-xs">
+                                <span className="font-bold text-foreground">Catat sebagai Transaksi Penjualan ke Laporan Keuangan</span>
+                                <p className="text-[11px] text-muted-foreground">
+                                    Otomatis membuat baris pesanan resmi (Status: Lunas) dan menambah omzet di Tab Laporan Keuangan.
+                                </p>
+                            </div>
+                        </label>
+
+                        {recordAsOrder && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/60">
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-foreground">Nominal per Akses (Rp)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="1000"
+                                        value={orderAmountPerAccess}
+                                        onChange={(e) => setOrderAmountPerAccess(e.target.value)}
+                                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background font-mono font-bold text-foreground"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-foreground">Metode Pembayaran</label>
+                                    <select
+                                        value={paymentMethod}
+                                        onChange={(e) => setPaymentMethod(e.target.value)}
+                                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-border bg-background text-foreground"
+                                    >
+                                        <option value="transfer_bank">Transfer Bank (BCA/BRI/BSI)</option>
+                                        <option value="qris">QRIS Standar</option>
+                                        <option value="manual">Manual / Tunai Langsung</option>
+                                    </select>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* 5. PREVIEW RINGKASAN BATCH */}
