@@ -6,6 +6,7 @@ import App from './App.jsx';
 import { AppProvider } from './contexts/AppContext.jsx';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import { DialogProvider } from './contexts/DialogContext.jsx';
+import { NotificationProvider } from './contexts/NotificationContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <AppProvider>
           <DialogProvider>
-            <App />
+            <NotificationProvider>
+              <App />
+            </NotificationProvider>
           </DialogProvider>
         </AppProvider>
       </AuthProvider>

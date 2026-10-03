@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabaseClient';
 import { formatWhatsAppNumber } from './whatsappTemplates';
+import { createUserNotification } from './notificationService';
 
 /**
  * Mengambil ringkasan statistik untuk Dashboard Admin
@@ -786,13 +787,28 @@ export const fetchOrders = async ({ statusFilter = 'all', search = '' } = {}) =>
  * Konfirmasi pesanan dan otomatis beri hak akses
  */
 export const confirmOrderRpc = async ({ orderId, note }) => {
+    let order = null;
+    try {
+        const { data: ord } = await supabase
+            .from('orders')
+            .select('*')
+            .eq('id', orderId)
+            .single();
+        if (ord) order = ord;
+    } catch (e) {
+        console.warn('Error fetching order prior to confirmation:', e);
+    }
+
+    let rpcSuccess = false;
     try {
         const { data, error } = await supabase.rpc('confirm_order_and_grant_access', {
             p_order_id: orderId,
             p_note: note || 'Konfirmasi pembayaran transfer'
         });
 
-        if (!error && data) return data;
+        if (!error && data) {
+            rpcSuccess = true;
+        }
         if (error) {
             console.warn('RPC confirm_order failed or not present, executing reliable direct confirmation:', error.message);
         }
@@ -800,62 +816,83 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
         console.warn('RPC confirm_order exception, falling back to direct update:', rpcErr);
     }
 
-    // Direct confirmation fallback with full support for 'confirmed' status, VIP packages, and individual entitlements
-    const { data: authData } = await supabase.auth.getUser();
-    const adminId = authData?.user?.id || null;
-    const nowIso = new Date().toISOString();
+    if (!rpcSuccess) {
+        // Direct confirmation fallback with full support for 'confirmed' status, VIP packages, and individual entitlements
+        const { data: authData } = await supabase.auth.getUser();
+        const adminId = authData?.user?.id || null;
+        const nowIso = new Date().toISOString();
 
-    const { data: order, error: ordErr } = await supabase
-        .from('orders')
-        .update({ 
-            status: 'confirmed', 
-            admin_note: note || 'Konfirmasi pembayaran admin', 
-            confirmed_by: adminId,
-            confirmed_at: nowIso,
-            updated_at: nowIso 
-        })
-        .eq('id', orderId)
-        .select()
-        .single();
+        const { data: updatedOrder, error: ordErr } = await supabase
+            .from('orders')
+            .update({ 
+                status: 'confirmed', 
+                admin_note: note || 'Konfirmasi pembayaran admin', 
+                confirmed_by: adminId,
+                confirmed_at: nowIso,
+                updated_at: nowIso 
+            })
+            .eq('id', orderId)
+            .select()
+            .single();
 
-    if (ordErr) throw ordErr;
+        if (ordErr) throw ordErr;
+        if (updatedOrder) order = updatedOrder;
 
-    const isVip = order.order_type === 'vip' || order.book_slug === 'all-books-vip';
-    let endsAt = null;
+        const isVip = order.order_type === 'vip' || order.book_slug === 'all-books-vip';
+        let endsAt = null;
 
-    if (order.duration_days && order.duration_days > 0) {
-        const expDate = new Date();
-        expDate.setDate(expDate.getDate() + parseInt(order.duration_days, 10));
-        endsAt = expDate.toISOString();
-    }
+        if (order.duration_days && order.duration_days > 0) {
+            const expDate = new Date();
+            expDate.setDate(expDate.getDate() + parseInt(order.duration_days, 10));
+            endsAt = expDate.toISOString();
+        }
 
-    // Jika VIP, update status is_pro di profil pengguna
-    if (isVip) {
+        // Jika VIP, update status is_pro di profil pengguna
+        if (isVip) {
+            try {
+                await supabase
+                    .from('profiles')
+                    .update({
+                        is_pro: true,
+                        pro_expires_at: endsAt,
+                        updated_at: nowIso
+                    })
+                    .eq('id', order.user_id);
+            } catch (profErr) {
+                console.warn('Could not update profile is_pro directly:', profErr);
+            }
+        }
+
+        // Berikan entitlement
         try {
-            await supabase
-                .from('profiles')
-                .update({
-                    is_pro: true,
-                    pro_expires_at: endsAt,
-                    updated_at: nowIso
-                })
-                .eq('id', order.user_id);
-        } catch (profErr) {
-            console.warn('Could not update profile is_pro directly:', profErr);
+            await grantBookAccess({
+                userId: order.user_id,
+                bookSlug: order.book_slug,
+                accessType: order.order_type === 'rent' ? 'rent' : 'buy',
+                durationDays: order.duration_days,
+                notes: `Aktivasi dari Order #${order.order_number}`
+            });
+        } catch (grantErr) {
+            console.warn('grantBookAccess warning during order confirmation:', grantErr);
         }
     }
 
-    // Berikan entitlement
-    try {
-        await grantBookAccess({
-            userId: order.user_id,
-            bookSlug: order.book_slug,
-            accessType: order.order_type === 'rent' ? 'rent' : 'buy',
-            durationDays: order.duration_days,
-            notes: `Aktivasi dari Order #${order.order_number}`
-        });
-    } catch (grantErr) {
-        console.warn('grantBookAccess warning during order confirmation:', grantErr);
+    // SELALU Kirim Notifikasi In-App Transaksi Sukses ke Akun Santri
+    if (order && order.user_id) {
+        try {
+            const isVip = order.order_type === 'vip' || order.book_slug === 'all-books-vip';
+            const itemTitle = isVip ? 'Akses VIP Seluruh Kitab' : (order.book_title || order.book_slug || 'Akses Kitab');
+            await createUserNotification({
+                userId: order.user_id,
+                title: 'Transaksi Berhasil! Pembayaran Dikonfirmasi 🎉',
+                message: `Alhamdulillah! Pesanan #${order.order_number} (${itemTitle}) telah diverifikasi oleh Admin. Hak akses Anda sudah aktif. Selamat mempelajari kitab!`,
+                type: 'transaction',
+                link: '/profil',
+                metadata: { order_id: order.id, order_number: order.order_number, status: 'confirmed' }
+            });
+        } catch (notifErr) {
+            console.warn('Gagal membuat notifikasi konfirmasi:', notifErr);
+        }
     }
 
     return { success: true, order_id: orderId };
@@ -877,6 +914,23 @@ export const rejectOrderRpc = async ({ orderId, reason }) => {
         .single();
 
     if (error) throw error;
+
+    // Kirim Notifikasi In-App penolakan ke Akun Santri
+    try {
+        if (data?.user_id) {
+            await createUserNotification({
+                userId: data.user_id,
+                title: 'Pesanan Dibatalkan / Ditolak',
+                message: `Pesanan #${data.order_number} tidak dapat diproses: ${reason || 'Bukti pembayaran tidak valid'}. Silakan hubungi admin jika butuh bantuan.`,
+                type: 'transaction',
+                link: '/profil',
+                metadata: { order_id: data.id, order_number: data.order_number }
+            });
+        }
+    } catch (notifErr) {
+        console.warn('Gagal membuat notifikasi penolakan:', notifErr);
+    }
+
     return data;
 };
 

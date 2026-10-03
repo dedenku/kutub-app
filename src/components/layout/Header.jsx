@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import UserProfileMenu from '../profile/UserProfileMenu';
+import { NotificationBell } from '../notifications';
 import { appConfig } from '../../config/app-config';
 
 const navLinks = [
@@ -92,11 +93,15 @@ const Header = () => {
 
               <div className="h-4 w-[1px] bg-border mx-1" />
 
-              <UserProfileMenu />
+              <div className="flex items-center gap-1.5">
+                <NotificationBell />
+                <UserProfileMenu />
+              </div>
             </div>
 
             {/* Tombol Menu Mobile & Auth */}
             <div className="md:hidden flex items-center gap-2">
+              <NotificationBell />
               <UserProfileMenu />
               <button
                 className="p-2 text-foreground"

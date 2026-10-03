@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabaseClient';
 import { appConfig } from '../config/app-config';
 import { formatRupiah } from './pricing';
+import { createUserNotification } from './notificationService';
+import { formatBookTitleLatin } from './accessMeta';
 
 export const generateOrderNumber = () => {
     const now = new Date();
@@ -193,9 +195,29 @@ export const createInAppOrder = async ({
         throw lastError || new Error('Gagal mencatat pesanan ke sistem. Silakan periksa koneksi atau hubungi admin.');
     }
 
+    const displayTitle = bookTitle || (isVip ? '👑 Akses Semua Kitab (VIP)' : (formatBookTitleLatin ? formatBookTitleLatin(resolvedBookSlug) : resolvedBookSlug));
+
+    // Kirim notifikasi in-app: Menunggu Konfirmasi Pembayaran
+    try {
+        await createUserNotification({
+            userId: user.id,
+            title: 'Menunggu Konfirmasi Pembayaran',
+            message: `Pesanan #${createdData.order_number} (${displayTitle}) berhasil dibuat. Silakan selesaikan pembayaran dan kirim bukti via WhatsApp. Menunggu verifikasi admin.`,
+            type: 'transaction',
+            link: '/profil',
+            metadata: {
+                order_id: createdData.id,
+                order_number: createdData.order_number,
+                status: 'pending'
+            }
+        });
+    } catch (notifErr) {
+        console.warn('Gagal membuat notifikasi order pending:', notifErr);
+    }
+
     return {
         ...createdData,
-        bookTitle: bookTitle || (isVip ? '👑 Akses Semua Kitab (VIP)' : resolvedBookSlug)
+        bookTitle: displayTitle
     };
 };
 

@@ -468,3 +468,57 @@ CREATE POLICY "Admins can manage chapters"
 ON public.book_chapters FOR ALL
 TO authenticated
 USING (public.is_admin());
+
+-- ==============================================================================
+-- 10. TABEL IN-APP NOTIFICATIONS & BROADCAST SANTRI
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE, -- NULL menandakan Broadcast ke seluruh Santri
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'info' CHECK (type IN ('transaction', 'expiry', 'broadcast', 'promo', 'info', 'warning')),
+    link TEXT, -- Tautan navigasi internal (misal /katalog)
+    expires_at TIMESTAMPTZ, -- Batas kedaluwarsa notifikasi
+    metadata JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.notification_reads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    notification_id UUID NOT NULL REFERENCES public.notifications(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    read_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT notification_reads_user_notif_unique UNIQUE (notification_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON public.notifications(user_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON public.notifications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_expires_at ON public.notifications(expires_at);
+CREATE INDEX IF NOT EXISTS idx_notification_reads_user ON public.notification_reads(user_id);
+
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notification_reads ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can read own or broadcast notifications" ON public.notifications;
+CREATE POLICY "Users can read own or broadcast notifications"
+ON public.notifications FOR SELECT
+TO authenticated
+USING (
+    (user_id = auth.uid() OR user_id IS NULL)
+    AND (expires_at IS NULL OR expires_at > now())
+);
+
+DROP POLICY IF EXISTS "Admins can manage all notifications" ON public.notifications;
+CREATE POLICY "Admins can manage all notifications"
+ON public.notifications FOR ALL
+TO authenticated
+USING (public.is_admin());
+
+DROP POLICY IF EXISTS "Users can manage own notification reads" ON public.notification_reads;
+CREATE POLICY "Users can manage own notification reads"
+ON public.notification_reads FOR ALL
+TO authenticated
+USING (user_id = auth.uid())
+WITH CHECK (user_id = auth.uid());
+

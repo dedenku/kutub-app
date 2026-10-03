@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
     Users, 
     Search, 
@@ -19,7 +19,8 @@ import {
     Layers,
     UserCheck,
     SlidersHorizontal,
-    Sparkles
+    Sparkles,
+    Megaphone
 } from 'lucide-react';
 import { fetchUsersWithAccess, grantBatchVipAccess } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
@@ -31,6 +32,7 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog';
 
 const AdminUsersPage = () => {
     const { isSuperAdmin } = useAdminRole();
+    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const [rawUsers, setRawUsers] = useState([]);
@@ -52,6 +54,28 @@ const AdminUsersPage = () => {
     const [isBatchVipModalOpen, setIsBatchVipModalOpen] = useState(false);
     const [batchVipDays, setBatchVipDays] = useState(30);
     const [batchVipPermanent, setBatchVipPermanent] = useState(false);
+
+    const handleSendBroadcastToSelected = () => {
+        if (!selectedUserIds || selectedUserIds.length === 0) return;
+        const selectedUsers = rawUsers
+            .filter(u => selectedUserIds.includes(u.id))
+            .map(u => ({
+                id: u.id,
+                name: u.full_name || u.display_name || u.email?.split('@')[0] || 'Santri',
+                email: u.email
+            }));
+
+        try {
+            sessionStorage.setItem('broadcast_target_payload', JSON.stringify({
+                target: 'selected',
+                users: selectedUsers
+            }));
+        } catch (e) {
+            console.warn('Failed to save target broadcast payload to sessionStorage:', e);
+        }
+
+        navigate('/admin/notifications?channel=broadcast&target=selected');
+    };
 
     // Debounce search input (300ms)
     useEffect(() => {
@@ -395,7 +419,15 @@ const AdminUsersPage = () => {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            onClick={handleSendBroadcastToSelected}
+                            className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Megaphone size={13} />
+                            <span>Kirim Notifikasi Massal</span>
+                        </button>
+
                         <button
                             onClick={() => setIsBatchVipModalOpen(true)}
                             className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"

@@ -24,7 +24,8 @@ import {
     Phone,
     Edit2,
     Save,
-    Loader2
+    Loader2,
+    Megaphone
 } from 'lucide-react';
 import { VIPBadge, StatusBadge } from './StatusBadge';
 import { getAccessMeta, formatBookTitleLatin, formatDateTimeIndo, calculateNewEndsAt } from '../../utils/accessMeta';
@@ -109,7 +110,7 @@ const UserDrawer = ({
     const handleGoToDispatcher = (channel) => {
         onClose?.();
         const params = new URLSearchParams();
-        params.set('channel', channel); // 'wa' | 'email'
+        params.set('channel', channel); // 'wa' | 'email' | 'broadcast'
         
         const currentPhone = user?.phone_number || user?.phone || '';
         if (currentPhone) params.set('phone', currentPhone);
@@ -118,6 +119,10 @@ const UserDrawer = ({
         const name = user?.full_name || user?.display_name || user?.email || 'Santri';
         if (name) params.set('name', name);
         if (user?.id) params.set('userId', user.id);
+
+        if (channel === 'broadcast') {
+            params.set('target', 'single');
+        }
 
         const firstBook = (user?.ownedBooks && user.ownedBooks[0]) || (user?.rentedBooks && user.rentedBooks[0]);
         if (firstBook?.book_slug) {
@@ -558,25 +563,35 @@ const UserDrawer = ({
                                         <h4 className="text-xs font-black text-foreground">Kirim Pesan & Notifikasi</h4>
                                         <span className="text-[10px] text-muted-foreground">Pilih template di Dispatcher</span>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                         <button
                                             type="button"
                                             onClick={() => handleGoToDispatcher('wa')}
-                                            className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                            className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                                             title="Buka Tab Notifikasi dengan template WhatsApp untuk santri ini"
                                         >
                                             <MessageSquare size={14} />
-                                            <span>Template WhatsApp</span>
+                                            <span>WhatsApp</span>
                                         </button>
 
                                         <button
                                             type="button"
                                             onClick={() => handleGoToDispatcher('email')}
-                                            className="flex-1 py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-xs border border-border transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                            className="py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-xs border border-border transition flex items-center justify-center gap-1.5 cursor-pointer"
                                             title="Buka Tab Notifikasi dengan template Email untuk santri ini"
                                         >
                                             <Mail size={14} />
-                                            <span>Template Email</span>
+                                            <span>Email Santri</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleGoToDispatcher('broadcast')}
+                                            className="py-2.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                            title="Kirim Notifikasi In-App Langsung ke Santri Ini"
+                                        >
+                                            <Megaphone size={14} />
+                                            <span>Notif In-App</span>
                                         </button>
                                     </div>
                                 </div>

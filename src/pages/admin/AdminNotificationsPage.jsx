@@ -17,10 +17,12 @@ import {
     Globe,
     Info,
     Flame,
-    Hourglass
+    Hourglass,
+    Megaphone
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { fetchEntitlements } from '../../utils/adminService';
+import AdminBroadcastSection from '../../components/admin/AdminBroadcastSection';
 import { 
     formatDateTimeIndo,
     generateActivationMessage, 
@@ -88,7 +90,7 @@ const AdminNotificationsPage = () => {
         const paramBook = searchParams.get('book');
         const paramTemplate = searchParams.get('template');
 
-        if (paramChannel === 'email' || paramChannel === 'wa') {
+        if (paramChannel === 'email' || paramChannel === 'wa' || paramChannel === 'broadcast') {
             setChannel(paramChannel);
         }
         if (paramPhone) {
@@ -283,7 +285,7 @@ const AdminNotificationsPage = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {/* Switcher Saluran (Channel WA vs Email) */}
+                    {/* Switcher Saluran (Channel WA vs Email vs Broadcast In-App) */}
                     <div className="flex items-center p-1 bg-card border border-border rounded-xl shadow-xs">
                         <button
                             onClick={() => setChannel('wa')}
@@ -307,6 +309,17 @@ const AdminNotificationsPage = () => {
                             <Mail size={13} />
                             <span>Email Santri</span>
                         </button>
+                        <button
+                            onClick={() => setChannel('broadcast')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                                channel === 'broadcast'
+                                    ? 'bg-purple-600 text-white shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <Megaphone size={13} />
+                            <span>Broadcast In-App</span>
+                        </button>
                     </div>
 
                     <button
@@ -320,6 +333,11 @@ const AdminNotificationsPage = () => {
                 </div>
             </div>
 
+            {/* Konten Berdasarkan Channel */}
+            {channel === 'broadcast' ? (
+                <AdminBroadcastSection />
+            ) : (
+                <>
             {/* Metrik Notifikasi Cepat */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div 
@@ -700,6 +718,8 @@ const AdminNotificationsPage = () => {
                     )}
                 </div>
             </div>
+            </>
+            )}
         </div>
     );
 };
