@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { History, RefreshCw, ShieldCheck, Loader2 } from 'lucide-react';
 import { fetchAuditLogs } from '../../utils/adminService';
+import { supabase } from '../../lib/supabaseClient';
 
 const getActionBadgeClass = (action) => {
     const act = (action || '').toUpperCase();
@@ -20,6 +21,23 @@ const formatAuditDetails = (action, details) => {
     if (!details || typeof details !== 'object') return String(details || '-');
     
     // Human-friendly description based on common actions
+    if (details.order_number) {
+        if (action === 'update_order') {
+            const nominalPart = details.new_amount !== undefined 
+                ? `Nominal: Rp ${Number(details.new_amount).toLocaleString('id-ID')}` 
+                : '';
+            const statusPart = details.new_status ? `Status: ${details.new_status}` : '';
+            return `Edit Transaksi ${details.order_number} ${nominalPart ? '• ' + nominalPart : ''} ${statusPart ? '• ' + statusPart : ''}`;
+        }
+        if (action === 'delete_order') {
+            return `Hapus Transaksi ${details.order_number} (Rp ${Number(details.amount || 0).toLocaleString('id-ID')}) milik ${details.user_email || 'Santri'}`;
+        }
+        if (action === 'create_manual_order') {
+            return `Catat Transaksi Manual ${details.order_number} (Rp ${Number(details.amount || 0).toLocaleString('id-ID')}) untuk ${details.user_email || 'Santri'}`;
+        }
+        return `Pesanan ${details.order_number} • Rp ${Number(details.amount || 0).toLocaleString('id-ID')}`;
+    }
+
     if (details.book_slug && (details.user_email || details.user_id)) {
         const target = details.user_email || details.user_id;
         const type = details.access_type === 'buy' ? 'Beli Permanen' : `Sewa ${details.duration_days || ''} hari`;
@@ -41,8 +59,50 @@ const AdminAuditLogPage = () => {
     const loadLogs = async () => {
         setLoading(true);
         try {
-            const data = await fetchAuditLogs(50);
-            setLogs(data);
+            const data = await fetchAuditLogs(100);
+            
+            // Cari user_id yang belum memiliki user_email di details
+            const userIdsToFetch = new Set();
+            (data || []).forEach(log => {
+                const details = log.details || {};
+                const uid = details.user_id || (log.target_type === 'profiles' ? log.target_id : null);
+                if (uid && !details.user_email) {
+                    userIdsToFetch.add(uid);
+                }
+            });
+
+            const profileMap = new Map();
+            if (userIdsToFetch.size > 0) {
+                const { data: profiles } = await supabase
+                    .from('profiles')
+                    .select('id, email, full_name')
+                    .in('id', Array.from(userIdsToFetch));
+
+                (profiles || []).forEach(p => {
+                    profileMap.set(p.id, { email: p.email, name: p.full_name });
+                });
+            }
+
+            // Perkaya details agar user_email & user_name tampil di Raw JSON
+            const enriched = (data || []).map(log => {
+                const details = log.details ? { ...log.details } : {};
+                const uid = details.user_id || (log.target_type === 'profiles' ? log.target_id : null);
+
+                if (uid && profileMap.has(uid) && !details.user_email) {
+                    const prof = profileMap.get(uid);
+                    return {
+                        ...log,
+                        details: {
+                            user_email: prof.email || '-',
+                            user_name: prof.name || '-',
+                            ...details
+                        }
+                    };
+                }
+                return log;
+            });
+
+            setLogs(enriched);
         } catch (err) {
             console.error('Failed to load audit logs:', err);
         } finally {

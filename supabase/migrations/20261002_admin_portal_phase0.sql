@@ -182,12 +182,14 @@ TO authenticated
 USING (public.is_admin())
 WITH CHECK (public.is_admin());
 
--- 6. VIEW ENTITLEMENTS WITH STATUS
-CREATE OR REPLACE VIEW public.entitlements_with_status AS
+-- 6. VIEW ENTITLEMENTS WITH STATUS (DROP DAHULU AGAR BEBAS ERROR 42P16)
+DROP VIEW IF EXISTS public.entitlements_with_status CASCADE;
+
+CREATE VIEW public.entitlements_with_status AS
 SELECT 
     e.*,
-    u.email AS user_email,
-    u.raw_user_meta_data->>'full_name' AS user_name,
+    u.email::TEXT AS user_email,
+    (u.raw_user_meta_data->>'full_name')::TEXT AS user_name,
     CASE 
         WHEN e.is_revoked THEN 'revoked'
         WHEN e.ends_at IS NULL THEN 'active'
@@ -217,6 +219,7 @@ AS $$
 DECLARE
     v_ends_at TIMESTAMPTZ := NULL;
     v_entitlement_id UUID;
+    v_user_email TEXT;
 BEGIN
     IF NOT public.is_admin() THEN
         RAISE EXCEPTION 'Akses ditolak. Anda bukan admin.';
@@ -224,6 +227,11 @@ BEGIN
 
     IF p_access_type = 'rent' AND p_duration_days IS NOT NULL THEN
         v_ends_at := now() + (p_duration_days || ' days')::INTERVAL;
+    END IF;
+
+    SELECT email INTO v_user_email FROM auth.users WHERE id = p_user_id;
+    IF v_user_email IS NULL THEN
+        SELECT email INTO v_user_email FROM public.profiles WHERE id = p_user_id;
     END IF;
 
     UPDATE public.entitlements
@@ -251,6 +259,7 @@ BEGIN
         'entitlement',
         v_entitlement_id::TEXT,
         jsonb_build_object(
+            'user_email', v_user_email,
             'user_id', p_user_id,
             'book_slug', p_book_slug,
             'access_type', p_access_type,

@@ -78,13 +78,15 @@ TO authenticated
 USING (public.is_admin())
 WITH CHECK (public.is_admin());
 
--- 3. VIEW ORDERS WITH USER DETAILS
-CREATE OR REPLACE VIEW public.orders_with_details AS
+-- 3. VIEW ORDERS WITH USER DETAILS (DROP DAHULU AGAR BEBAS ERROR 42P16)
+DROP VIEW IF EXISTS public.orders_with_details CASCADE;
+
+CREATE VIEW public.orders_with_details AS
 SELECT 
     o.*,
-    u.email AS user_email,
-    u.raw_user_meta_data->>'full_name' AS user_name,
-    c.email AS confirmed_by_email
+    u.email::TEXT AS user_email,
+    (u.raw_user_meta_data->>'full_name')::TEXT AS user_name,
+    c.email::TEXT AS confirmed_by_email
 FROM public.orders o
 LEFT JOIN auth.users u ON o.user_id = u.id
 LEFT JOIN auth.users c ON o.confirmed_by = c.id;

@@ -10,12 +10,22 @@ import {
     Eye, 
     RefreshCw, 
     ExternalLink, 
-    FileText,
-    Loader2,
-    Download
+    FileText, 
+    Loader2, 
+    Download,
+    Edit3,
+    Trash2
 } from 'lucide-react';
-import { fetchOrders, confirmOrderRpc, rejectOrderRpc, exportOrdersToCsv } from '../../utils/adminService';
+import { 
+    fetchOrders, 
+    confirmOrderRpc, 
+    rejectOrderRpc, 
+    exportOrdersToCsv,
+    updateOrderAdmin,
+    deleteOrderAdmin
+} from '../../utils/adminService';
 import OrderConfirmationSuccessModal from '../../components/admin/OrderConfirmationSuccessModal';
+import EditOrderModal from '../../components/admin/EditOrderModal';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { formatBookTitleLatin } from '../../utils/accessMeta';
 import { useDialog } from '../../contexts/DialogContext';
@@ -35,6 +45,8 @@ const AdminOrdersPage = () => {
     const [rejectReason, setRejectReason] = useState('');
     const [actionLoading, setActionLoading] = useState(false);
     const [confirmedSuccessOrder, setConfirmedSuccessOrder] = useState(null);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [orderToEdit, setOrderToEdit] = useState(null);
 
     const loadOrders = async () => {
         setLoading(true);
@@ -103,6 +115,60 @@ const AdminOrdersPage = () => {
             showAlert({
                 title: 'Gagal Menolak',
                 message: 'Gagal menolak pesanan: ' + err.message,
+                variant: 'danger'
+            });
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    const handleSaveEditOrder = async (formData) => {
+        if (!orderToEdit) return;
+        setActionLoading(true);
+        try {
+            const res = await updateOrderAdmin(orderToEdit.id, formData);
+            if (!res.success) throw new Error(res.error || 'Gagal menyimpan perubahan');
+            setIsEditModalOpen(false);
+            showAlert({
+                title: 'Transaksi Diperbarui',
+                message: `Data transaksi ${orderToEdit.order_number} berhasil diperbarui.`,
+                variant: 'success'
+            });
+            loadOrders();
+        } catch (err) {
+            showAlert({
+                title: 'Gagal Memperbarui',
+                message: err.message,
+                variant: 'danger'
+            });
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    const handleDeleteOrder = async (order) => {
+        const isConfirmed = await showConfirm({
+            title: 'Hapus Transaksi?',
+            message: `Apakah Anda yakin ingin menghapus pesanan ${order.order_number} (${order.user_email || 'Santri'})? Data pembukuan dan relasi voucher/akses pesanan ini akan dihapus.`,
+            variant: 'danger',
+            confirmText: 'Ya, Hapus Transaksi'
+        });
+        if (!isConfirmed) return;
+
+        setActionLoading(true);
+        try {
+            const res = await deleteOrderAdmin(order.id);
+            if (!res.success) throw new Error(res.error || 'Gagal menghapus pesanan');
+            showAlert({
+                title: 'Transaksi Dihapus',
+                message: `Pesanan ${order.order_number} berhasil dihapus.`,
+                variant: 'success'
+            });
+            loadOrders();
+        } catch (err) {
+            showAlert({
+                title: 'Gagal Menghapus',
+                message: err.message,
                 variant: 'danger'
             });
         } finally {
@@ -325,7 +391,7 @@ const AdminOrdersPage = () => {
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="p-4 text-right space-x-1.5">
+                                        <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
                                             {order.status === 'pending' && (
                                                 <>
                                                     <button
@@ -346,6 +412,29 @@ const AdminOrdersPage = () => {
                                                         Tolak
                                                     </button>
                                                 </>
+                                            )}
+                                            {isSuperAdmin && (
+                                                <span className="inline-flex items-center gap-1 ml-1.5">
+                                                    <button
+                                                        onClick={() => {
+                                                            setOrderToEdit(order);
+                                                            setIsEditModalOpen(true);
+                                                        }}
+                                                        disabled={actionLoading}
+                                                        className="p-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary transition cursor-pointer"
+                                                        title="Edit Transaksi (Super Admin)"
+                                                    >
+                                                        <Edit3 size={13} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteOrder(order)}
+                                                        disabled={actionLoading}
+                                                        className="p-1.5 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive transition cursor-pointer"
+                                                        title="Hapus Transaksi (Super Admin)"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </span>
                                             )}
                                         </td>
                                     </tr>
@@ -431,6 +520,14 @@ const AdminOrdersPage = () => {
                     </div>
                 </div>
             )}
+            {/* Modal Edit Transaksi Super Admin */}
+            <EditOrderModal
+                isOpen={isEditModalOpen}
+                onClose={() => setIsEditModalOpen(false)}
+                onSave={handleSaveEditOrder}
+                order={orderToEdit}
+                loading={actionLoading}
+            />
         </div>
     );
 };

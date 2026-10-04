@@ -736,11 +736,28 @@ export const logAdminAction = async ({ action, targetType = null, targetId = nul
     try {
         const { data: authData } = await supabase.auth.getUser();
         const actorId = authData?.user?.id || null;
+        const actorEmail = authData?.user?.email || null;
 
+        // 1. Coba panggil RPC resmi log_audit_event (SECURITY DEFINER)
+        try {
+            const { error: rpcErr } = await supabase.rpc('log_audit_event', {
+                p_action: action,
+                p_target_type: targetType || 'general',
+                p_target_id: targetId ? String(targetId) : null,
+                p_details: details
+            });
+            if (!rpcErr) return;
+        } catch (e) {
+            // Lanjut ke fallback
+        }
+
+        // 2. Fallback insert tabel audit_log langsung
         await supabase.from('audit_log').insert([{
             actor_id: actorId,
+            actor_email: actorEmail,
+            actor_role: 'admin',
             action,
-            target_type: targetType,
+            target_type: targetType || 'general',
             target_id: targetId ? String(targetId) : null,
             details,
             created_at: new Date().toISOString()
@@ -1323,3 +1340,169 @@ export const updateUserPhone = async (userId, phoneNumber) => {
         return { success: false, error: err.message };
     }
 };
+
+/**
+ * SUPER ADMIN: Update Order / Transaksi Pembukuan
+ * Memanggil RPC update_order_admin_rpc atau fallback ke pembaruan tabel langsung
+ */
+export const updateOrderAdmin = async (orderId, updates) => {
+    if (!orderId) return { success: false, error: 'Order ID tidak valid' };
+    try {
+        const { data, error } = await supabase.rpc('update_order_admin_rpc', {
+            p_order_id: orderId,
+            p_updates: updates
+        });
+
+        if (error) {
+            console.warn('RPC update_order_admin_rpc gagal, mencoba direct update:', error.message);
+            const updatePayload = {
+                ...updates,
+                updated_at: new Date().toISOString()
+            };
+            const { data: directData, error: directError } = await supabase
+                .from('orders')
+                .update(updatePayload)
+                .eq('id', orderId)
+                .select()
+                .single();
+
+            if (directError) throw directError;
+
+            // Catat audit log jika bisa
+            await logAdminAction({
+                action: 'update_order',
+                targetType: 'order',
+                targetId: orderId,
+                details: updates
+            });
+
+            return { success: true, data: directData };
+        }
+
+        return { success: true, data };
+    } catch (err) {
+        console.error('Error updateOrderAdmin:', err);
+        return { success: false, error: err.message || 'Gagal memperbarui pesanan' };
+    }
+};
+
+/**
+ * SUPER ADMIN: Hapus Order / Transaksi Pembukuan
+ * Memanggil RPC delete_order_admin_rpc yang menangani relasi foreign key voucher & entitlements
+ */
+export const deleteOrderAdmin = async (orderId) => {
+    if (!orderId) return { success: false, error: 'Order ID tidak valid' };
+    try {
+        const { data, error } = await supabase.rpc('delete_order_admin_rpc', {
+            p_order_id: orderId
+        });
+
+        if (error) {
+            console.warn('RPC delete_order_admin_rpc gagal, mencoba fallback cascade manual:', error.message);
+            // 1. Hapus klaim voucher jika ada
+            await supabase.from('voucher_redemptions').delete().eq('order_id', orderId);
+            // 2. Putus relasi entitlements agar data santri tidak rusak
+            await supabase.from('entitlements').update({ order_id: null }).eq('order_id', orderId);
+            // 3. Hapus pesanan
+            const { error: delError } = await supabase.from('orders').delete().eq('id', orderId);
+            if (delError) throw delError;
+
+            await logAdminAction({
+                action: 'delete_order',
+                targetType: 'order',
+                targetId: orderId,
+                details: { orderId }
+            });
+
+            return { success: true };
+        }
+
+        return { success: true, data };
+    } catch (err) {
+        console.error('Error deleteOrderAdmin:', err);
+        return { success: false, error: err.message || 'Gagal menghapus pesanan' };
+    }
+};
+
+/**
+ * SUPER ADMIN: Catat Transaksi Pembayaran Manual / Offline (Kas/Tunai)
+ */
+export const createManualOrderAdmin = async ({
+    userEmail,
+    bookSlug = 'all-books-vip',
+    orderType = 'buy',
+    amount = 0,
+    durationDays = null,
+    adminNote = 'Pencatatan manual Super Admin',
+    createdAt = null
+}) => {
+    if (!userEmail) return { success: false, error: 'Email santri/pembeli harus diisi' };
+    try {
+        const { data, error } = await supabase.rpc('create_manual_order_admin_rpc', {
+            p_user_email: userEmail.trim(),
+            p_book_slug: bookSlug,
+            p_order_type: orderType,
+            p_amount: Number(amount) || 0,
+            p_duration_days: durationDays ? parseInt(durationDays, 10) : null,
+            p_admin_note: adminNote,
+            p_created_at: createdAt ? new Date(createdAt).toISOString() : null
+        });
+
+        if (error) {
+            console.warn('RPC create_manual_order_admin_rpc gagal, mencoba direct insert:', error.message);
+            const date = createdAt ? new Date(createdAt) : new Date();
+            const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
+            const orderNumber = `MAN-${dateStr}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+
+            const { data: authData } = await supabase.auth.getUser();
+            const adminUser = authData?.user;
+
+            // Cari user_id dari profil jika ada
+            const { data: prof } = await supabase
+                .from('profiles')
+                .select('id, full_name')
+                .ilike('email', userEmail.trim())
+                .limit(1)
+                .maybeSingle();
+
+            const { data: newOrder, error: insError } = await supabase
+                .from('orders')
+                .insert({
+                    order_number: orderNumber,
+                    user_id: prof?.id || adminUser?.id,
+                    user_email: userEmail.trim(),
+                    user_name: prof?.full_name || 'Transaksi Manual / Offline',
+                    book_slug: bookSlug,
+                    order_type: orderType,
+                    duration_days: durationDays ? parseInt(durationDays, 10) : null,
+                    original_amount: Number(amount) || 0,
+                    discount_amount: 0,
+                    amount: Number(amount) || 0,
+                    status: 'confirmed',
+                    payment_method: 'manual_cash',
+                    admin_note: adminNote,
+                    created_at: date.toISOString(),
+                    updated_at: date.toISOString()
+                })
+                .select()
+                .single();
+
+            if (insError) throw insError;
+
+            await logAdminAction({
+                action: 'create_manual_order',
+                targetType: 'order',
+                targetId: newOrder?.id,
+                details: { orderNumber, amount, userEmail }
+            });
+
+            return { success: true, data: newOrder };
+        }
+
+        return { success: true, data };
+    } catch (err) {
+        console.error('Error createManualOrderAdmin:', err);
+        return { success: false, error: err.message || 'Gagal mencatat transaksi manual' };
+    }
+};
+
