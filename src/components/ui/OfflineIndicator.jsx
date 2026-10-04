@@ -36,7 +36,7 @@ const OfflineIndicator = () => {
       window.location.reload();
     } else {
       // Trigger browser check
-      fetch('/icon_PWA.svg?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+      fetch('/ICONS/icon_PWA.svg?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
         .then(() => {
           setIsOnline(true);
           window.location.reload();

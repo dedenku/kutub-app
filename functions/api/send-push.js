@@ -192,8 +192,20 @@ export async function onRequestPost(context) {
             message = '',
             link = '/',
             targetType = 'all',
-            targetUserIds = []
+            targetUserIds = [],
+            icon = '/ICONS/icon_push.png',
+            badge = '/ICONS/badge_push.png'
         } = body;
+
+        // Normalisasi icon ke format PNG untuk kompatibilitas native OS Android & Windows
+        let normalizedIcon = icon || '/ICONS/icon_push.png';
+        let normalizedBadge = badge || '/ICONS/badge_push.png';
+        if (typeof normalizedIcon === 'string' && normalizedIcon.endsWith('.svg')) {
+            normalizedIcon = normalizedIcon.replace(/\.svg$/, '.png');
+        }
+        if (typeof normalizedBadge === 'string' && normalizedBadge.endsWith('.svg')) {
+            normalizedBadge = normalizedBadge.replace(/\.svg$/, '.png');
+        }
 
         if (!message) {
             return new Response(JSON.stringify({ error: 'Pesan notifikasi tidak boleh kosong' }), {
@@ -211,10 +223,13 @@ export async function onRequestPost(context) {
         // Ambil data subscription dari Supabase
         let queryUrl = `${supabaseUrl}/rest/v1/push_subscriptions?select=id,endpoint,p256dh,auth,user_id`;
 
-        if (targetType === 'single' && targetUserIds.length > 0) {
-            queryUrl += `&user_id=eq.${targetUserIds[0]}`;
-        } else if (targetType === 'selected' && targetUserIds.length > 0) {
-            queryUrl += `&user_id=in.(${targetUserIds.join(',')})`;
+        // Filter berdasarkan targetUserIds jika diberikan (mendukung target 'single', 'selected', 'owns_book', 'missing_book', dll)
+        if (Array.isArray(targetUserIds) && targetUserIds.length > 0) {
+            if (targetUserIds.length === 1) {
+                queryUrl += `&user_id=eq.${targetUserIds[0]}`;
+            } else {
+                queryUrl += `&user_id=in.(${targetUserIds.join(',')})`;
+            }
         }
 
         const subRes = await fetch(queryUrl, {
@@ -244,8 +259,8 @@ export async function onRequestPost(context) {
             title,
             message,
             link,
-            icon: '/icon_PWA.svg',
-            badge: '/icon_PWA.svg'
+            icon: normalizedIcon,
+            badge: normalizedBadge
         });
 
         let successCount = 0;

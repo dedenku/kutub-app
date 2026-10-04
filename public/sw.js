@@ -2,7 +2,7 @@
  * Sorogan App - Service Worker for PWA & Push Notifications
  */
 
-const SW_VERSION = 'v1.0.1';
+const SW_VERSION = 'v1.0.3';
 
 // Install event - langsung aktifkan service worker baru
 self.addEventListener('install', (event) => {
@@ -20,8 +20,8 @@ self.addEventListener('push', (event) => {
         title: 'Sorogan App',
         message: 'Ada pemberitahuan baru di akun santri Anda.',
         url: '/',
-        icon: '/icon_PWA.svg',
-        badge: '/icon_PWA.svg',
+        icon: '/ICONS/icon_push.png',
+        badge: '/ICONS/badge_push.png',
         tag: 'sorogan-notification'
     };
 
@@ -34,11 +34,21 @@ self.addEventListener('push', (event) => {
         }
     }
 
-    const title = payload.title;
+    // Pastikan icon menggunakan format raster PNG (bukan SVG) karena Android & Windows notification manager menolak SVG
+    let iconUrl = payload.icon || '/ICONS/icon_push.png';
+    let badgeUrl = payload.badge || '/ICONS/badge_push.png';
+    if (typeof iconUrl === 'string' && iconUrl.endsWith('.svg')) {
+        iconUrl = iconUrl.replace(/\.svg$/, '.png');
+    }
+    if (typeof badgeUrl === 'string' && badgeUrl.endsWith('.svg')) {
+        badgeUrl = badgeUrl.replace(/\.svg$/, '.png');
+    }
+
+    const title = payload.title || 'Sorogan App';
     const notificationOptions = {
-        body: payload.message || payload.body,
-        icon: payload.icon || '/icon_PWA.svg',
-        badge: payload.badge || '/icon_PWA.svg',
+        body: payload.message || payload.body || '',
+        icon: iconUrl,
+        badge: badgeUrl,
         tag: payload.tag || 'sorogan-notif-' + Date.now(),
         data: {
             url: payload.url || payload.link || '/'
@@ -48,7 +58,14 @@ self.addEventListener('push', (event) => {
     };
 
     event.waitUntil(
-        self.registration.showNotification(title, notificationOptions)
+        self.registration.showNotification(title, notificationOptions).catch((err) => {
+            console.warn('[SW] showNotification gagal dengan opsi lengkap, mencoba fallback dasar:', err);
+            // Fallback jika icon/badge ditolak oleh sistem operasi perangkat
+            return self.registration.showNotification(title, {
+                body: notificationOptions.body,
+                data: notificationOptions.data
+            });
+        })
     );
 });
 

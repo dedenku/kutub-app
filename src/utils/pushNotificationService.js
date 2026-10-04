@@ -187,9 +187,19 @@ export const sendWebPushNotification = async ({
     message,
     link = '/',
     targetType = 'all',
-    targetUserIds = []
+    targetUserIds = [],
+    icon = '/ICONS/icon_push.png',
+    badge = '/ICONS/badge_push.png'
 }) => {
     try {
+        // Pastikan URL selalu merujuk ke PNG raster
+        const safeIcon = (typeof icon === 'string' && icon.endsWith('.svg'))
+            ? icon.replace(/\.svg$/, '.png')
+            : (icon || '/ICONS/icon_push.png');
+        const safeBadge = (typeof badge === 'string' && badge.endsWith('.svg'))
+            ? badge.replace(/\.svg$/, '.png')
+            : (badge || '/ICONS/badge_push.png');
+
         const response = await fetch('/api/send-push', {
             method: 'POST',
             headers: {
@@ -200,7 +210,9 @@ export const sendWebPushNotification = async ({
                 message,
                 link,
                 targetType,
-                targetUserIds
+                targetUserIds,
+                icon: safeIcon,
+                badge: safeBadge
             })
         });
 

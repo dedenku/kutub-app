@@ -31,7 +31,7 @@ Pendaftaran nama dan *slug* (URL) yang tampil di tab peramban dan sistem HP haru
 ## 3. Menyesuaikan Logo & Web App Manifest (PWA Homescreen)
 Agar aplikasi Anda tampil cantik dengan logonya sendiri ketika ditambahkan ke Layar Beranda (*Add to Homescreen*) oleh pemakai HP.
 
-1.  **Ganti Logo (`public/icon.svg` atau `public/icon.png`)**
+1.  **Ganti Logo (`public/ICONS/icon.svg` atau `public/ICONS/icon.png`)**
     *   Siapkan gambar logo berbentuk kotak (disarankan resolusi `512x512 px`).
     *   Timpa file di dalam direktori `public/` dengan gambar logo Anda yang baru. Pastikan namanya seragam dan cocok dengan referensi pemanggilan.
 2.  **Edit `public/manifest.json`**
@@ -61,4 +61,4 @@ Dengan mengubah keempat sasaran komponen inti di atas, aplikasi salinan Anda *"S
 
 ---
 ## 5. Panduan Penulisan Teks, Simbol Logat, & Pegon
-Untuk pedoman lengkap penulisan tag simbol logat internal ([د:br]), makna kurung siku ([adapun]), rumus gandul pegon, serta bait syair, silakan merujuk ke [PANDUAN_PENULISAN_KONTEN.md](./PANDUAN_PENULISAN_KONTEN.md).
+Pedoman lengkap penulisan tag simbol logat internal (`[د:br]`, `[ن:tr]`), makna kurung siku (`[adapun]`), rumus gandul pegon, serta bait syair kini telah terintegrasi langsung di dalam aplikasi pada menu **Sorogan Studio (`/studio`)** melalui tombol **"Buku Panduan Studio"**.

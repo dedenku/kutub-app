@@ -93,7 +93,7 @@ const InstallPwaBanner = () => {
           {/* App Icon */}
           <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 p-1 flex items-center justify-center shrink-0 shadow-inner">
             <img 
-              src="/icon_PWA.svg" 
+              src="/ICONS/icon_PWA.svg" 
               alt="Ikon Sorogan App" 
               className="w-full h-full object-contain"
             />
@@ -151,7 +151,7 @@ const InstallPwaBanner = () => {
             className="bg-card text-card-foreground border border-border rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 text-center"
           >
             <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center p-1">
-              <img src="/icon_PWA.svg" alt="Sorogan App" className="w-10 h-10 object-contain" />
+              <img src="/ICONS/icon_PWA.svg" alt="Sorogan App" className="w-10 h-10 object-contain" />
             </div>
 
             <div className="space-y-1">

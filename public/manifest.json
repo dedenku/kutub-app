@@ -4,7 +4,7 @@
     "description": "Aplikasi Belajar Baca Kitab Klasik dengan Metode Sorogan Interaktif",
     "icons": [
         {
-            "src": "/icon_PWA.svg",
+            "src": "/ICONS/icon_PWA.svg",
             "type": "image/svg+xml",
             "sizes": "192x192 512x512 any",
             "purpose": "any maskable"

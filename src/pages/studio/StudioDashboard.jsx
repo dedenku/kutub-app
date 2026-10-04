@@ -36,6 +36,7 @@ import ManifestEditorModal from '../../components/studio/ManifestEditorModal';
 import ImportExcelModal from '../../components/studio/ImportExcelModal';
 import ReorderChaptersModal from '../../components/studio/ReorderChaptersModal';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
+import StudioGuideModal from '../../components/studio/StudioGuideModal';
 import { exportAllBooksBackup, deleteBookFromSupabase, updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
 import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical } from '../../utils/chapterHierarchy';
@@ -62,6 +63,8 @@ const StudioDashboard = ({
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, type: 'lesson', id: null, title: '', bookSlug: null });
     const [manifestModal, setManifestModal] = useState({ isOpen: false, bookSlug: null, isNew: false });
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
+    const [guideModalTab, setGuideModalTab] = useState('content');
 
     const [searchQuery, setSearchQuery] = useState('');
     const [isReorderMode, setIsReorderMode] = useState(false);
@@ -415,22 +418,39 @@ const StudioDashboard = ({
                             </p>
                         </div>
 
-                        {/* Backup JSON Button */}
-                        <button
-                            onClick={async () => {
-                                try {
-                                    showToast('Menyiapkan file cadangan...', 'info');
-                                    const res = await exportAllBooksBackup();
-                                    showToast(`Cadangan ${res.booksCount} kitab & ${res.chaptersCount} bab terunduh!`, 'success');
-                                } catch (err) {
-                                    showToast(`Gagal backup: ${err.message}`, 'error');
-                                }
-                            }}
-                            className="px-3.5 py-2 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-bold transition flex items-center gap-2 cursor-pointer"
-                        >
-                            <Download className="w-3.5 h-3.5 text-primary" />
-                            <span>Backup Semua Kitab (JSON)</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {/* Tombol Panduan Studio */}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setGuideModalTab('content');
+                                    setIsGuideModalOpen(true);
+                                }}
+                                className="px-3.5 py-2 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                                title="Buku Panduan Penulisan Konten, Simbol Logat, Excel & MDX"
+                            >
+                                <HelpCircle className="w-3.5 h-3.5 text-primary" />
+                                <span>Buku Panduan Studio</span>
+                            </button>
+
+                            {/* Backup JSON Button */}
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    try {
+                                        showToast('Menyiapkan file cadangan...', 'info');
+                                        const res = await exportAllBooksBackup();
+                                        showToast(`Cadangan ${res.booksCount} kitab & ${res.chaptersCount} bab terunduh!`, 'success');
+                                    } catch (err) {
+                                        showToast(`Gagal backup: ${err.message}`, 'error');
+                                    }
+                                }}
+                                className="px-3.5 py-2 rounded-xl bg-card border border-border hover:bg-muted text-foreground text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                            >
+                                <Download className="w-3.5 h-3.5 text-primary" />
+                                <span>Backup Semua Kitab (JSON)</span>
+                            </button>
+                        </div>
                     </div>
 
                     {/* Grid Kartu Kitab */}
@@ -645,6 +665,20 @@ const StudioDashboard = ({
                                 >
                                     <Settings2 className="w-4 h-4 text-muted-foreground" />
                                     <span>Metadata Kitab</span>
+                                </button>
+
+                                {/* Buku Panduan Studio */}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setGuideModalTab('content');
+                                        setIsGuideModalOpen(true);
+                                    }}
+                                    className="flex items-center gap-1.5 bg-card border border-border hover:bg-muted text-foreground px-3.5 py-2.5 rounded-2xl font-bold text-xs transition cursor-pointer shadow-xs"
+                                    title="Buku Panduan Format Naskah, Simbol Logat, Excel & MDX"
+                                >
+                                    <HelpCircle className="w-4 h-4 text-primary" />
+                                    <span>Panduan Studio</span>
                                 </button>
                             </div>
                         </div>
@@ -1125,6 +1159,13 @@ const StudioDashboard = ({
                 availableBooks={availableBooks}
                 onClose={() => setManifestModal({ isOpen: false, bookSlug: null, isNew: false })}
                 onSaveManifest={onSaveManifest}
+            />
+
+            {/* Modal Buku Panduan Studio */}
+            <StudioGuideModal
+                isOpen={isGuideModalOpen}
+                onClose={() => setIsGuideModalOpen(false)}
+                initialTab={guideModalTab}
             />
         </div>
     );

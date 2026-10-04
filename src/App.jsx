@@ -40,6 +40,7 @@ const AdminBooksPage = React.lazy(() => import('./pages/admin/AdminBooksPage'));
 const AdminAccessPage = React.lazy(() => import('./pages/admin/AdminAccessPage'));
 const AdminAuditLogPage = React.lazy(() => import('./pages/admin/AdminAuditLogPage'));
 const AdminTeamPage = React.lazy(() => import('./pages/admin/AdminTeamPage'));
+const AdminGuidesPage = React.lazy(() => import('./pages/admin/AdminGuidesPage'));
 
 function App() {
   const [sliderState, setSliderState] = React.useState({ isOpen: false });
@@ -108,6 +109,7 @@ function App() {
                   <Route path="settings" element={<AdminSettingsPage />} />
                   <Route path="books" element={<AdminBooksPage />} />
                   <Route path="access" element={<AdminAccessPage />} />
+                  <Route path="guides" element={<AdminGuidesPage />} />
                   <Route path="audit" element={<AdminAuditLogPage />} />
                   <Route path="team" element={<RequireRole requiredRole="super_admin"><AdminTeamPage /></RequireRole>} />
                 </Route>

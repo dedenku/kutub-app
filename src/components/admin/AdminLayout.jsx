@@ -71,6 +71,7 @@ const AdminLayout = () => {
         { path: '/admin/books', label: 'Katalog Kitab', icon: BookOpen },
         ...(canViewFinance ? [{ path: '/admin/reports', label: 'Laporan Keuangan', icon: BarChart3 }] : []),
         ...(isSuperAdmin ? [{ path: '/admin/settings', label: 'Pengaturan Sistem', icon: Settings }] : []),
+        { path: '/admin/guides', label: 'Panduan Sistem', icon: ShieldCheck },
         { path: '/admin/audit', label: 'Log Aktivitas', icon: History },
         ...(canManageTeam ? [{ path: '/admin/team', label: 'Tim Admin', icon: Crown }] : [])
     ];
