@@ -13,6 +13,7 @@ import {
     BookMarked, Layers, Hourglass, ShieldCheck, Receipt
 } from 'lucide-react';
 import { CheckoutModal } from '../checkout/CheckoutModal';
+import UserAvatarWithCrown from './UserAvatarWithCrown';
 
 // Helper perhitungan waktu presisi (hari, jam, menit, detik)
 function calculateTimeLeft(expiresAt) {
@@ -302,21 +303,15 @@ const UserBooksModal = ({ isOpen, onClose }) => {
                 <div className="px-3.5 sm:px-5 py-2.5 bg-muted/30 border-b border-border/60 shrink-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         {/* User info */}
-                        <div className="flex items-center gap-2 min-w-0">
-                            {avatarUrl ? (
-                                <img
-                                    src={avatarUrl}
-                                    alt={displayName}
-                                    referrerPolicy="no-referrer"
-                                    crossOrigin="anonymous"
-                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover border border-primary/20 shrink-0"
-                                />
-                            ) : (
-                                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px] sm:text-xs shrink-0">
-                                    {displayName.charAt(0).toUpperCase()}
-                                </div>
-                            )}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <UserAvatarWithCrown
+                                avatarUrl={avatarUrl}
+                                displayName={displayName}
+                                isPro={isPro}
+                                proExpiresAt={profile?.pro_expires_at}
+                                size="sm"
+                                showTooltip={true}
+                            />
                             <div className="min-w-0">
                                 <p className="text-xs font-bold text-foreground truncate max-w-[140px] sm:max-w-[180px]">
                                     {displayName}

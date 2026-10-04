@@ -28,6 +28,7 @@ import {
     Megaphone
 } from 'lucide-react';
 import { VIPBadge, StatusBadge } from './StatusBadge';
+import UserAvatarWithCrown from '../profile/UserAvatarWithCrown';
 import { getAccessMeta, formatBookTitleLatin, formatDateTimeIndo, calculateNewEndsAt } from '../../utils/accessMeta';
 import { 
     grantVipAccess, 
@@ -338,9 +339,13 @@ const UserDrawer = ({
                     <div className="p-6 border-b border-border/80 space-y-4">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-base border border-primary/20 shrink-0">
-                                    {displayName.charAt(0).toUpperCase()}
-                                </div>
+                                <UserAvatarWithCrown
+                                    avatarUrl={user.avatar_url}
+                                    displayName={displayName}
+                                    isPro={user.is_pro}
+                                    proExpiresAt={user.pro_expires_at}
+                                    size="md"
+                                />
                                 <div className="space-y-0.5">
                                     <div className="flex items-center gap-2">
                                         <h2 className="text-base font-black text-foreground">{displayName}</h2>

@@ -4,6 +4,7 @@ import {
     User, Crown, BookMarked, Sparkles, Receipt, 
     SlidersHorizontal, LogOut, Phone 
 } from 'lucide-react';
+import UserAvatarWithCrown from './UserAvatarWithCrown';
 
 export const UserProfileDropdown = ({
     isOpen,
@@ -23,6 +24,7 @@ export const UserProfileDropdown = ({
     if (!isOpen || !user) return null;
 
     const displayName = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Santri';
+    const rawAvatar = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
 
     return (
         <div 
@@ -30,21 +32,35 @@ export const UserProfileDropdown = ({
             role="menu"
             aria-orientation="vertical"
         >
-            {/* User Info Header */}
-            <div className="p-3 border-b border-border/60 mb-2">
-                <div className="flex items-center gap-2 mb-1">
-                    <span className="font-bold text-sm text-foreground truncate">{displayName}</span>
-                    {isPro ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold border border-amber-500/30">
-                            <Crown className="w-3 h-3" /> PRO
-                        </span>
-                    ) : (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground text-[10px] font-semibold">
-                            Santri
-                        </span>
-                    )}
+            {/* User Info Header with Crown Avatar */}
+            <div className="flex items-center gap-2.5 p-2.5 border-b border-border/60 mb-2">
+                <UserAvatarWithCrown
+                    avatarUrl={rawAvatar}
+                    displayName={displayName}
+                    isPro={isPro}
+                    proExpiresAt={profile?.pro_expires_at}
+                    size="sm"
+                    showTooltip={false}
+                />
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="font-bold text-sm text-foreground truncate">{displayName}</span>
+                        {isPro ? (
+                            <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md text-[9px] font-extrabold border ${
+                                !profile?.pro_expires_at
+                                    ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30'
+                                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                            }`}>
+                                <Crown className="w-2.5 h-2.5" /> {!profile?.pro_expires_at ? 'VIP Permanen' : 'VIP Sewa'}
+                            </span>
+                        ) : (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded-md bg-muted text-muted-foreground text-[9px] font-semibold">
+                                Santri
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
             </div>
 
             {/* Alert / Pengingat Lengkapi WhatsApp jika belum diisi */}

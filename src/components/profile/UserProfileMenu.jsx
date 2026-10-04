@@ -8,6 +8,7 @@ import UserProfileModal from './UserProfileModal';
 import UserBooksModal from './UserBooksModal';
 import { UserOrdersModal } from '../orders/UserOrdersModal';
 import GeneralSettingsModal from '../ui/GeneralSettingsModal';
+import UserAvatarWithCrown from './UserAvatarWithCrown';
 
 export const UserProfileMenu = () => {
     const { 
@@ -107,30 +108,15 @@ export const UserProfileMenu = () => {
                     title={displayName}
                     aria-expanded={isDropdownOpen}
                 >
-                    <div className="relative">
-                        {avatarUrl ? (
-                            <img
-                                src={avatarUrl}
-                                alt={displayName}
-                                referrerPolicy="no-referrer"
-                                crossOrigin="anonymous"
-                                onError={() => setImgError(true)}
-                                className="w-7 h-7 rounded-full object-cover border border-primary/20"
-                            />
-                        ) : (
-                            <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                                {displayName.charAt(0).toUpperCase()}
-                            </div>
-                        )}
-
-                        {/* Dot Notifikasi jika No. WA belum diisi */}
-                        {!hasPhoneNumber && (
-                            <span 
-                                className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-amber-500 rounded-full ring-2 ring-background animate-pulse"
-                                title="Nomor WhatsApp belum dilengkapi"
-                            />
-                        )}
-                    </div>
+                    <UserAvatarWithCrown
+                        avatarUrl={avatarUrl}
+                        displayName={displayName}
+                        isPro={isPro}
+                        proExpiresAt={profile?.pro_expires_at}
+                        size="sm"
+                        showTooltip={false}
+                        showPhoneAlert={!hasPhoneNumber}
+                    />
                     <ChevronDown className="w-3.5 h-3.5 text-muted-foreground mr-1" />
                 </button>
 

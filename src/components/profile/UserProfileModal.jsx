@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatWhatsAppNumber } from '../../utils/whatsappTemplates';
+import UserAvatarWithCrown from './UserAvatarWithCrown';
 
 export const UserProfileModal = ({ isOpen, onClose }) => {
     const { user, profile, isPro, isAdmin, refreshUserData, signOut } = useAuth();
@@ -131,26 +132,24 @@ export const UserProfileModal = ({ isOpen, onClose }) => {
 
                     {/* Ringkasan Profil & Avatar */}
                     <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-2xl bg-muted/40 border border-border/60">
-                        {avatarUrl ? (
-                            <img
-                                src={avatarUrl}
-                                alt={displayName}
-                                referrerPolicy="no-referrer"
-                                crossOrigin="anonymous"
-                                onError={() => setImgError(true)}
-                                className="w-16 h-16 rounded-2xl object-cover border-2 border-primary/30 shadow-md"
-                            />
-                        ) : (
-                            <div className="w-16 h-16 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center text-2xl font-black shadow-md">
-                                {displayName.charAt(0).toUpperCase()}
-                            </div>
-                        )}
+                        <UserAvatarWithCrown
+                            avatarUrl={avatarUrl}
+                            displayName={displayName}
+                            isPro={isPro}
+                            proExpiresAt={profile?.pro_expires_at}
+                            size="lg"
+                            showTooltip={true}
+                        />
                         <div className="flex-1 text-center sm:text-left min-w-0">
                             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
                                 <h3 className="font-bold text-base text-foreground truncate">{displayName}</h3>
                                 {isPro ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-extrabold border border-amber-500/30">
-                                        <Crown className="w-3.5 h-3.5" /> PRO VIP
+                                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${
+                                        !profile?.pro_expires_at
+                                            ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30'
+                                            : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                                    }`}>
+                                        <Crown className="w-3.5 h-3.5" /> {!profile?.pro_expires_at ? 'PRO VIP Permanen' : 'PRO VIP Sewa'}
                                     </span>
                                 ) : (
                                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs font-semibold border border-border">

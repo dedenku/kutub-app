@@ -29,6 +29,7 @@ import { formatDateTimeIndo, formatBookTitleLatin } from '../../utils/accessMeta
 import UserDrawer from '../../components/admin/UserDrawer';
 import GrantAccessModal from '../../components/admin/GrantAccessModal';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import UserAvatarWithCrown from '../../components/profile/UserAvatarWithCrown';
 
 const AdminUsersPage = () => {
     const { isSuperAdmin } = useAdminRole();
@@ -508,9 +509,13 @@ const AdminUsersPage = () => {
                                         {/* 1. Profil Santri */}
                                         <td className="py-3.5 px-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black text-xs shrink-0 border border-primary/20">
-                                                    {displayName.charAt(0).toUpperCase()}
-                                                </div>
+                                                <UserAvatarWithCrown
+                                                    avatarUrl={user.avatar_url}
+                                                    displayName={displayName}
+                                                    isPro={user.is_pro}
+                                                    proExpiresAt={user.pro_expires_at}
+                                                    size="md"
+                                                />
                                                 <div className="space-y-0.5">
                                                     <strong className="text-foreground font-bold block">
                                                         {displayName}
