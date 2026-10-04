@@ -983,9 +983,45 @@ export const fetchVouchers = async () => {
  * Membuat voucher baru
  */
 export const createVoucher = async (voucherData) => {
+    // 1. Coba lewat RPC SECURITY DEFINER (bypass RLS secara aman setelah verifikasi is_admin di database)
+    try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('create_voucher_admin_rpc', {
+            p_code: voucherData.code,
+            p_scope_type: voucherData.scope_type || 'universal',
+            p_book_slugs: voucherData.book_slugs || (voucherData.book_slug ? [voucherData.book_slug] : null),
+            p_allowed_vip_durations: voucherData.allowed_vip_durations || null,
+            p_discount_percent: voucherData.discount_percent || 0,
+            p_discount_amount: voucherData.discount_amount || 0,
+            p_max_discount_amount: voucherData.max_discount_amount ? Number(voucherData.max_discount_amount) : null,
+            p_min_purchase_amount: voucherData.min_purchase_amount ? Number(voucherData.min_purchase_amount) : 0,
+            p_max_uses: voucherData.max_uses || 100,
+            p_expires_at: voucherData.expires_at || null
+        });
+
+        if (!rpcError && rpcData) {
+            return rpcData;
+        }
+        if (rpcError && !rpcError.message?.includes('function') && !rpcError.message?.includes('does not exist')) {
+            throw rpcError;
+        }
+    } catch (rpcErr) {
+        if (!rpcErr.message?.includes('function') && !rpcErr.message?.includes('does not exist')) {
+            throw rpcErr;
+        }
+    }
+
+    // 2. Fallback direct table insert
+    let payload = { ...voucherData };
+    if (!payload.created_by) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user?.id) {
+            payload.created_by = user.id;
+        }
+    }
+
     const { data, error } = await supabase
         .from('vouchers')
-        .insert([voucherData])
+        .insert([payload])
         .select()
         .single();
 
@@ -997,6 +1033,18 @@ export const createVoucher = async (voucherData) => {
  * Toggle status aktif voucher
  */
 export const toggleVoucherStatus = async (id, isActive) => {
+    try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('toggle_voucher_admin_rpc', {
+            p_id: id,
+            p_is_active: isActive
+        });
+        if (!rpcError && rpcData) {
+            return rpcData;
+        }
+    } catch (e) {
+        // Fallback below
+    }
+
     const { data, error } = await supabase
         .from('vouchers')
         .update({ is_active: isActive })
@@ -1006,6 +1054,30 @@ export const toggleVoucherStatus = async (id, isActive) => {
 
     if (error) throw error;
     return data;
+};
+
+/**
+ * Menghapus voucher promo
+ */
+export const deleteVoucher = async (id) => {
+    try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('delete_voucher_admin_rpc', {
+            p_id: id
+        });
+        if (!rpcError) {
+            return true;
+        }
+    } catch (e) {
+        // Fallback below
+    }
+
+    const { error } = await supabase
+        .from('vouchers')
+        .delete()
+        .eq('id', id);
+
+    if (error) throw error;
+    return true;
 };
 
 /**

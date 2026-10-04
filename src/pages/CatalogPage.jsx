@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
 import { useAuth } from '../contexts/AuthContext';
 import { useDialog } from '../contexts/DialogContext';
-import { formatRupiah, getVIPPlan } from '../utils/pricing';
+import { formatRupiah, getVIPPlan, getVIPPlans } from '../utils/pricing';
+import { fetchAppSettings } from '../utils/adminService';
 
 import { 
     CatalogHero, 
@@ -76,10 +77,15 @@ const CatalogPage = () => {
         });
     };
 
-    const vipPlan = getVIPPlan();
-    const vipDiscountPercent = vipPlan.originalPrice 
-        ? Math.round((1 - (vipPlan.price / vipPlan.originalPrice)) * 100) 
-        : 0;
+    const [vipPlansData, setVipPlansData] = useState(() => getVIPPlans());
+
+    useEffect(() => {
+        fetchAppSettings().then(data => {
+            if (data) {
+                setVipPlansData(getVIPPlans(data));
+            }
+        }).catch(() => {});
+    }, []);
 
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12 animate-in fade-in duration-200">
@@ -90,10 +96,10 @@ const CatalogPage = () => {
                 onOpenOrders={() => setIsOrdersModalOpen(true)} 
             />
 
-            {/* Banner Paket VIP All-Access */}
+            {/* Banner Paket VIP All-Access Multi-Durasi */}
             <CatalogVipCard
-                vipPlan={vipPlan}
-                vipDiscountPercent={vipDiscountPercent}
+                vipPlans={vipPlansData.enabledPlans}
+                vipPlan={getVIPPlan(30)}
                 isPro={isPro}
                 onOrderVip={(plan) => handleOrderWhatsApp(null, plan)}
             />

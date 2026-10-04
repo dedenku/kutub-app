@@ -30,6 +30,7 @@ export const createInAppOrder = async ({
     const orderNumber = generateOrderNumber();
     const isVip = Boolean(
         plan?.isAllBooks || 
+        plan?.id?.startsWith('vip_') ||
         plan?.id === 'all_books_month' || 
         plan?.id === 'all_books_lifetime' || 
         bookSlug === 'all-books-vip' ||
@@ -263,27 +264,32 @@ export const cancelUserOrder = async (orderId, userId) => {
 /**
  * Validasi voucher ke Supabase (RPC, database table, dan fallback promo code)
  */
-export const validateVoucher = async ({ code, bookSlug, originalPrice = 0 }) => {
+export const validateVoucher = async ({ code, bookSlug, orderType = null, durationDays = null, originalPrice = 0 }) => {
     if (!code || !code.trim()) {
         return { isValid: false, discountAmount: 0, message: 'Masukkan kode voucher.' };
     }
 
     const cleanCode = code.trim().toUpperCase();
+    const isVipOrder = orderType === 'vip' || bookSlug === 'all-books-vip';
 
     // 1. Coba RPC validate_voucher_rpc di Supabase
     try {
         const { data: rpcRes, error: rpcErr } = await supabase.rpc('validate_voucher_rpc', {
             p_code: cleanCode,
-            p_book_slug: bookSlug || null
+            p_book_slug: bookSlug || null,
+            p_order_type: isVipOrder ? 'vip' : (orderType || null),
+            p_duration_days: durationDays ? parseInt(durationDays, 10) : null,
+            p_original_price: Number(originalPrice || 0)
         });
 
         if (!rpcErr && rpcRes) {
             if (rpcRes.is_valid) {
-                let discount = 0;
-                if (rpcRes.discount_percent > 0) {
+                let discount = Number(rpcRes.discount_amount || 0);
+                if (discount <= 0 && rpcRes.discount_percent > 0) {
                     discount = Math.round(originalPrice * (rpcRes.discount_percent / 100));
-                } else if (rpcRes.discount_amount > 0) {
-                    discount = Math.min(originalPrice, Number(rpcRes.discount_amount));
+                    if (rpcRes.max_discount_amount > 0 && discount > rpcRes.max_discount_amount) {
+                        discount = Number(rpcRes.max_discount_amount);
+                    }
                 }
                 return {
                     isValid: true,
@@ -318,8 +324,42 @@ export const validateVoucher = async ({ code, bookSlug, originalPrice = 0 }) => 
             if (voucher.max_uses && uses >= voucher.max_uses) {
                 return { isValid: false, discountAmount: 0, message: 'Kuota pemakaian kupon telah habis.' };
             }
-            if (voucher.book_slug && bookSlug && voucher.book_slug !== bookSlug) {
-                return { isValid: false, discountAmount: 0, message: `Kupon hanya berlaku untuk kitab ${voucher.book_slug}` };
+
+            // Validasi syarat minimum pembelian
+            if (voucher.min_purchase_amount > 0 && originalPrice < voucher.min_purchase_amount) {
+                return { 
+                    isValid: false, 
+                    discountAmount: 0, 
+                    message: `Kupon ini memerlukan transaksi minimal ${formatRupiah(voucher.min_purchase_amount)}.` 
+                };
+            }
+
+            // Validasi Scope: Khusus VIP
+            if (voucher.scope_type === 'vip') {
+                if (!isVipOrder) {
+                    return { isValid: false, discountAmount: 0, message: 'Kupon ini hanya berlaku untuk paket langganan VIP Perpustakaan.' };
+                }
+                if (voucher.allowed_vip_durations && Array.isArray(voucher.allowed_vip_durations) && voucher.allowed_vip_durations.length > 0) {
+                    if (durationDays && !voucher.allowed_vip_durations.includes(parseInt(durationDays, 10))) {
+                        return { isValid: false, discountAmount: 0, message: 'Kupon ini tidak berlaku untuk durasi paket VIP yang dipilih.' };
+                    }
+                }
+            }
+
+            // Validasi Scope: Kitab Tertentu (Bukan VIP)
+            if (voucher.scope_type === 'books') {
+                if (isVipOrder) {
+                    return { isValid: false, discountAmount: 0, message: 'Kupon ini khusus pembelian kitab tertentu dan tidak berlaku untuk paket VIP.' };
+                }
+                const allowedSlugs = Array.isArray(voucher.book_slugs)
+                    ? voucher.book_slugs.map(s => String(s).trim().toLowerCase()).filter(Boolean)
+                    : (voucher.book_slug ? voucher.book_slug.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : []);
+
+                if (allowedSlugs.length > 0 && bookSlug) {
+                    if (!allowedSlugs.includes(bookSlug.toLowerCase())) {
+                        return { isValid: false, discountAmount: 0, message: 'Kupon diskon ini tidak berlaku untuk kitab yang dipilih.' };
+                    }
+                }
             }
 
             let discount = 0;
@@ -329,6 +369,11 @@ export const validateVoucher = async ({ code, bookSlug, originalPrice = 0 }) => 
                 discount = Math.min(originalPrice, Number(voucher.discount_amount));
             } else {
                 discount = Math.round(originalPrice * 0.1);
+            }
+
+            // Terapkan Plafon Diskon Maksimal jika ada
+            if (voucher.max_discount_amount > 0 && discount > voucher.max_discount_amount) {
+                discount = Number(voucher.max_discount_amount);
             }
 
             return {

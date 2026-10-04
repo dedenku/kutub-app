@@ -125,8 +125,15 @@ export const CheckoutModal = ({
     // EARLY RETURN HANYA BOLEH SETELAH SEMUA HOOKS DI ATAS DIEKSEKUSI
     if (!isOpen || !plan) return null;
 
-    const isVip = plan.isAllBooks || plan.id === 'all_books_month' || plan.id === 'all_books_lifetime';
-    const bookTitle = isVip ? 'Akses Semua Kitab (VIP Perpustakaan)' : (book?.title || 'Kitab Pilihan');
+    const isVip = Boolean(
+        plan.isAllBooks || 
+        plan.id?.startsWith('vip_') || 
+        plan.id === 'all_books_month' || 
+        plan.id === 'all_books_lifetime' ||
+        (plan.label && plan.label.toLowerCase().includes('vip'))
+    );
+    const durationLabel = plan.durationDays ? ` (${plan.durationDays} Hari)` : '';
+    const bookTitle = isVip ? `Akses Semua Kitab - VIP Perpustakaan${durationLabel}` : (book?.title || 'Kitab Pilihan');
     const originalPrice = plan.price || 0;
     const finalPrice = Math.max(0, originalPrice - voucherDiscount);
 
@@ -159,7 +166,9 @@ export const CheckoutModal = ({
         try {
             const res = await validateVoucher({
                 code: voucherCode,
-                bookSlug: book?.slug,
+                bookSlug: isVip ? 'all-books-vip' : book?.slug,
+                orderType: isVip ? 'vip' : (plan.durationDays ? 'rent' : 'buy'),
+                durationDays: plan.durationDays || (isVip ? 30 : null),
                 originalPrice
             });
 

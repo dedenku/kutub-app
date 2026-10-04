@@ -29,7 +29,7 @@ import { Link } from 'react-router-dom';
 import { fetchBooksFromSupabase, updateBookPricingAndVisibility } from '../../utils/supabaseBookService';
 import { fetchEntitlements, fetchAppSettings, saveAppSettings } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
-import { formatRupiah, getVIPPlan } from '../../utils/pricing';
+import { formatRupiah, getVIPPlan, getVIPPlans, DEFAULT_VIP_PLANS } from '../../utils/pricing';
 
 const VISIBILITY_OPTIONS = [
     {
@@ -61,14 +61,25 @@ const AdminBooksPage = () => {
     const [entitlements, setEntitlements] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // VIP Plan Settings State
-    const [vipSettings, setVipSettings] = useState(() => getVIPPlan());
+    // VIP Plans Multi-Duration State (30, 90, 180, 365 Hari)
+    const [vipPlansData, setVipPlansData] = useState(() => getVIPPlans());
     const [isVipModalOpen, setIsVipModalOpen] = useState(false);
-    const [vipForm, setVipForm] = useState({
-        vipPrice: 49000,
-        vipOriginalPrice: 99000,
-        vipLabel: 'Akses Seluruh Kitab (1 Bulan VIP)',
-        vipDescription: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
+    const [activeVipTab, setActiveVipTab] = useState(30);
+    const [vipFormPlans, setVipFormPlans] = useState(() => {
+        const { allPlans } = getVIPPlans();
+        const obj = {};
+        allPlans.forEach(p => {
+            obj[p.durationDays] = {
+                durationDays: p.durationDays,
+                enabled: p.enabled !== false,
+                price: p.price,
+                originalPrice: p.originalPrice || 0,
+                label: p.label,
+                badge: p.badge || '',
+                description: p.description || ''
+            };
+        });
+        return obj;
     });
     const [savingVip, setSavingVip] = useState(false);
 
@@ -131,18 +142,21 @@ const AdminBooksPage = () => {
             setEntitlements(entsData || []);
 
             if (appSettingsData) {
-                setVipSettings({
-                    price: Number(appSettingsData.vipPrice ?? 49000),
-                    originalPrice: Number(appSettingsData.vipOriginalPrice ?? 99000),
-                    label: appSettingsData.vipLabel || 'Akses Seluruh Kitab (1 Bulan VIP)',
-                    description: appSettingsData.vipDescription || 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
+                const plansRes = getVIPPlans(appSettingsData);
+                setVipPlansData(plansRes);
+                const obj = {};
+                plansRes.allPlans.forEach(p => {
+                    obj[p.durationDays] = {
+                        durationDays: p.durationDays,
+                        enabled: p.enabled !== false,
+                        price: p.price,
+                        originalPrice: p.originalPrice || 0,
+                        label: p.label,
+                        badge: p.badge || '',
+                        description: p.description || ''
+                    };
                 });
-                setVipForm({
-                    vipPrice: Number(appSettingsData.vipPrice ?? 49000),
-                    vipOriginalPrice: Number(appSettingsData.vipOriginalPrice ?? 99000),
-                    vipLabel: appSettingsData.vipLabel || 'Akses Seluruh Kitab (1 Bulan VIP)',
-                    vipDescription: appSettingsData.vipDescription || 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
-                });
+                setVipFormPlans(obj);
             }
         } catch (err) {
             console.error('Failed to load books catalog data:', err);
@@ -231,19 +245,23 @@ const AdminBooksPage = () => {
             const currentSettings = await fetchAppSettings() || {};
             const updated = {
                 ...currentSettings,
-                vipPrice: Number(vipForm.vipPrice || 49000),
-                vipOriginalPrice: Number(vipForm.vipOriginalPrice || 0),
-                vipLabel: vipForm.vipLabel,
-                vipDescription: vipForm.vipDescription
+                // Pastikan backward compatibility kolom lama
+                vipPrice: Number(vipFormPlans[30]?.price || 49000),
+                vipOriginalPrice: Number(vipFormPlans[30]?.originalPrice || 0),
+                vipLabel: vipFormPlans[30]?.label || 'Akses Seluruh Kitab (1 Bulan VIP)',
+                vip_plans: {
+                    plans: vipFormPlans
+                }
             };
 
             await saveAppSettings(updated);
-            setVipSettings({
-                price: Number(vipForm.vipPrice),
-                originalPrice: Number(vipForm.vipOriginalPrice),
-                label: vipForm.vipLabel,
-                description: vipForm.vipDescription
-            });
+            // Simpan cache lokal
+            try {
+                localStorage.setItem('kutub_admin_vip_plans', JSON.stringify(vipFormPlans));
+            } catch (_) {}
+
+            const plansRes = getVIPPlans({ vip_plans: { plans: vipFormPlans } });
+            setVipPlansData(plansRes);
             setIsVipModalOpen(false);
         } catch (err) {
             alert('Gagal menyimpan setelan VIP: ' + err.message);
@@ -331,37 +349,54 @@ const AdminBooksPage = () => {
             </div>
 
             {/* VIP Plan Status Card Banner */}
-            <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-black shrink-0 shadow-inner">
-                        <Crown size={22} />
-                    </div>
-                    <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-bold text-foreground">Paket VIP Perpustakaan (Akses Seluruh Kitab)</h3>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                                30 Hari
-                            </span>
+            <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-black shrink-0 shadow-inner">
+                            <Crown size={20} />
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                            Tarif saat ini: <strong className="text-foreground">{formatRupiah(vipSettings.price)}</strong>
-                            {vipSettings.originalPrice > 0 && (
-                                <span className="line-through text-muted-foreground/70 ml-1.5 text-[11px]">
-                                    {formatRupiah(vipSettings.originalPrice)}
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <h3 className="text-sm font-bold text-foreground">Paket VIP Perpustakaan (Akses Seluruh Kitab)</h3>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                                    {vipPlansData.enabledPlans.length} Opsi Aktif
                                 </span>
-                            )}
-                            <span className="hidden md:inline text-muted-foreground/80 ml-2"> — {vipSettings.description}</span>
-                        </p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Santri dapat berlangganan akses penuh ke seluruh bab kitab dengan pilihan durasi fleksibel.
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Chips Status Tier */}
+                    <div className="flex flex-wrap gap-2 pt-1 pl-1 sm:pl-13">
+                        {vipPlansData.allPlans.map(plan => (
+                            <div 
+                                key={plan.durationDays}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border ${
+                                    plan.enabled 
+                                        ? 'bg-card border-amber-500/30 text-foreground' 
+                                        : 'bg-muted/50 border-border text-muted-foreground opacity-60'
+                                }`}
+                            >
+                                <span className={`w-2 h-2 rounded-full ${plan.enabled ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
+                                <span className="font-bold">{plan.durationDays} Hari:</span>
+                                <span>{formatRupiah(plan.price)}</span>
+                                {!plan.enabled && (
+                                    <span className="text-[10px] text-rose-500 font-bold ml-1">(Nonaktif)</span>
+                                )}
+                            </div>
+                        ))}
                     </div>
                 </div>
 
                 {isSuperAdmin && (
                     <button
                         onClick={() => setIsVipModalOpen(true)}
-                        className="py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs shrink-0 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                        className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs shrink-0 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs self-start lg:self-center"
                     >
-                        <SlidersHorizontal size={13} />
-                        <span>Ubah Tarif VIP</span>
+                        <SlidersHorizontal size={14} />
+                        <span>Atur Tarif & Durasi VIP</span>
                     </button>
                 )}
             </div>
@@ -920,11 +955,11 @@ const AdminBooksPage = () => {
             )}
 
             {/* ========================================================================= */}
-            {/* MODAL PENGATURAN PAKET VIP GLOBAL (STICKY HEADER/FOOTER & SCROLL BODY)    */}
+            {/* MODAL PENGATURAN PAKET VIP MULTI-DURASI (30, 90, 180, 365 HARI)          */}
             {/* ========================================================================= */}
             {isVipModalOpen && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex justify-center items-start sm:items-center p-3 sm:p-6">
-                    <div className="relative w-full max-w-lg bg-card border border-border rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-150">
+                    <div className="relative w-full max-w-2xl bg-card border border-border rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col animate-in zoom-in-95 duration-150">
                         {/* Sticky Modal Header */}
                         <div className="p-4 sm:p-5 border-b border-border bg-card shrink-0 flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
@@ -933,7 +968,7 @@ const AdminBooksPage = () => {
                                 </div>
                                 <div>
                                     <h3 className="text-base font-bold text-foreground">Pengaturan Paket VIP Seluruh Kitab</h3>
-                                    <p className="text-xs text-muted-foreground">Akses perpustakaan penuh selama 30 hari</p>
+                                    <p className="text-xs text-muted-foreground">Atur tarif, harga coret, dan kemunculan untuk setiap tier durasi</p>
                                 </div>
                             </div>
                             <button 
@@ -944,85 +979,210 @@ const AdminBooksPage = () => {
                             </button>
                         </div>
 
+                        {/* Durasi Tab Selector */}
+                        <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-border/60 bg-muted/20 flex gap-1.5 overflow-x-auto">
+                            {[30, 90, 180, 365].map(days => {
+                                const currentPlan = vipFormPlans[days] || {};
+                                const isSelected = activeVipTab === days;
+                                const isEnabled = currentPlan.enabled !== false;
+                                return (
+                                    <button
+                                        key={days}
+                                        type="button"
+                                        onClick={() => setActiveVipTab(days)}
+                                        className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                                            isSelected 
+                                                ? 'bg-amber-500 text-amber-950 shadow-xs' 
+                                                : 'bg-card text-muted-foreground hover:text-foreground border border-border'
+                                        }`}
+                                    >
+                                        <span className={`w-2 h-2 rounded-full ${isEnabled ? 'bg-emerald-500' : 'bg-rose-400'}`} />
+                                        <span>{days === 30 ? '1 Bulan (30h)' : days === 90 ? '3 Bulan (90h)' : days === 180 ? '6 Bulan (180h)' : '1 Tahun (365h)'}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
                         {/* Scrollable Modal Body */}
                         <div className="overflow-y-auto p-4 sm:p-6 space-y-4 flex-1 text-xs">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="font-bold text-foreground block mb-1">
-                                        Tarif VIP 1 Bulan (Rp)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        required
-                                        min="0"
-                                        step="1000"
-                                        value={vipForm.vipPrice}
-                                        onChange={(e) => setVipForm(prev => ({ ...prev, vipPrice: e.target.value }))}
-                                        className="w-full px-3 py-2 bg-background border border-border rounded-xl font-bold text-foreground"
-                                        placeholder="49000"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="font-bold text-muted-foreground block mb-1">
-                                        Harga Asli / Coret (Rp)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="1000"
-                                        value={vipForm.vipOriginalPrice}
-                                        onChange={(e) => setVipForm(prev => ({ ...prev, vipOriginalPrice: e.target.value }))}
-                                        className="w-full px-3 py-2 bg-background border border-border rounded-xl text-muted-foreground"
-                                        placeholder="99000"
-                                    />
-                                </div>
-                            </div>
+                            {(() => {
+                                const current = vipFormPlans[activeVipTab] || {};
+                                const discPercent = current.originalPrice > current.price
+                                    ? Math.round((1 - (current.price / current.originalPrice)) * 100)
+                                    : 0;
 
-                            <div>
-                                <label className="font-bold text-muted-foreground block mb-1">
-                                    Judul Label Paket VIP
-                                </label>
-                                <input
-                                    type="text"
-                                    value={vipForm.vipLabel}
-                                    onChange={(e) => setVipForm(prev => ({ ...prev, vipLabel: e.target.value }))}
-                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl font-semibold text-foreground"
-                                    placeholder="Akses Seluruh Kitab (1 Bulan VIP)"
-                                />
-                            </div>
+                                return (
+                                    <div className="space-y-4">
+                                        {/* Toggle Aktif / Nonaktif */}
+                                        <div className="flex items-center justify-between p-3.5 bg-muted/30 border border-border rounded-2xl">
+                                            <div className="space-y-0.5">
+                                                <label className="font-bold text-foreground block">
+                                                    Status Kemunculan di Katalog
+                                                </label>
+                                                <p className="text-muted-foreground text-[11px]">
+                                                    {current.enabled 
+                                                        ? '🟢 Paket ini aktif dan dapat dipilih oleh santri di halaman katalog.' 
+                                                        : '⚪ Paket ini disembunyikan dari halaman katalog santri.'}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setVipFormPlans(prev => ({
+                                                    ...prev,
+                                                    [activeVipTab]: {
+                                                        ...prev[activeVipTab],
+                                                        enabled: !prev[activeVipTab]?.enabled
+                                                    }
+                                                }))}
+                                                className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+                                                    current.enabled
+                                                        ? 'bg-emerald-500 text-white'
+                                                        : 'bg-muted text-muted-foreground border border-border'
+                                                }`}
+                                            >
+                                                {current.enabled ? '✓ Ditampilkan' : '✕ Disembunyikan'}
+                                            </button>
+                                        </div>
 
-                            <div>
-                                <label className="font-bold text-muted-foreground block mb-1">
-                                    Deskripsi Promosi VIP
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    value={vipForm.vipDescription}
-                                    onChange={(e) => setVipForm(prev => ({ ...prev, vipDescription: e.target.value }))}
-                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl text-foreground"
-                                    placeholder="Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari."
-                                />
-                            </div>
+                                        {/* Input Harga Jual & Harga Coret */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="font-bold text-foreground block mb-1">
+                                                    Tarif Resmi (Rp)
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    required
+                                                    min="0"
+                                                    step="1000"
+                                                    value={current.price || ''}
+                                                    onChange={(e) => setVipFormPlans(prev => ({
+                                                        ...prev,
+                                                        [activeVipTab]: {
+                                                            ...prev[activeVipTab],
+                                                            price: Number(e.target.value)
+                                                        }
+                                                    }))}
+                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl font-bold text-foreground"
+                                                    placeholder="Contoh: 119000"
+                                                />
+                                            </div>
+                                            <div>
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <label className="font-bold text-muted-foreground">
+                                                        Harga Asli / Coret (Rp)
+                                                    </label>
+                                                    {discPercent > 0 && (
+                                                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
+                                                            Hemat {discPercent}%
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="1000"
+                                                    value={current.originalPrice || ''}
+                                                    onChange={(e) => setVipFormPlans(prev => ({
+                                                        ...prev,
+                                                        [activeVipTab]: {
+                                                            ...prev[activeVipTab],
+                                                            originalPrice: Number(e.target.value)
+                                                        }
+                                                    }))}
+                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl text-muted-foreground"
+                                                    placeholder="0 (opsional)"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Input Label & Badge */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="font-bold text-muted-foreground block mb-1">
+                                                    Judul Label Paket
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={current.label || ''}
+                                                    onChange={(e) => setVipFormPlans(prev => ({
+                                                        ...prev,
+                                                        [activeVipTab]: {
+                                                            ...prev[activeVipTab],
+                                                            label: e.target.value
+                                                        }
+                                                    }))}
+                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl font-semibold text-foreground"
+                                                    placeholder="Contoh: VIP 3 Bulan (90 Hari)"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="font-bold text-muted-foreground block mb-1">
+                                                    Badge Promosi (Opsional)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={current.badge || ''}
+                                                    onChange={(e) => setVipFormPlans(prev => ({
+                                                        ...prev,
+                                                        [activeVipTab]: {
+                                                            ...prev[activeVipTab],
+                                                            badge: e.target.value
+                                                        }
+                                                    }))}
+                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl text-foreground"
+                                                    placeholder="Contoh: 1 Triwulan / Super Hemat"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Input Deskripsi Promosi */}
+                                        <div>
+                                            <label className="font-bold text-muted-foreground block mb-1">
+                                                Deskripsi Promosi
+                                            </label>
+                                            <textarea
+                                                rows={2}
+                                                value={current.description || ''}
+                                                onChange={(e) => setVipFormPlans(prev => ({
+                                                    ...prev,
+                                                    [activeVipTab]: {
+                                                        ...prev[activeVipTab],
+                                                        description: e.target.value
+                                                    }
+                                                }))}
+                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-foreground"
+                                                placeholder="Buka seluruh bab Pro di SEMUA kitab..."
+                                            />
+                                        </div>
+                                    </div>
+                                );
+                            })()}
                         </div>
 
                         {/* Sticky Modal Footer */}
-                        <div className="p-4 sm:p-5 border-t border-border bg-muted/20 shrink-0 flex justify-end gap-2.5">
-                            <button
-                                type="button"
-                                onClick={() => setIsVipModalOpen(false)}
-                                className="py-2.5 px-4 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-xs cursor-pointer transition"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSaveVipSettings}
-                                disabled={savingVip}
-                                className="py-2.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs cursor-pointer shadow-xs transition flex items-center gap-1.5"
-                            >
-                                {savingVip ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-                                <span>{savingVip ? 'Menyimpan...' : 'Simpan Tarif VIP'}</span>
-                            </button>
+                        <div className="p-4 sm:p-5 border-t border-border bg-muted/20 shrink-0 flex items-center justify-between gap-2.5">
+                            <span className="text-[11px] text-muted-foreground">
+                                Perubahan pada seluruh durasi akan disimpan sekaligus.
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsVipModalOpen(false)}
+                                    className="py-2.5 px-4 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-xs cursor-pointer transition"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleSaveVipSettings}
+                                    disabled={savingVip}
+                                    className="py-2.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs cursor-pointer shadow-xs transition flex items-center gap-1.5"
+                                >
+                                    {savingVip ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                                    <span>{savingVip ? 'Menyimpan...' : 'Simpan Semua Paket VIP'}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

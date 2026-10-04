@@ -314,34 +314,53 @@ USING (public.is_admin());
 CREATE TABLE IF NOT EXISTS public.vouchers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code TEXT UNIQUE NOT NULL,
-    discount_type TEXT NOT NULL CHECK (discount_type IN ('fixed', 'percent')),
-    discount_value NUMERIC NOT NULL CHECK (discount_value > 0),
-    max_discount_amount NUMERIC,
-    min_order_amount NUMERIC DEFAULT 0,
-    book_slug TEXT,
-    max_uses INT,
-    used_count INT NOT NULL DEFAULT 0,
-    valid_from TIMESTAMPTZ NOT NULL DEFAULT now(),
-    valid_until TIMESTAMPTZ,
+    scope_type TEXT NOT NULL DEFAULT 'universal',
+    book_slugs TEXT[] DEFAULT NULL,
+    allowed_vip_durations INT[] DEFAULT NULL,
+    discount_percent INT DEFAULT 0,
+    discount_amount NUMERIC DEFAULT 0,
+    max_discount_amount NUMERIC DEFAULT NULL,
+    min_purchase_amount NUMERIC DEFAULT 0,
+    max_uses INT DEFAULT 100,
+    used_count INT DEFAULT 0,
+    expires_at TIMESTAMPTZ,
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_by UUID REFERENCES auth.users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vouchers_code_upper ON public.vouchers (upper(trim(code)));
+CREATE INDEX IF NOT EXISTS idx_vouchers_book_slugs ON public.vouchers USING GIN (book_slugs);
+CREATE INDEX IF NOT EXISTS idx_vouchers_scope_type ON public.vouchers (scope_type);
+
 ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public can check active vouchers" ON public.vouchers;
-CREATE POLICY "Public can check active vouchers"
+DROP POLICY IF EXISTS "Anyone can check active vouchers" ON public.vouchers;
+CREATE POLICY "Anyone can check active vouchers"
 ON public.vouchers FOR SELECT
-TO authenticated, anon
-USING (is_active = true AND (valid_until IS NULL OR valid_until > now()));
+TO anon, authenticated
+USING (
+    (is_active = true AND (expires_at IS NULL OR expires_at > now()))
+    OR (SELECT public.is_admin())
+);
 
+DROP POLICY IF EXISTS "Admin can manage vouchers" ON public.vouchers;
 DROP POLICY IF EXISTS "Admins can manage vouchers" ON public.vouchers;
-CREATE POLICY "Admins can manage vouchers"
+DROP POLICY IF EXISTS "Only admins can manage vouchers" ON public.vouchers;
+CREATE POLICY "Only admins can manage vouchers"
 ON public.vouchers FOR ALL
 TO authenticated
-USING (public.is_admin());
+USING (
+    (SELECT public.is_admin())
+)
+WITH CHECK (
+    (SELECT public.is_admin())
+);
+
+GRANT SELECT ON public.vouchers TO anon, authenticated;
+GRANT ALL ON public.vouchers TO authenticated;
 
 -- ==============================================================================
 -- 8. TABEL AUDIT LOG ADMIN (audit_logs)
