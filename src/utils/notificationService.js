@@ -595,9 +595,11 @@ export const createTargetedNotification = async ({
     const trimmedMessage = message.trim();
     const trimmedLink = link ? link.trim() : null;
     const nowIso = new Date().toISOString();
+    const batchId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('batch_' + Date.now());
     const trimmedMetadata = {
         can_close: Boolean(canClose),
-        target_type: targetType
+        target_type: targetType,
+        batch_id: batchId
     };
 
     // 1. Target: Seluruh Santri (Global)
@@ -748,6 +750,17 @@ export const fetchAllNotificationsForAdmin = async () => {
  */
 export const deleteNotification = async (notificationId) => {
     if (!supabase || !notificationId) return false;
+
+    if (Array.isArray(notificationId)) {
+        if (notificationId.length === 0) return true;
+        const { error } = await supabase
+            .from('notifications')
+            .delete()
+            .in('id', notificationId);
+
+        if (error) throw error;
+        return true;
+    }
 
     const { error } = await supabase
         .from('notifications')

@@ -59,6 +59,8 @@ export const AdminBroadcastSection = () => {
     const [broadcasts, setBroadcasts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
+    const [deletingBulk, setDeletingBulk] = useState(false);
+    const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'active' | 'expired'
 
     // Daftar Kitab untuk Targeting Presisi
     const [books, setBooks] = useState([]);
@@ -269,7 +271,27 @@ export const AdminBroadcastSection = () => {
                 n.type === 'promo' ||
                 n.type === 'warning'
             );
-            setBroadcasts(adminBroadcasts);
+
+            // Kelompokkan siaran dari batch yang sama (agar tidak muncul kartu terpisah saat kirim ke banyak santri)
+            const map = new Map();
+            for (const b of adminBroadcasts) {
+                const batchKey = b.metadata?.batch_id || `${b.title}__${b.created_at?.slice(0, 19)}__${b.message}`;
+                if (!map.has(batchKey)) {
+                    map.set(batchKey, {
+                        ...b,
+                        ids: [b.id],
+                        recipientCount: b.user_id ? 1 : null
+                    });
+                } else {
+                    const existing = map.get(batchKey);
+                    existing.ids.push(b.id);
+                    if (b.user_id) {
+                        existing.recipientCount = (existing.recipientCount || 0) + 1;
+                    }
+                }
+            }
+
+            setBroadcasts(Array.from(map.values()));
         } catch (err) {
             console.error('Gagal memuat daftar broadcast:', err);
         } finally {
@@ -451,17 +473,20 @@ export const AdminBroadcastSection = () => {
     };
 
     const handleDelete = async (item) => {
+        const countText = item.recipientCount && item.recipientCount > 1
+            ? ` (terkirim ke ${item.recipientCount} santri)`
+            : '';
         const isConfirmed = await showConfirm({
             title: 'Hapus Notifikasi?',
-            message: `Hapus pesan "${item.title}"? Notifikasi ini tidak akan lagi tampil di akun santri.`,
+            message: `Hapus pesan "${item.title}"${countText}? Notifikasi ini tidak akan lagi tampil di akun santri penerima.`,
             variant: 'danger',
             confirmText: 'Hapus'
         });
         if (!isConfirmed) return;
 
         try {
-            await deleteNotification(item.id);
-            setBroadcasts(prev => prev.filter(b => b.id !== item.id));
+            await deleteNotification(item.ids || item.id);
+            setBroadcasts(prev => prev.filter(b => b.id !== item.id && (!item.ids || !item.ids.includes(b.id))));
             showAlert({
                 title: 'Dihapus',
                 message: 'Pesan notifikasi berhasil dihapus.',
@@ -473,6 +498,67 @@ export const AdminBroadcastSection = () => {
                 message: 'Gagal menghapus pesan: ' + err.message,
                 variant: 'danger'
             });
+        }
+    };
+
+    // Filter daftar siaran berdasarkan status aktif / kedaluwarsa
+    const filteredBroadcasts = useMemo(() => {
+        return broadcasts.filter(b => {
+            const isExpired = b.expires_at && !isNaN(new Date(b.expires_at).getTime()) && new Date(b.expires_at) < new Date();
+            if (filterStatus === 'active') return !isExpired;
+            if (filterStatus === 'expired') return isExpired;
+            return true;
+        });
+    }, [broadcasts, filterStatus]);
+
+    const activeBroadcastCount = useMemo(() => {
+        return broadcasts.filter(b => !(b.expires_at && !isNaN(new Date(b.expires_at).getTime()) && new Date(b.expires_at) < new Date())).length;
+    }, [broadcasts]);
+
+    const expiredBroadcastCount = useMemo(() => {
+        return broadcasts.filter(b => b.expires_at && !isNaN(new Date(b.expires_at).getTime()) && new Date(b.expires_at) < new Date()).length;
+    }, [broadcasts]);
+
+    // Hapus seluruh notifikasi sekaligus mengikuti kategori filter yang sedang aktif
+    const handleDeleteFiltered = async () => {
+        if (filteredBroadcasts.length === 0) return;
+
+        const targetIds = filteredBroadcasts.flatMap(b => (Array.isArray(b.ids) && b.ids.length > 0 ? b.ids : [b.id]));
+        const statusLabel = filterStatus === 'active' 
+            ? 'Aktif Tayang' 
+            : filterStatus === 'expired' 
+                ? 'Kedaluwarsa / Arsip' 
+                : 'Semua';
+
+        const isConfirmed = await showConfirm({
+            title: `Hapus Semua Notifikasi (${statusLabel})?`,
+            message: `Apakah Anda yakin ingin menghapus ${filteredBroadcasts.length} siaran (${targetIds.length} data penerima) dalam kategori "${statusLabel}"? Tindakan ini bersifat permanen dan tidak dapat dibatalkan.`,
+            variant: 'danger',
+            confirmText: 'Ya, Hapus Semua'
+        });
+        if (!isConfirmed) return;
+
+        setDeletingBulk(true);
+        try {
+            await deleteNotification(targetIds);
+            setBroadcasts(prev => prev.filter(b => {
+                const bIds = Array.isArray(b.ids) && b.ids.length > 0 ? b.ids : [b.id];
+                return !bIds.some(id => targetIds.includes(id));
+            }));
+
+            showAlert({
+                title: 'Berhasil Dihapus',
+                message: `${filteredBroadcasts.length} siaran berhasil dihapus dari sistem.`,
+                variant: 'info'
+            });
+        } catch (err) {
+            showAlert({
+                title: 'Gagal Menghapus',
+                message: 'Terjadi kesalahan saat menghapus data: ' + err.message,
+                variant: 'danger'
+            });
+        } finally {
+            setDeletingBulk(false);
         }
     };
 
@@ -947,22 +1033,89 @@ export const AdminBroadcastSection = () => {
 
                 {/* List Riwayat Broadcast Aktif */}
                 <div className="lg:col-span-7 bg-card border border-border rounded-3xl p-6 shadow-xs flex flex-col">
-                    <div className="flex items-center justify-between border-b border-border/80 pb-3 mb-4">
-                        <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-foreground">Daftar Notifikasi Disiarkan</h4>
-                            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-extrabold">
-                                {broadcasts.length}
-                            </span>
+                    <div className="flex flex-col gap-3 border-b border-border/80 pb-3 mb-4">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <h4 className="text-sm font-bold text-foreground">Daftar Notifikasi Disiarkan</h4>
+                                <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-extrabold">
+                                    {broadcasts.length}
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={loadBroadcasts}
+                                disabled={loading}
+                                className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                title="Segarkan Riwayat"
+                            >
+                                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                            </button>
                         </div>
-                        <button
-                            type="button"
-                            onClick={loadBroadcasts}
-                            disabled={loading}
-                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
-                            title="Segarkan Riwayat"
-                        >
-                            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-                        </button>
+
+                        {/* Filter Status & Tombol Hapus Semua Sesuai Filter */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterStatus('all')}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                                        filterStatus === 'all'
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    }`}
+                                >
+                                    Semua ({broadcasts.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterStatus('active')}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+                                        filterStatus === 'active'
+                                            ? 'bg-emerald-600 text-white shadow-xs'
+                                            : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    }`}
+                                >
+                                    <CheckCircle2 size={11} />
+                                    <span>Aktif ({activeBroadcastCount})</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterStatus('expired')}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+                                        filterStatus === 'expired'
+                                            ? 'bg-amber-600 text-white shadow-xs'
+                                            : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    }`}
+                                >
+                                    <Clock size={11} />
+                                    <span>Kedaluwarsa / Arsip ({expiredBroadcastCount})</span>
+                                </button>
+                            </div>
+
+                            {/* Tombol Hapus Semua Sesuai Filter yang Aktif */}
+                            {filteredBroadcasts.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={handleDeleteFiltered}
+                                    disabled={deletingBulk || loading}
+                                    className="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition flex items-center gap-1.5 cursor-pointer shrink-0 ml-auto disabled:opacity-50"
+                                    title={`Hapus seluruh notifikasi dalam kategori ${filterStatus === 'active' ? 'aktif' : filterStatus === 'expired' ? 'kedaluwarsa' : 'ini'}`}
+                                >
+                                    {deletingBulk ? (
+                                        <Loader2 size={12} className="animate-spin" />
+                                    ) : (
+                                        <Trash2 size={12} />
+                                    )}
+                                    <span>
+                                        {filterStatus === 'expired'
+                                            ? `Bersihkan Arsip (${filteredBroadcasts.length})`
+                                            : filterStatus === 'active'
+                                                ? `Hapus Semua Aktif (${filteredBroadcasts.length})`
+                                                : `Hapus Semua (${filteredBroadcasts.length})`}
+                                    </span>
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     <div className="flex-1 overflow-y-auto space-y-3 max-h-[550px] pr-1">
@@ -971,14 +1124,24 @@ export const AdminBroadcastSection = () => {
                                 <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-primary" />
                                 <span>Memuat riwayat broadcast...</span>
                             </div>
-                        ) : broadcasts.length === 0 ? (
+                        ) : filteredBroadcasts.length === 0 ? (
                             <div className="py-12 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl p-6">
                                 <Megaphone className="w-8 h-8 opacity-30 mx-auto mb-2" />
-                                <p className="font-semibold text-foreground">Belum Ada Notifikasi Disiarkan</p>
-                                <p className="text-[11px] mt-0.5">Kirimkan pesan pengumuman pertama Anda menggunakan formulir di sebelah kiri.</p>
+                                <p className="font-semibold text-foreground">
+                                    {filterStatus === 'active'
+                                        ? 'Tidak Ada Notifikasi yang Sedang Aktif'
+                                        : filterStatus === 'expired'
+                                            ? 'Tidak Ada Notifikasi yang Kedaluwarsa'
+                                            : 'Belum Ada Notifikasi Disiarkan'}
+                                </p>
+                                <p className="text-[11px] mt-0.5">
+                                    {filterStatus === 'all'
+                                        ? 'Kirimkan pesan pengumuman pertama Anda menggunakan formulir di sebelah kiri.'
+                                        : 'Gunakan tab filter di atas untuk melihat riwayat lainnya.'}
+                                </p>
                             </div>
                         ) : (
-                            broadcasts.map((b) => {
+                            filteredBroadcasts.map((b) => {
                                 const badge = getTypeBadge(b.type);
                                 const isExpired = b.expires_at && !isNaN(new Date(b.expires_at).getTime()) && new Date(b.expires_at) < new Date();
                                 const createdDate = safeFormatDate(b.created_at, '-');
@@ -998,9 +1161,11 @@ export const AdminBroadcastSection = () => {
                                                     {badge.label}
                                                 </span>
 
-                                                {/* Target badge */}
+                                                {/* Target badge dengan jumlah santri jika terkirim ke kelompok santri */}
                                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
-                                                    {b.user_id ? '👤 Santri Spesifik' : '🌐 Seluruh Santri'}
+                                                    {b.recipientCount && b.recipientCount > 1
+                                                        ? `👥 ${b.recipientCount} Santri Terpilih`
+                                                        : b.user_id ? '👤 Santri Spesifik' : '🌐 Seluruh Santri'}
                                                 </span>
 
                                                 {isExpired ? (

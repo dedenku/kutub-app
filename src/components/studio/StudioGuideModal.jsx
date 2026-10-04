@@ -301,24 +301,148 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                 </div>
                             </section>
 
-                            {/* 5. Format Khusus: Judul & Syair */}
+                            {/* 5. Format Judul Bab & Sub-Bab */}
                             <section className="space-y-3">
                                 <h3 className="font-extrabold text-sm sm:text-base text-foreground flex items-center gap-2">
                                     <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-black">5</span>
-                                    Format Judul Bab & Bait Syair
+                                    Format Judul Bab &amp; Sub-Bab (Fasal)
                                 </h3>
                                 <div className="space-y-2 text-xs">
                                     <div className="p-3 rounded-xl border border-border bg-card space-y-1.5">
                                         <p className="font-bold text-foreground">Judul Berdekorasi (Ornamen Tengah)</p>
                                         <code className="block p-2 rounded-lg bg-muted/60 font-mono text-primary">=== كِتَابُ الطَّهَارَةِ ===</code>
-                                        <p className="text-[11px] text-muted-foreground">Otomatis ditampilkan rata tengah dengan ornamen geometris pembuka bab.</p>
+                                        <p className="text-[11px] text-muted-foreground">Otomatis ditampilkan rata tengah dengan garis pembatas ganda dan ornamen geometris pembuka bab.</p>
                                     </div>
 
                                     <div className="p-3 rounded-xl border border-border bg-card space-y-1.5">
-                                        <p className="font-bold text-foreground">Judul Sub-Bab Biasa</p>
-                                        <code className="block p-2 rounded-lg bg-muted/60 font-mono text-primary">--- فَصْلٌ فِي الطَّهَارَةِ ---</code>
-                                        <p className="text-[11px] text-muted-foreground">Ditampilkan rata tengah sebagai sub-judul pemisah fasal.</p>
+                                        <p className="font-bold text-foreground">Judul Sub-Bab / Fasal Biasa</p>
+                                        <code className="block p-2 rounded-lg bg-muted/60 font-mono text-primary">--- فَصْلٌ فِي فُرُوْضِ الْوُضُوْءِ ---</code>
+                                        <p className="text-[11px] text-muted-foreground">Ditampilkan rata tengah sebagai sub-judul pemisah fasal tanpa ornamen tebal.</p>
                                     </div>
+                                </div>
+                            </section>
+
+                            {/* 6. Format Penulisan Syair & Nadham Arab */}
+                            <section className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="font-extrabold text-sm sm:text-base text-foreground flex items-center gap-2">
+                                        <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-black">6</span>
+                                        Format Penulisan Syair &amp; Nadham Arab
+                                    </h3>
+                                    <button
+                                        type="button"
+                                        onClick={() => copyToClipboard(`[SYAIR]\nقَالَ مُحَمَّدٌ هُوَ ابْنُ مَالِكِ\n|*|\nأَحْمَدُ رَبِّي اللهَ خَيْرَ مَالِكِ\n||||\nمُصَلِّيًا عَلَى النَّبِيِّ الْمُصْطَفَى\n|*|\nوَآلِهِ الْمُسْتَكْمِلِينَ الشَّرَفَا\n[/SYAIR]`, 'syair-lengkap')}
+                                        className="px-2.5 py-1 rounded-lg bg-muted hover:bg-muted/80 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer text-muted-foreground hover:text-foreground transition"
+                                    >
+                                        {copiedSnippet === 'syair-lengkap' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                                        <span>Salin Contoh Syair</span>
+                                    </button>
+                                </div>
+
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Untuk naskah berbentuk bait puisi / nadham (seperti <em>Alfiyyah Ibnu Malik</em>, <em>Al-Imrithi</em>, <em>Aqidatul Awwam</em>, dll.), sistem Sorogan menyediakan tata letak khusus 2 kolom simetris (<strong>Shadr</strong> di sisi kanan dan <strong>'Ajuz</strong> di sisi kiri) lengkap dengan ornamen pemisah geometris.
+                                </p>
+
+                                {/* Tabel Token Khusus Syair */}
+                                <div className="border border-border rounded-xl overflow-hidden text-xs">
+                                    <table className="w-full text-left divide-y divide-border">
+                                        <thead className="bg-muted/50 font-bold text-muted-foreground">
+                                            <tr>
+                                                <th className="p-2.5">Tag / Token</th>
+                                                <th className="p-2.5">Nama Fungsi</th>
+                                                <th className="p-2.5">Keterangan &amp; Efek Tampilan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border/60">
+                                            <tr>
+                                                <td className="p-2.5 font-mono font-bold text-emerald-600 dark:text-emerald-400">[SYAIR]</td>
+                                                <td className="p-2.5 font-bold">Awal Blok Syair</td>
+                                                <td className="p-2.5 text-muted-foreground">Membuka wadah kartu syair 2 kolom berlatar lembut. Tulis sebelum kata pertama bait.</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2.5 font-mono font-bold text-primary">|*| <span className="text-[10px] text-muted-foreground font-normal">(atau ❖)</span></td>
+                                                <td className="p-2.5 font-bold">Pemisah Syathr Berornamen</td>
+                                                <td className="p-2.5 text-muted-foreground">Memisahkan paruh awal (<em>Shadr</em>) dan paruh akhir (<em>'Ajuz</em>). Menampilkan ornamen bintang ❖ di tengah bait.</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2.5 font-mono font-bold text-primary">||</td>
+                                                <td className="p-2.5 font-bold">Pemisah Syathr Polos</td>
+                                                <td className="p-2.5 text-muted-foreground">Memisahkan paruh bait tanpa ornamen tengah (jarak kolom bersih dua garis).</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2.5 font-mono font-bold text-primary">||||</td>
+                                                <td className="p-2.5 font-bold">Pemisah Antar-Bait</td>
+                                                <td className="p-2.5 text-muted-foreground">Mengakhiri bait saat ini dan berganti ke baris bait berikutnya dalam satu blok puisi.</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2.5 font-mono font-bold text-rose-600 dark:text-rose-400">[/SYAIR]</td>
+                                                <td className="p-2.5 font-bold">Akhir Blok Syair</td>
+                                                <td className="p-2.5 text-muted-foreground">Menutup mode syair. Teks berikutnya otomatis kembali ke format prosa/narasi biasa.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* Contoh Kode & Visualisasi */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                    {/* Contoh Penulisan */}
+                                    <div className="p-3.5 rounded-xl border border-border bg-card space-y-2">
+                                        <p className="font-bold text-foreground flex items-center justify-between">
+                                            <span>Contoh Urutan Baris / Kata:</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded bg-muted text-muted-foreground">Excel / Naskah</span>
+                                        </p>
+                                        <pre className="p-2.5 rounded-lg bg-muted/60 font-mono text-primary text-[11px] leading-relaxed overflow-x-auto">
+{`[SYAIR]
+قَالَ مُحَمَّدٌ هُوَ ابْنُ مَالِكِ
+|*|
+أَحْمَدُ رَبِّي اللهَ خَيْرَ مَالِكِ
+||||
+مُصَلِّيًا عَلَى النَّبِيِّ الْمُصْطَفَى
+|*|
+وَآلِهِ الْمُسْتَكْمِلِينَ الشَّرَفَا
+[/SYAIR]`}
+                                        </pre>
+                                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                            Di Excel Sheet 2, tulis setiap token (<code>[SYAIR]</code>, <code>|*|</code>, dll.) pada <strong>baris tersendiri di Kolom A</strong>.
+                                        </p>
+                                    </div>
+
+                                    {/* Hasil Tampilan */}
+                                    <div className="p-3.5 rounded-xl border border-border bg-card space-y-2 flex flex-col justify-between">
+                                        <div>
+                                            <p className="font-bold text-foreground flex items-center justify-between">
+                                                <span>Hasil Tampilan di Layar:</span>
+                                                <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">Responsif</span>
+                                            </p>
+                                            <div className="mt-2 p-3 rounded-lg bg-primary/[0.04] border border-primary/20 space-y-2 font-arabic text-sm text-center" dir="rtl">
+                                                <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
+                                                    <span className="text-primary font-bold">قَالَ مُحَمَّدٌ هُوَ ابْنُ مَالِكِ</span>
+                                                    <span className="text-primary/70 text-xs font-sans">❖</span>
+                                                    <span className="text-primary font-bold">أَحْمَدُ رَبِّي اللهَ خَيْرَ مَالِكِ</span>
+                                                </div>
+                                                <div className="flex items-center justify-between gap-2 pt-1">
+                                                    <span className="text-primary font-bold">مُصَلِّيًا عَلَى النَّبِيِّ الْمُصْطَفَى</span>
+                                                    <span className="text-primary/70 text-xs font-sans">❖</span>
+                                                    <span className="text-primary font-bold">وَآلِهِ الْمُسْتَكْمِلِينَ الشَّرَفَا</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <ul className="text-[11px] text-muted-foreground list-disc list-inside space-y-0.5 pt-1">
+                                            <li><strong>Desktop:</strong> 2 kolom sejajar simetris dengan ornamen pemisah di titik tengah.</li>
+                                            <li><strong>HP / Mobile:</strong> Paruh <em>'Ajuz</em> otomatis memiliki aksen garis vertikal pemisah.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                {/* Tips Studio Editor */}
+                                <div className="p-3 rounded-xl border border-dashed border-border bg-muted/20 space-y-1.5 text-xs">
+                                    <p className="font-bold text-foreground flex items-center gap-1.5">
+                                        <span>💡</span>
+                                        <span>Tombol Cepat di Editor Studio:</span>
+                                    </p>
+                                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                        Pada antarmuka <strong>Studio Editor</strong>, klik kata yang bersangkutan lalu buka <strong>Word Inspector &gt; Tab &quot;Format &amp; Struktur&quot;</strong>. Anda dapat mengklik tombol <strong>Awal Syair</strong>, <strong>Pemisah Ornamen</strong>, <strong>Pemisah Polos</strong>, <strong>Akhir Bait</strong>, atau <strong>Akhir Blok Syair</strong> secara instan tanpa perlu mengetik manual.
+                                    </p>
                                 </div>
                             </section>
                         </div>
@@ -392,7 +516,7 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                             <tr>
                                                 <td className="p-2 font-mono font-bold text-primary">A</td>
                                                 <td className="p-2 font-bold">Teks Arab (Wajib)</td>
-                                                <td className="p-2 text-muted-foreground">Kata berharakat lengkap. Judul: <code>=== Judul ===</code></td>
+                                                <td className="p-2 text-muted-foreground">Kata berharakat lengkap. Format khusus: <code>=== Judul ===</code>, <code>--- Fasal ---</code>, serta penanda syair <code>[SYAIR]</code>, <code>|*|</code>, <code>||</code>, <code>||||</code>, <code>[/SYAIR]</code></td>
                                             </tr>
                                             <tr>
                                                 <td className="p-2 font-mono font-bold text-primary">B</td>
@@ -440,6 +564,19 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                 <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                                     <li><strong>1 Baris Kosong:</strong> Memaksa baris baru (<em>Line break</em>) pada baris berikutnya.</li>
                                     <li><strong>2 Baris Kosong atau Lebih:</strong> Memulai paragraf baru dengan jarak spasi atas lebih longgar.</li>
+                                </ul>
+                            </section>
+
+                            {/* Format Syair di Excel */}
+                            <section className="p-3.5 rounded-xl border border-border bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 text-xs space-y-2">
+                                <h4 className="font-bold text-foreground flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                                    <span>📜 Penulisan Bait Syair di Excel (Sheet 2):</span>
+                                </h4>
+                                <ul className="list-disc list-inside space-y-1 text-muted-foreground leading-relaxed">
+                                    <li>Tulis setiap token penanda syair (<code>[SYAIR]</code>, <code>|*|</code>, <code>||</code>, <code>||||</code>, <code>[/SYAIR]</code>) pada <strong>1 baris tersendiri di Kolom A</strong> (Kolom B sampai I dikosongkan).</li>
+                                    <li>Kata-kata pada paruh awal (<em>Shadr</em>) dan paruh akhir (<em>'Ajuz</em>) ditulis kata per kata di baris-baris di antara token pemisah, sehingga setiap kata tetap memiliki arti per kata, harakat, logat, dan pegon.</li>
+                                    <li>Gunakan <code>|*|</code> untuk memisahkan Shadr dan 'Ajuz dengan ornamen bintang ❖ di tengah, atau <code>||</code> untuk pemisah dua garis polos.</li>
+                                    <li>Gunakan <code>||||</code> di akhir bait untuk berganti ke bait berikutnya, lalu tutup bait terakhir dengan <code>[/SYAIR]</code>.</li>
                                 </ul>
                             </section>
                         </div>

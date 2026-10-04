@@ -4,10 +4,22 @@
     "description": "Aplikasi Belajar Baca Kitab Klasik dengan Metode Sorogan Interaktif",
     "icons": [
         {
+            "src": "/ICONS/icon_192.png",
+            "type": "image/png",
+            "sizes": "192x192",
+            "purpose": "any"
+        },
+        {
+            "src": "/ICONS/icon_512.png",
+            "type": "image/png",
+            "sizes": "512x512",
+            "purpose": "any maskable"
+        },
+        {
             "src": "/ICONS/icon_PWA.svg",
             "type": "image/svg+xml",
-            "sizes": "192x192 512x512 any",
-            "purpose": "any maskable"
+            "sizes": "any",
+            "purpose": "any"
         }
     ],
     "start_url": "/",
