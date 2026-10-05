@@ -273,6 +273,31 @@ const StudioEditor = ({
         }
     };
 
+    // Insert Tasykil Break after selected word
+    const handleInsertTasykilBreak = (pIndex, targetWIndex, title = 'Bagian Baru') => {
+        pushSnapshot(lessonData);
+        const nextData = JSON.parse(JSON.stringify(lessonData));
+        const tokenStr = title ? `[TASYKIL_BREAK: ${title}]` : '[TASYKIL_BREAK]';
+        const breakItem = {
+            isTasykilBreak: true,
+            tasykilBreakTitle: title,
+            berharakat: tokenStr,
+            gundul: tokenStr,
+            terjemahan: '',
+            pegon_id: '',
+            simbol_logat: []
+        };
+
+        if (!Array.isArray(nextData.textData)) nextData.textData = [];
+        const p = nextData.textData[pIndex];
+        if (!p) return;
+
+        const insertIdx = (targetWIndex !== null && targetWIndex >= 0) ? targetWIndex + 1 : p.length;
+        p.splice(insertIdx, 0, breakItem);
+        setLessonData(nextData);
+        setSelectedWordLoc({ pIndex, wIndex: insertIdx });
+    };
+
     // Add Paragraph
     const handleAddParagraph = () => {
         pushSnapshot(lessonData);
@@ -1035,6 +1060,7 @@ const StudioEditor = ({
                             onApplyToAllSimilar={handleApplyToAllSimilar}
                             onAddWord={handleAddWord}
                             onDeleteWord={handleDeleteWord}
+                            onInsertTasykilBreak={handleInsertTasykilBreak}
                             totalWords={flatWordList.length}
                             wordIndexInChapter={currentFlatIndex}
                         />
@@ -1112,6 +1138,7 @@ const StudioEditor = ({
                                         lessonData={lessonData}
                                         setSliderState={setPreviewSliderState}
                                         onExit={() => setPreviewSubTab('text')}
+                                        isEmbedded={true}
                                     />
                                 </div>
                             )}
@@ -1227,6 +1254,7 @@ const StudioEditor = ({
                                     lessonData={lessonData}
                                     setSliderState={setPreviewSliderState}
                                     onExit={() => setPreviewSubTab('text')}
+                                    isEmbedded={true}
                                 />
                             </div>
                         )}

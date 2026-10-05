@@ -53,6 +53,13 @@ export const ConfirmationModal = ({
 
     // Konfigurasi varian warna & ikon
     const variantConfig = {
+        primary: {
+            icon: AlertTriangle,
+            defaultTitle: 'Konfirmasi Tindakan',
+            iconBg: 'bg-primary/15 text-primary border border-primary/30',
+            buttonClass: 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20 shadow-md',
+            defaultConfirmText: 'Ya, Lanjutkan'
+        },
         danger: {
             icon: AlertTriangle,
             defaultTitle: 'Peringatan Penting',

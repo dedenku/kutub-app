@@ -134,7 +134,8 @@ const WordInspector = ({
     onNavigatePrev,
     onNavigateNext,
     onJumpNextEmpty,
-    onDeleteWord
+    onDeleteWord,
+    onInsertTasykilBreak
 }) => {
     // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format'
     const [inspectorTab, setInspectorTab] = useState('makna');
@@ -177,8 +178,119 @@ const WordInspector = ({
     const isDecoratedTitle = Boolean(word.isTitle && word.isDecoratedTitle);
     const isPlainTitle = Boolean(word.isTitle && !word.isDecoratedTitle);
 
+    // Status Pembatas Sesi Tasykil
+    const isTasykilBreak = Boolean(
+        word.isTasykilBreak || 
+        (typeof gundul === 'string' && gundul.startsWith('[TASYKIL_BREAK')) ||
+        (typeof berharakat === 'string' && berharakat.startsWith('[TASYKIL_BREAK'))
+    );
+    const tasykilBreakTitle = word.tasykilBreakTitle || (
+        typeof gundul === 'string' && gundul.includes(':') 
+            ? gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim() 
+            : ''
+    );
+
     const isSyairToken = isSyairStart || isSyairEnd || isDecoratedShatr || isPlainShatr || isBait;
-    const isSpecialToken = isSyairToken || isNewLine || isTitle;
+    const isSpecialToken = isSyairToken || isNewLine || isTitle || isTasykilBreak;
+
+    // JIKA KATA YANG DIPILIH ADALAH PEMBATAS SESI TASYKIL (STANDALONE TOKEN)
+    if (isTasykilBreak) {
+        return (
+            <div className="h-full flex flex-col bg-card border border-border rounded-3xl overflow-hidden shadow-xs relative">
+                {/* Header */}
+                <div className="p-3.5 md:p-4 border-b border-border bg-card/95 backdrop-blur-xs shrink-0 flex items-center justify-between z-10">
+                    <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 flex items-center justify-center font-bold text-xs">
+                            ✂️
+                        </span>
+                        <div>
+                            <h4 className="text-xs font-bold text-foreground">Pembatas Sesi Tasykil</h4>
+                            <span className="text-[10px] text-muted-foreground">Paragraf #{pIndex + 1} • Item #{wIndex + 1}</span>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={onNavigatePrev}
+                            disabled={wordIndexInChapter === 0}
+                            className="p-1.5 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition disabled:opacity-40 cursor-pointer"
+                            title="Kata Sebelumnya"
+                        >
+                            <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onNavigateNext}
+                            disabled={wordIndexInChapter >= totalWords - 1}
+                            className="p-1.5 rounded-xl border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition disabled:opacity-40 cursor-pointer"
+                            title="Kata Berikutnya"
+                        >
+                            <ChevronRight className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Body Khusus Sesi Tasykil */}
+                <div className="p-5 space-y-4 flex-1 overflow-y-auto">
+                    <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 space-y-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-cyan-900 dark:text-cyan-200 flex items-center gap-1.5">
+                                <span>✂️</span>
+                                <span>Titik Pemotong Sesi Kuis</span>
+                            </span>
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 font-bold">
+                                Aktif
+                            </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                            Komponen ini menjadi penutup sekaligus pemberi judul untuk seluruh kata di belakangnya (sejak awal naskah atau sejak pembatas sesi sebelumnya).
+                        </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-foreground block">
+                            Judul Sesi untuk Kata-Kata Sebelumnya:
+                        </label>
+                        <input
+                            type="text"
+                            value={tasykilBreakTitle || ''}
+                            onChange={(e) => {
+                                const newTitle = e.target.value;
+                                const tokenStr = newTitle ? `[TASYKIL_BREAK: ${newTitle}]` : '[TASYKIL_BREAK]';
+                                onUpdateWord({
+                                    isTasykilBreak: true,
+                                    tasykilBreakTitle: newTitle,
+                                    berharakat: tokenStr,
+                                    gundul: tokenStr
+                                });
+                            }}
+                            placeholder="Contoh: Rukun Wudhu..."
+                            className="w-full px-3.5 py-2.5 bg-background border border-cyan-500/40 rounded-xl text-xs text-foreground font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500/30 shadow-2xs"
+                        />
+                        <p className="text-[10px] text-muted-foreground">
+                            Judul ini dipakai untuk kelompok soal sebelum titik ini. Tambahkan pembatas sesi di paling akhir naskah jika ingin bagian penutup juga memiliki judul sendiri.
+                        </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-border">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (window.confirm('Hapus pembatas sesi kuis ini? Kata-kata naskah tidak akan terpengaruh.')) {
+                                    onDeleteWord(pIndex, wIndex);
+                                }
+                            }}
+                            className="w-full py-2.5 px-4 bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20 font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                            <span>Hapus Pembatas Sesi Ini</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     // Nilai Makna Gandul yang sedang aktif ditampilkan
     const currentPegonText = pegonTab === 'su' 
@@ -988,6 +1100,31 @@ const WordInspector = ({
                                 </button>
                             </div>
                         )}
+
+                        {/* Pembagi Sesi Kuis (Tasykil Break) */}
+                        <div className="p-3.5 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl space-y-2">
+                            <div className="flex items-center justify-between">
+                                <h5 className="text-xs font-bold text-cyan-900 dark:text-cyan-200 flex items-center gap-1.5">
+                                    <span>✂️</span>
+                                    <span>Pembatas Sesi Kuis (Tasykil Break)</span>
+                                </h5>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                Sisipkan titik pemotong sesi kuis baru tepat setelah kata ini tanpa mengubah atau menimpa kata ini.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (onInsertTasykilBreak) {
+                                        onInsertTasykilBreak(pIndex, wIndex, 'Bagian Baru');
+                                    }
+                                }}
+                                className="w-full py-2 px-3 rounded-xl border border-cyan-500/30 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-900 dark:text-cyan-100 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                            >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Sisipkan Sesi Tasykil Baru Setelah Kata Ini</span>
+                            </button>
+                        </div>
                     </div>
                 )}
 
@@ -1180,6 +1317,27 @@ const WordInspector = ({
                                 )}
                             >
                                 {isNewLine ? 'Aktif' : 'Nonaktif'}
+                            </button>
+                        </div>
+
+                        {/* Pembatas Sesi Tasykil */}
+                        <div className="bg-cyan-500/10 p-3 rounded-2xl border border-cyan-500/30 flex items-center justify-between">
+                            <div>
+                                <span className="text-xs font-bold text-cyan-900 dark:text-cyan-200 block">✂️ Pembatas Sesi Kuis Tasykil</span>
+                                <span className="text-[10px] text-muted-foreground">
+                                    Sisipkan pemotong sesi kuis setelah kata ini
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (onInsertTasykilBreak) {
+                                        onInsertTasykilBreak(pIndex, wIndex, 'Bagian Baru');
+                                    }
+                                }}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-900 dark:text-cyan-100 border border-cyan-500/30 shadow-2xs"
+                            >
+                                Sisipkan
                             </button>
                         </div>
                     </div>

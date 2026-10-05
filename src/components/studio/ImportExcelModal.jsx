@@ -213,6 +213,22 @@ export const ImportExcelModal = ({
                         continue;
                     }
 
+                    if (/^\[(TASYKIL_BREAK|BREAK)/i.test(rawArab)) {
+                        let breakTitle = '';
+                        const match = rawArab.match(/^\[(?:TASYKIL_BREAK|BREAK)\s*:\s*([^\]]+)\]/i);
+                        if (match && match[1]) {
+                            breakTitle = match[1].trim();
+                        }
+                        const tokenStr = breakTitle ? `[TASYKIL_BREAK: ${breakTitle}]` : '[TASYKIL_BREAK]';
+                        textData[textData.length - 1].push({
+                            isTasykilBreak: true,
+                            tasykilBreakTitle: breakTitle,
+                            berharakat: tokenStr,
+                            gundul: tokenStr
+                        });
+                        continue;
+                    }
+
                     const terjemahan = String(row[colTrans] || '').trim();
                     const simbolLogat = String(row[colLogat] || '').trim();
                     const pegon = String(row[colPegon] || '').trim();

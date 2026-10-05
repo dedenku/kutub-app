@@ -445,6 +445,36 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                     </p>
                                 </div>
                             </section>
+
+                            {/* 7. Pemotong Sesi Kuis Tasykil */}
+                            <section className="space-y-3">
+                                <h3 className="font-extrabold text-sm sm:text-base text-foreground flex items-center gap-2">
+                                    <span className="w-6 h-6 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center text-xs font-black">7</span>
+                                    Pemotong Sesi Kuis Tasykil ([TASYKIL_BREAK])
+                                </h3>
+                                <div className="space-y-2 text-xs">
+                                    <p className="text-muted-foreground leading-relaxed">
+                                        Untuk bab atau naskah yang panjang, Anda dapat memotong latihan kuis Mode Tasykil santri menjadi beberapa bagian/sesi belajar terpisah menggunakan penanda <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-cyan-600 dark:text-cyan-400 font-bold">[TASYKIL_BREAK: Judul Bagian]</code> atau <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-cyan-600 dark:text-cyan-400 font-bold">[TASYKIL_BREAK]</code>. Penanda ini menjadi penutup sekaligus pemberi judul untuk seluruh kata di belakangnya (dari awal teks atau break sebelumnya). Tambahkan penanda di paling akhir naskah jika ingin bagian akhir juga punya judul tersendiri.
+                                    </p>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                        <div className="p-3 rounded-xl border border-border bg-card space-y-1.5">
+                                            <p className="font-bold text-foreground">Di File Excel (Kolom A):</p>
+                                            <code className="block p-2 rounded-lg bg-muted/60 font-mono text-cyan-600 dark:text-cyan-400 text-[11px]">
+                                                [TASYKIL_BREAK: Rukun Wudhu]
+                                            </code>
+                                            <p className="text-[11px] text-muted-foreground">Tulis pada baris tersendiri di Kolom A di antara kelompok kata.</p>
+                                        </div>
+
+                                        <div className="p-3 rounded-xl border border-border bg-card space-y-1.5">
+                                            <p className="font-bold text-foreground">Di Studio Editor Web:</p>
+                                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                                Klik kata mana saja &rarr; Buka <strong>Word Inspector &gt; Tab &quot;Tasykil&quot;</strong> atau <strong>Tab &quot;Format&quot;</strong> &rarr; Klik tombol <strong>&quot;✂️ Sisipkan Sesi Tasykil Baru Setelah Kata Ini&quot;</strong> dan beri nama bagian.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
                     )}
 
@@ -516,7 +546,7 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                             <tr>
                                                 <td className="p-2 font-mono font-bold text-primary">A</td>
                                                 <td className="p-2 font-bold">Teks Arab (Wajib)</td>
-                                                <td className="p-2 text-muted-foreground">Kata berharakat lengkap. Format khusus: <code>=== Judul ===</code>, <code>--- Fasal ---</code>, serta penanda syair <code>[SYAIR]</code>, <code>|*|</code>, <code>||</code>, <code>||||</code>, <code>[/SYAIR]</code></td>
+                                                <td className="p-2 text-muted-foreground">Kata berharakat lengkap. Format khusus: <code>=== Judul ===</code>, <code>--- Fasal ---</code>, penanda syair <code>[SYAIR]</code>, <code>|*|</code>, <code>||</code>, <code>||||</code>, <code>[/SYAIR]</code>, serta pemotong kuis <code>[TASYKIL_BREAK: Judul]</code></td>
                                             </tr>
                                             <tr>
                                                 <td className="p-2 font-mono font-bold text-primary">B</td>
@@ -577,6 +607,18 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                     <li>Kata-kata pada paruh awal (<em>Shadr</em>) dan paruh akhir (<em>'Ajuz</em>) ditulis kata per kata di baris-baris di antara token pemisah, sehingga setiap kata tetap memiliki arti per kata, harakat, logat, dan pegon.</li>
                                     <li>Gunakan <code>|*|</code> untuk memisahkan Shadr dan 'Ajuz dengan ornamen bintang ❖ di tengah, atau <code>||</code> untuk pemisah dua garis polos.</li>
                                     <li>Gunakan <code>||||</code> di akhir bait untuk berganti ke bait berikutnya, lalu tutup bait terakhir dengan <code>[/SYAIR]</code>.</li>
+                                </ul>
+                            </section>
+
+                            {/* Format Tasykil Break di Excel */}
+                            <section className="p-3.5 rounded-xl border border-cyan-500/20 bg-cyan-500/5 dark:bg-cyan-500/10 text-xs space-y-2">
+                                <h4 className="font-bold text-foreground flex items-center gap-1.5 text-cyan-700 dark:text-cyan-300">
+                                    <span>✂️ Pemotong Sesi Kuis Tasykil di Excel (Sheet 2):</span>
+                                </h4>
+                                <ul className="list-disc list-inside space-y-1 text-muted-foreground leading-relaxed">
+                                    <li>Untuk membagi bab panjang menjadi beberapa sesi kuis, tulis <code className="font-mono text-cyan-600 dark:text-cyan-400 font-bold">[TASYKIL_BREAK: Nama Bagian]</code> atau <code className="font-mono text-cyan-600 dark:text-cyan-400 font-bold">[TASYKIL_BREAK]</code> pada <strong>1 baris tersendiri di Kolom A</strong>.</li>
+                                    <li>Kolom B sampai I pada baris tersebut dapat dikosongkan.</li>
+                                    <li>Baris kosong apa pun di atas atau di bawah penanda ini akan dinormalkan otomatis sehingga tidak memicu paragraf kosong liar.</li>
                                 </ul>
                             </section>
                         </div>

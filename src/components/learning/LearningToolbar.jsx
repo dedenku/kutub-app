@@ -640,7 +640,10 @@ const LearningToolbar = ({
         /* TAB 2: LATIHAN & UJIAN */
         <div className="flex flex-col gap-3 animate-in fade-in duration-200">
           {hasTasykilData && (
-            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 shadow-xs flex flex-col gap-3">
+            <div
+              onClick={() => onStartTasykil && onStartTasykil()}
+              className="p-4 rounded-2xl bg-primary/5 hover:bg-primary/10 border border-primary/20 shadow-xs flex flex-col gap-3 cursor-pointer transition-all"
+            >
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-arabic text-lg font-bold shadow-sm">
                   شَ
@@ -652,8 +655,11 @@ const LearningToolbar = ({
               </div>
               <button
                 type="button"
-                onClick={onStartTasykil}
-                className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onStartTasykil) onStartTasykil();
+                }}
+                className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
               >
                 <span>Mulai Latihan Tasykil</span>
               </button>

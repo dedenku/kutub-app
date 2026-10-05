@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useContext, useMemo, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useContext, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
 import { AppContext } from '../../contexts/AppContext';
 import useSoundEffect from '../../hooks/useSoundEffect';
 import ConfirmationModal from '../ui/ConfirmationModal';
-import { ChevronLeft, ChevronRight, Flame, BookOpen, RotateCcw, CheckCircle2, XCircle, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flame, RotateCcw, CheckCircle2, XCircle, ArrowRight, Bookmark, ArrowUp } from 'lucide-react';
 
 const normalizeTasykilOptions = (options) => {
     if (!options) return [];
@@ -14,7 +14,7 @@ const normalizeTasykilOptions = (options) => {
 };
 
 const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbeddedProp }) => {
-    const isEmbedded = Boolean(onExit || isEmbeddedProp);
+    const isEmbedded = Boolean(isEmbeddedProp);
     const { settings, updateSettings } = useContext(AppContext);
     const { playCorrect, playWrong } = useSoundEffect();
     const [isExitModalOpen, setIsExitModalOpen] = useState(false);
@@ -25,32 +25,218 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
     const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct'
     const [streak, setStreak] = useState(0);
     const [maxStreak, setMaxStreak] = useState(0);
+    const [showScrollTop, setShowScrollTop] = useState(false);
+    const lastScrollTop = useRef(0);
+    const hideScrollTopTimer = useRef(null);
+
+    // Ref & State untuk mendeteksi apakah tab sesi terpotong di layar mobile
+    const sectionsScrollRef = useRef(null);
+    const [canScrollSectionsRight, setCanScrollSectionsRight] = useState(false);
+
+    const checkSectionsScroll = useCallback(() => {
+        const el = sectionsScrollRef.current;
+        if (el) {
+            const hasOverflow = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+            setCanScrollSectionsRight(hasOverflow);
+        }
+    }, []);
+
+    useEffect(() => {
+        checkSectionsScroll();
+        window.addEventListener('resize', checkSectionsScroll);
+        return () => window.removeEventListener('resize', checkSectionsScroll);
+    }, [checkSectionsScroll]);
+
+    const handleScrollSectionsRight = (e) => {
+        e?.stopPropagation();
+        if (sectionsScrollRef.current) {
+            sectionsScrollRef.current.scrollBy({ left: 140, behavior: 'smooth' });
+            setTimeout(checkSectionsScroll, 200);
+        }
+    };
+
+    // Handler konfirmasi saat user akan keluar dari Mode Tasykil
+    const handleAttemptExit = (e) => {
+        e?.stopPropagation();
+        const answeredCountOverall = Object.keys(results).length;
+        if (answeredCountOverall >= 1) {
+            setIsExitModalOpen(true);
+        } else {
+            if (onExit) {
+                onExit();
+            } else {
+                updateSettings({ isTasykilMode: false });
+            }
+        }
+    };
 
     // Store references to the word spans to calculate popover positions
     const wordRefs = useRef({});
     const [popoverPosition, setPopoverPosition] = useState({});
 
-    // Flatten words to find interactive ones
-    const interactiveWords = useMemo(() => {
-        let words = [];
-        if (!lessonData?.textData) return words;
+    // Listener untuk mendeteksi posisi scroll: hanya muncul saat scroll ke atas & sembunyi otomatis setelah beberapa saat
+    useEffect(() => {
+        const container = document.getElementById('tasykil-scroll-container');
+        const handleScroll = () => {
+            const currentScrollTop = container ? container.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+
+            // Bersihkan timer auto-hide sebelumnya
+            if (hideScrollTopTimer.current) {
+                clearTimeout(hideScrollTopTimer.current);
+            }
+
+            // Tampilkan tombol HANYA saat scroll ke atas dan sudah melewati batas ambang (200px)
+            if (currentScrollTop > 200 && currentScrollTop < lastScrollTop.current) {
+                setShowScrollTop(true);
+                // Sembunyikan setelah 2 detik tidak ada gerakan scroll ke atas
+                hideScrollTopTimer.current = setTimeout(() => {
+                    setShowScrollTop(false);
+                }, 2000);
+            } else {
+                // Sembunyikan segera jika scroll ke bawah atau sudah dekat puncak
+                setShowScrollTop(false);
+            }
+
+            lastScrollTop.current = currentScrollTop;
+        };
+
+        if (container) {
+            container.addEventListener('scroll', handleScroll, { passive: true });
+        }
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        document.addEventListener('scroll', handleScroll, { passive: true });
+
+        return () => {
+            if (container) container.removeEventListener('scroll', handleScroll);
+            window.removeEventListener('scroll', handleScroll);
+            document.removeEventListener('scroll', handleScroll);
+            if (hideScrollTopTimer.current) {
+                clearTimeout(hideScrollTopTimer.current);
+            }
+        };
+    }, []);
+
+    const handleScrollToTop = (e) => {
+        e?.stopPropagation();
+        if (hideScrollTopTimer.current) {
+            clearTimeout(hideScrollTopTimer.current);
+        }
+        setShowScrollTop(false);
+        const container = document.getElementById('tasykil-scroll-container');
+        if (container) {
+            container.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.documentElement.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Group interactive words into sections based on Tasykil Break
+    // Setiap break menjadi penutup & pemberi judul untuk semua kata di belakangnya (sejak awal atau break sebelumnya).
+    // Break di akhir naskah memberi judul untuk bagian terakhir.
+    const tasykilSections = useMemo(() => {
+        if (!lessonData?.textData) return [];
+        const sections = [];
+        let currentWords = [];
+
         lessonData.textData.forEach((paragraph, pIndex) => {
             paragraph.forEach((wordData, wIndex) => {
+                const rawGundul = (wordData.gundul || '').trim();
+                const rawBerharakat = (wordData.berharakat || '').trim();
+                const isBreak = Boolean(
+                    wordData.isTasykilBreak ||
+                    rawGundul.startsWith('[TASYKIL_BREAK') ||
+                    rawBerharakat.startsWith('[TASYKIL_BREAK') ||
+                    rawGundul === '[BREAK]' ||
+                    rawBerharakat === '[BREAK]'
+                );
+
+                if (isBreak) {
+                    let title = wordData.tasykilBreakTitle || '';
+                    if (!title && rawGundul.includes(':')) {
+                        title = rawGundul.replace(/^\[(?:TASYKIL_BREAK|BREAK)\s*:\s*/i, '').replace(/\]$/, '').trim();
+                    } else if (!title && rawBerharakat.includes(':')) {
+                        title = rawBerharakat.replace(/^\[(?:TASYKIL_BREAK|BREAK)\s*:\s*/i, '').replace(/\]$/, '').trim();
+                    }
+
+                    const secIdx = sections.length;
+                    const secTitle = title || `Bagian ${secIdx + 1}`;
+                    const sectionWords = currentWords.map(w => ({
+                        ...w,
+                        sectionIndex: secIdx
+                    }));
+
+                    // Daftarkan seksi untuk kelompok kata di belakang break ini
+                    if (sectionWords.length > 0) {
+                        sections.push({
+                            index: secIdx,
+                            title: secTitle,
+                            words: sectionWords
+                        });
+                        currentWords = [];
+                    }
+                    return;
+                }
+
                 const options = normalizeTasykilOptions(wordData.tasykil_options);
                 if (options.length > 0) {
-                    words.push({ ...wordData, tasykil_options: options, pIndex, wIndex, id: `${pIndex}-${wIndex}` });
+                    currentWords.push({
+                        ...wordData,
+                        tasykil_options: options,
+                        pIndex,
+                        wIndex,
+                        id: `${pIndex}-${wIndex}`
+                    });
                 }
             });
         });
-        return words;
+
+        // Sisa kata di bagian akhir naskah (jika tidak ada komponen break di ujung akhir naskah)
+        if (currentWords.length > 0) {
+            const secIdx = sections.length;
+            const sectionWords = currentWords.map(w => ({
+                ...w,
+                sectionIndex: secIdx
+            }));
+            sections.push({
+                index: secIdx,
+                title: `Bagian ${secIdx + 1}`,
+                words: sectionWords
+            });
+        }
+
+        // Fallback jika tidak ada break dan tidak ada kata interaktif
+        if (sections.length === 0) {
+            sections.push({
+                index: 0,
+                title: 'Bagian 1',
+                words: []
+            });
+        }
+
+        // Pastikan indeks berurutan dan terkalibrasi bersih
+        return sections.map((s, idx) => ({
+            ...s,
+            index: idx,
+            words: s.words.map(w => ({ ...w, sectionIndex: idx }))
+        }));
     }, [lessonData]);
+
+    const [selectedSectionIdx, setSelectedSectionIdx] = useState(0);
+
+    // Active interactive words based on selected section
+    const interactiveWords = useMemo(() => {
+        if (selectedSectionIdx === 'all') {
+            return tasykilSections.flatMap(s => s.words);
+        }
+        return tasykilSections[selectedSectionIdx]?.words || [];
+    }, [tasykilSections, selectedSectionIdx]);
 
     const activeWord = interactiveWords[activeIndex];
     const totalInteractive = interactiveWords.length;
-    const answeredCount = Object.keys(results).length;
+    const answeredCount = interactiveWords.filter(w => Boolean(results[w.id])).length;
 
-    const correctCount = Object.values(results).filter(r => r.status === 'correct').length;
-    const wrongCount = Object.values(results).filter(r => r.status === 'wrong').length;
+    const correctCount = interactiveWords.filter(w => results[w.id]?.status === 'correct').length;
+    const wrongCount = interactiveWords.filter(w => results[w.id]?.status === 'wrong').length;
     const accuracy = totalInteractive > 0 ? Math.round((correctCount / totalInteractive) * 100) : 0;
     const progress = totalInteractive > 0 ? Math.round((answeredCount / totalInteractive) * 100) : 0;
 
@@ -58,13 +244,44 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
     const [popoverTargetId, setPopoverTargetId] = useState(null);
 
-    // Setup initial popover on mount
-    useEffect(() => {
-        if (interactiveWords.length > 0 && !popoverTargetId) {
-            setPopoverTargetId(interactiveWords[0].id);
+    const handleSelectSection = (newIdx) => {
+        setSelectedSectionIdx(newIdx);
+        setIsReviewing(false);
+
+        const targetWords = newIdx === 'all'
+            ? tasykilSections.flatMap(s => s.words)
+            : (tasykilSections[newIdx]?.words || []);
+
+        if (targetWords.length > 0) {
+            const firstUnanswered = targetWords.find(w => !results[w.id]);
+            const target = firstUnanswered || targetWords[0];
+            const targetIdx = targetWords.findIndex(w => w.id === target.id);
+            setActiveIndex(targetIdx >= 0 ? targetIdx : 0);
+            setPopoverTargetId(target.id);
             setShowPopover(true);
+            scrollToWord(target.id);
+        } else {
+            setActiveIndex(0);
+            setPopoverTargetId(null);
+            setShowPopover(false);
         }
-    }, [interactiveWords]);
+    };
+
+    // Setup initial popover on mount or section change
+    useEffect(() => {
+        if (interactiveWords.length > 0) {
+            const firstUnanswered = interactiveWords.find(w => !results[w.id]);
+            const target = firstUnanswered || interactiveWords[0];
+            const targetIdx = interactiveWords.findIndex(w => w.id === target.id);
+            setActiveIndex(targetIdx >= 0 ? targetIdx : 0);
+            setPopoverTargetId(target.id);
+            setShowPopover(true);
+            scrollToWord(target.id);
+        } else {
+            setPopoverTargetId(null);
+            setShowPopover(false);
+        }
+    }, [selectedSectionIdx, interactiveWords.length]);
 
     // Update popover options when target changes
     const currentOptions = useMemo(() => {
@@ -76,11 +293,27 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
         const options = normalizeTasykilOptions(wordData.tasykil_options);
         if (options.length === 0) return [];
 
-        const allOptions = Array.from(new Set([wordData.berharakat, ...options]));
-        return allOptions.sort(() => Math.random() - 0.5);
-    }, [popoverTargetId, lessonData]);
+        const targetResult = results[popoverTargetId];
+        const extraSelected = targetResult?.selectedOption ? [targetResult.selectedOption] : [];
+        const allOptions = Array.from(new Set([wordData.berharakat, ...options, ...extraSelected]))
+            .map(opt => (typeof opt === 'string' ? opt.trim() : (opt?.text || opt?.option || String(opt || ''))))
+            .filter(Boolean);
 
-    // Calculate popover position independently of line-height
+        // Simple deterministic shuffle per word so option positions stay stable across clicks
+        let hash = 0;
+        for (let i = 0; i < popoverTargetId.length; i++) {
+            hash = ((hash << 5) - hash + popoverTargetId.charCodeAt(i)) | 0;
+        }
+        return allOptions.sort((a, b) => {
+            const codeA = (typeof a === 'string' && a.length > 0) ? a.charCodeAt(0) : 0;
+            const codeB = (typeof b === 'string' && b.length > 0) ? b.charCodeAt(0) : 0;
+            const hA = ((hash ^ codeA) * 31) & 0xff;
+            const hB = ((hash ^ codeB) * 31) & 0xff;
+            return hA !== hB ? hA - hB : String(a).localeCompare(String(b));
+        });
+    }, [popoverTargetId, lessonData, results]);
+
+    // Calculate popover position independently of line-height and with smart horizontal screen edge clamping
     useLayoutEffect(() => {
         if (showPopover && popoverTargetId && wordRefs.current[popoverTargetId]) {
             const wordSpan = wordRefs.current[popoverTargetId];
@@ -92,21 +325,74 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
             const textBottomPosition = spaceAbove + fontSize;
             const top = textBottomPosition + 8;
 
-            setPopoverPosition({ top: `${top}px` });
+            // Clamping horizontal agar popover tidak terpotong di tepi layar (terutama layar HP)
+            const popoverEl = document.getElementById(`popover-${popoverTargetId}`);
+            let shiftX = 0;
+            const safeMargin = 12;
+
+            if (popoverEl) {
+                const popoverWidth = popoverEl.offsetWidth || 160;
+                const wordRect = wordSpan.getBoundingClientRect();
+                const wordCenter = wordRect.left + wordRect.width / 2;
+                const halfW = popoverWidth / 2;
+
+                const screenRightEdge = window.innerWidth - safeMargin;
+                const screenLeftEdge = safeMargin;
+
+                if (wordCenter + halfW > screenRightEdge) {
+                    shiftX = screenRightEdge - (wordCenter + halfW);
+                } else if (wordCenter - halfW < screenLeftEdge) {
+                    shiftX = screenLeftEdge - (wordCenter - halfW);
+                }
+            }
+
+            setPopoverPosition({
+                top: `${top}px`,
+                transform: `translateX(calc(50% + ${Math.round(shiftX)}px))`,
+                arrowTransform: `translateX(calc(50% - ${Math.round(shiftX)}px)) rotate(45deg)`
+            });
         }
+    }, [showPopover, popoverTargetId, settings.arabicSize]);
+
+    // Recalculate popover clamping on window resize
+    useEffect(() => {
+        const handleResize = () => {
+            if (showPopover && popoverTargetId && wordRefs.current[popoverTargetId]) {
+                const wordSpan = wordRefs.current[popoverTargetId];
+                const popoverEl = document.getElementById(`popover-${popoverTargetId}`);
+                if (wordSpan && popoverEl) {
+                    const popoverWidth = popoverEl.offsetWidth || 160;
+                    const wordRect = wordSpan.getBoundingClientRect();
+                    const wordCenter = wordRect.left + wordRect.width / 2;
+                    const halfW = popoverWidth / 2;
+                    const safeMargin = 12;
+
+                    let shiftX = 0;
+                    if (wordCenter + halfW > window.innerWidth - safeMargin) {
+                        shiftX = (window.innerWidth - safeMargin) - (wordCenter + halfW);
+                    } else if (wordCenter - halfW < safeMargin) {
+                        shiftX = safeMargin - (wordCenter - halfW);
+                    }
+
+                    setPopoverPosition(prev => ({
+                        ...prev,
+                        transform: `translateX(calc(50% + ${Math.round(shiftX)}px))`,
+                        arrowTransform: `translateX(calc(50% - ${Math.round(shiftX)}px)) rotate(45deg)`
+                    }));
+                }
+            }
+        };
+
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
     }, [showPopover, popoverTargetId]);
 
     // Auto-scroll when popover opens or moves
     const scrollToWord = (targetId) => {
         setTimeout(() => {
             const wordEl = wordRefs.current[targetId];
-            const scrollContainer = document.getElementById('tasykil-scroll-container');
-            if (wordEl && scrollContainer) {
-                const rect = wordEl.getBoundingClientRect();
-                const containerRect = scrollContainer.getBoundingClientRect();
-                if (rect.bottom > containerRect.bottom - 120 || rect.top < containerRect.top + 100) {
-                    wordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
+            if (wordEl) {
+                wordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }, 80);
     };
@@ -128,9 +414,11 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
     const handleOptionSelect = (selectedOption, e) => {
         e?.stopPropagation();
-        if (!activeWord) return;
+        const allQuizWords = tasykilSections.flatMap(s => s.words);
+        const currentTargetWord = allQuizWords.find(w => w.id === popoverTargetId) || interactiveWords.find(w => w.id === popoverTargetId) || activeWord;
+        if (!currentTargetWord) return;
 
-        const isCorrect = selectedOption === activeWord.berharakat;
+        const isCorrect = (selectedOption || '').trim() === (currentTargetWord.berharakat || '').trim();
 
         if (isCorrect) {
             playCorrect();
@@ -146,7 +434,7 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
         const newResults = {
             ...results,
-            [activeWord.id]: {
+            [currentTargetWord.id]: {
                 status: isCorrect ? 'correct' : 'wrong',
                 selectedOption: selectedOption
             }
@@ -173,11 +461,18 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
     const handleWordClick = (pIndex, wIndex, isInteractive, wordResult) => {
         const wordId = `${pIndex}-${wIndex}`;
+        const allQuizWords = tasykilSections.flatMap(s => s.words);
+        const targetQuizWord = allQuizWords.find(w => w.id === wordId);
 
-        if (!isInteractive) {
+        if (!targetQuizWord) {
             setShowPopover(false);
             setPopoverTargetId(null);
             return;
+        }
+
+        // Jika kata berada di seksi lain, alihkan seksi aktif ke seksi kata tersebut
+        if (selectedSectionIdx !== 'all' && typeof targetQuizWord.sectionIndex === 'number' && targetQuizWord.sectionIndex !== selectedSectionIdx) {
+            setSelectedSectionIdx(targetQuizWord.sectionIndex);
         }
 
         const idx = interactiveWords.findIndex(w => w.id === wordId);
@@ -194,7 +489,7 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
         }
     };
 
-            const handleWordDoubleClick = (wordData, isInteractive, wordResult) => {
+    const handleWordDoubleClick = (wordData, isInteractive, wordResult) => {
         if (!wordData) return;
         const rawText = (wordData.berharakat || wordData.gundul || '').trim();
         const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
@@ -202,6 +497,11 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
         // Jangan buka bottom slider jika tidak memiliki penjelasan i'rab atau merupakan tanda baca / token
         if (isPunctuationOrSymbol || !hasIrab) {
+            return;
+        }
+
+        // Bottomslider i'rab tidak bisa dibuka pada kata kuis yang jawabannya belum dipilih
+        if (isInteractive && !wordResult) {
             return;
         }
 
@@ -228,7 +528,13 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
     };
 
     const handleRestart = () => {
-        setResults({});
+        setResults(prev => {
+            const next = { ...prev };
+            interactiveWords.forEach(w => {
+                delete next[w.id];
+            });
+            return next;
+        });
         setActiveIndex(0);
         setIsReviewing(false);
         setStreak(0);
@@ -263,17 +569,21 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
     const activePopoverResult = popoverTargetId ? results[popoverTargetId] : null;
 
     return (
-        <div 
-        id="tasykil-scroll-container" 
-        className={isEmbedded 
-            ? "relative w-full bg-background text-foreground overflow-y-auto select-none rounded-2xl min-h-[420px]" 
-            : "fixed inset-0 z-[100] bg-background text-foreground overflow-y-auto w-full h-full select-none"
-        } 
-        onClick={handleContainerClick}
-    >
+        <div
+            id="tasykil-scroll-container"
+            className={isEmbedded
+                ? "relative w-full bg-background text-foreground overflow-y-auto select-none rounded-2xl min-h-[420px]"
+                : "fixed inset-0 z-[100] bg-background text-foreground overflow-y-auto w-full h-full select-none"
+            }
+            onClick={handleContainerClick}
+        >
             <ConfirmationModal
                 isOpen={isExitModalOpen}
-                message="Apakah Anda yakin ingin keluar dari Mode Tasykil? Progres latihan akan hilang."
+                title="Keluar dari Mode Tasykil?"
+                message="Anda telah mengerjakan sebagian latihan tasykil. Progres latihan ini akan hilang jika Anda keluar sekarang. Yakin ingin keluar?"
+                confirmText="Ya, Keluar"
+                cancelText="Lanjutkan Latihan"
+                variant="primary"
                 onConfirm={() => {
                     setIsExitModalOpen(false);
                     if (onExit) {
@@ -287,11 +597,19 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
             {/* Finished Dialog */}
             {isFinished && !isReviewing && (
-                <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="bg-card text-card-foreground border border-border rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl animate-fade-in relative overflow-hidden">
+                <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                    <div className="bg-card text-card-foreground border border-border rounded-3xl p-5 sm:p-6 md:p-8 max-w-sm w-full text-center shadow-2xl animate-fade-in relative overflow-hidden my-auto max-h-[92vh] overflow-y-auto flex flex-col">
                         <div className="absolute top-0 left-0 w-full h-2 bg-primary"></div>
-                        <h2 className="text-2xl md:text-3xl font-bold mb-1">Latihan Selesai!</h2>
-                        <p className="text-muted-foreground text-xs md:text-sm mb-6">Hasil capaian harakat kitab gundul Anda:</p>
+                        <h2 className="text-2xl md:text-3xl font-bold mb-1">
+                            {tasykilSections.length > 1 && selectedSectionIdx !== 'all'
+                                ? `${tasykilSections[selectedSectionIdx]?.title || 'Bagian Ini'} Selesai!`
+                                : 'Latihan Selesai!'}
+                        </h2>
+                        <p className="text-muted-foreground text-xs md:text-sm mb-6">
+                            {tasykilSections.length > 1 && selectedSectionIdx !== 'all'
+                                ? `Hasil capaian harakat untuk ${tasykilSections[selectedSectionIdx]?.title}:`
+                                : 'Hasil capaian harakat kitab gundul Anda:'}
+                        </p>
 
                         <div className="grid grid-cols-2 gap-3 mb-6 bg-muted/50 p-4 rounded-2xl border border-border/60">
                             <div className="flex flex-col items-center">
@@ -306,7 +624,7 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
 
                         <div className="mb-6 flex flex-col items-center">
                             <div className="text-5xl md:text-6xl font-black text-primary">{accuracy}%</div>
-                            <div className="text-xs text-muted-foreground mt-1 font-medium">Akurasi Keseluruhan</div>
+                            <div className="text-xs text-muted-foreground mt-1 font-medium">Akurasi Bagian Ini</div>
                             {maxStreak >= 2 && (
                                 <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-bold border border-amber-500/20">
                                     <Flame size={14} className="fill-amber-500" />
@@ -316,13 +634,23 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                         </div>
 
                         <div className="flex flex-col gap-2.5">
-                            <button onClick={handleReview} className="w-full py-3 bg-muted hover:bg-muted/80 text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm">
+                            {/* Tombol Lanjut ke Bagian Selanjutnya */}
+                            {tasykilSections.length > 1 && selectedSectionIdx !== 'all' && typeof selectedSectionIdx === 'number' && selectedSectionIdx < tasykilSections.length - 1 && (
+                                <button
+                                    onClick={() => handleSelectSection(selectedSectionIdx + 1)}
+                                    className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all active:scale-95 shadow-md text-sm flex items-center justify-center gap-2 cursor-pointer"
+                                >
+                                    <span>Lanjut ke {tasykilSections[selectedSectionIdx + 1]?.title || `Bagian ${selectedSectionIdx + 2}`}</span>
+                                    <ArrowRight size={16} />
+                                </button>
+                            )}
+                            <button onClick={handleReview} className="w-full py-3 bg-muted hover:bg-muted/80 text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm cursor-pointer">
                                 Tinjau Jawaban
                             </button>
-                            <button onClick={handleRestart} className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all active:scale-95 shadow-md text-sm">
-                                Ulangi Latihan
+                            <button onClick={handleRestart} className="w-full py-3 bg-card hover:bg-accent text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm cursor-pointer">
+                                Ulangi Bagian Ini
                             </button>
-                            <button onClick={() => { if (onExit) { onExit(); } else { updateSettings({ isTasykilMode: false }); } }} className="w-full py-3 bg-card hover:bg-accent text-muted-foreground hover:text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm">
+                            <button onClick={() => { if (onExit) { onExit(); } else { updateSettings({ isTasykilMode: false }); } }} className="w-full py-3 bg-card hover:bg-accent text-muted-foreground hover:text-foreground border border-border font-bold rounded-xl transition-all active:scale-95 text-sm cursor-pointer">
                                 Kembali ke Bacaan
                             </button>
                         </div>
@@ -331,52 +659,54 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
             )}
 
             <div className={isEmbedded ? "flex flex-col pb-8" : "flex flex-col min-h-screen pb-24"}>
-                {/* Sticky Header and Progress Bar */}
-                <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md shadow-xs border-b border-border/80">
-                    <div className="flex items-center justify-between px-4 py-2.5 max-w-5xl mx-auto gap-3">
+                {/* Sticky Header and Ultra-Slim Progress Line */}
+                <div className="sticky top-0 z-50 bg-background/95 backdrop-blur-md shadow-xs border-b border-border/80">
+                    <div className="flex items-center justify-between px-3 sm:px-4 py-1.5 sm:py-2 max-w-5xl mx-auto gap-2">
+                        {/* Tombol Keluar */}
                         <button
                             type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                if (onExit) {
-                                    onExit();
-                                } else {
-                                    setIsExitModalOpen(true);
-                                }
-                            }}
-                            className="w-9 h-9 flex items-center justify-center text-2xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full transition-colors cursor-pointer"
+                            onClick={handleAttemptExit}
+                            className="w-8 h-8 flex items-center justify-center text-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full transition-colors cursor-pointer shrink-0"
                             title="Keluar Mode Tasykil"
                         >
                             &times;
                         </button>
 
-                        <div className="text-center flex-1 min-w-0">
-                            <h2 className="text-lg md:text-xl font-bold font-arabic text-primary truncate" dir="rtl">{lessonData.titleArabic}</h2>
-                            <h3 className="text-xs font-semibold text-muted-foreground truncate">{lessonData.title}</h3>
+                        {/* Judul Materi Tasykil */}
+                        <div className="text-center flex-1 min-w-0 px-1">
+                            <h2 className="text-sm sm:text-base md:text-lg font-bold font-arabic text-primary truncate leading-tight" dir="rtl">{lessonData.titleArabic}</h2>
+                            <h3 className="text-[9px] sm:text-[11px] font-medium text-muted-foreground truncate leading-tight">{lessonData.title}</h3>
                         </div>
 
-                        {/* Right Header Actions */}
-                        <div className="flex items-center gap-2">
+                        {/* Right Header Actions & Stats */}
+                        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                             {/* Streak Badge */}
                             {streak >= 2 && (
-                                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-bold border border-amber-500/20 animate-bounce">
-                                    <Flame size={14} className="fill-amber-500" />
+                                <div className="flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 text-[10px] sm:text-[11px] font-bold border border-amber-500/20 animate-bounce">
+                                    <Flame size={12} className="fill-amber-500" />
                                     <span>{streak}x</span>
                                 </div>
                             )}
 
+                            {/* Counter Soal / Progress Badge */}
+                            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted/80 border border-border/60 text-[10px] sm:text-[11px] font-bold font-mono text-muted-foreground shadow-2xs" title="Jumlah kata terselesaikan">
+                                <span className="text-foreground">{answeredCount}</span>
+                                <span>/</span>
+                                <span>{totalInteractive}</span>
+                            </div>
+
                             {/* Font Size Buttons */}
-                            <div className="flex items-center rounded-xl bg-muted/60 border border-border/60 p-0.5">
+                            <div className="flex items-center rounded-lg bg-muted/60 border border-border/60 p-0.5">
                                 <button
                                     onClick={handleDecreaseFontSize}
-                                    className="px-2 py-1 text-xs font-bold text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
+                                    className="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-muted-foreground hover:text-foreground rounded hover:bg-muted transition-colors cursor-pointer"
                                     title="Perkecil Font"
                                 >
                                     A-
                                 </button>
                                 <button
                                     onClick={handleIncreaseFontSize}
-                                    className="px-2 py-1 text-xs font-bold text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
+                                    className="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-muted-foreground hover:text-foreground rounded hover:bg-muted transition-colors cursor-pointer"
                                     title="Perbesar Font"
                                 >
                                     A+
@@ -386,7 +716,7 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                             {isReviewing && (
                                 <button
                                     onClick={() => setIsReviewing(false)}
-                                    className="px-3 py-1.5 bg-primary text-primary-foreground rounded-xl text-xs font-bold shadow-xs hover:bg-primary/90 transition-all"
+                                    className="px-2.5 py-1 bg-primary text-primary-foreground rounded-lg text-[11px] font-bold shadow-xs hover:bg-primary/90 transition-all cursor-pointer"
                                 >
                                     Skor
                                 </button>
@@ -394,36 +724,99 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                         </div>
                     </div>
 
-                    {/* Progress Bar inside sticky header */}
-                    <div className="px-4 pb-3 max-w-5xl mx-auto">
-                        <div className="w-full flex items-center gap-3">
-                            <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden border border-border/40">
-                                <div className="bg-primary h-2 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
-                            </div>
-                            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap min-w-[50px] text-right">
-                                {answeredCount} / {totalInteractive}
-                            </span>
-                        </div>
+                    {/* Ultra-Slim Edge Progress Bar */}
+                    <div className="w-full h-[2.5px] bg-muted/50 overflow-hidden relative">
+                        <div
+                            className="h-full bg-primary transition-all duration-300 shadow-[0_0_8px_rgba(var(--primary),0.5)]"
+                            style={{ width: `${progress}%` }}
+                        />
                     </div>
+
+                    {/* Section Switcher Tabs jika materi memiliki pemisah sesi (Slim Ribbon) */}
+                    {tasykilSections.length > 1 && (
+                        <div className="relative max-w-5xl mx-auto border-t border-border/30 bg-muted/15">
+                            <div
+                                ref={sectionsScrollRef}
+                                onScroll={checkSectionsScroll}
+                                className="px-3 sm:px-4 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth"
+                            >
+                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+                                    <Bookmark size={11} className="text-primary" />
+                                    <span>Sesi:</span>
+                                </span>
+                                {tasykilSections.map((sec, sIdx) => {
+                                    const secTotal = sec.words.length;
+                                    const secAnswered = sec.words.filter(w => results[w.id]).length;
+                                    const isSecDone = secTotal > 0 && secAnswered === secTotal;
+                                    const isSecActive = selectedSectionIdx === sIdx;
+
+                                    return (
+                                        <button
+                                            key={sIdx}
+                                            type="button"
+                                            onClick={() => handleSelectSection(sIdx)}
+                                            className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all shrink-0 flex items-center gap-1 cursor-pointer ${isSecActive
+                                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                                    : isSecDone
+                                                        ? 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30 hover:bg-green-500/20'
+                                                        : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60'
+                                                }`}
+                                        >
+                                            {isSecDone && <CheckCircle2 size={11} className={isSecActive ? 'text-primary-foreground' : 'text-green-500'} />}
+                                            <span>{sec.title}</span>
+                                            <span className={`text-[9px] px-1 py-0.2 rounded-full ${isSecActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background/80 text-muted-foreground'}`}>
+                                                {secAnswered}/{secTotal}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSelectSection('all')}
+                                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer ${selectedSectionIdx === 'all'
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted border border-border/60'
+                                        }`}
+                                >
+                                    <span>Semua ({tasykilSections.reduce((acc, s) => acc + s.words.length, 0)})</span>
+                                </button>
+                            </div>
+
+                            {/* Chevron Right indicator jika ada sesi yang terpotong di layar mobile/sempit */}
+                            {canScrollSectionsRight && (
+                                <div className="absolute right-0 top-0 bottom-0 flex items-center pr-1.5 pl-6 bg-gradient-to-l from-background/95 via-background/80 to-transparent pointer-events-none">
+                                    <button
+                                        type="button"
+                                        onClick={handleScrollSectionsRight}
+                                        className="w-5 h-5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center shadow-xs pointer-events-auto cursor-pointer transition-transform hover:scale-105 active:scale-90"
+                                        title="Geser melihat sesi berikutnya"
+                                        aria-label="Geser melihat sesi berikutnya"
+                                    >
+                                        <ChevronRight size={13} className="stroke-[2.5]" />
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Review Mode Filter Tabs */}
                     {isReviewing && (
-                        <div className="flex items-center justify-center gap-2 pb-3 px-4 max-w-md mx-auto border-t border-border/40 pt-2.5">
+                        <div className="flex items-center justify-center gap-2 py-1.5 px-3 max-w-md mx-auto border-t border-border/40">
                             <button
                                 onClick={() => setReviewFilter('all')}
-                                className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${reviewFilter === 'all' ? 'bg-primary text-primary-foreground shadow-xs' : 'bg-muted/60 text-muted-foreground hover:bg-muted'}`}
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all ${reviewFilter === 'all' ? 'bg-primary text-primary-foreground shadow-xs' : 'bg-muted/60 text-muted-foreground hover:bg-muted'}`}
                             >
                                 Semua ({totalInteractive})
                             </button>
                             <button
                                 onClick={() => setReviewFilter('wrong')}
-                                className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${reviewFilter === 'wrong' ? 'bg-destructive text-destructive-foreground shadow-xs' : 'bg-destructive/10 text-destructive hover:bg-destructive/20'}`}
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all ${reviewFilter === 'wrong' ? 'bg-destructive text-destructive-foreground shadow-xs' : 'bg-destructive/10 text-destructive hover:bg-destructive/20'}`}
                             >
                                 Salah ({wrongCount})
                             </button>
                             <button
                                 onClick={() => setReviewFilter('correct')}
-                                className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${reviewFilter === 'correct' ? 'bg-green-600 text-white shadow-xs' : 'bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20'}`}
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all ${reviewFilter === 'correct' ? 'bg-green-600 text-white shadow-xs' : 'bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20'}`}
                             >
                                 Benar ({correctCount})
                             </button>
@@ -432,30 +825,92 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                 </div>
 
                 {/* Main Text Container */}
-                <div className="container mx-auto max-w-5xl p-4 md:p-8 flex-1 flex flex-col gap-6" id="text-container">
-                    <div className="bg-card text-card-foreground border border-border p-6 md:p-10 lg:p-12 rounded-3xl shadow-sm text-right leading-loose font-arabic select-none transition-colors mt-2" dir="rtl" style={{ fontSize: 'var(--arabic-font-size)', lineHeight: 'var(--arabic-line-height)' }}>
-                        {lessonData.textData.map((paragraph, pIndex) => (
-                            <p key={pIndex} className="mb-8">
-                                {paragraph.map((wordData, wIndex) => {
+                <div className="container mx-auto max-w-5xl p-2 sm:p-4 md:p-8 flex-1 flex flex-col gap-6" id="text-container">
+                    <div className="bg-card text-card-foreground border border-border p-3.5 sm:p-6 md:p-10 lg:p-12 rounded-2xl sm:rounded-3xl shadow-sm text-right leading-loose font-arabic select-none transition-colors mt-2" dir="rtl" style={{ fontSize: 'var(--arabic-font-size)', lineHeight: 'var(--arabic-line-height)' }}>
+                        
+                        {/* Judul Sesi Berada di Atas (Desain Elegan Tanpa Ikon Gunting) */}
+                        {tasykilSections.length > 1 && (
+                            <div className="w-full mb-8 flex items-center justify-center gap-3 select-none" dir="ltr">
+                                <div className="h-px bg-gradient-to-r from-transparent via-primary/30 to-primary/30 flex-1 max-w-[80px]"></div>
+                                <div className="inline-flex items-center gap-2.5 px-6 py-2 rounded-full bg-primary/5 border border-primary/20 shadow-2xs">
+                                    <span className="text-primary text-xs font-serif">❖</span>
+                                    <span className="text-xs md:text-sm font-bold text-foreground tracking-wide font-sans">
+                                        {tasykilSections[0]?.title || 'Bagian 1'}
+                                    </span>
+                                    <span className="text-primary text-xs font-serif">❖</span>
+                                </div>
+                                <div className="h-px bg-gradient-to-l from-transparent via-primary/30 to-primary/30 flex-1 max-w-[80px]"></div>
+                            </div>
+                        )}
+
+                        {(() => {
+                            let breakCounter = 0;
+                            return lessonData.textData.map((paragraph, pIndex) => (
+                                <p key={pIndex} className="mb-8">
+                                    {paragraph.map((wordData, wIndex) => {
+                                        const rawGundul = (wordData.gundul || '').trim();
+                                        const rawBerharakat = (wordData.berharakat || '').trim();
+                                        const isBreak = Boolean(
+                                            wordData.isTasykilBreak ||
+                                            rawGundul.startsWith('[TASYKIL_BREAK') ||
+                                            rawBerharakat.startsWith('[TASYKIL_BREAK') ||
+                                            rawGundul === '[BREAK]' ||
+                                            rawBerharakat === '[BREAK]'
+                                        );
+
+                                        if (isBreak) {
+                                            breakCounter++;
+                                            const nextSection = tasykilSections[breakCounter];
+
+                                            // Tampilkan pembatas sesi berikutnya
+                                            if (nextSection) {
+                                                return (
+                                                    <span key={wIndex} className="block w-full my-10 text-center select-none" dir="ltr">
+                                                        <span className="inline-flex items-center justify-center gap-3 w-full">
+                                                            <span className="h-px bg-gradient-to-r from-transparent via-primary/30 to-primary/30 flex-1 max-w-[80px]"></span>
+                                                            <span className="inline-flex items-center gap-2.5 px-6 py-2 rounded-full bg-primary/5 border border-primary/20 shadow-2xs">
+                                                                <span className="text-primary text-xs font-serif">❖</span>
+                                                                <span className="text-xs md:text-sm font-bold text-foreground tracking-wide font-sans">
+                                                                    {nextSection.title}
+                                                                </span>
+                                                                <span className="text-primary text-xs font-serif">❖</span>
+                                                            </span>
+                                                            <span className="h-px bg-gradient-to-l from-transparent via-primary/30 to-primary/30 flex-1 max-w-[80px]"></span>
+                                                        </span>
+                                                    </span>
+                                                );
+                                            }
+                                            return null;
+                                        }
+
+                                    if (wordData.isNewLine) {
+                                        return <span key={wIndex} className="block w-full h-3 md:h-5"></span>;
+                                    }
+
                                     const wordId = `${pIndex}-${wIndex}`;
-                                    const isInteractive = normalizeTasykilOptions(wordData.tasykil_options).length > 0;
+                                    const wordOptions = normalizeTasykilOptions(wordData.tasykil_options);
+                                    const isQuizWord = wordOptions.length > 0;
+                                    const isInteractive = interactiveWords.some(w => w.id === wordId);
                                     const wordResult = results[wordId];
                                     const isActiveTarget = activeWord && activeWord.id === wordId;
                                     const isPopoverTarget = showPopover && popoverTargetId === wordId;
 
                                     let displayText = wordData.berharakat;
 
-                                    if (isInteractive) {
+                                    if (isQuizWord) {
                                         if (!wordResult) {
-                                            displayText = wordData.gundul;
+                                            // Kata soal tasykil selalu tampil gundul sampai dijawab, baik di sesi aktif maupun di sesi lain
+                                            displayText = wordData.gundul || wordData.berharakat;
                                         } else if (wordResult.status === 'wrong') {
                                             displayText = wordResult.selectedOption;
+                                        } else {
+                                            displayText = wordData.berharakat;
                                         }
                                     }
 
                                     // Filter dimming in review mode
                                     let isDimmed = false;
-                                    if (isReviewing && isInteractive && wordResult) {
+                                    if (isReviewing && isQuizWord && wordResult) {
                                         if (reviewFilter === 'wrong' && wordResult.status !== 'wrong') isDimmed = true;
                                         if (reviewFilter === 'correct' && wordResult.status !== 'correct') isDimmed = true;
                                     }
@@ -483,6 +938,16 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                                 boxClass += "bg-destructive/10 ";
                                             }
                                         }
+                                    } else if (isQuizWord) {
+                                        // Soal di bagian lain yang tidak aktif: tetap gundul dan dapat diklik untuk beralih fokus
+                                        boxClass += "cursor-pointer ";
+                                        if (!wordResult) {
+                                            boxClass += "border-dashed border-border/60 text-muted-foreground hover:border-primary/40 ";
+                                        } else if (wordResult.status === 'correct') {
+                                            boxClass += "border-solid text-green-600 dark:text-green-500 font-bold border-green-500/30 bg-green-500/10 ";
+                                        } else if (wordResult.status === 'wrong') {
+                                            boxClass += "border-solid text-destructive decoration-wavy decoration-destructive border-destructive/30 ";
+                                        }
                                     } else {
                                         boxClass += "border-transparent text-foreground cursor-default ";
                                     }
@@ -502,7 +967,7 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                                 }}
                                                 onDoubleClick={(e) => {
                                                     e.stopPropagation();
-                                                    handleWordDoubleClick(wordData, isInteractive, wordResult);
+                                                    handleWordDoubleClick(wordData, isQuizWord, wordResult);
                                                 }}
                                             >
                                                 {displayText}
@@ -512,44 +977,64 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                             {isPopoverTarget && (
                                                 <div
                                                     id={`popover-${wordId}`}
-                                                    className="absolute z-50 bg-card/95 backdrop-blur-md text-card-foreground border border-primary/30 rounded-2xl shadow-2xl p-2.5 w-max min-w-[4em] right-1/2 translate-x-1/2 transform transition-all text-center ring-1 ring-primary/10"
-                                                    style={popoverPosition}
+                                                    className="absolute z-30 bg-card/95 backdrop-blur-md text-card-foreground border border-primary/30 rounded-2xl shadow-2xl p-2 sm:p-2.5 w-max min-w-[4.5em] max-w-[calc(100vw-24px)] right-1/2 transition-transform duration-150 text-center ring-1 ring-primary/10"
+                                                    style={{
+                                                        top: popoverPosition.top || '100%',
+                                                        transform: popoverPosition.transform || 'translateX(50%)'
+                                                    }}
                                                     onClick={(e) => e.stopPropagation()}
                                                 >
-                                                    <div className="absolute -top-[0.25em] right-1/2 translate-x-1/2 w-[0.5em] h-[0.5em] bg-card border-t border-l border-primary/30 transform rotate-45"></div>
+                                                    <div
+                                                        className="absolute -top-[0.25em] right-1/2 w-[0.5em] h-[0.5em] bg-card border-t border-l border-primary/30"
+                                                        style={{
+                                                            transform: popoverPosition.arrowTransform || 'translateX(50%) rotate(45deg)'
+                                                        }}
+                                                    ></div>
 
                                                     <div className="relative z-10 flex flex-col gap-2">
-                                                        {/* Review Mode Details in Popover */}
+                                                        {/* Review Mode vs Active Quiz Mode Options in Popover */}
                                                         {wordResult ? (
-                                                            <div className="flex flex-col gap-1.5 p-1 font-sans text-xs">
-                                                                <div className="flex items-center justify-between gap-3 text-[11px] font-semibold border-b border-border/50 pb-1">
-                                                                    <span className="text-muted-foreground">Kunci:</span>
-                                                                    <span className="font-arabic text-base text-green-600 dark:text-green-400 font-bold" dir="rtl">{wordData.berharakat}</span>
-                                                                </div>
-                                                                {wordResult.status === 'wrong' && (
-                                                                    <div className="flex items-center justify-between gap-3 text-[11px] font-semibold">
-                                                                        <span className="text-destructive">Pilihan Anda:</span>
-                                                                        <span className="font-arabic text-base text-destructive font-bold line-through" dir="rtl">{wordResult.selectedOption}</span>
-                                                                    </div>
-                                                                )}
-                                                                {(wordData.irab || wordData.kamus) && (
-                                                                    <button
-                                                                        onClick={() => handleWordDoubleClick(wordData, true, wordResult)}
-                                                                        className="mt-1 w-full py-1 px-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-bold flex items-center justify-center gap-1 transition-colors"
-                                                                    >
-                                                                        <BookOpen size={12} />
-                                                                        <span>Lihat I'rab / Kamus</span>
-                                                                    </button>
-                                                                )}
+                                                            /* Tampilan Evaluasi Setelah Dijawab: ukuran font sama dengan teks aslinya */
+                                                            <div className="flex flex-col gap-2 min-w-[5em]">
+                                                                {currentOptions.map((option, idx) => {
+                                                                    const isCorrect = option === wordData.berharakat;
+                                                                    const isUserSelection = option === wordResult.selectedOption;
+                                                                    const isUserWrongSelection = isUserSelection && !isCorrect;
+
+                                                                    let optionClass = "w-full min-h-[44px] py-2 px-4 border rounded-2xl font-arabic text-center select-none transition-all flex items-center justify-center ";
+
+                                                                    if (isCorrect) {
+                                                                        // Jawaban benar: warna hijau
+                                                                        optionClass += "bg-green-500/15 text-green-700 dark:text-green-300 border-green-500/40 shadow-2xs font-bold";
+                                                                    } else if (isUserWrongSelection) {
+                                                                        // Jawaban salah yang dipilih user: warna merah dengan coretan
+                                                                        optionClass += "bg-destructive/15 text-destructive border-destructive/40 shadow-2xs font-bold line-through";
+                                                                    } else {
+                                                                        // Jawaban salah lainnya: warna merah tanpa coretan
+                                                                        optionClass += "bg-destructive/5 text-destructive/70 dark:text-destructive/60 border-destructive/25";
+                                                                    }
+
+                                                                    return (
+                                                                        <div
+                                                                            key={idx}
+                                                                            className={optionClass}
+                                                                            style={{ fontSize: 'var(--arabic-font-size)', lineHeight: 1.3 }}
+                                                                        >
+                                                                            {option}
+                                                                        </div>
+                                                                    );
+                                                                })}
                                                             </div>
                                                         ) : (
-                                                            /* Active Choice Buttons */
-                                                            <div className="flex flex-col gap-1.5">
+                                                            /* Active Choice Buttons saat kuis berjalan: ukuran font sama dengan teks aslinya */
+                                                            <div className="flex flex-col gap-2 min-w-[5em]">
                                                                 {currentOptions.map((option, idx) => (
                                                                     <button
                                                                         key={idx}
+                                                                        type="button"
                                                                         onClick={(e) => handleOptionSelect(option, e)}
-                                                                        className="w-full py-1 px-3 border rounded-xl font-arabic text-center leading-normal bg-primary/5 hover:bg-primary/15 text-foreground border-primary/20 hover:border-primary/40 font-semibold shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer transition-all"
+                                                                        className="w-full min-h-[44px] py-2 px-4 border rounded-2xl font-arabic text-center bg-primary/5 hover:bg-primary/15 text-foreground border-primary/20 hover:border-primary/40 font-semibold shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer transition-all flex items-center justify-center"
+                                                                        style={{ fontSize: 'var(--arabic-font-size)', lineHeight: 1.3 }}
                                                                     >
                                                                         {option}
                                                                     </button>
@@ -563,7 +1048,8 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                     );
                                 })}
                             </p>
-                        ))}
+                        ));
+                    })()}
                     </div>
                 </div>
 
@@ -599,6 +1085,17 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                         </div>
                     </div>
                 )}
+
+                {/* Floating Scroll to Top Button */}
+                <button
+                    type="button"
+                    onClick={handleScrollToTop}
+                    className={`fixed bottom-20 md:bottom-24 right-5 md:right-8 z-[120] p-3.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xl rounded-full transition-all duration-300 active:scale-90 cursor-pointer backdrop-blur-md ring-2 ring-primary/20 flex items-center justify-center ${showScrollTop ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-4 pointer-events-none'}`}
+                    title="Kembali ke atas"
+                    aria-label="Kembali ke atas"
+                >
+                    <ArrowUp size={20} className="stroke-[2.5]" />
+                </button>
             </div>
         </div>
     );

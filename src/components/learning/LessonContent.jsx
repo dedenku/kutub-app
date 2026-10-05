@@ -231,6 +231,10 @@ const LessonContent = ({
   const renderSingleWord = (wordData, pIndex, wIndex) => {
     const wordId = `${pIndex}-${wIndex}`;
 
+    if (wordData.isTasykilBreak || (typeof wordData.gundul === 'string' && wordData.gundul.startsWith('[TASYKIL_BREAK')) || (typeof wordData.berharakat === 'string' && wordData.berharakat.startsWith('[TASYKIL_BREAK'))) {
+      return null;
+    }
+
     if (wordData.isNewLine) {
       return <span key={wIndex} className="block w-full h-3 md:h-5"></span>;
     }

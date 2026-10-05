@@ -108,6 +108,16 @@ const FlowingTextEditor = ({
                                 const isDecoratedShatr = Boolean(word.isDecoratedShatr || gundul === '|*|' || berharakat === '|*|' || gundul === '❖' || berharakat === '❖' || gundul === '⁕' || berharakat === '⁕');
                                 const isPlainShatr = Boolean((word.isShatrDivider || gundul === '||' || berharakat === '||') && !isDecoratedShatr);
                                 const isBaitDivider = Boolean(word.isBaitDivider || gundul === '||||' || berharakat === '||||');
+                                const isTasykilBreak = Boolean(
+                                    word.isTasykilBreak || 
+                                    (typeof gundul === 'string' && gundul.startsWith('[TASYKIL_BREAK')) || 
+                                    (typeof berharakat === 'string' && berharakat.startsWith('[TASYKIL_BREAK'))
+                                );
+                                const tasykilBreakTitle = word.tasykilBreakTitle || (
+                                    typeof gundul === 'string' && gundul.includes(':') 
+                                        ? gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim() 
+                                        : ''
+                                );
                                 const isNewLine = Boolean(word.isNewLine);
                                 const isTitle = Boolean(word.isTitle);
                                 const isDecoratedTitle = Boolean(word.isTitle && word.isDecoratedTitle);
@@ -203,8 +213,26 @@ const FlowingTextEditor = ({
                                                     <span className="text-sm font-bold font-mono tracking-widest leading-none">||||</span>
                                                     <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-purple-800 dark:text-purple-300">Bait Baru</span>
                                                 </button>
+                                            ) : isTasykilBreak ? (
+                                                /* 6. BADGE ✂️ [TASYKIL_BREAK] - PEMBATAS SESI TASYKIL */
+                                                <button
+                                                    dir="rtl"
+                                                    type="button"
+                                                    onClick={() => onSelectWord(pIndex, wIndex)}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[85px] cursor-pointer ${
+                                                        isSelected
+                                                            ? 'bg-cyan-500/20 border-cyan-500 shadow-sm ring-2 ring-cyan-500/40 text-cyan-950 dark:text-cyan-100'
+                                                            : 'bg-cyan-500/10 border-cyan-500/30 hover:border-cyan-500/60 text-cyan-700 dark:text-cyan-300'
+                                                    }`}
+                                                    title={`Batas Sesi Kuis Tasykil${tasykilBreakTitle ? `: ${tasykilBreakTitle}` : ''}`}
+                                                >
+                                                    <span className="text-xs font-bold font-mono text-cyan-700 dark:text-cyan-400">✂️ [SESI TASYKIL]</span>
+                                                    <span className="text-[9px] font-bold mt-0.5 uppercase tracking-wider text-cyan-800 dark:text-cyan-300 truncate max-w-[120px]">
+                                                        {tasykilBreakTitle || 'Batas Sesi'}
+                                                    </span>
+                                                </button>
                                             ) : (
-                                                /* 6. KARTU KATA NORMAL / KATA DI DALAM SYAIR */
+                                                /* 7. KARTU KATA NORMAL / KATA DI DALAM SYAIR */
                                                 <button
                                                     dir="rtl"
                                                     type="button"

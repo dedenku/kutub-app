@@ -1,4 +1,4 @@
-﻿import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx';
 
 export function removeHarakat(text) {
     if (!text) return "";
@@ -67,6 +67,12 @@ export function exportLessonToXLSX(lessonData, fileName) {
                     } else if (!word.isSyair && inSyairBlock) {
                         materiRows.push(["[/SYAIR]"]);
                         inSyairBlock = false;
+                    }
+
+                    if (word.isTasykilBreak || (typeof word.gundul === 'string' && word.gundul.startsWith('[TASYKIL_BREAK'))) {
+                        const title = word.tasykilBreakTitle || (word.gundul && word.gundul.includes(':') ? word.gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim() : '');
+                        materiRows.push([title ? `[TASYKIL_BREAK: ${title}]` : '[TASYKIL_BREAK]']);
+                        return;
                     }
 
                     if (word.isNewLine) {

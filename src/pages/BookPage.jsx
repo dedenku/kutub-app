@@ -139,10 +139,12 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                         let subChapterStyles = '';
                         if (isSubChapter) {
                             subChapterStyles = languageMode === 'arabic'
-                                ? 'pr-6 text-xs opacity-90'
+                                ? 'pr-6 text-xs opacity-90 font-medium'
                                 : 'pl-6 text-xs opacity-90 relative before:content-[""] before:absolute before:left-2.5 before:top-1/2 before:w-2 before:h-px before:bg-border';
                         } else {
-                            subChapterStyles = 'font-semibold text-xs mt-0.5';
+                            subChapterStyles = languageMode === 'arabic'
+                                ? 'font-bold text-sm mt-0.5'
+                                : 'font-semibold text-xs mt-0.5';
                         }
 
                         return (
@@ -152,19 +154,21 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                                     className={`w-full text-left px-2.5 py-2 rounded-lg transition-all duration-200 break-words ${isActive
                                         ? 'bg-primary text-primary-foreground shadow-sm font-bold'
                                         : 'hover:bg-accent hover:text-accent-foreground text-foreground/80'
-                                        } ${languageMode === 'arabic' ? 'font-arabic text-right text-base' : 'text-xs'} ${subChapterStyles} ${isParent ? (languageMode === 'arabic' ? 'pl-7' : 'pr-7') : ''}`}
+                                        } ${languageMode === 'arabic' ? 'font-arabic text-right' : 'text-xs'} ${subChapterStyles} ${isParent ? (languageMode === 'arabic' ? 'pl-7' : 'pr-7') : ''}`}
                                     dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
                                 >
-                                    <span className="line-clamp-2 leading-relaxed flex items-center justify-between gap-1.5">
-                                        <span>{displayTitle}</span>
+                                    <span className="flex items-center justify-between gap-2 w-full">
+                                        <span className="line-clamp-2 leading-snug">
+                                            {displayTitle}
+                                        </span>
                                         {chapter.isPremium ? (
                                             hasAccess ? (
-                                                <LockOpen className="w-3 h-3 text-emerald-500 opacity-90 flex-shrink-0" title="Akses Terbuka" />
+                                                <LockOpen className="w-3.5 h-3.5 text-emerald-500 opacity-90 flex-shrink-0" title="Akses Terbuka" />
                                             ) : (
-                                                <Lock className="w-3 h-3 text-amber-500 opacity-80 flex-shrink-0" title="Terkunci" />
+                                                <Lock className="w-3.5 h-3.5 text-amber-500 opacity-80 flex-shrink-0" title="Terkunci" />
                                             )
                                         ) : (
-                                            <LockOpen className="w-3 h-3 text-blue-500/70 opacity-70 flex-shrink-0" title="Gratis" />
+                                            <LockOpen className="w-3.5 h-3.5 text-blue-500/70 opacity-70 flex-shrink-0" title="Gratis" />
                                         )}
                                     </span>
                                 </button>
@@ -440,14 +444,14 @@ const BookPage = ({ setSliderState }) => {
         );
     }
 
-    if (settings.isTasykilMode && activeChapter) {
+    if (settings.isTasykilMode && (activeChapter || (allChapters && allChapters[0]))) {
+        const chapterToUse = activeChapter || allChapters[0];
         return (
-            <div className="fixed inset-0 z-[100] bg-background overflow-y-auto w-full h-full">
-                <TasykilMode
-                    lessonData={activeChapter}
-                    setSliderState={setSliderState}
-                />
-            </div>
+            <TasykilMode
+                lessonData={chapterToUse}
+                setSliderState={setSliderState}
+                onExit={() => updateSettings({ isTasykilMode: false })}
+            />
         );
     }
 
