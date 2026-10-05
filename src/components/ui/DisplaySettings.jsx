@@ -194,6 +194,7 @@ const DisplaySettings = ({ isOpen, settings, updateSettings, onReset, onClose, i
                         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider my-3">Preferensi</h3>
                         <SettingToggle label="Efek Suara" id="sound-enabled-toggle" isChecked={settings.isSoundEnabled} onChange={(e) => updateSettings({ isSoundEnabled: e.target.checked })} />
                         <SettingToggle label="Mode Fokus" id="focus-mode-toggle" isChecked={settings.isFocusMode} onChange={(e) => updateSettings({ isFocusMode: e.target.checked })} />
+                        <SettingToggle label="Nomor Bab di Daftar Isi" id="show-chapter-numbers-toggle" isChecked={settings.showChapterNumbers !== false} onChange={(e) => updateSettings({ showChapterNumbers: e.target.checked })} />
                     </div>
 
                     {/* Section: Opsi Tampil Semua */}

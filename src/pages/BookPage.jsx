@@ -1,8 +1,9 @@
-import React, { useState, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useContext, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
 import { appConfig } from '../config/app-config';
 import { formatArabicNumerals } from '../lib/utils';
+import { computeChapterNumbers, getChapterSlug, matchChapter } from '../utils/chapterHierarchy';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
 import { useLocalStorage } from '../hooks/useLocalStorage';
@@ -12,8 +13,10 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/
 import { Button } from '../components/ui/button';
 import {
     Menu, Settings, BookOpen, PlayCircle, Globe, Type, ChevronRight,
-    ChevronLeft, RotateCcw, Home, ChevronDown, ChevronUp, Library, ArrowLeft, ArrowUpDown, Clock
+    ChevronLeft, RotateCcw, Home, ChevronDown, ChevronUp, Library, ArrowLeft, ArrowUpDown, Clock,
+    Search, X
 } from 'lucide-react';
+import { AnimatedListSwitchButton, AnimatedChevronSwitchButton } from '../components/ui/ListFormatIcons';
 
 import LessonContent from '../components/learning/LessonContent';
 import TasykilMode from '../components/learning/TasykilMode';
@@ -35,10 +38,13 @@ import RentalCountdownWidget from '../components/learning/RentalCountdownWidget'
 
 // Komponen Daftar Isi per Kitab
 const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook, hasAccess, rentalStatus }) => {
-    const { settings } = useContext(AppContext);
+    const { settings, updateSettings } = useContext(AppContext);
     const [expandedGroups, setExpandedGroups] = useState({});
     const [isBookSelectorOpen, setIsBookSelectorOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const activeItemRef = useRef(null);
 
+    // Expand active group when active chapter changes
     useEffect(() => {
         const activeCh = chapters.find(ch => ch.title === activeChapterTitle);
         if (activeCh && activeCh.groupId) {
@@ -46,14 +52,75 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
         }
     }, [activeChapterTitle, chapters]);
 
+    // Auto-scroll to active chapter smoothly
+    useEffect(() => {
+        if (activeItemRef.current) {
+            const timer = setTimeout(() => {
+                activeItemRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest'
+                });
+            }, 120);
+            return () => clearTimeout(timer);
+        }
+    }, [activeChapterTitle, expandedGroups]);
+
     const toggleGroup = (groupId, e) => {
         e.stopPropagation();
         setExpandedGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
     };
 
+    const handleSearchChange = (val) => {
+        setSearchQuery(val);
+        const hasArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(val);
+        const hasLatin = /[a-zA-Z]/.test(val);
+        if (hasArabic && !hasLatin) {
+            setLanguageMode('arabic');
+        } else if (hasLatin && !hasArabic) {
+            setLanguageMode('latin');
+        }
+    };
+
+    // Filter chapters based on search query
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const isSearching = normalizedQuery.length > 0;
+
+    const filteredChapters = useMemo(() => {
+        if (!isSearching) return chapters;
+
+        const matchingGroupIds = new Set();
+        chapters.forEach(ch => {
+            const matchLatin = ch.title?.toLowerCase().includes(normalizedQuery);
+            const matchArabic = ch.titleArabic?.toLowerCase().includes(normalizedQuery);
+            if (matchLatin || matchArabic) {
+                if (ch.groupId) matchingGroupIds.add(ch.groupId);
+            }
+        });
+
+        return chapters.filter(ch => {
+            const matchLatin = ch.title?.toLowerCase().includes(normalizedQuery);
+            const matchArabic = ch.titleArabic?.toLowerCase().includes(normalizedQuery);
+            const groupMatched = ch.groupId && matchingGroupIds.has(ch.groupId);
+            return matchLatin || matchArabic || groupMatched;
+        });
+    }, [chapters, normalizedQuery, isSearching]);
+
+    // Parent group IDs for expand/collapse all
+    const parentGroupIds = useMemo(() => {
+        const ids = [];
+        chapters.forEach(ch => {
+            if (ch.isParent && ch.groupId && !ids.includes(ch.groupId)) {
+                ids.push(ch.groupId);
+            }
+        });
+        return ids;
+    }, [chapters]);
+
+    const areAllExpanded = parentGroupIds.length > 0 && parentGroupIds.every(id => expandedGroups[id]);
+
     return (
         <div className="w-full h-full flex flex-col">
-            <div className="flex flex-col gap-2.5 mb-2 px-2 pb-3 border-b border-border">
+            <div className="flex flex-col gap-2 mb-2 px-2 pb-3 border-b border-border">
                 {/* Tombol Kembali ke Perpustakaan */}
                 <Link to="/" className="w-full">
                     <Button variant="outline" size="sm" className="w-full gap-2 text-foreground border-border hover:bg-accent hover:text-accent-foreground rounded-xl relative overflow-hidden group">
@@ -97,93 +164,178 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                 )}
 
                 {/* Judul & Toggle Bahasa Daftar Isi */}
-                <div className="flex items-center justify-between mt-1">
+                <div className="flex items-center justify-between mt-0.5">
                     <Link to={`/book/${currentBook?.slug}/daftar-isi`} className="flex items-center gap-2 group cursor-pointer" title="Buka Halaman Daftar Isi Lengkap">
                         <BookOpen className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         <h2 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">Daftar Isi</h2>
                     </Link>
 
-                    {/* Toggle Bahasa Judul */}
-                    <div className="flex items-center bg-muted rounded-lg p-0.5">
-                        <button
-                            onClick={() => setLanguageMode('latin')}
-                            title="Tampilkan Latin"
-                            className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold transition-all ${languageMode === 'latin' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                        >
-                            A
-                        </button>
-                        <button
-                            onClick={() => setLanguageMode('arabic')}
-                            title="Tampilkan Arab"
-                            className={`w-7 h-7 rounded-md flex items-center justify-center text-sm font-arabic transition-all ${languageMode === 'arabic' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                        >
-                            ع
-                        </button>
+                    {/* Toggle Bahasa & Format Daftar */}
+                    <div className="flex items-center gap-1.5">
+                        {/* Toggle Bahasa */}
+                        <div className="flex items-center bg-muted rounded-lg p-0.5">
+                            <button
+                                onClick={() => setLanguageMode('latin')}
+                                title="Tampilkan Latin"
+                                className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold transition-all ${languageMode === 'latin' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                            >
+                                A
+                            </button>
+                            <button
+                                onClick={() => setLanguageMode('arabic')}
+                                title="Tampilkan Arab"
+                                className={`w-7 h-7 rounded-md flex items-center justify-center text-sm font-arabic transition-all ${languageMode === 'arabic' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                            >
+                                ع
+                            </button>
+                        </div>
+
+                        {/* Toggle Format Daftar Tunggal (Animasi Transisi Halus) */}
+                        <AnimatedListSwitchButton
+                            size="sm"
+                            isOrdered={settings?.showChapterNumbers !== false}
+                            onToggle={() => updateSettings({ showChapterNumbers: settings?.showChapterNumbers === false ? true : false })}
+                        />
+
+                        {/* Toggle Buka / Tutup Semua Sub-bab Tunggal (Animasi Transisi Halus) */}
+                        {parentGroupIds.length > 0 && !isSearching && (
+                            <AnimatedChevronSwitchButton
+                                size="sm"
+                                isExpanded={areAllExpanded}
+                                onToggle={() => {
+                                    if (areAllExpanded) {
+                                        setExpandedGroups({});
+                                    } else {
+                                        const next = {};
+                                        parentGroupIds.forEach(id => { next[id] = true; });
+                                        setExpandedGroups(next);
+                                    }
+                                }}
+                            />
+                        )}
                     </div>
+                </div>
+
+                {/* Input Pencarian Cepat Bab */}
+                <div className="relative mt-1">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        placeholder={languageMode === 'arabic' ? 'بحث عن باب...' : 'Cari bab...'}
+                        className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl bg-muted/60 border border-border/80 focus:bg-background focus:border-primary focus:outline-none transition-all placeholder:text-muted-foreground/70"
+                    />
+                    {searchQuery && (
+                        <button
+                            onClick={() => setSearchQuery('')}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full"
+                            title="Hapus pencarian"
+                        >
+                            <X className="w-3 h-3" />
+                        </button>
+                    )}
                 </div>
             </div>
 
             <ScrollArea className="flex-1 w-full rounded-md mt-1">
                 <div className="flex flex-col gap-1 pr-3 pb-8">
-                    {chapters.map((chapter, index) => {
-                        const isActive = activeChapterTitle === chapter.title;
-                        const displayTitle = languageMode === 'arabic' ? (chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title) : chapter.title;
+                    {filteredChapters.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-muted-foreground space-y-1.5 px-3">
+                            <p>Bab tidak ditemukan</p>
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="text-[11px] text-primary hover:underline font-semibold block mx-auto"
+                            >
+                                Reset pencarian
+                            </button>
+                        </div>
+                    ) : (
+                        filteredChapters.map((chapter, index) => {
+                            const isActive = activeChapterTitle === chapter.title;
 
-                        const isSubChapter = chapter.isSubChapter;
-                        const isParent = chapter.isParent;
-                        const groupId = chapter.groupId;
-                        const isExpanded = expandedGroups[groupId] || false;
+                            const showChapterNumbers = settings?.showChapterNumbers !== false;
 
-                        if (isSubChapter && !isExpanded) return null;
+                            const rawNum = chapter.displayNumber;
+                            const cleanLatin = chapter.title ? chapter.title.replace(/^\d+(\.\d+)*\.?\s+/, '') : '';
+                            const latinDisplayTitle = (showChapterNumbers && rawNum) ? `${rawNum}. ${cleanLatin || chapter.title}` : (cleanLatin || chapter.title);
 
-                        let subChapterStyles = '';
-                        if (isSubChapter) {
-                            subChapterStyles = languageMode === 'arabic'
-                                ? 'pr-6 text-xs opacity-90 font-medium'
-                                : 'pl-6 text-xs opacity-90 relative before:content-[""] before:absolute before:left-2.5 before:top-1/2 before:w-2 before:h-px before:bg-border';
-                        } else {
-                            subChapterStyles = languageMode === 'arabic'
-                                ? 'font-bold text-sm mt-0.5'
-                                : 'font-semibold text-xs mt-0.5';
-                        }
+                            const arabicNum = rawNum ? formatArabicNumerals(rawNum, settings?.arabicNumeralPreference || 'arabic') : '';
+                            const rawArabic = chapter.titleArabic || chapter.title;
+                            const cleanArabic = rawArabic.replace(/^[\d٠-٩]+(\.[\d٠-٩]+)*\.?\s+/, '');
+                            const formattedArabic = formatArabicNumerals(cleanArabic || rawArabic, settings?.arabicNumeralPreference || 'arabic');
+                            const arabicDisplayTitle = (showChapterNumbers && arabicNum) ? `${arabicNum}. ${formattedArabic}` : formattedArabic;
 
-                        return (
-                            <div key={chapter.id || index} className="relative w-full flex items-center justify-between group">
-                                <button
-                                    onClick={() => onChapterSelect(chapter.title)}
-                                    className={`w-full text-left px-2.5 py-2 rounded-lg transition-all duration-200 break-words ${isActive
-                                        ? 'bg-primary text-primary-foreground shadow-sm font-bold'
-                                        : 'hover:bg-accent hover:text-accent-foreground text-foreground/80'
-                                        } ${languageMode === 'arabic' ? 'font-arabic text-right' : 'text-xs'} ${subChapterStyles} ${isParent ? (languageMode === 'arabic' ? 'pl-7' : 'pr-7') : ''}`}
+                            const displayTitle = languageMode === 'arabic' ? arabicDisplayTitle : latinDisplayTitle;
+
+                            const isSubChapter = chapter.isSubChapter;
+                            const isParent = chapter.isParent;
+                            const groupId = chapter.groupId;
+                            const isExpanded = isSearching || expandedGroups[groupId] || false;
+
+                            if (isSubChapter && !isExpanded) return null;
+
+                            let subChapterStyles = '';
+                            if (isSubChapter) {
+                                subChapterStyles = languageMode === 'arabic'
+                                    ? 'mr-2 pr-3 text-xs opacity-95 border-r-2 border-primary/30'
+                                    : 'ml-2 pl-3 text-xs opacity-95 border-l-2 border-primary/30';
+                            } else {
+                                subChapterStyles = languageMode === 'arabic'
+                                    ? 'font-bold text-sm mt-0.5'
+                                    : 'font-semibold text-xs mt-0.5';
+                            }
+
+                            return (
+                                <div
+                                    key={chapter.id || chapter.title || index}
+                                    ref={isActive ? activeItemRef : null}
                                     dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
+                                    className={`w-full flex items-center rounded-xl transition-all duration-150 ${
+                                        isActive
+                                            ? 'bg-primary text-primary-foreground shadow-sm'
+                                            : 'hover:bg-accent/80 text-foreground/85'
+                                    } ${subChapterStyles}`}
                                 >
-                                    <span className="flex items-center justify-between gap-2 w-full">
-                                        <span className="line-clamp-2 leading-snug">
+                                    <button
+                                        onClick={() => onChapterSelect(chapter)}
+                                        className="flex-1 min-w-0 text-left px-2.5 py-2 flex items-center justify-between gap-2"
+                                        dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
+                                    >
+                                        <span className={`line-clamp-2 leading-snug flex-1 ${languageMode === 'arabic' ? 'font-arabic text-right' : 'text-xs'}`}>
                                             {displayTitle}
                                         </span>
-                                        {chapter.isPremium ? (
-                                            hasAccess ? (
-                                                <LockOpen className="w-3.5 h-3.5 text-emerald-500 opacity-90 flex-shrink-0" title="Akses Terbuka" />
+                                        <span className="flex-shrink-0 flex items-center ml-1">
+                                            {chapter.isPremium ? (
+                                                hasAccess ? (
+                                                    <LockOpen className={`w-3.5 h-3.5 ${isActive ? 'text-primary-foreground' : 'text-emerald-500'} opacity-90`} title="Akses Terbuka" />
+                                                ) : (
+                                                    <Lock className={`w-3.5 h-3.5 ${isActive ? 'text-primary-foreground' : 'text-amber-500'} opacity-85`} title="Terkunci" />
+                                                )
                                             ) : (
-                                                <Lock className="w-3.5 h-3.5 text-amber-500 opacity-80 flex-shrink-0" title="Terkunci" />
-                                            )
-                                        ) : (
-                                            <LockOpen className="w-3.5 h-3.5 text-blue-500/70 opacity-70 flex-shrink-0" title="Gratis" />
-                                        )}
-                                    </span>
-                                </button>
-
-                                {isParent && (
-                                    <button
-                                        onClick={(e) => toggleGroup(groupId, e)}
-                                        className={`absolute flex items-center justify-center p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-transform duration-200 ${languageMode === 'arabic' ? 'left-1.5' : 'right-1.5'} ${isExpanded ? 'rotate-180 text-foreground' : ''}`}
-                                    >
-                                        <ChevronDown size={14} />
+                                                <LockOpen className={`w-3.5 h-3.5 ${isActive ? 'text-primary-foreground/80' : 'text-blue-500/70'} opacity-70`} title="Gratis" />
+                                            )}
+                                        </span>
                                     </button>
-                                )}
-                            </div>
-                        );
-                    })}
+
+                                    {isParent && (
+                                        <button
+                                            onClick={(e) => toggleGroup(groupId, e)}
+                                            className={`p-2 mx-1 rounded-lg transition-colors flex items-center justify-center flex-shrink-0 ${
+                                                isActive
+                                                    ? 'text-primary-foreground/90 hover:text-primary-foreground hover:bg-black/15'
+                                                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                                            }`}
+                                            title={isExpanded ? 'Tutup Bab' : 'Buka Bab'}
+                                            aria-label={isExpanded ? 'Tutup Bab' : 'Buka Bab'}
+                                        >
+                                            <ChevronDown size={14} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                                        </button>
+                                    )}
+                                </div>
+                            );
+                        })
+                    )}
                 </div>
             </ScrollArea>
 
@@ -206,7 +358,10 @@ const BookPage = ({ setSliderState }) => {
 
     const { user } = useAuth();
 
-    const { allChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
+    const { allChapters: rawChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
+    const allChapters = React.useMemo(() => {
+        return computeChapterNumbers(rawChapters);
+    }, [rawChapters]);
     const { books } = useLibrary();
     const { settings, updateSettings, resetSettings, saveLastRead, getLastRead } = useContext(AppContext);
     const { hasBookAccess, isPro, getRentalStatus } = useAuth();
@@ -272,15 +427,53 @@ const BookPage = ({ setSliderState }) => {
     };
 
     const observerRef = useRef(null);
+    const isInitialScrollingRef = useRef(false);
+    const scrollTimeoutRef = useRef(null);
 
-    const handleSmoothScroll = (title) => {
-        const elementId = title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-        const element = document.getElementById(elementId);
-        if (element) {
-            const yOffset = -80;
-            const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-            window.scrollTo({ top: y, behavior: 'smooth' });
-        }
+    const findChapterElement = (chapter) => {
+        if (!chapter) return null;
+        const slug = getChapterSlug(chapter);
+        const legacyId = chapter.title ? chapter.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() : '';
+
+        return (
+            document.getElementById(slug) ||
+            (legacyId ? document.getElementById(legacyId) : null) ||
+            (legacyId ? document.querySelector(`[data-legacy-id="${legacyId}"]`) : null) ||
+            (chapter.title ? document.querySelector(`article[data-chapter-title="${CSS.escape(chapter.title)}"]`) : null)
+        );
+    };
+
+    const scrollToChapter = (chapter, { smooth = false, maxAttempts = 30 } = {}) => {
+        if (!chapter) return;
+        isInitialScrollingRef.current = true;
+        if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+
+        let attempts = 0;
+        const tryScroll = () => {
+            const element = findChapterElement(chapter);
+            if (element) {
+                element.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+                scrollTimeoutRef.current = setTimeout(() => {
+                    isInitialScrollingRef.current = false;
+                }, smooth ? 800 : 350);
+            } else if (attempts < maxAttempts) {
+                attempts++;
+                setTimeout(tryScroll, 50);
+            } else {
+                isInitialScrollingRef.current = false;
+            }
+        };
+
+        tryScroll();
+    };
+
+    const handleChapterSelect = (chapter) => {
+        if (!chapter) return;
+        setActiveChapter(chapter);
+        const slug = getChapterSlug(chapter);
+        saveLastRead(activeBookSlug, chapter.title, slug);
+        window.history.replaceState(null, '', `?bab=${slug}`);
+        scrollToChapter(chapter, { smooth: true });
         setIsSidebarOpen(false);
     };
 
@@ -290,6 +483,8 @@ const BookPage = ({ setSliderState }) => {
 
     // Mount Effect: Cek URL search params lalu local storage
     useEffect(() => {
+        if (!allChapters || allChapters.length === 0) return;
+
         const babQuery = searchParams.get('bab');
 
         if (isTutorial) {
@@ -297,31 +492,31 @@ const BookPage = ({ setSliderState }) => {
             setIsLeftSidebarCollapsed(false);
         }
 
-        if (isTutorial && allChapters && allChapters.length > 0) {
+        if (isTutorial && allChapters.length > 0) {
             const targetFilename = tutorialChapter || '1-mukadimah.json';
             const foundTut = allChapters.find(ch => ch._filename === targetFilename || ch._path?.includes(targetFilename));
             if (foundTut) {
                 setActiveChapter(foundTut);
-                setTimeout(() => {
-                    handleSmoothScroll(foundTut.title);
-                }, 100);
+                scrollToChapter(foundTut, { smooth: false });
                 return;
             }
         }
 
         if (babQuery) {
-            const chapterId = babQuery;
-            const found = allChapters.find(ch => ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === chapterId);
+            const found = allChapters.find(ch => matchChapter(ch, babQuery));
             if (found) {
-                setTimeout(() => handleSmoothScroll(found.title), 300);
+                setActiveChapter(found);
+                scrollToChapter(found, { smooth: false });
                 return;
             }
         } else if (window.location.hash) {
             const chapterId = window.location.hash.substring(1);
-            const found = allChapters.find(ch => ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === chapterId);
+            const found = allChapters.find(ch => matchChapter(ch, chapterId));
             if (found) {
-                window.history.replaceState(null, '', `?bab=${chapterId}`);
-                setTimeout(() => handleSmoothScroll(found.title), 300);
+                setActiveChapter(found);
+                const slug = getChapterSlug(found);
+                window.history.replaceState(null, '', `?bab=${slug}`);
+                scrollToChapter(found, { smooth: false });
                 return;
             }
         } else if (getLastRead) {
@@ -329,38 +524,40 @@ const BookPage = ({ setSliderState }) => {
             const lastRead = getLastRead(activeBookSlug);
             if (lastRead && (lastRead.chapterTitle || lastRead.chapterId)) {
                 const found = allChapters.find(ch =>
-                    ch.title === lastRead.chapterTitle ||
-                    ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === lastRead.chapterId
+                    matchChapter(ch, lastRead.chapterId) ||
+                    matchChapter(ch, lastRead.chapterTitle)
                 );
                 if (found) {
-                    const chapterId = lastRead.chapterId || found.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-                    window.history.replaceState(null, '', `?bab=${chapterId}`);
-                    setTimeout(() => handleSmoothScroll(found.title), 350);
+                    setActiveChapter(found);
+                    const slug = getChapterSlug(found);
+                    window.history.replaceState(null, '', `?bab=${slug}`);
+                    scrollToChapter(found, { smooth: false });
                     return;
                 }
             }
         }
 
+        if (allChapters.length > 0) {
+            setActiveChapter(allChapters[0]);
+        }
         window.scrollTo(0, 0);
-    }, [allChapters, activeBookSlug]);
+    }, [allChapters, activeBookSlug, searchParams]);
 
     // Intersection Observer untuk mendeteksi bab mana yang sedang dibaca
     useEffect(() => {
         if (!allChapters || allChapters.length === 0 || isQuizMode || settings.isTasykilMode) return;
 
-        if (!activeChapter) {
-            setActiveChapter(allChapters[0]);
-        }
-
         const handleIntersect = (entries) => {
+            if (isInitialScrollingRef.current) return;
+
             entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    const chapterId = entry.target.id;
-                    const found = allChapters.find(ch => ch.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() === chapterId);
+                if (entry.isIntersecting && !isInitialScrollingRef.current) {
+                    const found = allChapters.find(ch => matchChapter(ch, entry.target.id));
                     if (found) {
                         setActiveChapter(found);
-                        saveLastRead(activeBookSlug, found.title, entry.target.id);
-                        window.history.replaceState(null, '', `?bab=${entry.target.id}`);
+                        const slug = getChapterSlug(found);
+                        saveLastRead(activeBookSlug, found.title, slug);
+                        window.history.replaceState(null, '', `?bab=${slug}`);
                     }
                 }
             });
@@ -377,7 +574,7 @@ const BookPage = ({ setSliderState }) => {
             articles.forEach(el => {
                 if (observerRef.current) observerRef.current.observe(el);
             });
-        }, 100);
+        }, 400);
 
         return () => {
             clearTimeout(timeoutId);
@@ -513,7 +710,7 @@ const BookPage = ({ setSliderState }) => {
                         currentBook={currentBook}
                         books={books}
                         onSelectBook={handleSelectBook}
-                        onChapterSelect={handleSmoothScroll}
+                        onChapterSelect={handleChapterSelect}
                         activeChapterTitle={activeChapter?.title}
                         languageMode={titleLanguageMode}
                         setLanguageMode={setTitleLanguageMode}
@@ -545,7 +742,7 @@ const BookPage = ({ setSliderState }) => {
                                         currentBook={currentBook}
                                         books={books}
                                         onSelectBook={handleSelectBook}
-                                        onChapterSelect={handleSmoothScroll}
+                                        onChapterSelect={handleChapterSelect}
                                         activeChapterTitle={activeChapter?.title}
                                         languageMode={titleLanguageMode}
                                         setLanguageMode={setTitleLanguageMode}
@@ -633,11 +830,12 @@ const BookPage = ({ setSliderState }) => {
                 {/* Single Seamless Paper Container */}
                 <div className="bg-card text-card-foreground border border-border shadow-sm rounded-xl sm:rounded-2xl p-3 sm:p-6 md:p-10 min-h-[50vh] space-y-2 mt-2 sm:mt-4">
                     {allChapters.map((chapter, index) => {
-                        const chapterId = chapter.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+                        const chapterSlug = getChapterSlug(chapter);
+                        const legacyId = chapter.title ? chapter.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() : '';
 
                         if (chapter.isRumuzLogat) {
                             return (
-                                <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-8">
+                                <article key={chapter.id || index} id={chapterSlug} data-legacy-id={legacyId} data-chapter-title={chapter.title} className="scroll-mt-32 relative pt-8">
                                     <div className="text-center mb-8 border-b border-border/50 pb-6">
                                         <h2 className="font-arabic text-3xl md:text-4xl text-primary font-bold mb-2">
                                             {formatArabicNumerals(chapter.titleArabic || 'رُمُوزُ الْمَعَانِي', settings?.arabicNumeralPreference || 'arabic')}
@@ -669,7 +867,7 @@ const BookPage = ({ setSliderState }) => {
 
                         if (isLockedChapter) {
                             return (
-                                <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-6">
+                                <article key={chapter.id || index} id={chapterSlug} data-legacy-id={legacyId} data-chapter-title={chapter.title} className="scroll-mt-32 relative pt-6">
                                     <div className="text-center mb-6">
                                         <h2 className="font-arabic text-2xl md:text-3xl text-primary font-bold mb-1">
                                             {chapter.titleArabic ? formatArabicNumerals(chapter.titleArabic, settings?.arabicNumeralPreference || 'arabic') : chapter.title}
@@ -695,7 +893,7 @@ const BookPage = ({ setSliderState }) => {
                         }
 
                         return (
-                            <article key={chapter.id || index} id={chapterId} className="scroll-mt-32 relative pt-6">
+                            <article key={chapter.id || index} id={chapterSlug} data-legacy-id={legacyId} data-chapter-title={chapter.title} className="scroll-mt-32 relative pt-6">
                                 <div className="mt-2">
                                     <LessonContent
                                         lessonData={chapter}

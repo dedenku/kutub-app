@@ -260,3 +260,34 @@ export function buildChapterTree(chapters = []) {
 
     return tree;
 }
+
+/**
+ * Menghasilkan slug stabil untuk identifikasi dan navigasi bab
+ */
+export function getChapterSlug(chapter) {
+    if (!chapter) return '';
+    const raw = chapter.chapterSlug || chapter.title || '';
+    const clean = raw
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    return clean || String(chapter.order || chapter.chapterIndex || '0');
+}
+
+/**
+ * Mencocokkan bab dengan query identifier (slug, title, id, legacy id)
+ */
+export function matchChapter(chapter, query) {
+    if (!chapter || !query) return false;
+    const cleanQuery = String(query).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const chapterSlug = getChapterSlug(chapter);
+    const legacySlug = (chapter.title || '').replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+
+    return (
+        chapterSlug === cleanQuery ||
+        legacySlug === cleanQuery ||
+        (chapter.chapterSlug && chapter.chapterSlug.toLowerCase() === cleanQuery) ||
+        (chapter.id && String(chapter.id).toLowerCase() === cleanQuery) ||
+        (chapter.title && chapter.title.toLowerCase() === String(query).toLowerCase().trim())
+    );
+}

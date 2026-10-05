@@ -152,6 +152,7 @@ export const appConfig = {
         isTasykilMode: false,          // true = Mode interaktif latihan kuis Tasykil aktif sejak awal.
         isSoundEnabled: true,          // true = Efek suara umpan balik interaksi tombol aktif.
         includeRumuzLogatInBook: true, // true = Rumus Logat masuk ke naskah kitab & daftar isi akhir.
+        showChapterNumbers: true,      // true = Tampilkan nomor bab/pasal pada daftar isi kitab & sidebar
         themeColor: "green",           // Preset warna aplikasi: neutral, blue, green, orange, red, rose, violet, yellow.
         enableAds: false               // true = Menampilkan slot iklan Google AdSense pada aplikasi.
     },
