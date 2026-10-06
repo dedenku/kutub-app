@@ -52,7 +52,9 @@ export const useBookData = (bookSlug) => {
                         releaseDate: bookData.release_date || undefined,
                         totalChapters: bookData.total_chapters || 0,
                         coverUrl: bookData.cover_url || null,
+                        price: bookData.price || 0,
                         pricing: bookData.pricing_data || null,
+                        pricing_data: bookData.pricing_data || null,
                         storage: 'supabase',
                         isRemote: true
                     });

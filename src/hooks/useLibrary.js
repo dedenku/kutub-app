@@ -23,7 +23,11 @@ export const useLibrary = () => {
         try {
             const remoteBooks = await fetchBooksFromSupabase();
             if (remoteBooks && remoteBooks.length > 0) {
-                setBooks(sortBooks(remoteBooks));
+                const sorted = sortBooks(remoteBooks);
+                setBooks(sorted);
+                try {
+                    localStorage.setItem('kutub_books_cache', JSON.stringify(sorted));
+                } catch (_) {}
             }
         } catch (err) {
             console.error('Gagal memuat daftar kitab dari Supabase:', err);

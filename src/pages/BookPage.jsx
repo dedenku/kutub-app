@@ -911,6 +911,7 @@ const BookPage = ({ setSliderState }) => {
                                         </h3>
                                     </div>
                                     <LockedChapterCard
+                                        book={currentBook}
                                         bookSlug={activeBookSlug}
                                         bookTitle={currentBook?.title}
                                         chapterTitle={chapter.title}

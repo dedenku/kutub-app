@@ -126,11 +126,26 @@ export const allBooksVIPPlan = getVIPPlan(30);
  * Menggunakan data dari kolom `pricing_data` / `pricing` / `price` yang tersimpan di Supabase.
  */
 export const getBookPricing = (bookOrSlug, bookMetadata = {}) => {
-    const book = (typeof bookOrSlug === 'object' && bookOrSlug !== null)
+    let book = (typeof bookOrSlug === 'object' && bookOrSlug !== null)
         ? bookOrSlug
         : (typeof bookMetadata === 'object' && bookMetadata !== null ? bookMetadata : {});
 
     const bookSlug = (typeof bookOrSlug === 'string') ? bookOrSlug : (book?.slug || '');
+
+    // Jika book metadata kosong atau tidak memiliki data harga, coba cari dari localStorage cache
+    if ((!book.pricing && !book.pricing_data && !book.price) && bookSlug) {
+        try {
+            const cached = localStorage.getItem('kutub_books_cache');
+            if (cached) {
+                const list = JSON.parse(cached);
+                const found = Array.isArray(list) ? list.find(b => b.slug === bookSlug) : null;
+                if (found) {
+                    book = { ...found, ...book };
+                }
+            }
+        } catch (_) {}
+    }
+
     const pricing = book?.pricing_data || book?.pricing || {};
     const isRentalOnly = Boolean(book?.isRentalOnly ?? book?.rentalOnly ?? pricing?.isRentalOnly ?? false);
 
@@ -205,6 +220,57 @@ export const getBookPricing = (bookOrSlug, bookMetadata = {}) => {
             priceFormatted: formatRupiah(oneDayPrice),
             originalPriceFormatted: oneDayOriginalPrice > 0 ? formatRupiah(oneDayOriginalPrice) : null,
             description: pricing?.oneDay?.description || 'Akses penuh seluruh bab kitab ini selama 24 jam.'
+        });
+    }
+
+    // Jika kitab berbayar tapi belum ada durasi yang terisi (fallback default)
+    if (plans.length === 0 && !book?.isFree) {
+        const fallbackLifetime = Number(book?.price || 50000);
+        if (!isRentalOnly && fallbackLifetime > 0) {
+            plans.push({
+                id: 'lifetime',
+                isLifetime: true,
+                label: 'Beli Kitab Ini (Akses Selamanya)',
+                badge: 'Akses Permanen',
+                price: fallbackLifetime,
+                originalPrice: Math.round(fallbackLifetime * 1.5),
+                priceFormatted: formatRupiah(fallbackLifetime),
+                originalPriceFormatted: formatRupiah(Math.round(fallbackLifetime * 1.5)),
+                description: 'Beli 1x untuk akses penuh seluruh bab selamanya.'
+            });
+        }
+        plans.push({
+            id: '1_month',
+            durationDays: 30,
+            label: 'Sewa 1 Bulan (30 Hari)',
+            badge: 'Paling Hemat',
+            price: 19000,
+            originalPrice: 35000,
+            priceFormatted: formatRupiah(19000),
+            originalPriceFormatted: formatRupiah(35000),
+            description: 'Akses penuh seluruh bab kitab ini selama 30 hari kalender.'
+        });
+        plans.push({
+            id: '1_week',
+            durationDays: 7,
+            label: 'Sewa 1 Minggu (7 Hari)',
+            badge: 'Paling Populer',
+            price: 9000,
+            originalPrice: 15000,
+            priceFormatted: formatRupiah(9000),
+            originalPriceFormatted: formatRupiah(15000),
+            description: 'Akses penuh seluruh bab kitab ini selama 7 hari kalender.'
+        });
+        plans.push({
+            id: '1_day',
+            durationDays: 1,
+            label: 'Sewa 1 Hari (24 Jam)',
+            badge: 'Murajaah Kilat',
+            price: 3000,
+            originalPrice: 5000,
+            priceFormatted: formatRupiah(3000),
+            originalPriceFormatted: formatRupiah(5000),
+            description: 'Akses penuh seluruh bab kitab ini selama 24 jam.'
         });
     }
 
