@@ -20,7 +20,10 @@ import {
     UserCheck,
     SlidersHorizontal,
     Sparkles,
-    Megaphone
+    Megaphone,
+    ArrowUpDown,
+    ArrowUp,
+    ArrowDown
 } from 'lucide-react';
 import { fetchUsersWithAccess, grantBatchVipAccess } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
@@ -40,11 +43,12 @@ const AdminUsersPage = () => {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
 
-    // Filters
+    // Filters & Sorting
     const [segmentFilter, setSegmentFilter] = useState('all'); // 'all' | 'vip' | 'book_owners' | 'renters' | 'regular'
     const [vipTypeFilter, setVipTypeFilter] = useState('all'); // 'all' | 'permanent' | 'active' | 'expired'
     const [searchInput, setSearchInput] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'name_asc' | 'name_desc' | 'books_desc' | 'rentals_desc' | 'vip_exp'
 
     // Multi-Select Checkboxes
     const [selectedUserIds, setSelectedUserIds] = useState([]);
@@ -167,17 +171,67 @@ const AdminUsersPage = () => {
         });
     }, [rawUsers, segmentFilter, vipTypeFilter, debouncedSearch]);
 
+    // Sorted Users List
+    const sortedUsers = useMemo(() => {
+        const list = [...filteredUsers];
+        return list.sort((a, b) => {
+            switch (sortBy) {
+                case 'newest': {
+                    const timeA = new Date(a.created_at || 0).getTime();
+                    const timeB = new Date(b.created_at || 0).getTime();
+                    return timeB - timeA;
+                }
+                case 'oldest': {
+                    const timeA = new Date(a.created_at || 0).getTime();
+                    const timeB = new Date(b.created_at || 0).getTime();
+                    return timeA - timeB;
+                }
+                case 'name_asc': {
+                    const nameA = (a.full_name || a.display_name || a.email || '').toLowerCase();
+                    const nameB = (b.full_name || b.display_name || b.email || '').toLowerCase();
+                    return nameA.localeCompare(nameB);
+                }
+                case 'name_desc': {
+                    const nameA = (a.full_name || a.display_name || a.email || '').toLowerCase();
+                    const nameB = (b.full_name || b.display_name || b.email || '').toLowerCase();
+                    return nameB.localeCompare(nameA);
+                }
+                case 'books_desc': {
+                    const countA = (a.ownedBooks || []).length;
+                    const countB = (b.ownedBooks || []).length;
+                    return countB - countA;
+                }
+                case 'rentals_desc': {
+                    const countA = (a.rentedBooks || []).length;
+                    const countB = (b.rentedBooks || []).length;
+                    return countB - countA;
+                }
+                case 'vip_exp': {
+                    const nowTime = Date.now();
+                    const expA = a.pro_expires_at ? new Date(a.pro_expires_at).getTime() : (a.is_pro ? Number.MAX_SAFE_INTEGER : -1);
+                    const expB = b.pro_expires_at ? new Date(b.pro_expires_at).getTime() : (b.is_pro ? Number.MAX_SAFE_INTEGER : -1);
+                    if (expA > nowTime && expB > nowTime) return expA - expB;
+                    if (expA > nowTime) return -1;
+                    if (expB > nowTime) return 1;
+                    return expB - expA;
+                }
+                default:
+                    return 0;
+            }
+        });
+    }, [filteredUsers, sortBy]);
+
     // Multi-Select Handlers
-    const isAllVisibleSelected = filteredUsers.length > 0 && filteredUsers.every(u => selectedUserIds.includes(u.id));
+    const isAllVisibleSelected = sortedUsers.length > 0 && sortedUsers.every(u => selectedUserIds.includes(u.id));
 
     const handleToggleSelectAll = () => {
         if (isAllVisibleSelected) {
             // Uncheck all visible
-            const visibleIds = filteredUsers.map(u => u.id);
+            const visibleIds = sortedUsers.map(u => u.id);
             setSelectedUserIds(prev => prev.filter(id => !visibleIds.includes(id)));
         } else {
             // Check all visible
-            const newIds = new Set([...selectedUserIds, ...filteredUsers.map(u => u.id)]);
+            const newIds = new Set([...selectedUserIds, ...sortedUsers.map(u => u.id)]);
             setSelectedUserIds(Array.from(newIds));
         }
     };
@@ -190,9 +244,9 @@ const AdminUsersPage = () => {
 
     // Calculate how many selected users are hidden by current filter
     const hiddenSelectedCount = useMemo(() => {
-        const visibleIdSet = new Set(filteredUsers.map(u => u.id));
+        const visibleIdSet = new Set(sortedUsers.map(u => u.id));
         return selectedUserIds.filter(id => !visibleIdSet.has(id)).length;
-    }, [selectedUserIds, filteredUsers]);
+    }, [selectedUserIds, sortedUsers]);
 
     // Batch VIP Submission
     const handleExecuteBatchVip = async () => {
@@ -366,8 +420,29 @@ const AdminUsersPage = () => {
                         ))}
                     </div> */}
 
-                    {/* Secondary Filters */}
-                    <div className="flex items-center gap-2">
+                    {/* Secondary Filters & Sorting */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* Sort Dropdown */}
+                        <div className="relative shrink-0">
+                            <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-background border border-border text-xs font-bold text-foreground">
+                                <ArrowUpDown size={13} className="text-primary shrink-0" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value)}
+                                    className="bg-transparent text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden pr-4"
+                                >
+                                    <option value="newest">Terbaru Mendaftar</option>
+                                    <option value="oldest">Terlama Mendaftar</option>
+                                    <option value="name_asc">Nama Santri (A - Z)</option>
+                                    <option value="name_desc">Nama Santri (Z - A)</option>
+                                    <option value="books_desc">Kitab Dimiliki Terbanyak</option>
+                                    <option value="rentals_desc">Sewa Aktif Terbanyak</option>
+                                    <option value="vip_exp">Masa VIP Segera Berakhir</option>
+                                </select>
+                                <ChevronDown size={13} className="text-muted-foreground pointer-events-none -ml-3" />
+                            </div>
+                        </div>
+
                         {/* VIP Sub-type Dropdown */}
                         <div className="relative shrink-0">
                             <select
@@ -384,7 +459,7 @@ const AdminUsersPage = () => {
                         </div>
 
                         {/* Search Input */}
-                        <div className="relative flex-1 sm:w-64">
+                        <div className="relative flex-1 sm:w-60 min-w-[200px]">
                             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                             <input
                                 type="text"
@@ -456,7 +531,7 @@ const AdminUsersPage = () => {
                     <Loader2 size={28} className="animate-spin text-primary mx-auto" />
                     <p className="text-xs text-muted-foreground font-semibold">Memuat data santri...</p>
                 </div>
-            ) : filteredUsers.length === 0 ? (
+            ) : sortedUsers.length === 0 ? (
                 <div className="py-16 px-4 bg-card border border-dashed border-border rounded-3xl text-center space-y-2">
                     <Users size={32} className="text-muted-foreground/50 mx-auto" />
                     <h4 className="text-sm font-bold text-foreground">Tidak Ada Santri yang Cocok</h4>
@@ -478,13 +553,43 @@ const AdminUsersPage = () => {
                                         {isAllVisibleSelected ? <CheckSquare size={16} className="text-primary" /> : <Square size={16} />}
                                     </button>
                                 </th>
-                                <th className="py-3.5 px-4">Santri / Profil</th>
-                                <th className="py-3.5 px-4">Status VIP & Akses Kitab</th>
+                                <th className="py-3.5 px-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'name_asc' ? 'name_desc' : 'name_asc')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                        title="Urutkan berdasarkan nama"
+                                    >
+                                        <span>Santri / Profil</span>
+                                        {sortBy === 'name_asc' ? (
+                                            <ArrowUp size={12} className="text-primary" />
+                                        ) : sortBy === 'name_desc' ? (
+                                            <ArrowDown size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className="py-3.5 px-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'books_desc' ? 'rentals_desc' : 'books_desc')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                        title="Urutkan berdasarkan kepemilikan kitab / sewa"
+                                    >
+                                        <span>Status VIP & Akses Kitab</span>
+                                        {sortBy === 'books_desc' || sortBy === 'rentals_desc' ? (
+                                            <ArrowDown size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
                                 <th className="py-3.5 px-4 text-right">Tindakan</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60">
-                            {filteredUsers.map((user) => {
+                            {sortedUsers.map((user) => {
                                 const isSelected = selectedUserIds.includes(user.id);
                                 const displayName = user.full_name || user.display_name || user.email || 'Santri';
                                 const ownedCount = (user.ownedBooks || []).length;

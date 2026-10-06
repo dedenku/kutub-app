@@ -348,8 +348,41 @@ export const grantBookAccess = async ({ userId, bookSlug, accessType = 'buy', du
 };
 
 /**
- * BATCH GRANT: Memberikan beberapa kitab ke beberapa santri sekaligus (N User x M Kitab)
+ * Helper internal untuk mendapatkan profil santri (nama & email) demi kelengkapan audit log
  */
+export const fetchUserProfileInfo = async (userId) => {
+    if (!userId) return { email: null, full_name: null };
+    try {
+        const { data } = await supabase
+            .from('profiles')
+            .select('id, email, full_name')
+            .eq('id', userId)
+            .maybeSingle();
+        return {
+            email: data?.email || null,
+            full_name: data?.full_name || null
+        };
+    } catch {
+        return { email: null, full_name: null };
+    }
+};
+
+/**
+ * Helper internal untuk mendapatkan profil multiple santri
+ */
+export const fetchUsersProfileInfo = async (userIds = []) => {
+    if (!userIds || userIds.length === 0) return [];
+    try {
+        const { data } = await supabase
+            .from('profiles')
+            .select('id, email, full_name')
+            .in('id', userIds);
+        return data || [];
+    } catch {
+        return [];
+    }
+};
+
 /**
  * BATCH GRANT: Memberikan beberapa kitab ke beberapa santri sekaligus (N User x M Kitab)
  * Resilient to databases with or without explicit UNIQUE constraint
@@ -478,12 +511,28 @@ export const grantBatchBookAccess = async ({
 
         const totalProcessed = updates.length + inserts.length;
 
-        // 3. Catat ke Audit Log secara ringkas
+        // 3. Ambil data profil santri agar nama dan email selalu tercatat di audit log
+        let userProfiles = [];
+        try {
+            userProfiles = await fetchUsersProfileInfo(userIds);
+        } catch (pErr) {
+            console.warn('Gagal fetch user profiles for audit:', pErr);
+        }
+
+        const userNames = userProfiles.map(u => u.full_name || u.email).filter(Boolean);
+        const userEmails = userProfiles.map(u => u.email).filter(Boolean);
+        const primaryProfile = userProfiles[0] || {};
+
+        // Catat ke Audit Log secara ringkas & lengkap
         await logAdminAction({
             action: 'grant_batch_book_access',
-            targetType: 'entitlements_batch',
-            targetId: `batch_${Date.now()}`,
+            targetType: userIds.length === 1 ? 'profiles' : 'entitlements_batch',
+            targetId: userIds.length === 1 ? userIds[0] : `batch_${Date.now()}`,
             details: {
+                user_id: userIds.length === 1 ? userIds[0] : null,
+                user_name: userIds.length === 1 ? (primaryProfile.full_name || primaryProfile.email || '-') : userNames.join(', '),
+                user_email: userIds.length === 1 ? (primaryProfile.email || '-') : userEmails.join(', '),
+                users: userProfiles.map(u => ({ id: u.id, name: u.full_name, email: u.email })),
                 totalUsers: userIds.length,
                 totalBooks: bookSlugs.length,
                 totalAccessCreated: totalProcessed,
@@ -544,12 +593,27 @@ export const grantBatchVipAccess = async ({
 
         if (error) throw error;
 
-        // Catat ke Audit Log
+        // Catat ke Audit Log dengan data profil santri
+        let userProfiles = [];
+        try {
+            userProfiles = await fetchUsersProfileInfo(userIds);
+        } catch (pErr) {
+            console.warn('Gagal fetch user profiles for VIP audit:', pErr);
+        }
+
+        const userNames = userProfiles.map(u => u.full_name || u.email).filter(Boolean);
+        const userEmails = userProfiles.map(u => u.email).filter(Boolean);
+        const primaryProfile = userProfiles[0] || {};
+
         await logAdminAction({
             action: 'grant_batch_vip_access',
-            targetType: 'profiles_batch',
-            targetId: `vip_batch_${Date.now()}`,
+            targetType: userIds.length === 1 ? 'profiles' : 'profiles_batch',
+            targetId: userIds.length === 1 ? userIds[0] : `vip_batch_${Date.now()}`,
             details: {
+                user_id: userIds.length === 1 ? userIds[0] : null,
+                user_name: userIds.length === 1 ? (primaryProfile.full_name || primaryProfile.email || '-') : userNames.join(', '),
+                user_email: userIds.length === 1 ? (primaryProfile.email || '-') : userEmails.join(', '),
+                users: userProfiles.map(u => ({ id: u.id, name: u.full_name, email: u.email })),
                 totalUsers: userIds.length,
                 isPermanent,
                 durationDays: isPermanent ? 'lifetime' : durationDays,
@@ -570,12 +634,13 @@ export const grantBatchVipAccess = async ({
  */
 export const revokeVipAccess = async ({ userId, reason = '' }) => {
     try {
+        const nowIso = new Date().toISOString();
         const { data, error } = await supabase
             .from('profiles')
             .update({
                 is_pro: false,
                 pro_expires_at: null,
-                updated_at: new Date().toISOString()
+                updated_at: nowIso
             })
             .eq('id', userId)
             .select()
@@ -583,11 +648,36 @@ export const revokeVipAccess = async ({ userId, reason = '' }) => {
 
         if (error) throw error;
 
+        // Cabut dan potong masa berlaku entitas all-books-vip di tabel entitlements jika ada
+        try {
+            await supabase
+                .from('entitlements')
+                .update({
+                    is_revoked: true,
+                    ends_at: nowIso,
+                    revoked_at: nowIso,
+                    notes: reason ? `VIP Dicabut: ${reason}` : 'Akses VIP dicabut oleh admin',
+                    updated_at: nowIso
+                })
+                .eq('user_id', userId)
+                .eq('book_slug', 'all-books-vip');
+        } catch (entErr) {
+            console.warn('Catatan: update row all-books-vip entitlement saat revoke VIP:', entErr);
+        }
+
+        const prof = await fetchUserProfileInfo(userId);
+
         await logAdminAction({
             action: 'revoke_vip_access',
             targetType: 'profiles',
             targetId: userId,
-            details: { userId, reason }
+            details: {
+                userId,
+                user_id: userId,
+                user_name: prof.full_name || prof.email || '-',
+                user_email: prof.email || '-',
+                reason
+            }
         });
 
         return { success: true, data };
@@ -611,7 +701,8 @@ export const extendBookAccess = async ({ entitlementId, addDays = 30, reason = '
         if (getErr || !current) throw new Error('Data hak akses tidak ditemukan');
 
         const now = new Date();
-        const baseDate = (current.ends_at && new Date(current.ends_at) > now)
+        // HANYA gunakan current.ends_at jika hak akses TIDAK dicabut dan belum lewat
+        const baseDate = (!current.is_revoked && current.ends_at && new Date(current.ends_at) > now)
             ? new Date(current.ends_at)
             : now;
 
@@ -625,6 +716,7 @@ export const extendBookAccess = async ({ entitlementId, addDays = 30, reason = '
                 is_revoked: false,
                 revoked_at: null,
                 revoked_by: null,
+                revocation_reason: null,
                 notes: reason ? `${current.notes || ''} (Diperpanjang: ${reason})`.trim() : current.notes,
                 updated_at: new Date().toISOString()
             })
@@ -634,11 +726,25 @@ export const extendBookAccess = async ({ entitlementId, addDays = 30, reason = '
 
         if (error) throw error;
 
+        let userProfile = { email: null, full_name: null };
+        if (current?.user_id) {
+            userProfile = await fetchUserProfileInfo(current.user_id);
+        }
+
         await logAdminAction({
             action: 'extend_book_access',
             targetType: 'entitlements',
             targetId: entitlementId,
-            details: { entitlementId, addDays, newEndsAt, reason }
+            details: {
+                entitlementId,
+                user_id: current?.user_id || null,
+                user_name: userProfile.full_name || userProfile.email || '-',
+                user_email: userProfile.email || '-',
+                book_slug: current?.book_slug || null,
+                addDays,
+                newEndsAt,
+                reason
+            }
         });
 
         return { success: true, data };
@@ -655,15 +761,19 @@ export const revokeBookAccess = async ({ entitlementId, reason = '' }) => {
     try {
         const { data: adminAuth } = await supabase.auth.getUser();
         const adminId = adminAuth?.user?.id || null;
+        const nowIso = new Date().toISOString();
 
+        // Saat hak sewa dicabut, ends_at langsung dipotong ke nowIso agar tidak ada sisa waktu menggantung
         const { data, error } = await supabase
             .from('entitlements')
             .update({
                 is_revoked: true,
-                revoked_at: new Date().toISOString(),
+                ends_at: nowIso,
+                revoked_at: nowIso,
                 revoked_by: adminId,
+                revocation_reason: reason || 'Hak akses dicabut oleh admin',
                 notes: reason ? `Dicabut: ${reason}` : 'Hak akses dicabut oleh admin',
-                updated_at: new Date().toISOString()
+                updated_at: nowIso
             })
             .eq('id', entitlementId)
             .select()
@@ -671,11 +781,38 @@ export const revokeBookAccess = async ({ entitlementId, reason = '' }) => {
 
         if (error) throw error;
 
+        let userProfile = { email: null, full_name: null };
+        let bookSlug = null;
+        let userId = null;
+        try {
+            const { data: entRow } = await supabase
+                .from('entitlements')
+                .select('user_id, book_slug')
+                .eq('id', entitlementId)
+                .maybeSingle();
+            if (entRow) {
+                userId = entRow.user_id;
+                bookSlug = entRow.book_slug;
+                if (userId) {
+                    userProfile = await fetchUserProfileInfo(userId);
+                }
+            }
+        } catch (e) {
+            console.warn('Gagal fetch entitlement/user info for revoke audit:', e);
+        }
+
         await logAdminAction({
             action: 'revoke_book_access',
             targetType: 'entitlements',
             targetId: entitlementId,
-            details: { entitlementId, reason }
+            details: {
+                entitlementId,
+                user_id: userId,
+                user_name: userProfile.full_name || userProfile.email || '-',
+                user_email: userProfile.email || '-',
+                book_slug: bookSlug,
+                reason
+            }
         });
 
         return { success: true, data };
@@ -716,11 +853,24 @@ export const reactivateBookAccess = async ({ entitlementId, reason = '' }) => {
 
         if (error) throw error;
 
+        let userProfile = { email: null, full_name: null };
+        if (data?.user_id) {
+            userProfile = await fetchUserProfileInfo(data.user_id);
+        }
+
         await logAdminAction({
             action: 'reactivate_book_access',
             targetType: 'entitlement',
             targetId: entitlementId,
-            details: { reason, entitlement: data }
+            details: {
+                entitlementId,
+                user_id: data?.user_id || null,
+                user_name: userProfile.full_name || userProfile.email || '-',
+                user_email: userProfile.email || '-',
+                book_slug: data?.book_slug || null,
+                reason,
+                entitlement: data
+            }
         });
 
         return { success: true, data };
@@ -738,13 +888,33 @@ export const logAdminAction = async ({ action, targetType = null, targetId = nul
         const actorId = authData?.user?.id || null;
         const actorEmail = authData?.user?.email || null;
 
+        const safeDetails = { ...details };
+
+        // Auto-enrichment safety net: jika ada user_id atau target_type profiles tapi belum ada user_email/user_name
+        const uid = safeDetails.user_id || (targetType === 'profiles' ? targetId : null);
+        if (uid && (!safeDetails.user_email || !safeDetails.user_name)) {
+            try {
+                const { data: prof } = await supabase
+                    .from('profiles')
+                    .select('email, full_name')
+                    .eq('id', uid)
+                    .maybeSingle();
+                if (prof) {
+                    if (!safeDetails.user_email) safeDetails.user_email = prof.email || '-';
+                    if (!safeDetails.user_name) safeDetails.user_name = prof.full_name || prof.email || '-';
+                }
+            } catch (pErr) {
+                // Lewati jika gagal
+            }
+        }
+
         // 1. Coba panggil RPC resmi log_audit_event (SECURITY DEFINER)
         try {
             const { error: rpcErr } = await supabase.rpc('log_audit_event', {
                 p_action: action,
                 p_target_type: targetType || 'general',
                 p_target_id: targetId ? String(targetId) : null,
-                p_details: details
+                p_details: safeDetails
             });
             if (!rpcErr) return;
         } catch (e) {
@@ -759,7 +929,7 @@ export const logAdminAction = async ({ action, targetType = null, targetId = nul
             action,
             target_type: targetType || 'general',
             target_id: targetId ? String(targetId) : null,
-            details,
+            details: safeDetails,
             created_at: new Date().toISOString()
         }]);
     } catch (err) {
@@ -785,11 +955,49 @@ export const fetchOrders = async ({ statusFilter = 'all', search = '' } = {}) =>
         if (error) throw error;
 
         let list = data || [];
+
+        // Enrich profil santri (termasuk nomor WhatsApp dan nama lengkap)
+        if (list.length > 0) {
+            try {
+                const userIds = [...new Set(list.map(o => o.user_id).filter(Boolean))];
+                if (userIds.length > 0) {
+                    const { data: profilesData } = await supabase
+                        .from('profiles')
+                        .select('id, email, full_name, phone_number')
+                        .in('id', userIds);
+
+                    if (profilesData && profilesData.length > 0) {
+                        const profMap = new Map();
+                        const emailMap = new Map();
+                        profilesData.forEach(p => {
+                            if (p.id) profMap.set(p.id, p);
+                            if (p.email) emailMap.set(p.email.toLowerCase(), p);
+                        });
+
+                        list = list.map(order => {
+                            const prof = profMap.get(order.user_id) || (order.user_email ? emailMap.get(order.user_email.toLowerCase()) : null);
+                            const phone = prof?.phone_number || order.phone_number || order.user_phone || null;
+                            const fullName = prof?.full_name || order.user_name || null;
+                            return {
+                                ...order,
+                                user_phone: phone,
+                                phone_number: phone,
+                                user_full_name: fullName
+                            };
+                        });
+                    }
+                }
+            } catch (enrichErr) {
+                console.warn('Gagal memuat profil tambahan untuk orders:', enrichErr);
+            }
+        }
+
         if (search && search.trim()) {
             const s = search.toLowerCase();
             list = list.filter(o => 
                 (o.order_number || '').toLowerCase().includes(s) ||
                 (o.user_email || '').toLowerCase().includes(s) ||
+                (o.user_phone || '').toLowerCase().includes(s) ||
                 (o.book_slug || '').toLowerCase().includes(s)
             );
         }
@@ -817,6 +1025,92 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
         console.warn('Error fetching order prior to confirmation:', e);
     }
 
+    if (!order) {
+        throw new Error('Pesanan tidak ditemukan.');
+    }
+
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const isVip = order.order_type === 'vip' || order.book_slug === 'all-books-vip';
+    const isRent = order.order_type === 'rent';
+    const durationDays = order.duration_days ? parseInt(order.duration_days, 10) : null;
+
+    // 1. PENCEGAHAN BUG WAKTU SEWA / VIP (PRE-SANITATION & BASELINE CALCULATION):
+    // Cek apakah santri sebelumnya memiliki hak akses yang DICABUT (is_revoked = true / is_pro = false)
+    let prevEnt = null;
+    let prevProfile = null;
+    let wasRevoked = false;
+    let wasVipInactive = false;
+    let expectedEndsAtIso = null;
+
+    if (durationDays && durationDays > 0) {
+        const cleanBaseDate = new Date();
+        cleanBaseDate.setDate(cleanBaseDate.getDate() + durationDays);
+        expectedEndsAtIso = cleanBaseDate.toISOString();
+    }
+
+    if (isRent && order.book_slug) {
+        try {
+            const { data: entRow } = await supabase
+                .from('entitlements')
+                .select('id, access_type, ends_at, is_revoked')
+                .eq('user_id', order.user_id)
+                .eq('book_slug', order.book_slug)
+                .maybeSingle();
+
+            if (entRow) {
+                prevEnt = entRow;
+                wasRevoked = Boolean(entRow.is_revoked);
+                const isExpired = entRow.ends_at && new Date(entRow.ends_at) <= now;
+
+                if (wasRevoked || isExpired) {
+                    // Jika pernah dicabut atau kadaluwarsa, masa sewa lama TIDAK BOLEH diakumulasi.
+                    // Potong ends_at ke waktu sekarang agar RPC database tidak mengakumulasi waktu lama.
+                    await supabase
+                        .from('entitlements')
+                        .update({ ends_at: nowIso, updated_at: nowIso })
+                        .eq('id', entRow.id);
+                } else if (durationDays && entRow.ends_at && new Date(entRow.ends_at) > now) {
+                    // Jika memang sewa aktif dan sah (tidak dicabut), akumulasikan dari ends_at lama
+                    const extDate = new Date(entRow.ends_at);
+                    extDate.setDate(extDate.getDate() + durationDays);
+                    expectedEndsAtIso = extDate.toISOString();
+                }
+            }
+        } catch (preErr) {
+            console.warn('Peringatan pre-sanitasi entitlement sewa:', preErr);
+        }
+    } else if (isVip) {
+        try {
+            const { data: profRow } = await supabase
+                .from('profiles')
+                .select('id, is_pro, pro_expires_at')
+                .eq('id', order.user_id)
+                .maybeSingle();
+
+            if (profRow) {
+                prevProfile = profRow;
+                wasVipInactive = !profRow.is_pro;
+                const isVipExpired = profRow.pro_expires_at && new Date(profRow.pro_expires_at) <= now;
+
+                if (wasVipInactive || isVipExpired) {
+                    // Jika VIP non-aktif / dicabut, pastikan pro_expires_at kosong agar RPC tidak mengakumulasi sisa waktu lama
+                    await supabase
+                        .from('profiles')
+                        .update({ pro_expires_at: null, updated_at: nowIso })
+                        .eq('id', order.user_id);
+                } else if (durationDays && profRow.pro_expires_at && new Date(profRow.pro_expires_at) > now) {
+                    // Jika memang VIP aktif sah (tidak dicabut), akumulasikan dari pro_expires_at lama
+                    const extDate = new Date(profRow.pro_expires_at);
+                    extDate.setDate(extDate.getDate() + durationDays);
+                    expectedEndsAtIso = extDate.toISOString();
+                }
+            }
+        } catch (preVipErr) {
+            console.warn('Peringatan pre-sanitasi VIP profile:', preVipErr);
+        }
+    }
+
     let rpcSuccess = false;
     try {
         const { data, error } = await supabase.rpc('confirm_order_and_grant_access', {
@@ -838,7 +1132,6 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
         // Direct confirmation fallback with full support for 'confirmed' status, VIP packages, and individual entitlements
         const { data: authData } = await supabase.auth.getUser();
         const adminId = authData?.user?.id || null;
-        const nowIso = new Date().toISOString();
 
         const { data: updatedOrder, error: ordErr } = await supabase
             .from('orders')
@@ -856,15 +1149,6 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
         if (ordErr) throw ordErr;
         if (updatedOrder) order = updatedOrder;
 
-        const isVip = order.order_type === 'vip' || order.book_slug === 'all-books-vip';
-        let endsAt = null;
-
-        if (order.duration_days && order.duration_days > 0) {
-            const expDate = new Date();
-            expDate.setDate(expDate.getDate() + parseInt(order.duration_days, 10));
-            endsAt = expDate.toISOString();
-        }
-
         // Jika VIP, update status is_pro di profil pengguna
         if (isVip) {
             try {
@@ -872,7 +1156,7 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
                     .from('profiles')
                     .update({
                         is_pro: true,
-                        pro_expires_at: endsAt,
+                        pro_expires_at: expectedEndsAtIso,
                         updated_at: nowIso
                     })
                     .eq('id', order.user_id);
@@ -881,17 +1165,103 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
             }
         }
 
-        // Berikan entitlement
+        // Berikan / perbarui entitlement per-kitab secara langsung dan bersih tanpa sisa waktu yang dicabut
         try {
-            await grantBookAccess({
-                userId: order.user_id,
-                bookSlug: order.book_slug,
-                accessType: order.order_type === 'rent' ? 'rent' : 'buy',
-                durationDays: order.duration_days,
-                notes: `Aktivasi dari Order #${order.order_number}`
-            });
+            const accessType = isRent ? 'rent' : 'buy';
+            const defaultNote = `Aktivasi otomatis dari Order #${order.order_number}`;
+
+            if (prevEnt?.id) {
+                await supabase
+                    .from('entitlements')
+                    .update({
+                        access_type: accessType,
+                        starts_at: nowIso,
+                        ends_at: accessType === 'buy' ? null : expectedEndsAtIso,
+                        is_revoked: false,
+                        revocation_reason: null,
+                        revoked_at: null,
+                        revoked_by: null,
+                        notes: defaultNote,
+                        order_id: order.id,
+                        updated_at: nowIso
+                    })
+                    .eq('id', prevEnt.id);
+            } else {
+                await supabase
+                    .from('entitlements')
+                    .insert({
+                        user_id: order.user_id,
+                        book_slug: order.book_slug,
+                        access_type: accessType,
+                        starts_at: nowIso,
+                        ends_at: accessType === 'buy' ? null : expectedEndsAtIso,
+                        is_revoked: false,
+                        notes: defaultNote,
+                        order_id: order.id,
+                        created_at: nowIso,
+                        updated_at: nowIso
+                    });
+            }
         } catch (grantErr) {
-            console.warn('grantBookAccess warning during order confirmation:', grantErr);
+            console.warn('Direct entitlement grant warning during order confirmation:', grantErr);
+        }
+    } else {
+        // 2. POST-RECONCILIATION GUARD:
+        // Jika RPC berhasil tetapi RPC database yang berjalan masih versi lama yang keliru mengakumulasikan
+        // sisa waktu yang telah dicabut (revoked), lakukan rekonsiliasi seketika agar masa sewa selalu akurat!
+        if (wasRevoked && isRent && expectedEndsAtIso && prevEnt?.id) {
+            try {
+                const { data: verifiedEnt } = await supabase
+                    .from('entitlements')
+                    .select('ends_at')
+                    .eq('id', prevEnt.id)
+                    .single();
+
+                if (verifiedEnt?.ends_at) {
+                    const verifiedTime = new Date(verifiedEnt.ends_at).getTime();
+                    const expectedTime = new Date(expectedEndsAtIso).getTime();
+                    // Jika ends_at di DB lebih lama > 1 jam dari expectedEndsAt (artinya tertambah sisa waktu lama), paksa koreksi!
+                    if (verifiedTime - expectedTime > 3600 * 1000) {
+                        console.info('Mengoreksi ends_at sewa kitab yang tertambah waktu lama yang telah dicabut...');
+                        await supabase
+                            .from('entitlements')
+                            .update({
+                                ends_at: expectedEndsAtIso,
+                                is_revoked: false,
+                                revocation_reason: null,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', prevEnt.id);
+                    }
+                }
+            } catch (recErr) {
+                console.warn('Peringatan rekonsiliasi entitlement:', recErr);
+            }
+        } else if (wasVipInactive && isVip && expectedEndsAtIso) {
+            try {
+                const { data: verifiedProf } = await supabase
+                    .from('profiles')
+                    .select('pro_expires_at')
+                    .eq('id', order.user_id)
+                    .single();
+
+                if (verifiedProf?.pro_expires_at) {
+                    const verifiedTime = new Date(verifiedProf.pro_expires_at).getTime();
+                    const expectedTime = new Date(expectedEndsAtIso).getTime();
+                    if (verifiedTime - expectedTime > 3600 * 1000) {
+                        console.info('Mengoreksi pro_expires_at VIP yang tertambah waktu lama yang telah non-aktif...');
+                        await supabase
+                            .from('profiles')
+                            .update({
+                                pro_expires_at: expectedEndsAtIso,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', order.user_id);
+                    }
+                }
+            } catch (recVipErr) {
+                console.warn('Peringatan rekonsiliasi VIP profile:', recVipErr);
+            }
         }
     }
 
@@ -924,6 +1294,36 @@ export const confirmOrderRpc = async ({ orderId, note }) => {
         } catch (notifErr) {
             console.warn('Gagal membuat notifikasi konfirmasi:', notifErr);
         }
+    }
+
+    // Catat ke Audit Log untuk setiap konfirmasi pesanan
+    try {
+        let userEmail = order.user_email;
+        let userName = order.user_name;
+        if ((!userEmail || !userName) && order.user_id) {
+            const prof = await fetchUserProfileInfo(order.user_id);
+            userEmail = userEmail || prof.email;
+            userName = userName || prof.full_name;
+        }
+
+        await logAdminAction({
+            action: 'confirm_order',
+            targetType: 'order',
+            targetId: order.id,
+            details: {
+                order_id: order.id,
+                order_number: order.order_number,
+                user_id: order.user_id,
+                user_name: userName || userEmail || '-',
+                user_email: userEmail || '-',
+                book_slug: order.book_slug,
+                order_type: order.order_type,
+                amount: order.amount,
+                note: note || order.admin_note || null
+            }
+        });
+    } catch (auditErr) {
+        console.warn('Gagal mencatat audit log confirm_order:', auditErr);
     }
 
     return { success: true, order_id: orderId };
@@ -973,6 +1373,34 @@ export const rejectOrderRpc = async ({ orderId, reason }) => {
         }
     } catch (notifErr) {
         console.warn('Gagal membuat notifikasi penolakan:', notifErr);
+    }
+
+    // Catat ke Audit Log untuk penolakan pesanan
+    try {
+        let userEmail = data?.user_email;
+        let userName = data?.user_name;
+        if ((!userEmail || !userName) && data?.user_id) {
+            const prof = await fetchUserProfileInfo(data.user_id);
+            userEmail = userEmail || prof.email;
+            userName = userName || prof.full_name;
+        }
+
+        await logAdminAction({
+            action: 'reject_order',
+            targetType: 'order',
+            targetId: orderId,
+            details: {
+                order_id: orderId,
+                order_number: data?.order_number,
+                user_id: data?.user_id,
+                user_name: userName || userEmail || '-',
+                user_email: userEmail || '-',
+                amount: data?.amount,
+                reason: reason || 'Bukti pembayaran tidak valid'
+            }
+        });
+    } catch (auditErr) {
+        console.warn('Gagal mencatat audit log reject_order:', auditErr);
     }
 
     return data;
@@ -1100,8 +1528,9 @@ export const deleteVoucher = async (id) => {
 /**
  * Mengambil daftar riwayat audit log
  */
-export const fetchAuditLogs = async (limit = 50) => {
+export const fetchAuditLogs = async (limitParam = 50) => {
     try {
+        const limit = typeof limitParam === 'number' ? limitParam : (limitParam?.limit || 50);
         const { data, error } = await supabase
             .from('audit_log')
             .select('*')
@@ -1324,11 +1753,17 @@ export const updateUserPhone = async (userId, phoneNumber) => {
 
         // 3. Catat ke audit log admin secara non-blocking
         try {
+            const prof = await fetchUserProfileInfo(userId);
             await logAdminAction({
                 action: 'update_user_phone',
                 targetType: 'profiles',
                 targetId: userId,
-                details: { phone: cleanPhone }
+                details: {
+                    user_id: userId,
+                    user_name: prof.full_name || prof.email || '-',
+                    user_email: prof.email || '-',
+                    phone: cleanPhone
+                }
             });
         } catch (auditErr) {
             console.warn('Gagal mencatat audit log update_user_phone:', auditErr);
@@ -1368,12 +1803,34 @@ export const updateOrderAdmin = async (orderId, updates) => {
 
             if (directError) throw directError;
 
+            // Ambil data pesanan & profil santri untuk audit log lengkap
+            const { data: ord } = await supabase
+                .from('orders')
+                .select('order_number, user_id, user_email, user_name, amount')
+                .eq('id', orderId)
+                .maybeSingle();
+
+            let uEmail = ord?.user_email;
+            let uName = ord?.user_name;
+            if ((!uEmail || !uName) && ord?.user_id) {
+                const prof = await fetchUserProfileInfo(ord.user_id);
+                uEmail = uEmail || prof.email;
+                uName = uName || prof.full_name;
+            }
+
             // Catat audit log jika bisa
             await logAdminAction({
                 action: 'update_order',
                 targetType: 'order',
                 targetId: orderId,
-                details: updates
+                details: {
+                    order_id: orderId,
+                    order_number: ord?.order_number,
+                    user_id: ord?.user_id,
+                    user_name: uName || uEmail || '-',
+                    user_email: uEmail || '-',
+                    ...updates
+                }
             });
 
             return { success: true, data: directData };
@@ -1407,11 +1864,33 @@ export const deleteOrderAdmin = async (orderId) => {
             const { error: delError } = await supabase.from('orders').delete().eq('id', orderId);
             if (delError) throw delError;
 
+            // Ambil data pesanan sebelum dihapus agar identitas santri tercatat di log
+            const { data: ord } = await supabase
+                .from('orders')
+                .select('order_number, user_id, user_email, user_name, amount')
+                .eq('id', orderId)
+                .maybeSingle();
+
+            let uEmail = ord?.user_email;
+            let uName = ord?.user_name;
+            if ((!uEmail || !uName) && ord?.user_id) {
+                const prof = await fetchUserProfileInfo(ord.user_id);
+                uEmail = uEmail || prof.email;
+                uName = uName || prof.full_name;
+            }
+
             await logAdminAction({
                 action: 'delete_order',
                 targetType: 'order',
                 targetId: orderId,
-                details: { orderId }
+                details: {
+                    order_id: orderId,
+                    order_number: ord?.order_number,
+                    user_id: ord?.user_id,
+                    user_name: uName || uEmail || '-',
+                    user_email: uEmail || '-',
+                    amount: ord?.amount
+                }
             });
 
             return { success: true };
@@ -1493,7 +1972,17 @@ export const createManualOrderAdmin = async ({
                 action: 'create_manual_order',
                 targetType: 'order',
                 targetId: newOrder?.id,
-                details: { orderNumber, amount, userEmail }
+                details: {
+                    order_id: newOrder?.id,
+                    order_number: orderNumber,
+                    user_id: prof?.id || adminUser?.id,
+                    user_name: prof?.full_name || userEmail.trim(),
+                    user_email: userEmail.trim(),
+                    amount: Number(amount) || 0,
+                    book_slug: bookSlug,
+                    order_type: orderType,
+                    admin_note: adminNote
+                }
             });
 
             return { success: true, data: newOrder };

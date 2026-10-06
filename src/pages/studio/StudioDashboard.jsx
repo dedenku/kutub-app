@@ -29,7 +29,8 @@ import {
     ChevronsUp,
     ChevronsDown,
     RotateCcw,
-    Save
+    Save,
+    Loader2
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import ManifestEditorModal from '../../components/studio/ManifestEditorModal';
@@ -37,7 +38,7 @@ import ImportExcelModal from '../../components/studio/ImportExcelModal';
 import ReorderChaptersModal from '../../components/studio/ReorderChaptersModal';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import StudioGuideModal from '../../components/studio/StudioGuideModal';
-import { exportAllBooksBackup, deleteBookFromSupabase, updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
+import { exportAllBooksBackup, exportSingleBookBackup, deleteBookFromSupabase, updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
 import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical } from '../../utils/chapterHierarchy';
 
@@ -309,6 +310,25 @@ const StudioDashboard = ({
         }
     };
 
+    // Download Backup JSON per-kitab
+    const [downloadingBookSlug, setDownloadingBookSlug] = useState(null);
+
+    const handleDownloadBookBackup = async (bookSlug, bookTitle, e) => {
+        if (e) e.stopPropagation();
+        if (!bookSlug) return;
+        setDownloadingBookSlug(bookSlug);
+        showToast(`Menyiapkan cadangan kitab ${bookTitle || bookSlug}...`, 'info');
+        try {
+            const res = await exportSingleBookBackup(bookSlug);
+            showToast(`Cadangan kitab "${res.bookTitle || bookTitle}" (${res.chaptersCount} bab) berhasil diunduh!`, 'success');
+        } catch (err) {
+            console.error('Error exporting book backup:', err);
+            showToast(`Gagal mengunduh backup kitab: ${err.message}`, 'error');
+        } finally {
+            setDownloadingBookSlug(null);
+        }
+    };
+
     // Download XLSX for Chapter
     const handleDownloadXLSX = (lessonId, e) => {
         if (e) e.stopPropagation();
@@ -470,15 +490,27 @@ const StudioDashboard = ({
 
                                         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                                             <button
+                                                onClick={(e) => handleDownloadBookBackup(book.slug, book.title, e)}
+                                                disabled={downloadingBookSlug === book.slug}
+                                                className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-primary/10 transition cursor-pointer disabled:opacity-50"
+                                                title={`Download Backup JSON Kitab "${book.title}"`}
+                                            >
+                                                {downloadingBookSlug === book.slug ? (
+                                                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                                ) : (
+                                                    <Download className="w-4 h-4" />
+                                                )}
+                                            </button>
+                                            <button
                                                 onClick={() => setManifestModal({ isOpen: true, bookSlug: book.slug })}
-                                                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition"
+                                                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition cursor-pointer"
                                                 title="Edit Metadata Kitab"
                                             >
                                                 <Settings2 className="w-4 h-4" />
                                             </button>
                                             <button
                                                 onClick={(e) => handleDeleteBook(book.slug, book.title, e)}
-                                                className="p-1.5 text-muted-foreground hover:text-red-600 rounded-lg hover:bg-red-500/10 transition"
+                                                className="p-1.5 text-muted-foreground hover:text-red-600 rounded-lg hover:bg-red-500/10 transition cursor-pointer"
                                                 title="Hapus Kitab Ini"
                                             >
                                                 <Trash2 className="w-4 h-4" />
@@ -665,6 +697,22 @@ const StudioDashboard = ({
                                 >
                                     <Settings2 className="w-4 h-4 text-muted-foreground" />
                                     <span>Metadata Kitab</span>
+                                </button>
+
+                                {/* Download Backup Kitab Ini */}
+                                <button
+                                    type="button"
+                                    onClick={(e) => handleDownloadBookBackup(activeBookSlug, activeBook?.title, e)}
+                                    disabled={downloadingBookSlug === activeBookSlug}
+                                    className="flex items-center gap-1.5 bg-card border border-border hover:bg-muted text-foreground px-3.5 py-2.5 rounded-2xl font-bold text-xs transition cursor-pointer shadow-xs disabled:opacity-50"
+                                    title={`Download Cadangan Seluruh Data & Bab Kitab ${activeBook?.title || ''} (JSON)`}
+                                >
+                                    {downloadingBookSlug === activeBookSlug ? (
+                                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                    ) : (
+                                        <Download className="w-4 h-4 text-primary" />
+                                    )}
+                                    <span>Backup Kitab Ini (JSON)</span>
                                 </button>
 
                                 {/* Buku Panduan Studio */}

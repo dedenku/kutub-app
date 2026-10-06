@@ -59,15 +59,16 @@ export const formatDateShortIndo = (dateStr, fallback = '-') => {
 
 /**
  * Hitung perkiraan tanggal berakhir baru jika ditambah N hari.
- * Aturan: Jika endsAt lama masih di masa depan, tambahkan dari endsAt lama.
+ * Aturan: Jika hak akses dicabut (isRevoked), akumulasi BATAL dan hitung murni dari sekarang.
+ *         Jika endsAt lama masih di masa depan dan TIDAK dicabut, tambahkan dari endsAt lama.
  *         Jika endsAt lama sudah lewat / null, tambahkan dari sekarang (Date.now()).
  */
-export const calculateNewEndsAt = (currentEndsAt, addedDays = 0) => {
+export const calculateNewEndsAt = (currentEndsAt, addedDays = 0, isRevoked = false) => {
     const days = parseInt(addedDays, 10) || 0;
     const now = new Date();
     let baseDate = now;
 
-    if (currentEndsAt) {
+    if (!isRevoked && currentEndsAt) {
         const d = new Date(currentEndsAt);
         if (!isNaN(d.getTime()) && d > now) {
             baseDate = d;

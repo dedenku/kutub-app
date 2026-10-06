@@ -18,7 +18,10 @@ import {
     Layers,
     User,
     ChevronDown,
-    MoreVertical
+    MoreVertical,
+    ArrowUpDown,
+    ArrowUp,
+    ArrowDown
 } from 'lucide-react';
 import { fetchEntitlements, extendBookAccess, revokeBookAccess, reactivateBookAccess } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
@@ -35,12 +38,13 @@ const AdminAccessPage = () => {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
 
-    // Filters
+    // Filters & Sorting
     const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'expiring_soon' | 'expired' | 'revoked'
     const [typeFilter, setTypeFilter] = useState('all');     // 'all' | 'buy' | 'rent' | 'gift' | 'lifetime'
     const [bookFilter, setBookFilter] = useState('all');     // 'all' | '<book_slug>'
     const [searchInput, setSearchInput] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'ends_soon' | 'ends_latest' | 'user_asc' | 'book_asc' | 'status'
 
     // Modals
     const [isGrantOpen, setIsGrantOpen] = useState(false);
@@ -157,6 +161,67 @@ const AdminAccessPage = () => {
             return true;
         });
     }, [enrichedList, statusFilter, typeFilter, bookFilter, debouncedSearch]);
+
+    // Sorted List
+    const sortedList = useMemo(() => {
+        const list = [...filteredList];
+        return list.sort((a, b) => {
+            switch (sortBy) {
+                case 'newest': {
+                    const timeA = new Date(a.starts_at || a.created_at || 0).getTime();
+                    const timeB = new Date(b.starts_at || b.created_at || 0).getTime();
+                    return timeB - timeA;
+                }
+                case 'oldest': {
+                    const timeA = new Date(a.starts_at || a.created_at || 0).getTime();
+                    const timeB = new Date(b.starts_at || b.created_at || 0).getTime();
+                    return timeA - timeB;
+                }
+                case 'ends_soon': {
+                    const nowTime = Date.now();
+                    const timeA = a.ends_at ? new Date(a.ends_at).getTime() : Number.MAX_SAFE_INTEGER;
+                    const timeB = b.ends_at ? new Date(b.ends_at).getTime() : Number.MAX_SAFE_INTEGER;
+                    if (timeA > nowTime && timeB > nowTime) return timeA - timeB;
+                    if (timeA > nowTime) return -1;
+                    if (timeB > nowTime) return 1;
+                    return timeB - timeA;
+                }
+                case 'ends_latest': {
+                    const timeA = a.ends_at ? new Date(a.ends_at).getTime() : 0;
+                    const timeB = b.ends_at ? new Date(b.ends_at).getTime() : 0;
+                    return timeB - timeA;
+                }
+                case 'user_asc': {
+                    const nameA = (a.user_name || a.user_email || '').toLowerCase();
+                    const nameB = (b.user_name || b.user_email || '').toLowerCase();
+                    return nameA.localeCompare(nameB);
+                }
+                case 'user_desc': {
+                    const nameA = (a.user_name || a.user_email || '').toLowerCase();
+                    const nameB = (b.user_name || b.user_email || '').toLowerCase();
+                    return nameB.localeCompare(nameA);
+                }
+                case 'book_asc': {
+                    const titleA = (a._meta?.bookTitleLatin || a.book_slug || '').toLowerCase();
+                    const titleB = (b._meta?.bookTitleLatin || b.book_slug || '').toLowerCase();
+                    return titleA.localeCompare(titleB);
+                }
+                case 'book_desc': {
+                    const titleA = (a._meta?.bookTitleLatin || a.book_slug || '').toLowerCase();
+                    const titleB = (b._meta?.bookTitleLatin || b.book_slug || '').toLowerCase();
+                    return titleB.localeCompare(titleA);
+                }
+                case 'status': {
+                    const orderMap = { active: 1, expiring_soon: 2, expired: 3, revoked: 4 };
+                    const rankA = orderMap[a._meta?.statusKey] || 5;
+                    const rankB = orderMap[b._meta?.statusKey] || 5;
+                    return rankA - rankB;
+                }
+                default:
+                    return 0;
+            }
+        });
+    }, [filteredList, sortBy]);
 
     // Action Handlers
     const handleExtend = async ({ days, reason, entitlementId }) => {
@@ -389,8 +454,31 @@ const AdminAccessPage = () => {
                             <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                         </div>
 
+                        {/* Sort Dropdown */}
+                        <div className="relative shrink-0">
+                            <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-background border border-border text-xs font-bold text-foreground">
+                                <ArrowUpDown size={13} className="text-primary shrink-0" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value)}
+                                    className="bg-transparent text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden pr-4"
+                                >
+                                    <option value="newest">Terbaru Diberikan</option>
+                                    <option value="oldest">Terlama Diberikan</option>
+                                    <option value="ends_soon">Berakhir Terdekat (Segera Habis)</option>
+                                    <option value="ends_latest">Masa Berakhir Terlama</option>
+                                    <option value="user_asc">Nama Santri (A - Z)</option>
+                                    <option value="user_desc">Nama Santri (Z - A)</option>
+                                    <option value="book_asc">Judul Kitab (A - Z)</option>
+                                    <option value="book_desc">Judul Kitab (Z - A)</option>
+                                    <option value="status">Status Hak Akses</option>
+                                </select>
+                                <ChevronDown size={13} className="text-muted-foreground pointer-events-none -ml-3" />
+                            </div>
+                        </div>
+
                         {/* Search Input */}
-                        <div className="relative flex-1 min-w-[180px] sm:w-64">
+                        <div className="relative flex-1 min-w-[180px] sm:w-60">
                             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                             <input
                                 type="text"
@@ -402,13 +490,14 @@ const AdminAccessPage = () => {
                         </div>
 
                         {/* Reset Filter Button if active */}
-                        {(statusFilter !== 'all' || typeFilter !== 'all' || bookFilter !== 'all' || searchInput) && (
+                        {(statusFilter !== 'all' || typeFilter !== 'all' || bookFilter !== 'all' || searchInput || sortBy !== 'newest') && (
                             <button
                                 onClick={() => {
                                     setStatusFilter('all');
                                     setTypeFilter('all');
                                     setBookFilter('all');
                                     setSearchInput('');
+                                    setSortBy('newest');
                                 }}
                                 className="px-2.5 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 transition cursor-pointer"
                                 title="Reset Semua Filter"
@@ -426,7 +515,7 @@ const AdminAccessPage = () => {
                     <Loader2 size={28} className="animate-spin text-primary mx-auto" />
                     <p className="text-xs text-muted-foreground font-semibold">Memuat data hak akses...</p>
                 </div>
-            ) : filteredList.length === 0 ? (
+            ) : sortedList.length === 0 ? (
                 <div className="py-16 px-4 bg-card border border-dashed border-border rounded-3xl text-center space-y-2">
                     <KeyRound size={32} className="text-muted-foreground/50 mx-auto" />
                     <h4 className="text-sm font-bold text-foreground">Tidak Ada Hak Akses yang Cocok</h4>
@@ -441,15 +530,63 @@ const AdminAccessPage = () => {
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-bold text-[11px] uppercase tracking-wider">
-                                    <th className="py-3.5 px-4">Santri / Akun</th>
-                                    <th className="py-3.5 px-4">Kitab</th>
-                                    <th className="py-3.5 px-4">Skema & Masa Aktif</th>
+                                    <th className="py-3.5 px-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy(prev => prev === 'user_asc' ? 'user_desc' : 'user_asc')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                            title="Urutkan berdasarkan nama santri"
+                                        >
+                                            <span>Santri / Akun</span>
+                                            {sortBy === 'user_asc' ? (
+                                                <ArrowUp size={12} className="text-primary" />
+                                            ) : sortBy === 'user_desc' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
+                                    <th className="py-3.5 px-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy(prev => prev === 'book_asc' ? 'book_desc' : 'book_asc')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                            title="Urutkan berdasarkan judul kitab"
+                                        >
+                                            <span>Kitab</span>
+                                            {sortBy === 'book_asc' ? (
+                                                <ArrowUp size={12} className="text-primary" />
+                                            ) : sortBy === 'book_desc' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
+                                    <th className="py-3.5 px-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy(prev => prev === 'ends_soon' ? 'ends_latest' : 'ends_soon')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                            title="Urutkan berdasarkan masa aktif berakhir"
+                                        >
+                                            <span>Skema & Masa Aktif</span>
+                                            {sortBy === 'ends_soon' ? (
+                                                <ArrowUp size={12} className="text-primary" />
+                                            ) : sortBy === 'ends_latest' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
                                     <th className="py-3.5 px-4">Keterangan / Alasan</th>
                                     <th className="py-3.5 px-4 text-right">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
-                                {filteredList.map((item) => {
+                                {sortedList.map((item) => {
                                     const meta = item._meta;
                                     const isRevoked = meta.statusKey === 'revoked';
                                     const isExpiringOrExpired = meta.statusKey === 'expiring_soon' || meta.statusKey === 'expired';
@@ -575,7 +712,7 @@ const AdminAccessPage = () => {
 
                     {/* Mobile Card View (Optimized for Phones) */}
                     <div className="grid grid-cols-1 gap-3 md:hidden">
-                        {filteredList.map((item) => {
+                        {sortedList.map((item) => {
                             const meta = item._meta;
                             const isRevoked = meta.statusKey === 'revoked';
                             const isExpiringOrExpired = meta.statusKey === 'expiring_soon' || meta.statusKey === 'expired';

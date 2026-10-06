@@ -40,7 +40,8 @@ const ExtendAccessModal = ({
     const targetName = user?.full_name || user?.display_name || user?.email || entitlement?.user_name || entitlement?.user_email || 'Santri';
     const bookTitle = isVipMode ? 'Langganan Seluruh Kitab (VIP)' : formatBookTitleLatin(entitlement?.book_slug);
 
-    const newEndsAtIso = calculateNewEndsAt(currentEndsAt, days);
+    const isRevoked = isVipMode ? !user?.is_pro : Boolean(entitlement?.is_revoked);
+    const newEndsAtIso = calculateNewEndsAt(currentEndsAt, days, isRevoked);
     const formattedOld = formatDateTimeIndo(currentEndsAt, 'Sudah Habis / Belum Ada');
     const formattedNew = formatDateTimeIndo(newEndsAtIso);
 

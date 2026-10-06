@@ -299,6 +299,58 @@ export const exportAllBooksBackup = async () => {
 };
 
 /**
+ * Export Satu Kitab & Seluruh Babnya ke File JSON Backup (Per-Kitab Backup)
+ */
+export const exportSingleBookBackup = async (bookSlug) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!bookSlug) throw new Error('Slug kitab harus disertakan');
+
+    // 1. Ambil data metadata kitab
+    const { data: book, error: bookErr } = await supabase
+        .from('books')
+        .select('*')
+        .eq('slug', bookSlug)
+        .single();
+    if (bookErr) throw bookErr;
+
+    // 2. Ambil seluruh bab dari kitab tersebut
+    const { data: chapters, error: chapErr } = await supabase
+        .from('book_chapters')
+        .select('*')
+        .eq('book_slug', bookSlug)
+        .order('chapter_index', { ascending: true });
+    if (chapErr) throw chapErr;
+
+    const backupData = {
+        version: '1.0',
+        type: 'single_book',
+        exportedAt: new Date().toISOString(),
+        bookSlug,
+        bookTitle: book.title,
+        totalChapters: chapters ? chapters.length : 0,
+        book,
+        chapters: chapters || []
+    };
+
+    const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safeSlug = String(book.slug || 'kitab').replace(/[^a-zA-Z0-9_-]/g, '_');
+    a.download = `backup-${safeSlug}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    return { 
+        success: true, 
+        bookTitle: book.title, 
+        chaptersCount: chapters ? chapters.length : 0 
+    };
+};
+
+/**
  * Memperbarui Seluruh Urutan Bab (chapter_index) Sekaligus ke Supabase
  */
 export const updateChapterOrdersInSupabase = async (bookSlug, reorderedChapters = []) => {

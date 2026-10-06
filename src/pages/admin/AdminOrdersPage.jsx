@@ -14,8 +14,10 @@ import {
     Loader2, 
     Download,
     Edit3,
-    Trash2
+    Trash2,
+    Smartphone
 } from 'lucide-react';
+import { formatWhatsAppNumber } from '../../utils/whatsappTemplates';
 import { 
     fetchOrders, 
     confirmOrderRpc, 
@@ -29,6 +31,7 @@ import EditOrderModal from '../../components/admin/EditOrderModal';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { formatBookTitleLatin } from '../../utils/accessMeta';
 import { useDialog } from '../../contexts/DialogContext';
+import { supabase } from '../../lib/supabaseClient';
 
 const AdminOrdersPage = () => {
     const { isSuperAdmin } = useAdminRole();
@@ -85,7 +88,25 @@ const AdminOrdersPage = () => {
         setActionLoading(true);
         try {
             await confirmOrderRpc({ orderId: order.id });
-            setConfirmedSuccessOrder(order);
+
+            // Ambil nomor WhatsApp profil santri paling mutakhir secara instan
+            let latestPhone = order.user_phone || order.phone_number || null;
+            let latestName = order.user_full_name || order.user_name || null;
+            try {
+                let q = supabase.from('profiles').select('phone_number, full_name');
+                if (order.user_id) q = q.eq('id', order.user_id);
+                else if (order.user_email) q = q.eq('email', order.user_email);
+                const { data: pData } = await q.maybeSingle();
+                if (pData?.phone_number) latestPhone = pData.phone_number;
+                if (pData?.full_name) latestName = pData.full_name;
+            } catch (_) {}
+
+            setConfirmedSuccessOrder({
+                ...order,
+                user_phone: latestPhone,
+                phone_number: latestPhone,
+                user_full_name: latestName
+            });
             loadOrders();
         } catch (err) {
             showAlert({
@@ -294,7 +315,25 @@ const AdminOrdersPage = () => {
                                             </div>
                                         </td>
                                         <td className="p-4">
-                                            <div className="font-bold text-foreground">{order.user_email || order.user_id}</div>
+                                            <div className="font-bold text-foreground">
+                                                {order.user_full_name ? (
+                                                    <span>{order.user_full_name} <span className="text-muted-foreground font-normal text-[11px]">({order.user_email || order.user_id})</span></span>
+                                                ) : (
+                                                    order.user_email || order.user_id
+                                                )}
+                                            </div>
+                                            {order.user_phone && (
+                                                <a 
+                                                    href={`https://wa.me/${formatWhatsAppNumber(order.user_phone)}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold hover:underline mt-0.5"
+                                                    title="Buka WhatsApp Santri"
+                                                >
+                                                    <Smartphone size={10} className="shrink-0" />
+                                                    <span>{order.user_phone}</span>
+                                                </a>
+                                            )}
                                             <div className="text-[10px] text-muted-foreground font-mono">{order.user_id}</div>
                                         </td>
                                         <td className="p-4">

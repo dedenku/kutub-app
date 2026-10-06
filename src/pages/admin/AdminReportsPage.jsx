@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
     BarChart3, 
     TrendingUp, 
@@ -19,7 +19,11 @@ import {
     Clock,
     XCircle,
     Crown,
-    BookOpen
+    BookOpen,
+    ArrowUpDown,
+    ArrowUp,
+    ArrowDown,
+    ChevronDown
 } from 'lucide-react';
 import { 
     fetchOrders, 
@@ -40,6 +44,7 @@ const AdminReportsPage = () => {
     const [timeRange, setTimeRange] = useState('all'); // 'all' | 'month' | '30days'
     const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'confirmed' | 'pending' | 'rejected' | 'cancelled'
     const [searchQuery, setSearchQuery] = useState('');
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'amount_high' | 'amount_low' | 'order_asc' | 'user_asc' | 'status'
 
     // Modal Edit / Tambah Manual
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -110,6 +115,45 @@ const AdminReportsPage = () => {
 
         return true;
     });
+
+    // Sorted Orders List
+    const sortedOrders = useMemo(() => {
+        const list = [...filteredOrders];
+        return list.sort((a, b) => {
+            switch (sortBy) {
+                case 'newest': {
+                    const timeA = new Date(a.created_at || 0).getTime();
+                    const timeB = new Date(b.created_at || 0).getTime();
+                    return timeB - timeA;
+                }
+                case 'oldest': {
+                    const timeA = new Date(a.created_at || 0).getTime();
+                    const timeB = new Date(b.created_at || 0).getTime();
+                    return timeA - timeB;
+                }
+                case 'amount_high': {
+                    return Number(b.amount || 0) - Number(a.amount || 0);
+                }
+                case 'amount_low': {
+                    return Number(a.amount || 0) - Number(b.amount || 0);
+                }
+                case 'order_asc': {
+                    return (a.order_number || '').localeCompare(b.order_number || '');
+                }
+                case 'user_asc': {
+                    const nameA = (a.user_name || a.user_email || '').toLowerCase();
+                    const nameB = (b.user_name || b.user_email || '').toLowerCase();
+                    return nameA.localeCompare(nameB);
+                }
+                case 'status': {
+                    const rank = { confirmed: 1, pending: 2, rejected: 3, cancelled: 4 };
+                    return (rank[a.status] || 5) - (rank[b.status] || 5);
+                }
+                default:
+                    return 0;
+            }
+        });
+    }, [filteredOrders, sortBy]);
 
     // Statistik hanya menghitung pesanan terkonfirmasi dalam rentang waktu yang dipilih
     const confirmedTimeOrders = orders.filter(o => {
@@ -337,8 +381,8 @@ const AdminReportsPage = () => {
             </div>
 
             {/* Filter Bar & Pencarian */}
-            <div className="bg-card border border-border p-4 rounded-3xl shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
+            <div className="bg-card border border-border p-4 rounded-3xl shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                <div className="relative w-full md:w-80">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <input
                         type="text"
@@ -349,20 +393,57 @@ const AdminReportsPage = () => {
                     />
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <Filter size={14} className="text-muted-foreground shrink-0" />
-                    <span className="text-xs font-bold text-muted-foreground shrink-0">Status:</span>
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="w-full sm:w-auto px-3 py-1.5 bg-muted/40 border border-border rounded-xl text-xs font-bold text-foreground cursor-pointer"
-                    >
-                        <option value="all">Semua Status</option>
-                        <option value="confirmed">✅ Terkonfirmasi (Omzet)</option>
-                        <option value="pending">⏳ Menunggu Konfirmasi</option>
-                        <option value="rejected">❌ Ditolak</option>
-                        <option value="cancelled">🚫 Dibatalkan</option>
-                    </select>
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    {/* Filter Status */}
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted/40 border border-border rounded-xl text-xs font-bold text-foreground">
+                        <Filter size={13} className="text-muted-foreground shrink-0" />
+                        <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            className="bg-transparent text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden pr-4"
+                        >
+                            <option value="all">Semua Status</option>
+                            <option value="confirmed">✅ Terkonfirmasi (Omzet)</option>
+                            <option value="pending">⏳ Menunggu Konfirmasi</option>
+                            <option value="rejected">❌ Ditolak</option>
+                            <option value="cancelled">🚫 Dibatalkan</option>
+                        </select>
+                        <ChevronDown size={13} className="text-muted-foreground pointer-events-none -ml-3" />
+                    </div>
+
+                    {/* Sort Dropdown */}
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted/40 border border-border rounded-xl text-xs font-bold text-foreground">
+                        <ArrowUpDown size={13} className="text-primary shrink-0" />
+                        <select
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                            className="bg-transparent text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden pr-4"
+                        >
+                            <option value="newest">Transaksi Terbaru</option>
+                            <option value="oldest">Transaksi Terlama</option>
+                            <option value="amount_high">Nominal Tertinggi (Omzet)</option>
+                            <option value="amount_low">Nominal Terendah</option>
+                            <option value="order_asc">No. Order (A - Z)</option>
+                            <option value="user_asc">Nama Santri / Email (A - Z)</option>
+                            <option value="status">Status Transaksi</option>
+                        </select>
+                        <ChevronDown size={13} className="text-muted-foreground pointer-events-none -ml-3" />
+                    </div>
+
+                    {/* Reset Button */}
+                    {(searchQuery || statusFilter !== 'all' || sortBy !== 'newest') && (
+                        <button
+                            onClick={() => {
+                                setSearchQuery('');
+                                setStatusFilter('all');
+                                setSortBy('newest');
+                            }}
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition cursor-pointer"
+                            title="Reset Filter & Sort"
+                        >
+                            Reset
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -370,7 +451,7 @@ const AdminReportsPage = () => {
             <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-xs">
                 <div className="p-4 border-b border-border flex items-center justify-between font-bold text-xs text-foreground bg-muted/15">
                     <span>
-                        Rincian Transaksi Pembukuan ({filteredOrders.length} transaksi)
+                        Rincian Transaksi Pembukuan ({sortedOrders.length} transaksi)
                     </span>
                     {isSuperAdmin && (
                         <span className="text-[11px] text-primary font-normal">
@@ -383,13 +464,87 @@ const AdminReportsPage = () => {
                     <table className="w-full text-left text-xs">
                         <thead className="bg-muted/40 border-b border-border text-muted-foreground font-bold">
                             <tr>
-                                <th className="p-4">Tanggal</th>
-                                <th className="p-4">No. Order</th>
-                                <th className="p-4">Santri</th>
+                                <th className="p-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'newest' ? 'oldest' : 'newest')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                        title="Urutkan berdasarkan tanggal transaksi"
+                                    >
+                                        <span>Tanggal</span>
+                                        {sortBy === 'newest' ? (
+                                            <ArrowDown size={12} className="text-primary" />
+                                        ) : sortBy === 'oldest' ? (
+                                            <ArrowUp size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className="p-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'order_asc' ? 'newest' : 'order_asc')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                        title="Urutkan berdasarkan nomor order"
+                                    >
+                                        <span>No. Order</span>
+                                        {sortBy === 'order_asc' ? (
+                                            <ArrowUp size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className="p-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'user_asc' ? 'newest' : 'user_asc')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                        title="Urutkan berdasarkan nama santri"
+                                    >
+                                        <span>Santri</span>
+                                        {sortBy === 'user_asc' ? (
+                                            <ArrowUp size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
                                 <th className="p-4">Kitab / Paket</th>
                                 <th className="p-4">Tipe & Durasi</th>
-                                <th className="p-4">Status</th>
-                                <th className="p-4 text-right">Nominal</th>
+                                <th className="p-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'status' ? 'newest' : 'status')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                        title="Urutkan berdasarkan status pesanan"
+                                    >
+                                        <span>Status</span>
+                                        {sortBy === 'status' ? (
+                                            <ArrowDown size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className="p-4 text-right">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortBy(prev => prev === 'amount_high' ? 'amount_low' : 'amount_high')}
+                                        className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold ml-auto"
+                                        title="Urutkan berdasarkan nominal transaksi"
+                                    >
+                                        <span>Nominal</span>
+                                        {sortBy === 'amount_high' ? (
+                                            <ArrowDown size={12} className="text-primary" />
+                                        ) : sortBy === 'amount_low' ? (
+                                            <ArrowUp size={12} className="text-primary" />
+                                        ) : (
+                                            <ArrowUpDown size={12} className="opacity-40" />
+                                        )}
+                                    </button>
+                                </th>
                                 {isSuperAdmin && (
                                     <th className="p-4 text-center">Tindakan</th>
                                 )}
@@ -403,14 +558,14 @@ const AdminReportsPage = () => {
                                         <span>Memuat data laporan...</span>
                                     </td>
                                 </tr>
-                            ) : filteredOrders.length === 0 ? (
+                            ) : sortedOrders.length === 0 ? (
                                 <tr>
                                     <td colSpan={isSuperAdmin ? 8 : 7} className="p-8 text-center text-muted-foreground">
                                         Tidak ada transaksi yang cocok dengan filter.
                                     </td>
                                 </tr>
                             ) : (
-                                filteredOrders.map((o) => {
+                                sortedOrders.map((o) => {
                                     const isVip = o.order_type === 'vip' || o.book_slug === 'all-books-vip';
                                     const bookTitle = isVip ? 'Langganan VIP (Semua Kitab)' : formatBookTitleLatin(o.book_slug);
 

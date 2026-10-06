@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
     BookOpen, 
     Layers, 
@@ -23,7 +23,12 @@ import {
     AlertCircle,
     SlidersHorizontal,
     TrendingUp,
-    Users
+    Users,
+    Search,
+    ArrowUpDown,
+    ArrowUp,
+    ArrowDown,
+    ChevronDown
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchBooksFromSupabase, updateBookPricingAndVisibility } from '../../utils/supabaseBookService';
@@ -82,6 +87,12 @@ const AdminBooksPage = () => {
         return obj;
     });
     const [savingVip, setSavingVip] = useState(false);
+
+    // Filter & Sorting State
+    const [searchQuery, setSearchQuery] = useState('');
+    const [categoryFilter, setCategoryFilter] = useState('all');
+    const [visibilityFilter, setVisibilityFilter] = useState('all');
+    const [sortBy, setSortBy] = useState('title_asc'); // 'title_asc' | 'title_desc' | 'popular' | 'price_high' | 'price_low' | 'rent_high' | 'chapters_desc' | 'fan_asc'
 
     // Mode Tampilan: Default 'list' (Daftar Rinci), dengan opsi 'grid' (Kartu)
     const [viewMode, setViewMode] = useState(() => {
@@ -175,6 +186,66 @@ const AdminBooksPage = () => {
         const activeRenters = bookEnts.filter(e => (e.access_type === 'rent' || e.access_type === 'vip') && (e.status === 'active' || e.status === 'expiring_soon')).length;
         return { totalAccess: bookEnts.length, activeOwners, activeRenters };
     };
+
+    // Kategori / Fan Unik
+    const uniqueFans = useMemo(() => {
+        const fans = new Set();
+        books.forEach(b => {
+            if (b.fan) fans.add(b.fan);
+        });
+        return Array.from(fans).sort();
+    }, [books]);
+
+    // Sorted & Filtered Books List
+    const sortedBooks = useMemo(() => {
+        return books
+            .filter(book => {
+                // 1. Search Query
+                if (searchQuery.trim()) {
+                    const q = searchQuery.toLowerCase();
+                    const matchTitle = (book.title || '').toLowerCase().includes(q);
+                    const matchArabic = (book.titleArabic || '').toLowerCase().includes(q);
+                    const matchAuthor = (book.author || '').toLowerCase().includes(q);
+                    const matchSlug = (book.slug || '').toLowerCase().includes(q);
+                    const matchFan = (book.fan || '').toLowerCase().includes(q);
+                    if (!matchTitle && !matchArabic && !matchAuthor && !matchSlug && !matchFan) return false;
+                }
+                // 2. Kategori / Fan
+                if (categoryFilter !== 'all' && book.fan !== categoryFilter) return false;
+                // 3. Visibilitas
+                if (visibilityFilter !== 'all' && book.visibility !== visibilityFilter) return false;
+                return true;
+            })
+            .sort((a, b) => {
+                const statsA = getBookStats(a.slug);
+                const statsB = getBookStats(b.slug);
+                const priceA = a.isFree ? 0 : (a.pricing?.lifetime?.price || a.price || 50000);
+                const priceB = b.isFree ? 0 : (b.pricing?.lifetime?.price || b.price || 50000);
+                const rentA = a.isFree ? 0 : (a.pricing?.oneMonth?.price || 19000);
+                const rentB = b.isFree ? 0 : (b.pricing?.oneMonth?.price || 19000);
+
+                switch (sortBy) {
+                    case 'title_asc':
+                        return (a.title || '').localeCompare(b.title || '');
+                    case 'title_desc':
+                        return (b.title || '').localeCompare(a.title || '');
+                    case 'popular':
+                        return (statsB.activeOwners + statsB.activeRenters) - (statsA.activeOwners + statsA.activeRenters);
+                    case 'price_high':
+                        return priceB - priceA;
+                    case 'price_low':
+                        return priceA - priceB;
+                    case 'rent_high':
+                        return rentB - rentA;
+                    case 'chapters_desc':
+                        return (b.totalChapters || 0) - (a.totalChapters || 0);
+                    case 'fan_asc':
+                        return (a.fan || '').localeCompare(b.fan || '');
+                    default:
+                        return 0;
+                }
+            });
+    }, [books, searchQuery, categoryFilter, visibilityFilter, sortBy, entitlements]);
 
     const handleOpenEditModal = (book) => {
         const pricing = book.pricing || {};
@@ -401,17 +472,111 @@ const AdminBooksPage = () => {
                 )}
             </div>
 
+            {/* Toolbar Filter, Pencarian, & Pengurutan Kitab */}
+            <div className="p-4 rounded-3xl bg-card border border-border shadow-xs space-y-3">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    {/* Search Input */}
+                    <div className="relative flex-1 min-w-[220px]">
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Cari judul kitab, pengarang, fan, slug..."
+                            className="w-full pl-8 pr-3 py-2 bg-background border border-border rounded-xl text-foreground text-xs font-medium focus:outline-hidden focus:border-primary"
+                        />
+                    </div>
+
+                    {/* Controls Bar: Category + Visibility + Sorting + Reset */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* Filter Fan / Kategori */}
+                        <div className="relative shrink-0">
+                            <select
+                                value={categoryFilter}
+                                onChange={(e) => setCategoryFilter(e.target.value)}
+                                className="px-3 py-2 pr-8 rounded-xl bg-background border border-border text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden focus:border-primary"
+                            >
+                                <option value="all">Semua Fan ({books.length})</option>
+                                {uniqueFans.map(f => (
+                                    <option key={f} value={f}>{f}</option>
+                                ))}
+                            </select>
+                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                        </div>
+
+                        {/* Filter Visibilitas */}
+                        <div className="relative shrink-0">
+                            <select
+                                value={visibilityFilter}
+                                onChange={(e) => setVisibilityFilter(e.target.value)}
+                                className="px-3 py-2 pr-8 rounded-xl bg-background border border-border text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden focus:border-primary"
+                            >
+                                <option value="all">Semua Visibilitas</option>
+                                <option value="public">Publik</option>
+                                <option value="subscribers_only">Khusus Pelanggan</option>
+                                <option value="hidden">Tersembunyi</option>
+                            </select>
+                            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                        </div>
+
+                        {/* Sort Dropdown */}
+                        <div className="relative shrink-0">
+                            <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-background border border-border text-xs font-bold text-foreground">
+                                <ArrowUpDown size={13} className="text-primary shrink-0" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value)}
+                                    className="bg-transparent text-foreground text-xs font-bold appearance-none cursor-pointer focus:outline-hidden pr-4"
+                                >
+                                    <option value="title_asc">Judul Kitab (A - Z)</option>
+                                    <option value="title_desc">Judul Kitab (Z - A)</option>
+                                    <option value="popular">Pembaca Terbanyak (Populer)</option>
+                                    <option value="price_high">Harga Beli Tertinggi</option>
+                                    <option value="price_low">Harga Beli Terendah</option>
+                                    <option value="rent_high">Sewa 1 Bulan Tertinggi</option>
+                                    <option value="chapters_desc">Bab Naskah Terbanyak</option>
+                                    <option value="fan_asc">Kategori / Fan (A - Z)</option>
+                                </select>
+                                <ChevronDown size={13} className="text-muted-foreground pointer-events-none -ml-3" />
+                            </div>
+                        </div>
+
+                        {/* Reset Filter Button if active */}
+                        {(searchQuery || categoryFilter !== 'all' || visibilityFilter !== 'all' || sortBy !== 'title_asc') && (
+                            <button
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setCategoryFilter('all');
+                                    setVisibilityFilter('all');
+                                    setSortBy('title_asc');
+                                }}
+                                className="px-2.5 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 transition cursor-pointer"
+                                title="Reset Filter"
+                            >
+                                Reset
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+
             {/* Konten Utama (Loading / Empty / List / Grid) */}
             {loading ? (
                 <div className="py-16 text-center space-y-3 bg-card rounded-3xl border border-border">
                     <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
                     <p className="text-xs text-muted-foreground font-semibold">Memuat katalog kitab & data harga...</p>
                 </div>
-            ) : books.length === 0 ? (
+            ) : sortedBooks.length === 0 ? (
                 <div className="py-16 text-center text-muted-foreground bg-card rounded-3xl border border-dashed border-border p-8 space-y-3">
                     <BookOpen className="w-10 h-10 text-muted-foreground mx-auto" />
-                    <h3 className="text-sm font-bold text-foreground">Belum Ada Kitab di Database</h3>
-                    <p className="text-xs text-muted-foreground">Buka Studio Redaksi untuk membuat kitab baru.</p>
+                    <h3 className="text-sm font-bold text-foreground">
+                        {books.length === 0 ? 'Belum Ada Kitab di Database' : 'Tidak Ada Kitab yang Cocok'}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                        {books.length === 0 
+                            ? 'Buka Studio Redaksi untuk membuat kitab baru.' 
+                            : 'Coba sesuaikan kata kunci pencarian atau reset filter di atas.'}
+                    </p>
                 </div>
             ) : viewMode === 'list' ? (
                 /* ========================================================================= */
@@ -422,16 +587,76 @@ const AdminBooksPage = () => {
                         <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="border-b border-border bg-muted/30 text-muted-foreground font-bold text-[11px] uppercase tracking-wider">
-                                    <th className="py-3.5 px-5">Kitab & Pengarang</th>
+                                    <th className="py-3.5 px-5">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy(prev => prev === 'title_asc' ? 'title_desc' : 'title_asc')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                            title="Urutkan berdasarkan judul kitab"
+                                        >
+                                            <span>Kitab & Pengarang</span>
+                                            {sortBy === 'title_asc' ? (
+                                                <ArrowUp size={12} className="text-primary" />
+                                            ) : sortBy === 'title_desc' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
                                     <th className="py-3.5 px-4">Visibilitas Aplikasi</th>
-                                    <th className="py-3.5 px-4">Tipe & Beli Permanen</th>
-                                    <th className="py-3.5 px-4">Sewa 1 Bulan</th>
-                                    <th className="py-3.5 px-4 text-center">Pembaca Aktif</th>
+                                    <th className="py-3.5 px-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy(prev => prev === 'price_high' ? 'price_low' : 'price_high')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                            title="Urutkan berdasarkan harga beli permanen"
+                                        >
+                                            <span>Tipe & Beli Permanen</span>
+                                            {sortBy === 'price_high' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : sortBy === 'price_low' ? (
+                                                <ArrowUp size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
+                                    <th className="py-3.5 px-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy('rent_high')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold"
+                                            title="Urutkan berdasarkan harga sewa 1 bulan"
+                                        >
+                                            <span>Sewa 1 Bulan</span>
+                                            {sortBy === 'rent_high' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
+                                    <th className="py-3.5 px-4 text-center">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortBy('popular')}
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground transition cursor-pointer font-bold justify-center"
+                                            title="Urutkan berdasarkan pembaca terbanyak"
+                                        >
+                                            <span>Pembaca Aktif</span>
+                                            {sortBy === 'popular' ? (
+                                                <ArrowDown size={12} className="text-primary" />
+                                            ) : (
+                                                <ArrowUpDown size={12} className="opacity-40" />
+                                            )}
+                                        </button>
+                                    </th>
                                     <th className="py-3.5 px-5 text-right">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
-                                {books.map((book) => {
+                                {sortedBooks.map((book) => {
                                     const stats = getBookStats(book.slug);
                                     const visDef = getVisibilityDef(book.visibility);
                                     const pricing = book.pricing || {};
@@ -578,7 +803,7 @@ const AdminBooksPage = () => {
                 /* 2. TAMPILAN KARTU (GRID VIEW)                                            */
                 /* ========================================================================= */
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {books.map((book) => {
+                    {sortedBooks.map((book) => {
                         const stats = getBookStats(book.slug);
                         const visDef = getVisibilityDef(book.visibility);
                         const pricing = book.pricing || {};
