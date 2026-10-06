@@ -2,6 +2,8 @@ import React from 'react';
 import { Sparkles, BookOpen, ArrowLeft, ArrowRight, Clock, Crown, CheckCircle2, Send, Layers, HelpCircle, Calendar } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
+import { useAuth } from '../contexts/AuthContext';
+import { canUserSeeBookInList } from '../utils/bookVisibility';
 import { appConfig } from '../config/app-config';
 import { formatArabicNumerals } from '../lib/utils';
 
@@ -34,9 +36,11 @@ const isRecentRelease = (dateStr) => {
 const BookUpdatesPage = () => {
   const navigate = useNavigate();
   const { books } = useLibrary();
+  const { isAdmin, isPro, hasBookAccess } = useAuth();
 
-  const availableBooks = books.filter(b => !b.isComingSoon);
-  const upcomingBooks = books.filter(b => b.isComingSoon);
+  const visibleBooks = books.filter(b => canUserSeeBookInList(b, { isAdmin, isPro, hasBookAccess }));
+  const availableBooks = visibleBooks.filter(b => !b.isComingSoon);
+  const upcomingBooks = visibleBooks.filter(b => b.isComingSoon);
 
   // Smart Sorting: Urutkan dari releaseDate terbaru, fallback ke order bawaan
   const sortedAvailableBooks = [...availableBooks].sort((a, b) => {

@@ -8,6 +8,7 @@ import {
   ArrowRight, Layers, GraduationCap, ChevronRight, Bookmark, Crown, Lock
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
+import { canUserSeeBookInList } from '../utils/bookVisibility';
 
 // Warna badge fan harmonis mengikuti warna tema aktif aplikasi
 const fanBadgeStyle = 'bg-primary/10 text-primary border-primary/25 dark:bg-primary/15 dark:text-primary dark:border-primary/30';
@@ -24,14 +25,9 @@ const HomePage = () => {
   // Filter books based on search query, category, and visibility
   const filteredBooks = useMemo(() => {
     return books.filter((book) => {
-      // Cek Visibilitas Kitab
-      const isHidden = book.visibility === 'hidden' || book.isVisible === false;
-      if (isHidden && !isAdmin) return false;
-
-      const isSubscribersOnly = book.visibility === 'subscribers_only';
-      if (isSubscribersOnly && !isAdmin) {
-        const hasAccess = isPro || (hasBookAccess && hasBookAccess(book.slug));
-        if (!hasAccess) return false;
+      // Cek Visibilitas Kitab Terpusat
+      if (!canUserSeeBookInList(book, { isAdmin, isPro, hasBookAccess })) {
+        return false;
       }
 
       const matchesSearch =

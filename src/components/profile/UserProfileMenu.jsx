@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLibrary } from '../../hooks/useLibrary';
+import { canUserSeeBookInList } from '../../utils/bookVisibility';
 import { ChevronDown } from 'lucide-react';
 
 import UserProfileDropdown from './UserProfileDropdown';
@@ -91,9 +92,10 @@ export const UserProfileMenu = () => {
     const rawAvatar = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
     const avatarUrl = !imgError && rawAvatar ? rawAvatar : null;
 
+    const visibleBooks = books.filter(b => canUserSeeBookInList(b, { isAdmin, isPro, hasBookAccess }));
     const accessibleBooksCount = isPro 
-        ? books.length 
-        : books.filter(b => hasBookAccess ? hasBookAccess(b.slug, b.isFree) : false).length;
+        ? visibleBooks.length 
+        : visibleBooks.filter(b => hasBookAccess ? hasBookAccess(b.slug, b.isFree) : false).length;
 
     const hasPhoneNumber = Boolean(profile?.phone_number && String(profile.phone_number).trim().length > 0);
 

@@ -7,22 +7,28 @@ import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import { 
-    BookOpen, ChevronDown, ChevronRight, ChevronLeft, Library, ArrowLeft, Layers, 
-    Lock, LockOpen, Search, X, Clock 
+import {
+    BookOpen, ChevronDown, ChevronRight, ChevronLeft, Library, ArrowLeft, Layers,
+    Lock, LockOpen, Search, X, Clock
 } from 'lucide-react';
 import { AnimatedListSwitchButton, AnimatedChevronSwitchButton } from '../components/ui/ListFormatIcons';
+import { canUserSeeBookInList, canUserAccessBookContent } from '../utils/bookVisibility';
+import BookAccessRestricted from '../components/book/BookAccessRestricted';
 
 const DaftarIsiPage = () => {
     const { bookSlug: paramSlug } = useParams();
     const navigate = useNavigate();
     const { books } = useLibrary();
-    const { hasBookAccess } = useAuth();
+    const { hasBookAccess, isAdmin, isPro, refreshUserData } = useAuth();
     const { settings, updateSettings, getLastRead } = useContext(AppContext);
     const [languageMode, setLanguageMode] = useLocalStorage('kutub_titleLanguageMode', 'latin');
 
-    const [activeSlug, setActiveSlug] = useState(paramSlug || books[0]?.slug || 'matan-taqrib');
-    const { allChapters: rawChapters, currentBook } = useBookData(activeSlug);
+    const visibleBooks = useMemo(() => {
+        return (books || []).filter(b => canUserSeeBookInList(b, { isAdmin, isPro, hasBookAccess }));
+    }, [books, isAdmin, isPro, hasBookAccess]);
+
+    const activeSlug = paramSlug || visibleBooks[0]?.slug || 'matan-taqrib';
+    const { allChapters: rawChapters, currentBook, isLoading: isBookLoading, refreshBookData } = useBookData(activeSlug);
     const allChapters = React.useMemo(() => {
         return computeChapterNumbers(rawChapters);
     }, [rawChapters]);
@@ -31,6 +37,12 @@ const DaftarIsiPage = () => {
 
     const hasAccess = hasBookAccess(activeSlug, currentBook?.isFree);
     const lastRead = getLastRead ? getLastRead(activeSlug) : null;
+
+    // Proteksi Hak Akses & Visibilitas Daftar Isi Kitab
+    const accessCheck = useMemo(() => {
+        if (isBookLoading) return { allowed: true, reason: null };
+        return canUserAccessBookContent(currentBook, { isAdmin, isPro, hasBookAccess });
+    }, [currentBook, isAdmin, isPro, hasBookAccess, isBookLoading]);
 
     // Auto-scroll ke bab terakhir dibaca saat halaman daftar isi pertama kali dibuka
     const hasInitialScrolledRef = React.useRef(false);
@@ -117,6 +129,37 @@ const DaftarIsiPage = () => {
         setCollapsedGroups(newCollapsed);
     };
 
+    if (isBookLoading) {
+        return (
+            <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-3">
+                <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs text-muted-foreground font-medium">Memuat daftar isi...</p>
+            </div>
+        );
+    }
+
+    // Jika kitab disembunyikan atau khusus pelanggan tanpa akses, tampilkan layar proteksi
+    if (!accessCheck.allowed) {
+        return (
+            <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8">
+                <div className="flex items-center justify-between">
+                    <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-primary transition-colors bg-card px-3 py-2 rounded-xl border border-border shadow-sm">
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>Kembali ke Perpustakaan</span>
+                    </Link>
+                </div>
+                <BookAccessRestricted
+                    book={currentBook}
+                    reason={accessCheck.reason}
+                    onOrderSuccess={() => {
+                        if (refreshUserData) refreshUserData();
+                        if (refreshBookData) refreshBookData();
+                    }}
+                />
+            </div>
+        );
+    }
+
     return (
         <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8">
             {/* Top Navigation */}
@@ -152,11 +195,10 @@ const DaftarIsiPage = () => {
                                 setSearchQuery('');
                                 navigate(`/book/${b.slug}/daftar-isi`, { replace: true });
                             }}
-                            className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border flex items-center gap-2 ${
-                                activeSlug === b.slug
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border flex items-center gap-2 ${activeSlug === b.slug
                                     ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                                     : 'bg-card text-foreground/80 border-border hover:bg-muted'
-                            }`}
+                                }`}
                         >
                             <Layers className="w-3.5 h-3.5" />
                             <span>{b.title}</span>
@@ -262,22 +304,20 @@ const DaftarIsiPage = () => {
                             <button
                                 onClick={() => setLanguageMode('latin')}
                                 title="Tampilkan Bahasa Indonesia (Latin)"
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all ${
-                                    languageMode === 'latin'
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all ${languageMode === 'latin'
                                         ? 'bg-background shadow-xs text-foreground'
                                         : 'text-muted-foreground hover:text-foreground'
-                                }`}
+                                    }`}
                             >
                                 A
                             </button>
                             <button
                                 onClick={() => setLanguageMode('arabic')}
                                 title="Tampilkan Versi Arab"
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-arabic transition-all ${
-                                    languageMode === 'arabic'
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-arabic transition-all ${languageMode === 'arabic'
                                         ? 'bg-background shadow-xs text-foreground font-bold'
                                         : 'text-muted-foreground hover:text-foreground'
-                                }`}
+                                    }`}
                             >
                                 ع
                             </button>
@@ -303,9 +343,9 @@ const DaftarIsiPage = () => {
                             />
                         )}
 
-                        <span className="text-xs text-muted-foreground font-medium px-1">
+                        {/* <span className="text-xs text-muted-foreground font-medium px-1">
                             {filteredChapters.length} Bab
-                        </span>
+                        </span> */}
                     </div>
                 </div>
 
@@ -356,18 +396,17 @@ const DaftarIsiPage = () => {
                             const displayTitle = languageMode === 'arabic' ? arabicDisplayTitle : latinDisplayTitle;
 
                             return (
-                                <div 
-                                    key={chapter.id || chapter.title || index} 
+                                <div
+                                    key={chapter.id || chapter.title || index}
                                     id={`toc-item-${chapterId}`}
-                                    className={`w-full flex items-center rounded-xl transition-all ${
-                                        isLastReadChapter
+                                    className={`w-full flex items-center rounded-xl transition-all ${isLastReadChapter
                                             ? 'bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/20'
-                                            : isSubChapter 
+                                            : isSubChapter
                                                 ? (languageMode === 'arabic'
                                                     ? 'pr-4 sm:pr-8 border-r-2 border-primary/25 mr-2 sm:mr-4 bg-muted/15 border-transparent'
                                                     : 'pl-4 sm:pl-8 border-l-2 border-primary/25 ml-2 sm:ml-4 bg-muted/15 border-transparent')
                                                 : 'bg-muted/30 border-transparent'
-                                    } hover:bg-muted/60 border hover:border-border`}
+                                        } hover:bg-muted/60 border hover:border-border`}
                                     dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
                                 >
                                     <button
@@ -376,12 +415,11 @@ const DaftarIsiPage = () => {
                                         dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                                            <span 
-                                                className={`line-clamp-2 leading-relaxed ${
-                                                    languageMode === 'arabic'
+                                            <span
+                                                className={`line-clamp-2 leading-relaxed ${languageMode === 'arabic'
                                                         ? `font-arabic text-primary group-hover:text-primary/80 ${isSubChapter ? 'text-base sm:text-lg' : 'text-lg sm:text-xl font-bold'}`
                                                         : `text-foreground/90 group-hover:text-foreground ${isSubChapter ? 'text-xs sm:text-sm font-medium' : 'text-sm sm:text-base font-semibold'}`
-                                                }`}
+                                                    }`}
                                             >
                                                 {displayTitle}
                                             </span>
@@ -391,7 +429,7 @@ const DaftarIsiPage = () => {
                                         <div className="flex items-center gap-2 flex-shrink-0">
                                             {isChapterPremium ? (
                                                 hasAccess ? (
-                                                    <div 
+                                                    <div
                                                         className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                                                         title="Akses Terbuka"
                                                     >
@@ -399,7 +437,7 @@ const DaftarIsiPage = () => {
                                                         <span className="hidden sm:inline">Terbuka</span>
                                                     </div>
                                                 ) : (
-                                                    <div 
+                                                    <div
                                                         className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-xs"
                                                         title="Bab Premium - Perlu akses kitab"
                                                     >
@@ -408,7 +446,7 @@ const DaftarIsiPage = () => {
                                                     </div>
                                                 )
                                             ) : (
-                                                <div 
+                                                <div
                                                     className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
                                                     title="Bab Gratis"
                                                 >

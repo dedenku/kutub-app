@@ -6,6 +6,7 @@ import { useLibrary } from '../../hooks/useLibrary';
 import { AppContext } from '../../contexts/AppContext';
 import { formatArabicNumerals } from '../../lib/utils';
 import { getBookPricing, formatRupiah } from '../../utils/pricing';
+import { canUserSeeBookInList } from '../../utils/bookVisibility';
 import { appConfig } from '../../config/app-config';
 import {
     X, BookOpen, Crown, Clock, CheckCircle2, AlertTriangle, 
@@ -119,7 +120,7 @@ const RentalDigitalCountdown = ({ expiresAt }) => {
 
 const UserBooksModal = ({ isOpen, onClose }) => {
     const navigate = useNavigate();
-    const { user, profile, isPro, userPurchases, hasBookAccess } = useAuth();
+    const { user, profile, isPro, isAdmin, userPurchases, hasBookAccess } = useAuth();
     const { books } = useLibrary();
     const { settings } = useContext(AppContext) || {};
 
@@ -152,8 +153,10 @@ const UserBooksModal = ({ isOpen, onClose }) => {
     const isProPermanent = Boolean(isPro && !profile?.pro_expires_at);
     const vipExpiresAt = profile?.pro_expires_at ? new Date(profile.pro_expires_at) : null;
 
+    const visibleBooks = (books || []).filter(b => canUserSeeBookInList(b, { isAdmin, isPro, hasBookAccess }));
+
     // Map each book with its access status
-    const allBookStatuses = books.map(book => {
+    const allBookStatuses = visibleBooks.map(book => {
         const purchase = (userPurchases || []).find(p => p.book_slug === book.slug);
         const isFree = Boolean(book.isFree);
         const hasIndividualLifetime = Boolean(purchase && !purchase.expires_at);

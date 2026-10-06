@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDialog } from '../contexts/DialogContext';
 import { formatRupiah, getVIPPlan, getVIPPlans } from '../utils/pricing';
 import { fetchAppSettings } from '../utils/adminService';
+import { canUserSeeBookInList } from '../utils/bookVisibility';
 
 import { 
     CatalogHero, 
@@ -33,13 +34,8 @@ const CatalogPage = () => {
 
     // Filter buku berdasarkan visibilitas, pencarian, dan fan
     const filteredBooks = books.filter(book => {
-        const isHidden = book.visibility === 'hidden' || book.isVisible === false;
-        if (isHidden && !isAdmin) return false;
-
-        const isSubscribersOnly = book.visibility === 'subscribers_only';
-        if (isSubscribersOnly && !isAdmin) {
-            const hasAccess = isPro || (hasBookAccess && hasBookAccess(book.slug, book.isFree));
-            if (!hasAccess) return false;
+        if (!canUserSeeBookInList(book, { isAdmin, isPro, hasBookAccess })) {
+            return false;
         }
 
         const matchesSearch = 

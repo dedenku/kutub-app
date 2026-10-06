@@ -14,7 +14,9 @@ export const useBookData = (bookSlug) => {
         titleArabic: '',
         fan: 'Kitab Kuning',
         storage: 'supabase',
-        isRemote: true
+        isRemote: true,
+        isVisible: true,
+        visibility: 'public'
     });
 
     const [remoteChapters, setRemoteChapters] = useState([]);
@@ -44,6 +46,8 @@ export const useBookData = (bookSlug) => {
                         isFree: Boolean(bookData.is_free),
                         isRentalOnly: Boolean(bookData.is_rental_only),
                         isComingSoon: Boolean(bookData.is_coming_soon),
+                        isVisible: bookData.is_visible !== false,
+                        visibility: bookData.visibility || (bookData.is_visible === false ? 'hidden' : 'public'),
                         releaseInfo: bookData.release_info || '',
                         releaseDate: bookData.release_date || undefined,
                         totalChapters: bookData.total_chapters || 0,

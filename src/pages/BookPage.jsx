@@ -33,16 +33,22 @@ import LockedChapterCard from '../components/learning/LockedChapterCard';
 import { useAuth } from '../contexts/AuthContext';
 import { Lock, LockOpen, ShieldCheck, Zap } from 'lucide-react';
 import RentalCountdownWidget from '../components/learning/RentalCountdownWidget';
-
-
+import { canUserSeeBookInList, canUserAccessBookContent } from '../utils/bookVisibility';
+import BookAccessRestricted from '../components/book/BookAccessRestricted';
 
 // Komponen Daftar Isi per Kitab
 const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapterTitle, languageMode, setLanguageMode, books, onSelectBook, hasAccess, rentalStatus }) => {
     const { settings, updateSettings } = useContext(AppContext);
+    const { isAdmin, isPro, hasBookAccess: checkBookAccess } = useAuth();
     const [expandedGroups, setExpandedGroups] = useState({});
     const [isBookSelectorOpen, setIsBookSelectorOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const activeItemRef = useRef(null);
+
+    // Filter daftar kitab agar hanya menampilkan kitab yang diizinkan untuk pengguna saat ini
+    const visibleBooks = useMemo(() => {
+        return (books || []).filter(b => canUserSeeBookInList(b, { isAdmin, isPro, hasBookAccess: checkBookAccess }));
+    }, [books, isAdmin, isPro, checkBookAccess]);
 
     // Expand active group when active chapter changes
     useEffect(() => {
@@ -130,7 +136,7 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                 </Link>
 
                 {/* Quick Book Selector Dropdown */}
-                {books && books.length > 1 && (
+                {visibleBooks && visibleBooks.length > 1 && (
                     <div className="relative">
                         <button
                             onClick={() => setIsBookSelectorOpen(!isBookSelectorOpen)}
@@ -142,7 +148,7 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
 
                         {isBookSelectorOpen && (
                             <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border shadow-xl rounded-xl z-50 p-1.5 space-y-1 animate-in fade-in zoom-in-95">
-                                {books.map(b => (
+                                {visibleBooks.map(b => (
                                     <button
                                         key={b.slug}
                                         onClick={() => {
@@ -356,17 +362,22 @@ const BookPage = ({ setSliderState }) => {
     const isTutorial = searchParams.get('startTutorial') === 'true';
     const tutorialChapter = searchParams.get('tutorialChapter') || appConfig.tutorial?.chapterFile || '1-mukadimah.json';
 
-    const { user } = useAuth();
+    const { user, isAdmin, isPro, hasBookAccess, getRentalStatus, refreshUserData } = useAuth();
 
-    const { allChapters: rawChapters, currentBook, bookSlug: activeBookSlug } = useBookData(bookSlug);
+    const { allChapters: rawChapters, currentBook, bookSlug: activeBookSlug, isLoading: isBookLoading, refreshBookData } = useBookData(bookSlug);
     const allChapters = React.useMemo(() => {
         return computeChapterNumbers(rawChapters);
     }, [rawChapters]);
     const { books } = useLibrary();
     const { settings, updateSettings, resetSettings, saveLastRead, getLastRead } = useContext(AppContext);
-    const { hasBookAccess, isPro, getRentalStatus } = useAuth();
     const rentalStatus = getRentalStatus(activeBookSlug);
     const hasAccess = hasBookAccess(activeBookSlug, currentBook?.isFree);
+
+    // Proteksi Hak Akses & Visibilitas Kitab
+    const accessCheck = useMemo(() => {
+        if (isBookLoading) return { allowed: true, reason: null };
+        return canUserAccessBookContent(currentBook, { isAdmin, isPro, hasBookAccess });
+    }, [currentBook, isAdmin, isPro, hasBookAccess, isBookLoading]);
 
     const [showFullTranslation, setShowFullTranslation] = useLocalStorage('kutub_showFullTranslation', false);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -648,6 +659,29 @@ const BookPage = ({ setSliderState }) => {
                 lessonData={chapterToUse}
                 setSliderState={setSliderState}
                 onExit={() => updateSettings({ isTasykilMode: false })}
+            />
+        );
+    }
+
+    if (isBookLoading) {
+        return (
+            <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-3">
+                <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs text-muted-foreground font-medium">Memuat kitab...</p>
+            </div>
+        );
+    }
+
+    // Jika kitab disembunyikan (hidden) atau khusus pelanggan tanpa akses, tolak akses dan tampilkan layar proteksi
+    if (!accessCheck.allowed) {
+        return (
+            <BookAccessRestricted
+                book={currentBook}
+                reason={accessCheck.reason}
+                onOrderSuccess={() => {
+                    if (refreshUserData) refreshUserData();
+                    if (refreshBookData) refreshBookData();
+                }}
             />
         );
     }
