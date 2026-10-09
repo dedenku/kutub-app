@@ -88,6 +88,7 @@ export const useAdminRole = () => {
     const canManageTeam = isSuperAdmin;
     const canManageSettings = isSuperAdmin;
     const canViewFinance = isSuperAdmin;
+    const canManageBlog = isSuperAdmin || isAdminStudio || Boolean(adminData?.can_manage_blog);
 
     return {
         adminUser: adminData,
@@ -103,6 +104,7 @@ export const useAdminRole = () => {
         canManageTeam,
         canManageSettings,
         canViewFinance,
+        canManageBlog,
         loading: (authLoading || loading) && !adminData,
         error,
         refreshRole: () => checkAdminStatus(false)

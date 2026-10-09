@@ -42,6 +42,10 @@ const AdminAccessPage = React.lazy(() => import('./pages/admin/AdminAccessPage')
 const AdminAuditLogPage = React.lazy(() => import('./pages/admin/AdminAuditLogPage'));
 const AdminTeamPage = React.lazy(() => import('./pages/admin/AdminTeamPage'));
 const AdminGuidesPage = React.lazy(() => import('./pages/admin/AdminGuidesPage'));
+const BlogListPage = React.lazy(() => import('./pages/blog/BlogListPage'));
+const BlogPostPage = React.lazy(() => import('./pages/blog/BlogPostPage'));
+const AdminBlogPage = React.lazy(() => import('./pages/admin/AdminBlogPage'));
+const AdminBlogEditorPage = React.lazy(() => import('./pages/admin/AdminBlogEditorPage'));
 
 function App() {
   const [sliderState, setSliderState] = React.useState({ isOpen: false });
@@ -86,6 +90,8 @@ function App() {
                 <Route path="/book/:bookSlug" element={<BookPage setSliderState={setSliderState} />} />
                 <Route path="/book" element={<Navigate to="/book/matan-taqrib" replace />} />
                 <Route path="/rumus-logat" element={<RumuzLogatPage />} />
+                <Route path="/blog" element={<BlogListPage />} />
+                <Route path="/blog/:slug" element={<BlogPostPage />} />
 
                 {/* Rute Studio Redaksi Kitab */}
                 <Route path="/studio" element={<AdminRoute><StudioPage /></AdminRoute>} />
@@ -113,6 +119,9 @@ function App() {
                   <Route path="reports" element={<AdminReportsPage />} />
                   <Route path="settings" element={<AdminSettingsPage />} />
                   <Route path="books" element={<AdminBooksPage />} />
+                  <Route path="blog" element={<RequireRole requiredCapability="blog"><AdminBlogPage /></RequireRole>} />
+                  <Route path="blog/new" element={<RequireRole requiredCapability="blog"><AdminBlogEditorPage /></RequireRole>} />
+                  <Route path="blog/edit/:id" element={<RequireRole requiredCapability="blog"><AdminBlogEditorPage /></RequireRole>} />
                   <Route path="access" element={<AdminAccessPage />} />
                   <Route path="guides" element={<AdminGuidesPage />} />
                   <Route path="audit" element={<AdminAuditLogPage />} />
