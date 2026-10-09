@@ -90,12 +90,31 @@ const TermsOfServicePage = () => {
               <div className="p-4 rounded-2xl bg-card border border-border space-y-2">
                 <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Akses Penuh Selamanya (Lifetime)</span>
+                  <span>Akses Penuh Selamanya (Lifetime Access)</span>
                 </h3>
                 <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
-                  Memberikan hak akses tanpa batas waktu (*lifetime access*) pada kitab yang dibeli selama platform {appConfig.appName} beroperasi dan tersedia untuk umum.
+                  Memberikan hak akses tanpa batas waktu (<em>lifetime access</em>) pada kitab yang dibeli <strong>selama masa hidup operasional platform {appConfig.appName} (lifetime of the service)</strong> beroperasi dan tersedia untuk umum, bukan seumur hidup biologis pengguna.
                 </p>
               </div>
+            </div>
+
+            {/* Klausul Penyesuaian Model Monetisasi & Open Access */}
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 space-y-2 text-xs sm:text-sm">
+              <h3 className="font-bold text-primary flex items-center gap-1.5 text-xs">
+                <Scale className="w-4 h-4 text-primary" />
+                <span>Hak Penyesuaian Model Monetisasi & Akses Terbuka (Open Access)</span>
+              </h3>
+              <ul className="space-y-1.5 list-disc list-inside text-foreground/85 leading-relaxed text-xs">
+                <li>
+                  <strong>Perubahan Gratis ke Berbayar:</strong> Pengembang berhak sewaktu-waktu meninjau dan mengubah materi/kitab yang semula berstatus gratis menjadi berbayar (misalnya untuk edisi lengkap, pembaruan syarah, atau penyesuaian biaya operasional) tanpa tuntutan ganti rugi dari pengguna non-berbayar terdahulu.
+                </li>
+                <li>
+                  <strong>Perubahan Berbayar ke Terbuka (Open Access / Wakaf Digital):</strong> Pengembang berhak sewaktu-waktu menjadikan kitab yang semula berbayar menjadi gratis dan terbuka untuk umum (misalnya karena program wakaf donatur, sponsor literasi santri, atau kemaslahatan dakwah).
+                </li>
+                <li>
+                  <strong>Penegasan Tanpa Refund Atas Pembukaan Akses:</strong> Pengguna yang sebelumnya telah membeli kitab berbayar <strong>tidak berhak menuntut pengembalian dana (refund), kompensasi tunai, maupun diskon pengganti</strong> apabila kitab tersebut kelak dibuka menjadi akses gratis untuk umum. Pembayaran terdahulu diakui sebagai hak akses eksklusif lebih awal (<em>early premium access</em>) dan kontribusi pembiayaan digitalisasi saat itu.
+                </li>
+              </ul>
             </div>
 
             <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-1.5 text-xs">
@@ -103,7 +122,7 @@ const TermsOfServicePage = () => {
                 Kebijakan Pengembalian Dana (No-Refund Policy):
               </p>
               <p className="text-amber-700/90 dark:text-amber-400 leading-relaxed">
-                Mengingat produk yang kami sediakan adalah konten digital interaktif yang dapat langsung diakses seketika setelah pembayaran/konfirmasi berhasil, seluruh transaksi bersifat final dan <strong>tidak dapat dibatalkan atau dikembalikan (*non-refundable*)</strong>, kecuali terbukti terjadi kendala teknis kegagalan aktivasi permanen dari pihak server kami.
+                Mengingat produk yang kami sediakan adalah konten digital interaktif yang dapat langsung diakses seketika setelah pembayaran/konfirmasi berhasil, seluruh transaksi bersifat final dan <strong>tidak dapat dibatalkan atau dikembalikan (<em>non-refundable</em>)</strong>, kecuali terbukti terjadi kendala teknis kegagalan aktivasi permanen dari pihak server kami.
               </p>
             </div>
           </div>
@@ -118,22 +137,38 @@ const TermsOfServicePage = () => {
               Dalam menggunakan platform {appConfig.appName}, Anda setuju untuk TIDAK:
             </p>
             <ul className="text-xs text-muted-foreground space-y-1.5 pl-6 list-disc">
-              <li>Melakukan rekayasa balik (*reverse engineering*), dekompilasi, atau mencoba membongkar kode sumber aplikasi.</li>
+              <li>Melakukan rekayasa balik (<em>reverse engineering</em>), dekompilasi, atau mencoba membongkar kode sumber aplikasi.</li>
               <li>Menggunakan bot, scraper, atau perangkat lunak otomatis untuk menyalin isi basis data kitab, rumuz logat, atau terjemahan.</li>
               <li>Mencoba meretas, memintas sistem otorisasi Row Level Security (RLS), atau merusak infrastruktur server.</li>
               <li>Menghapus atau memanipulasi tanda hak cipta, merek dagang, atau watermark kepemilikan platform.</li>
             </ul>
           </div>
 
-          {/* Section 4 */}
+          {/* Section 4: Penghentian Layanan Permanen (Sunsetting) & Batasan Tanggung Jawab */}
           <div className="pt-2 space-y-3">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Scale className="w-5 h-5 text-primary" />
-              <span>4. Batasan Tanggung Jawab & Jaminan Layanan (Disclaimer)</span>
+              <span>4. Penghentian Layanan Permanen (Sunsetting) & Batasan Tanggung Jawab</span>
             </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Layanan disediakan berdasarkan prinsip <em>"sebagaimana adanya" (as-is)</em> dan <em>"sebagaimana tersedia" (as-available)</em>. Meskipun tim pengembang berupaya maksimal menjaga ketersediaan layanan 24/7 dan ketepatan materi naskah, kami tidak menjamin bahwa layanan akan bebas dari interupsi pemeliharaan rutin jaringan atau kegagalan koneksi internet pihak ketiga di luar kendali kami.
-            </p>
+            <div className="space-y-2.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              <p>
+                Layanan disediakan berdasarkan prinsip <em>"sebagaimana adanya" (as-is)</em> dan <em>"sebagaimana tersedia" (as-available)</em>.
+              </p>
+              <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-2 text-xs">
+                <p className="font-bold text-foreground">Kebijakan Penutupan Permanen Platform (Discontinuation Policy):</p>
+                <ul className="space-y-1.5 list-disc list-inside text-foreground/80">
+                  <li>
+                    Pengembang berhak menghentikan, menonaktifkan, atau menutup platform {appConfig.appName} secara permanen sewaktu-waktu karena pertimbangan keberlanjutan operasional, kendala teknis, restrukturisasi, perubahan hukum, atau diskresi manajemen pengembang.
+                  </li>
+                  <li>
+                    <strong>Tanpa Kewajiban Kompensasi Finansial:</strong> Dalam hal platform ditutup secara permanen, pengguna (baik pengguna sewa berjangka maupun pembeli akses lifetime) <strong>tidak berhak menuntut ganti rugi uang tunai, kompensasi finansial, pengembalian dana, maupun klaim kerugian materiel/imateriel</strong> dalam bentuk apa pun kepada pengembang.
+                  </li>
+                  <li>
+                    <strong>Pemberitahuan Wajar (Advance Notice):</strong> Pengembang beritikad baik untuk memberikan pengumuman tertulis selambat-lambatnya <strong>30 (tiga puluh) hari kalender</strong> sebelum penutupan resmi melalui banner situs web atau pesan resmi, guna memberikan kesempatan pengguna menuntaskan proses belajarnya.
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
 
           {/* Section 5 */}
@@ -151,10 +186,10 @@ const TermsOfServicePage = () => {
           <div className="pt-2 space-y-3">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <HelpCircle className="w-5 h-5 text-primary" />
-              <span>6. Perubahan Ketentuan Layanan</span>
+              <span>6. Perubahan Ketentuan Layanan & Persetujuan Berkelanjutan</span>
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Pengelola berhak memperbarui atau memodifikasi Syarat & Ketentuan ini sewaktu-waktu. Pembaruan akan diberitahukan dengan memperbarui tanggal "Terakhir Diperbarui" pada halaman ini. Penggunaan berkelanjutan atas layanan setelah perubahan tersebut dianggap sebagai persetujuan Anda terhadap ketentuan baru.
+              Pengelola berhak memperbarui atau memodifikasi Syarat & Ketentuan ini sewaktu-waktu. Setiap pembaruan yang bersifat substansial dapat memicu permintaan konfirmasi persetujuan ulang (<em>Re-consent Agreement</em>) saat pengguna mengakses aplikasi. Penggunaan berkelanjutan atas layanan setelah perubahan tersebut dianggap sebagai persetujuan penuh Anda terhadap seluruh ketentuan yang berlaku.
             </p>
           </div>
         </div>

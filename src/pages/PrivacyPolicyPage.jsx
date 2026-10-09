@@ -34,7 +34,7 @@ const PrivacyPolicyPage = () => {
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Perlindungan Data Pribadi Pengguna • Terakhir Diperbarui: 29 September 2026
+              Perlindungan Data Pribadi Pengguna • Terakhir Diperbarui: 9 Oktober 2026
             </p>
           </div>
         </div>
@@ -59,7 +59,7 @@ const PrivacyPolicyPage = () => {
               Kami menerapkan prinsip minimisasi data (*data minimization*). Data yang diproses hanya data yang benar-benar esensial untuk pengoperasian platform:
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
               <div className="p-4 rounded-2xl bg-muted/40 border border-border/80">
                 <p className="font-bold text-foreground text-xs mb-1">Identitas Google Sign-In</p>
                 <p className="text-xs text-muted-foreground">
@@ -67,9 +67,18 @@ const PrivacyPolicyPage = () => {
                 </p>
               </div>
               <div className="p-4 rounded-2xl bg-muted/40 border border-border/80">
+                <p className="font-bold text-foreground text-xs mb-1 flex items-center gap-1">
+                  <span>Nomor WhatsApp</span>
+                  <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.2 rounded-full">Opsional</span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Nomor ponsel/WhatsApp yang Anda masukkan secara sukarela untuk konfirmasi transaksi pesanan dan komunikasi layanan bantuan.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-muted/40 border border-border/80">
                 <p className="font-bold text-foreground text-xs mb-1">Data Sesi Perangkat</p>
                 <p className="text-xs text-muted-foreground">
-                  Session Token acak dan identifikasi peramban (*User-Agent*) untuk penegakan keamanan 1 akun 1 perangkat aktif.
+                  Session Token acak dan identifikasi peramban (<em>User-Agent</em>) untuk penegakan keamanan 1 akun 1 perangkat aktif.
                 </p>
               </div>
               <div className="p-4 rounded-2xl bg-muted/40 border border-border/80">
@@ -92,6 +101,12 @@ const PrivacyPolicyPage = () => {
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                 <span>Memvalidasi dan membuka bab kitab yang Anda sewa atau beli secara real-time.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                <span>
+                  Mengirimkan notifikasi status verifikasi transaksi, aktivasi sewa kitab, serta konfirmasi bukti pembayaran melalui WhatsApp (jika Anda mencantumkan nomor ponsel secara sukarela).
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />

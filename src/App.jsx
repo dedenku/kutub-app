@@ -18,6 +18,7 @@ import DaftarIsiPage from './pages/DaftarIsiPage';
 import RumuzLogatPage from './pages/RumuzLogatPage';
 import BottomSlider from './components/ui/BottomSlider';
 import InstallPwaBanner from './components/ui/InstallPwaBanner';
+import TermsAgreementModal from './components/legal/TermsAgreementModal';
 import AdminRoute from './components/auth/AdminRoute';
 import OfflineIndicator from './components/ui/OfflineIndicator';
 import ScrollToTopButton from './components/ui/ScrollToTopButton';
@@ -148,6 +149,7 @@ function App() {
           </Suspense>
         </main>
         {!isStudioPage && !isAdminPage && !isErabPage && <Footer setSliderState={setSliderState} />}
+        <TermsAgreementModal />
         <OfflineIndicator />
         <InstallPwaBanner />
         <BottomSlider
