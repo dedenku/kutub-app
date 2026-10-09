@@ -1,0 +1,8 @@
+# Allow Googlebot and all search engines to crawl public pages
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /studio
+
+# Sitemap index
+Sitemap: https://sorogan.pphijaz.net/sitemap.xml
