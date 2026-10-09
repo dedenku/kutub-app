@@ -29,6 +29,7 @@ import RequireRole from './components/admin/RequireRole';
 import AdminLayout from './components/admin/AdminLayout';
 
 const StudioPage = React.lazy(() => import('./pages/studio/StudioPage'));
+const ErabPage = React.lazy(() => import('./pages/erab/ErabPage'));
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminOrdersPage = React.lazy(() => import('./pages/admin/AdminOrdersPage'));
 const AdminVouchersPage = React.lazy(() => import('./pages/admin/AdminVouchersPage'));
@@ -48,6 +49,7 @@ function App() {
   const location = useLocation();
   const isBookPage = location.pathname.startsWith('/book');
   const isStudioPage = location.pathname.startsWith('/studio');
+  const isErabPage = location.pathname.startsWith('/erab');
   const isAdminPage = location.pathname.startsWith('/admin');
 
   // Menyuntikkan Skrip Google Adsense secara Global jika diaktifkan di app-config.js
@@ -68,8 +70,8 @@ function App() {
   return (
     <div className={`font-sans`}>
       <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
-        {!isStudioPage && !isAdminPage && <Header />}
-        <main className={isStudioPage || isAdminPage ? "p-0" : isBookPage ? "pb-8" : "px-4 py-8"}>
+        {!isStudioPage && !isAdminPage && !isErabPage && <Header />}
+        <main className={isStudioPage || isAdminPage || isErabPage ? "p-0" : isBookPage ? "pb-8" : "px-4 py-8"}>
           <Suspense fallback={<div className="text-center py-12 text-muted-foreground font-semibold">Memuat Kitab...</div>}>
             <ScrollToTop>
               <Routes>
@@ -90,6 +92,9 @@ function App() {
                 <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
+
+                {/* Rute Penyusun I'rab Khusus Super Admin & Studio Editor */}
+                <Route path="/erab" element={<AdminRoute><ErabPage /></AdminRoute>} />
 
                 {/* Rute Portal Administrator Terpusat */}
                 <Route
@@ -133,7 +138,7 @@ function App() {
             </ScrollToTop>
           </Suspense>
         </main>
-        {!isStudioPage && !isAdminPage && <Footer setSliderState={setSliderState} />}
+        {!isStudioPage && !isAdminPage && !isErabPage && <Footer setSliderState={setSliderState} />}
         <OfflineIndicator />
         <InstallPwaBanner />
         <BottomSlider

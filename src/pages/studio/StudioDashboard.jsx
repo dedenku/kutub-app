@@ -1,7 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
     Plus,
     FileText,
+    ScrollText,
     Search,
     Edit3,
     Trash2,
@@ -439,6 +441,16 @@ const StudioDashboard = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                            {/* Tombol Alat I'rab */}
+                            <Link
+                                to="/erab"
+                                className="px-3.5 py-2 rounded-xl bg-card border border-emerald-500/30 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                                title="Alat Penyusun I'rab Baku Kalimat"
+                            >
+                                <ScrollText className="w-3.5 h-3.5" />
+                                <span>Alat I'rab (/erab)</span>
+                            </Link>
+
                             {/* Tombol Panduan Studio */}
                             <button
                                 type="button"

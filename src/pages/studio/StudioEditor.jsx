@@ -19,7 +19,8 @@ import {
     UserCheck,
     Lock,
     BookOpen,
-    FileText
+    FileText,
+    Loader2
 } from 'lucide-react';
 import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 import WordInspector from '../../components/studio/WordInspector';
@@ -468,6 +469,20 @@ const StudioEditor = ({
             item => item.pIndex === selectedWordLoc.pIndex && item.wIndex === selectedWordLoc.wIndex
         )
         : -1;
+
+    // Kata-kata sekitar untuk referensi ta'alluq & tabi' di inspector
+    const surroundingWords = React.useMemo(() => {
+        if (!selectedWordLoc || currentFlatIndex === -1) return [];
+        const start = Math.max(0, currentFlatIndex - 6);
+        const end = Math.min(flatWordList.length, currentFlatIndex + 7);
+        return flatWordList.slice(start, end)
+            .filter(item => item.pIndex === selectedWordLoc.pIndex && !(item.pIndex === selectedWordLoc.pIndex && item.wIndex === selectedWordLoc.wIndex))
+            .map(item => ({
+                text: (item.word.berharakat || item.word.gundul || '').trim(),
+                pilihan: item.word.erab_data?.pilihan || item.word.erab_data
+            }))
+            .filter(item => item.text);
+    }, [selectedWordLoc, currentFlatIndex, flatWordList]);
 
     const handleNavigateWord = (step) => {
         if (flatWordList.length === 0) return;
@@ -1063,6 +1078,7 @@ const StudioEditor = ({
                             onInsertTasykilBreak={handleInsertTasykilBreak}
                             totalWords={flatWordList.length}
                             wordIndexInChapter={currentFlatIndex}
+                            surroundingWords={surroundingWords}
                         />
                     </div>
                 )}

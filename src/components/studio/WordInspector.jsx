@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
     ScrollText, 
     Sparkles, 
@@ -12,11 +13,12 @@ import {
     Heading1, 
     Languages, 
     Scale, 
-    Eye,
-    Plus,
-    X,
-    CheckSquare
+    Eye, 
+    Plus, 
+    X, 
+    CheckSquare 
 } from 'lucide-react';
+import ErabComposerModal from './ErabComposerModal';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -135,7 +137,8 @@ const WordInspector = ({
     onNavigateNext,
     onJumpNextEmpty,
     onDeleteWord,
-    onInsertTasykilBreak
+    onInsertTasykilBreak,
+    surroundingWords = []
 }) => {
     // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format'
     const [inspectorTab, setInspectorTab] = useState('makna');
@@ -143,6 +146,7 @@ const WordInspector = ({
     const [previewShowGundul, setPreviewShowGundul] = useState(false);
     const [isSyairAccordionOpen, setIsSyairAccordionOpen] = useState(false);
     const [customOptionInput, setCustomOptionInput] = useState('');
+    const [isErabModalOpen, setIsErabModalOpen] = useState(false);
 
     if (!word || !selectedWordLoc) {
         return (
@@ -628,7 +632,7 @@ const WordInspector = ({
                             {parsedLogatList.map((lg, idx) => (
                                 <span
                                     key={idx}
-                                    className={'absolute ' + getLogatPositionClasses(lg.position) + ' px-1 py-0.2 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10'}
+                                    className={'absolute ' + getLogatPositionClasses(lg.position) + ' px-1 py-0.5 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10'}
                                     title={'Simbol: ' + lg.symbol + ' (' + lg.position + ')'}
                                 >
                                     {lg.symbol}
@@ -704,7 +708,7 @@ const WordInspector = ({
                         <div className="flex items-center gap-1">
                             <button
                                 type="button"
-                                onClick={() => onAddWord(pIndex, wIndex)}
+                                onClick={() => onAddWord(pIndex, wIndex, 'before')}
                                 className="px-2.5 py-1 bg-background hover:bg-muted border border-border rounded-xl text-[11px] font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 cursor-pointer"
                                 title="Tambah Kata di Depan (Kanan Arab)"
                             >
@@ -713,7 +717,7 @@ const WordInspector = ({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => onAddWord(pIndex, wIndex + 1)}
+                                onClick={() => onAddWord(pIndex, wIndex, 'after')}
                                 className="px-2.5 py-1 bg-background hover:bg-muted border border-border rounded-xl text-[11px] font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 cursor-pointer"
                                 title="Tambah Kata di Belakang (Kiri Arab)"
                             >
@@ -911,17 +915,56 @@ const WordInspector = ({
                         </div>
 
                         {/* Input I'rab & Kedudukan Nahwu */}
-                        <div>
-                            <label className="text-[11px] font-bold text-muted-foreground block mb-1">
-                                I'rab & Kedudukan Nahwu
-                            </label>
-                            <input
-                                type="text"
-                                value={word.irab || ''}
-                                onChange={(e) => onUpdateWord('irab', e.target.value)}
-                                placeholder="Contoh: Mubtada' marfu' bil dhammah..."
-                                className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            />
+                        <div className="space-y-2 pt-2 border-t border-border">
+                            <div className="flex items-center justify-between">
+                                <label className="text-[11px] font-bold text-muted-foreground">
+                                    I'rab & Kedudukan Nahwu
+                                </label>
+                                <Link
+                                    to="/erab"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[10px] text-primary hover:underline font-semibold"
+                                >
+                                    Buka Alat /erab ↗
+                                </Link>
+                            </div>
+
+                            {/* Tombol Utama: Penyusun I'rab Interaktif */}
+                            <button
+                                type="button"
+                                onClick={() => setIsErabModalOpen(true)}
+                                className="w-full py-2.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl text-xs font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                            >
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>{word.irab ? "Edit I'rab dengan Wizard" : "✨ Susun I'rab Baku Interaktif"}</span>
+                            </button>
+
+                            {word.irab ? (
+                                <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-right" dir="rtl">
+                                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300 font-bold block mb-1 font-sans text-left" dir="ltr">
+                                        Teks I'rab Aktif di Kitab:
+                                    </span>
+                                    <p className="font-arabic text-base font-bold text-foreground leading-relaxed">
+                                        {word.irab}
+                                    </p>
+                                </div>
+                            ) : null}
+
+                            {/* Input Manual Cadangan */}
+                            <div className="space-y-1">
+                                <span className="text-[10px] text-muted-foreground block font-medium">
+                                    Atau edit teks manual (Arab):
+                                </span>
+                                <input
+                                    type="text"
+                                    dir="rtl"
+                                    value={word.irab || ''}
+                                    onChange={(e) => onUpdateWord('irab', e.target.value)}
+                                    placeholder="مُبْتَدَأٌ مَرْفُوعٌ بِالضَّمَّةِ..."
+                                    className="w-full px-3.5 py-2 bg-background border border-border rounded-xl text-xs font-arabic font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-right"
+                                />
+                            </div>
                         </div>
                     </div>
                 )}
@@ -1343,6 +1386,20 @@ const WordInspector = ({
                     </div>
                 )}
             </div>
+
+            {/* Modal Penyusun I'rab Interaktif Terintegrasi */}
+            <ErabComposerModal
+                isOpen={isErabModalOpen}
+                onClose={() => setIsErabModalOpen(false)}
+                word={word}
+                availableTargetWords={surroundingWords}
+                onApply={(arabText, erabData) => {
+                    onUpdateWord({
+                        irab: arabText,
+                        erab_data: erabData
+                    });
+                }}
+            />
         </div>
     );
 };
