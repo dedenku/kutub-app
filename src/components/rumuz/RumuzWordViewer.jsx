@@ -114,17 +114,22 @@ export const RumuzWordUnit = ({ word }) => {
           const symbolDisplay = toArabicIndicDigits(cleanSymbol);
 
           if (isBracketed) {
+            const isSingleChar = cleanSymbol.length <= 2;
             return (
               <span
                 key={idx}
-                className="absolute whitespace-nowrap leading-none z-20 font-arabic text-primary bg-transparent border border-primary/50"
+                className="absolute whitespace-nowrap z-20 font-arabic text-primary bg-transparent border border-primary/50"
                 style={{
-                  minWidth: '1.2em',
-                  height: '1.2em',
-                  padding: '0 0.1em',
+                  width: isSingleChar ? '1.35em' : undefined,
+                  minWidth: '1.35em',
+                  height: '1.35em',
+                  aspectRatio: isSingleChar ? '1 / 1' : undefined,
+                  padding: isSingleChar ? '0' : '0 0.25em',
                   fontSize: `calc(${symbolScale} * 0.9)`,
                   borderRadius: '9999px',
                   borderWidth: '0.75px',
+                  borderColor: 'hsl(var(--primary) / 0.5)',
+                  backgroundColor: 'transparent',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -132,7 +137,7 @@ export const RumuzWordUnit = ({ word }) => {
                   ...getSimbolPositionStyle(logat.position, settings)
                 }}
               >
-                <span style={{ transform: 'translateY(0.04em)', display: 'inline-block', lineHeight: 1 }}>
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', lineHeight: 1 }}>
                   {symbolDisplay}
                 </span>
               </span>

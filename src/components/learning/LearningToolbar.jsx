@@ -1,7 +1,7 @@
 import { appConfig } from '../../config/app-config';
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  BookOpen, FileText, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw, 
+import {
+  BookOpen, FileText, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw,
   Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2
 } from 'lucide-react';
 
@@ -41,7 +41,13 @@ const LearningToolbar = ({
   // Check data availability
   const hasNgaLogatData = useMemo(() => {
     return lessonData?.textData?.some(paragraph =>
-      paragraph.some(wordData => wordData.simbol_logat && wordData.simbol_logat.length > 0)
+      Array.isArray(paragraph) && paragraph.some(wordData => {
+        const sl = wordData?.simbol_logat || wordData?.simbolLogat;
+        if (!sl) return false;
+        if (Array.isArray(sl)) return sl.length > 0;
+        if (typeof sl === 'string') return sl.trim().length > 0;
+        return false;
+      })
     );
   }, [lessonData]);
 
@@ -147,11 +153,10 @@ const LearningToolbar = ({
         <button
           type="button"
           onClick={() => setActiveTab('display')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 ${
-            activeTab === 'display'
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 ${activeTab === 'display'
               ? 'bg-background text-foreground shadow-sm border border-border/70'
               : 'text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <BookOpen className="w-3.5 h-3.5 text-primary" />
           <span>Tampilan</span>
@@ -159,11 +164,10 @@ const LearningToolbar = ({
         <button
           type="button"
           id="tour-practice-tab" onClick={() => setActiveTab('practice')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 relative ${
-            activeTab === 'practice'
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-semibold text-xs transition-all duration-200 relative ${activeTab === 'practice'
               ? 'bg-background text-foreground shadow-sm border border-border/70'
               : 'text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
           <span>Latihan</span>
@@ -192,11 +196,10 @@ const LearningToolbar = ({
                     showAllHarakat: newIsHarakat ? settings.showAllHarakat : false
                   });
                 }}
-                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
-                  settings.isHarakatMode
+                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${settings.isHarakatMode
                     ? 'bg-primary/10 border-primary text-primary shadow-xs'
                     : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-arabic text-sm">
@@ -220,11 +223,10 @@ const LearningToolbar = ({
                     showAllPegon: isPegon ? (newIsTrans ? settings.showAllTranslations : false) : false
                   });
                 }}
-                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
-                  settings.isTranslationMode
+                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${settings.isTranslationMode
                     ? 'bg-primary/10 border-primary text-primary shadow-xs'
                     : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs">
@@ -245,11 +247,10 @@ const LearningToolbar = ({
                       showAllNgaLogat: settings.isNgaLogatMode ? false : settings.showAllNgaLogat
                     });
                   }}
-                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
-                    settings.isNgaLogatMode
+                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${settings.isNgaLogatMode
                       ? 'bg-primary/10 border-primary text-primary shadow-xs'
                       : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-arabic text-sm">
@@ -266,11 +267,10 @@ const LearningToolbar = ({
                 <button
                   type="button"
                   onClick={() => setShowFullTranslation(prev => !prev)}
-                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
-                    showFullTranslation
+                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${showFullTranslation
                       ? 'bg-primary/10 border-primary text-primary shadow-xs'
                       : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs text-primary">
@@ -332,11 +332,10 @@ const LearningToolbar = ({
                     key={font.id}
                     type="button"
                     onClick={() => updateSettings({ arabicFontFamily: font.id })}
-                    className={`py-2 px-1 rounded-lg text-xs font-semibold transition-all duration-200 text-center truncate ${
-                      isSelected
+                    className={`py-2 px-1 rounded-lg text-xs font-semibold transition-all duration-200 text-center truncate ${isSelected
                         ? 'bg-background text-primary shadow-xs font-bold border border-border'
                         : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
-                    }`}
+                      }`}
                     title={font.name + ' (' + font.label + ')'}
                   >
                     {font.name}
@@ -502,13 +501,12 @@ const LearningToolbar = ({
                         showAllPegon: isPegon ? settings.showAllTranslations : false
                       });
                     }}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 ${
-                      isSelected
+                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 ${isSelected
                         ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
                         : isAvailable
-                        ? 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium'
-                        : 'bg-muted/30 border-border/30 text-muted-foreground/40 cursor-not-allowed'
-                    }`}
+                          ? 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium'
+                          : 'bg-muted/30 border-border/30 text-muted-foreground/40 cursor-not-allowed'
+                      }`}
                   >
                     <span className="truncate">{lang.name}</span>
                     <span className="text-[10px] opacity-70 font-mono">
@@ -580,7 +578,7 @@ const LearningToolbar = ({
                 </label>
 
                 {/* Tampilkan Terjemah Lengkap */}
-                {hasFullTranslation && (
+                {/* {hasFullTranslation && (
                   <label className="flex items-center justify-between cursor-pointer">
                     <span className="text-xs text-foreground">Buka Terjemah Lengkap</span>
                     <input
@@ -590,7 +588,7 @@ const LearningToolbar = ({
                       className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
                     />
                   </label>
-                )}
+                )} */}
 
                 {/* Tampilkan Semua Terjemah */}
                 <label className="flex items-center justify-between cursor-pointer">

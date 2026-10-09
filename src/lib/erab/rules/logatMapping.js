@@ -41,8 +41,14 @@ export const POSITIONAL_LOGAT_MAP = {
 };
 
 export const LOGAT_TO_ERAB_MAP = {
-    // Marfu'at
+    // Marfu'at (Latin & Arab)
     'U.': {
+        kedudukanId: 'mubtada',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Mubtada\' (Marfu\')'
+    },
+    'م': {
         kedudukanId: 'mubtada',
         jenisId: 'isim_murab',
         statusId: 'rafa',
@@ -54,7 +60,19 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'rafa',
         label: 'Khabar Mubtada\' (Marfu\')'
     },
+    'خ': {
+        kedudukanId: 'khabar',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Khabar Mubtada\' (Marfu\')'
+    },
     'U?': {
+        kedudukanId: 'fail',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Fa\'il (Marfu\')'
+    },
+    'ف': {
         kedudukanId: 'fail',
         jenisId: 'isim_murab',
         statusId: 'rafa',
@@ -66,9 +84,33 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'rafa',
         label: 'Na\'ibul Fa\'il (Marfu\')'
     },
+    'نف': {
+        kedudukanId: 'naibul_fail',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Na\'ibul Fa\'il (Marfu\')'
+    },
+    'فا': {
+        kedudukanId: 'ismu_kana',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Isim Kaana (Marfu\')'
+    },
+    'خإ': {
+        kedudukanId: 'khabaru_inna',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Khabar Inna (Marfu\')'
+    },
 
-    // Manshubat
+    // Manshubat (Latin & Arab)
     'E': {
+        kedudukanId: 'maful_bih',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Maf\'ul Bih (Manshub)'
+    },
+    'مف': {
         kedudukanId: 'maful_bih',
         jenisId: 'isim_murab',
         statusId: 'nashab',
@@ -80,7 +122,25 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'nashab',
         label: 'Hal (Manshub)'
     },
+    'حا': {
+        kedudukanId: 'hal',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Hal (Manshub)'
+    },
+    'ح': {
+        kedudukanId: 'hal',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Hal (Manshub)'
+    },
     'T': {
+        kedudukanId: 'tamyiz',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Tamyiz (Manshub)'
+    },
+    'تم': {
         kedudukanId: 'tamyiz',
         jenisId: 'isim_murab',
         statusId: 'nashab',
@@ -92,15 +152,51 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'nashab',
         label: 'Zharf / Maf\'ul Fih (Manshub)'
     },
+    'ظ': {
+        kedudukanId: 'zharf_zaman',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Zharf / Maf\'ul Fih (Manshub)'
+    },
     'M': {
         kedudukanId: 'maful_muthlaq',
         jenisId: 'isim_murab',
         statusId: 'nashab',
         label: 'Maf\'ul Muthlaq (Manshub)'
     },
+    'مط': {
+        kedudukanId: 'maful_muthlaq',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Maf\'ul Muthlaq (Manshub)'
+    },
+    'مل': {
+        kedudukanId: 'maful_liahlih',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Maf\'ul Li Ajlih (Manshub)'
+    },
+    'خا': {
+        kedudukanId: 'khabaru_kana',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Khabar Kaana (Manshub)'
+    },
+    'فإ': {
+        kedudukanId: 'ismu_inna',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: 'Isim Inna (Manshub)'
+    },
 
-    // Majrurat & Majzumat
+    // Majrurat & Majzumat (Latin & Arab)
     'I': {
+        kedudukanId: 'mudhaf_ilaih',
+        jenisId: 'isim_murab',
+        statusId: 'jar',
+        label: 'Mudhaf Ilaih (Majrur)'
+    },
+    'إ': {
         kedudukanId: 'mudhaf_ilaih',
         jenisId: 'isim_murab',
         statusId: 'jar',
@@ -112,15 +208,33 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'jar',
         label: 'Majrur bil Harf (Majrur)'
     },
+    'جر': {
+        kedudukanId: 'majrur_bil_harf',
+        jenisId: 'isim_murab',
+        statusId: 'jar',
+        label: 'Majrur bil Harf (Majrur)'
+    },
     'Jz': {
         kedudukanId: 'mudhari_majzum',
         jenisId: 'fiil_mudhari_murab',
         statusId: 'jazm',
         label: 'Fi\'il Mudhari\' Majzum'
     },
+    'جز': {
+        kedudukanId: 'mudhari_majzum',
+        jenisId: 'fiil_mudhari_murab',
+        statusId: 'jazm',
+        label: 'Fi\'il Mudhari\' Majzum'
+    },
 
-    // Tawabi'
+    // Tawabi' (Latin & Arab)
     'N': {
+        kedudukanId: 'tabi_marfu_naat',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Na\'at / Sifat'
+    },
+    'ن': {
         kedudukanId: 'tabi_marfu_naat',
         jenisId: 'isim_murab',
         statusId: 'rafa',
@@ -132,13 +246,37 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'rafa',
         label: 'Ma\'thuf / \'Athaf'
     },
+    'ع': {
+        kedudukanId: 'tabi_marfu_athaf',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Ma\'thuf / \'Athaf'
+    },
+    'با': {
+        kedudukanId: 'tabi_marfu_athaf',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: '\'Athaf Bayan'
+    },
     'Tk': {
         kedudukanId: 'tabi_marfu_taukid',
         jenisId: 'isim_murab',
         statusId: 'rafa',
         label: 'Taukid'
     },
+    'تك': {
+        kedudukanId: 'tabi_marfu_taukid',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Taukid'
+    },
     'B': {
+        kedudukanId: 'tabi_marfu_badal',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        label: 'Badal'
+    },
+    'بد': {
         kedudukanId: 'tabi_marfu_badal',
         jenisId: 'isim_murab',
         statusId: 'rafa',
@@ -186,24 +324,29 @@ export function getSuggestionFromLogat(rawSimbolLogat) {
     if (!tokens || tokens.length === 0) return null;
 
     for (const token of tokens) {
+        const cleanSymbol = (token.symbol || '').replace(/^\[|\]$/g, '').trim();
+
         // 1. Cek kecocokan berbasis posisi spesifik jika tersedia
         if (token.position) {
             const posKey = `${token.position}:${token.symbol}`;
-            if (POSITIONAL_LOGAT_MAP[posKey]) {
+            const cleanPosKey = `${token.position}:${cleanSymbol}`;
+            const matchedPos = POSITIONAL_LOGAT_MAP[posKey] || POSITIONAL_LOGAT_MAP[cleanPosKey];
+            if (matchedPos) {
                 return {
                     simbol: token.symbol,
                     position: token.position,
-                    ...POSITIONAL_LOGAT_MAP[posKey]
+                    ...matchedPos
                 };
             }
         }
 
         // 2. Fallback kecocokan simbol umum
-        if (LOGAT_TO_ERAB_MAP[token.symbol]) {
+        const matchedGeneral = LOGAT_TO_ERAB_MAP[token.symbol] || LOGAT_TO_ERAB_MAP[cleanSymbol];
+        if (matchedGeneral) {
             return {
                 simbol: token.symbol,
                 position: token.position,
-                ...LOGAT_TO_ERAB_MAP[token.symbol]
+                ...matchedGeneral
             };
         }
     }

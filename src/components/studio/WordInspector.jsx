@@ -19,6 +19,7 @@ import {
     CheckSquare 
 } from 'lucide-react';
 import ErabComposerModal from './ErabComposerModal';
+import paletSimbolLogatData from '../../data/palet-simbol-logat.json';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -397,50 +398,8 @@ const WordInspector = ({
         }
     };
 
-    // Palet Logat Tematik Terstruktur
-    const logatGroups = [
-        {
-            category: "Marfu'at (Rafa')",
-            color: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30',
-            items: [
-                { label: 'U. (Mubtada)', val: 'top-right:U.' },
-                { label: 'Or (Khabar)', val: 'top-right:Or' },
-                { label: "U? (Fa'il)", val: 'top-right:U?' },
-                { label: "U+ (Naibul Fa'il)", val: 'top-right:U+' }
-            ]
-        },
-        {
-            category: 'Manshubat (Nashab)',
-            color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30',
-            items: [
-                { label: "E (Maf'ul Bih)", val: 'top-right:E' },
-                { label: 'H (Hal)', val: 'top-right:H' },
-                { label: 'T (Tamyiz)', val: 'top-right:T' },
-                { label: 'D (Dhorof)', val: 'top-right:D' },
-                { label: "M (Maf'ul Muthlaq)", val: 'top-right:M' }
-            ]
-        },
-        {
-            category: 'Majrurat & Majzumat (Khafadh & Jazm)',
-            color: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30',
-            items: [
-                { label: 'I (Mudhaf Ilaih)', val: 'top-right:I' },
-                { label: 'J (Majrur Harf)', val: 'top-right:J' },
-                { label: "Jz (Fi'il Majzum)", val: 'top-right:Jz' }
-            ]
-        },
-        {
-            category: "Tawabi' & Tambahan",
-            color: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30',
-            items: [
-                { label: "N (Na'at/Sifat)", val: 'top-right:N' },
-                { label: 'A (Athaf)', val: 'top-right:A' },
-                { label: 'Tk (Taukid)', val: 'top-right:Tk' },
-                { label: 'B (Badal)', val: 'top-right:B' },
-                { label: "M (Muta'alliq Bawah)", val: 'bottom:M' }
-            ]
-        }
-    ];
+    // Palet Logat Tematik Terstruktur dari Data JSON (src/data/palet-simbol-logat.json)
+    const logatGroups = paletSimbolLogatData?.groups || [];
 
     const handleAddLogatShortcut = (symbolCode) => {
         let currentArr = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
@@ -629,15 +588,28 @@ const WordInspector = ({
                             </span>
 
                             {/* Simbol-simbol Logat Mengambang Live */}
-                            {parsedLogatList.map((lg, idx) => (
-                                <span
-                                    key={idx}
-                                    className={'absolute ' + getLogatPositionClasses(lg.position) + ' px-1 py-0.5 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10'}
-                                    title={'Simbol: ' + lg.symbol + ' (' + lg.position + ')'}
-                                >
-                                    {lg.symbol}
-                                </span>
-                            ))}
+                            {parsedLogatList.map((lg, idx) => {
+                                const rawSym = lg.symbol || '';
+                                const isBracketed = rawSym.startsWith('[') && rawSym.endsWith(']');
+                                const cleanSym = isBracketed ? rawSym.slice(1, -1) : rawSym;
+                                const isCompact = cleanSym.length <= 2;
+
+                                return (
+                                    <span
+                                        key={idx}
+                                        className={'absolute ' + getLogatPositionClasses(lg.position) + ' ' + (
+                                            isBracketed 
+                                                ? 'inline-flex items-center justify-center ' + (isCompact ? 'w-5 h-5 aspect-square p-0' : 'min-w-5 h-5 px-1.5') + ' rounded-full border border-primary/50 text-primary font-bold text-[10px] bg-transparent pointer-events-none select-none z-10'
+                                                : 'px-1 py-0.5 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10'
+                                        )}
+                                        title={'Simbol: ' + lg.symbol + ' (' + lg.position + ')'}
+                                    >
+                                        <span className={isBracketed ? "flex items-center justify-center w-full h-full text-center leading-none" : "leading-none"}>
+                                            {cleanSym}
+                                        </span>
+                                    </span>
+                                );
+                            })}
                         </div>
                     </div>
 
@@ -880,7 +852,7 @@ const WordInspector = ({
                                 type="text"
                                 value={currentLogat}
                                 onChange={(e) => onUpdateWord('simbol_logat', e.target.value)}
-                                placeholder="posisi:simbol (contoh: top-right:U., bottom:Or)"
+                                placeholder="posisi:simbol (contoh: top-right:م, bottom:مت)"
                                 className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-mono text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-primary/20"
                             />
                         </div>
@@ -903,7 +875,7 @@ const WordInspector = ({
                                                     type="button"
                                                     onClick={() => handleAddLogatShortcut(sc.val)}
                                                     className={'px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer ' + grp.color}
-                                                    title={'Tambahkan ' + sc.label}
+                                                    title={sc.name ? `${sc.name} (${sc.maknaPegon ? 'Pegon: ' + sc.maknaPegon : ''})` : `Tambahkan ${sc.label}`}
                                                 >
                                                     {sc.label}
                                                 </button>

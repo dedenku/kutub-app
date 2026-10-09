@@ -1,4 +1,4 @@
-import React, { useRef, useContext, useState, useLayoutEffect } from 'react';
+import React, { useRef, useContext, useState, useLayoutEffect, useMemo } from 'react';
 import { AppContext } from '../../contexts/AppContext';
 import { appConfig } from '../../config/app-config';
 import { convertDigitsToArabic, convertDigitsToLatin, formatArabicNumerals } from '../../lib/utils';
@@ -323,8 +323,89 @@ const normalizeLogatPosition = (rawPos) => {
     case 'bl': return 'bottom-left';
     case 't': return 'top';
     case 'b': return 'bottom';
+    case 'fawqaha': return 'top-right';
+    case 'tahtaha': return 'bottom-right';
     default: return p;
   }
+};
+
+const KNOWN_LOGAT_POSITIONS = new Set([
+  'top', 'bottom', 'top-right', 'top-left', 'bottom-right', 'bottom-left',
+  'top-center', 'bottom-center', 'tr', 'tl', 'br', 'bl', 't', 'b',
+  'fawqaha', 'tahtaha', 'hidzaaha', 'samping'
+]);
+
+export const parseWordSimbolLogat = (rawLogat) => {
+  if (!rawLogat) return [];
+
+  // Jika berupa array
+  if (Array.isArray(rawLogat)) {
+    return rawLogat.flatMap(item => {
+      if (!item) return [];
+      if (typeof item === 'object') {
+        const rawSym = String(item.symbol ?? '').trim();
+        const rawPos = String(item.position ?? '').trim();
+        if (!rawSym && !rawPos) return [];
+
+        // Deteksi jika field symbol & position terbalik (misal { symbol: 'top-right', position: '[م]' })
+        if (KNOWN_LOGAT_POSITIONS.has(rawSym.toLowerCase()) && !KNOWN_LOGAT_POSITIONS.has(rawPos.toLowerCase())) {
+          return [{
+            symbol: rawPos,
+            position: normalizeLogatPosition(rawSym)
+          }];
+        }
+
+        return [{
+          symbol: rawSym || rawPos,
+          position: normalizeLogatPosition(rawPos || 'top-right')
+        }];
+      }
+      return parseWordSimbolLogat(String(item));
+    });
+  }
+
+  // Jika berupa string (misal: "top-right:[م]" atau "[م]:top-right" atau "top-right:م, bottom:مت")
+  const rawStr = String(rawLogat).trim();
+  if (!rawStr) return [];
+
+  const entries = rawStr.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+  const result = [];
+
+  for (const entry of entries) {
+    const colonIdx = entry.indexOf(':');
+    if (colonIdx === -1) {
+      result.push({
+        symbol: entry,
+        position: 'top-right'
+      });
+      continue;
+    }
+
+    const partA = entry.substring(0, colonIdx).trim();
+    const partB = entry.substring(colonIdx + 1).trim();
+
+    if (KNOWN_LOGAT_POSITIONS.has(partA.toLowerCase())) {
+      // Format posisi:simbol (misal: "top-right:[م]")
+      result.push({
+        position: normalizeLogatPosition(partA),
+        symbol: partB
+      });
+    } else if (KNOWN_LOGAT_POSITIONS.has(partB.toLowerCase())) {
+      // Format simbol:posisi (misal: "[م]:top-right")
+      result.push({
+        position: normalizeLogatPosition(partB),
+        symbol: partA
+      });
+    } else {
+      // Fallback
+      result.push({
+        position: normalizeLogatPosition(partA),
+        symbol: partB
+      });
+    }
+  }
+
+  return result.filter(r => r.symbol);
 };
 
 const parseArabicTokensWithSymbols = (rawText) => {
@@ -569,6 +650,9 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
     }
   };
   const displayText = isHarakatVisible ? wordData.berharakat : wordData.gundul;
+  const parsedLogatList = useMemo(() => {
+    return parseWordSimbolLogat(wordData?.simbol_logat || wordData?.simbolLogat);
+  }, [wordData?.simbol_logat, wordData?.simbolLogat]);
 
   const translationLang = settings.translationLang || 'indonesia';
   const isPegonLang = translationLang.startsWith('pegon_');
@@ -755,34 +839,39 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
         {renderArabicContent(displayText, isNgaLogatVisible, settings)}
 
         {/* Simbol Logat - Positioned relative to Arabic Word text */}
-        {isNgaLogatVisible && wordData.simbol_logat && wordData.simbol_logat.map((logat, index) => {
-          const rawSymbol = logat.symbol || '';
+        {isNgaLogatVisible && parsedLogatList.length > 0 && parsedLogatList.map((logat, index) => {
+          const rawSymbol = String(logat.symbol || '').trim();
           const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
           const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
-          const displaySymbol = formatArabicNumerals(isBracketed ? rawSymbol.slice(1, -1) : rawSymbol, numeralPreference);
+          const cleanSymbol = isBracketed ? rawSymbol.slice(1, -1) : rawSymbol;
+          const displaySymbol = formatArabicNumerals(cleanSymbol, numeralPreference);
+          const isCompact = cleanSymbol.length <= 2;
 
           return (
             <span
               key={index}
-              className={`absolute whitespace-nowrap leading-none z-10 text-primary ${
+              className={`absolute whitespace-nowrap z-10 text-primary pointer-events-none select-none ${
                 isBracketed
-                  ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center'
-                  : ''
+                  ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center bg-transparent'
+                  : 'leading-none'
               }`}
               style={{
                 fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
                 borderColor: isBracketed ? 'hsl(var(--primary) / 0.5)' : undefined,
                 borderWidth: isBracketed ? '1px' : undefined,
                 borderStyle: isBracketed ? 'solid' : undefined,
-                minWidth: isBracketed ? '1.25em' : undefined,
-                height: isBracketed ? '1.25em' : undefined,
-                padding: isBracketed ? '0 0.15em' : undefined,
-                lineHeight: '1',
+                backgroundColor: isBracketed ? 'transparent' : undefined,
+                width: isBracketed && isCompact ? '1.4em' : undefined,
+                height: isBracketed ? '1.4em' : undefined,
+                minWidth: isBracketed ? '1.4em' : undefined,
+                aspectRatio: isBracketed && isCompact ? '1 / 1' : undefined,
+                padding: isBracketed ? (isCompact ? '0' : '0 0.3em') : undefined,
+                lineHeight: 1,
                 boxSizing: 'border-box',
-                ...getNgaLogatPositionStyle(logat.position, settings), // Function to calculate position
+                ...getNgaLogatPositionStyle(logat.position, settings),
               }}
             >
-              <span className={isBracketed ? "inline-block transform translate-y-[0.06em] leading-none" : "leading-none"}>
+              <span className={isBracketed ? "flex items-center justify-center w-full h-full text-center leading-none" : "leading-none"}>
                 {displaySymbol}
               </span>
             </span>
