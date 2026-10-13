@@ -399,10 +399,10 @@ const StudioDashboard = ({
             {/* Toast Notification */}
             {toast.show && (
                 <div className={`fixed bottom-6 right-6 z-50 p-4 rounded-2xl text-xs font-bold shadow-2xl border flex items-center gap-2.5 animate-in slide-in-from-bottom-5 ${toast.type === 'success'
-                        ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800'
-                        : toast.type === 'error'
-                            ? 'bg-red-50 dark:bg-red-950 text-red-900 dark:text-red-200 border-red-300 dark:border-red-800'
-                            : 'bg-blue-50 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-800'
+                    ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800'
+                    : toast.type === 'error'
+                        ? 'bg-red-50 dark:bg-red-950 text-red-900 dark:text-red-200 border-red-300 dark:border-red-800'
+                        : 'bg-blue-50 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-800'
                     }`}>
                     {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                     {toast.type === 'error' && <AlertTriangle className="w-4 h-4 text-red-600" />}
@@ -648,7 +648,7 @@ const StudioDashboard = ({
                                         bookSlug: activeBookSlug,
                                         chapterType: 'article',
                                         isArticle: true,
-                                                                                rawMdxContent: "# Judul Artikel\n\nTuliskan naskah di sini...",
+                                        rawMdxContent: "# Judul Artikel\n\nTuliskan naskah di sini...",
                                         contentMdx: "# Judul Artikel\n\nTuliskan naskah di sini...",
                                         textData: [],
                                         quizData: [],
@@ -689,7 +689,7 @@ const StudioDashboard = ({
                                         title="Atur Urutan Susunan Seluruh Bab & Artikel di Halaman Ini Secara Langsung"
                                     >
                                         <Layers className="w-4 h-4" />
-                                        <span>↕️ Atur Urutan Daftar Isi</span>
+                                        {/* <span>↕️ Atur Urutan Daftar Isi</span> */}
                                     </button>
                                 )}
 
@@ -699,7 +699,7 @@ const StudioDashboard = ({
                                     className="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2.5 rounded-2xl font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
                                 >
                                     <FileSpreadsheet className="w-4 h-4" />
-                                    <span>Import Excel</span>
+                                    <span>Impor XLSX</span>
                                 </button>
 
                                 {/* Edit Metadata Kitab */}
@@ -724,7 +724,7 @@ const StudioDashboard = ({
                                     ) : (
                                         <Download className="w-4 h-4 text-primary" />
                                     )}
-                                    <span>Backup Kitab Ini (JSON)</span>
+                                    <span>Backup Kitab (JSON)</span>
                                 </button>
 
                                 {/* Buku Panduan Studio */}
@@ -738,7 +738,7 @@ const StudioDashboard = ({
                                     title="Buku Panduan Format Naskah, Simbol Logat, Excel & MDX"
                                 >
                                     <HelpCircle className="w-4 h-4 text-primary" />
-                                    <span>Panduan Studio</span>
+                                    <span>Panduan</span>
                                 </button>
                             </div>
                         </div>
@@ -936,19 +936,19 @@ const StudioDashboard = ({
                                         key={lesson.id || lesson.chapterSlug || idx}
                                         onClick={() => setSelectedReorderIdx(idx)}
                                         className={`flex items-center justify-between p-4 transition-all cursor-pointer ${isSelected
-                                                ? 'bg-primary/10 border-l-4 border-l-primary'
-                                                : lesson.isSubChapter
-                                                    ? 'bg-muted/20 pl-8'
-                                                    : 'hover:bg-muted/40'
+                                            ? 'bg-primary/10 border-l-4 border-l-primary'
+                                            : lesson.isSubChapter
+                                                ? 'bg-muted/20 pl-8'
+                                                : 'hover:bg-muted/40'
                                             }`}
                                     >
                                         <div className="flex items-center space-x-3.5 flex-1 min-w-0">
                                             {/* Number Badge */}
                                             <div className={`flex shrink-0 items-center justify-center min-w-8 h-8 px-2 rounded-xl text-xs font-bold border ${lesson.isSubChapter
-                                                    ? 'bg-muted text-muted-foreground border-border'
-                                                    : lesson.isParent
-                                                        ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
-                                                        : 'bg-primary/10 text-primary border-primary/20'
+                                                ? 'bg-muted text-muted-foreground border-border'
+                                                : lesson.isParent
+                                                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+                                                    : 'bg-primary/10 text-primary border-primary/20'
                                                 }`}>
                                                 {lesson.displayNumber || idx + 1}
                                             </div>
@@ -1038,18 +1038,18 @@ const StudioDashboard = ({
                                         key={lesson.id}
                                         onClick={() => onEdit(lesson.id)}
                                         className={`group flex items-center justify-between p-4 transition-colors cursor-pointer ${lesson.isSubChapter
-                                                ? 'bg-muted/15 pl-8 sm:pl-10 border-l-2 border-l-primary/40 hover:bg-muted/30'
-                                                : 'hover:bg-muted/40'
+                                            ? 'bg-muted/15 pl-8 sm:pl-10 border-l-2 border-l-primary/40 hover:bg-muted/30'
+                                            : 'hover:bg-muted/40'
                                             }`}
                                     >
                                         <div className="flex items-center space-x-3.5 flex-1 min-w-0">
                                             <div className={`flex shrink-0 items-center justify-center min-w-8 h-8 px-2 rounded-xl font-bold text-xs border ${lesson.isSubChapter
-                                                    ? 'bg-muted text-muted-foreground border-border shadow-2xs'
-                                                    : lesson.isParent
-                                                        ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
-                                                        : lesson.isArticle || lesson.chapterType === 'article' || lesson.chapterType === 'mdx'
-                                                            ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                                                            : 'bg-primary/10 text-primary border-primary/20'
+                                                ? 'bg-muted text-muted-foreground border-border shadow-2xs'
+                                                : lesson.isParent
+                                                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+                                                    : lesson.isArticle || lesson.chapterType === 'article' || lesson.chapterType === 'mdx'
+                                                        ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                                                        : 'bg-primary/10 text-primary border-primary/20'
                                                 }`}>
                                                 {lesson.displayNumber || idx + 1}
                                             </div>

@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { 
     FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, 
-    X, Download, Eye, Sparkles, BookOpen, Layers, Check, ArrowRight
+    X, Download, Eye, Sparkles, BookOpen, Check, Info
 } from 'lucide-react';
-import { removeHarakat } from '../../utils/studioUtils';
+import { removeHarakat, HARAKAT_OPTIONS } from '../../utils/studioUtils';
 import { saveChapterToSupabase } from '../../utils/supabaseBookService';
+
+// Default keepOptions: tasydid true, sisanya false
+const DEFAULT_KEEP = Object.fromEntries(HARAKAT_OPTIONS.map(h => [h.id, h.defaultKeep]));
 
 export const ImportExcelModal = ({
     isOpen,
@@ -29,6 +32,7 @@ export const ImportExcelModal = ({
     const [isProcessing, setIsProcessing] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | success
+    const [keepHarakat, setKeepHarakat] = useState(DEFAULT_KEEP);
 
     useEffect(() => {
         if (isOpen) {
@@ -36,8 +40,13 @@ export const ImportExcelModal = ({
             setParsedData(null);
             setErrorMsg('');
             setSaveStatus('idle');
+            setKeepHarakat(DEFAULT_KEEP);
         }
     }, [isOpen, targetBook]);
+
+    const toggleKeep = (id) => {
+        setKeepHarakat(prev => ({ ...prev, [id]: !prev[id] }));
+    };
 
     if (!isOpen) return null;
 
@@ -241,7 +250,7 @@ export const ImportExcelModal = ({
 
                     textData[textData.length - 1].push({
                         berharakat: rawArab,
-                        gundul: removeHarakat(rawArab),
+                        gundul: removeHarakat(rawArab, keepHarakat),
                         terjemahan,
                         simbol_logat: simbolLogat,
                         pegon_id: pegon,
@@ -385,6 +394,39 @@ export const ImportExcelModal = ({
                                 <Download className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                                 <span>Unduh Format Excel (.xlsx)</span>
                             </button>
+                        </div>
+
+                        {/* Panel Opsi Harakat yang Dipertahankan di Teks Gundul */}
+                        <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-3.5 space-y-2.5">
+                            <div className="flex items-start gap-2">
+                                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="text-xs font-bold text-foreground">Harakat yang dipertahankan di teks gundul</p>
+                                    <p className="text-[11px] text-muted-foreground">Pilih tanda harakat yang tetap muncul di teks Arab gundul hasil impor. Tasydid selalu dipertahankan.</p>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {HARAKAT_OPTIONS.map(h => (
+                                    <button
+                                        key={h.id}
+                                        type="button"
+                                        onClick={() => toggleKeep(h.id)}
+                                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                                            keepHarakat[h.id]
+                                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                                                : 'bg-muted/50 border-border text-muted-foreground hover:border-amber-500/30'
+                                        }`}
+                                    >
+                                        <span className={`w-3 h-3 rounded-sm border flex items-center justify-center shrink-0 ${
+                                            keepHarakat[h.id] ? 'bg-amber-500 border-amber-500' : 'border-border bg-background'
+                                        }`}>
+                                            {keepHarakat[h.id] && <Check className="w-2 h-2 text-white" />}
+                                        </span>
+                                        <span className="font-arabic text-base leading-none">{h.label.match(/\(([^)]+)\)/)?.[1] || ''}</span>
+                                        <span>{h.label.replace(/\s*\([^)]*\)/, '')}</span>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
 
                         {/* Drag & Drop Upload Zone */}

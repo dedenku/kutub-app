@@ -1,8 +1,51 @@
 import * as XLSX from 'xlsx';
 
-export function removeHarakat(text) {
+/**
+ * Daftar harakat Arab yang dapat dikontrol saat penghapusan.
+ * Gunakan opsi `keep` untuk mempertahankan harakat tertentu.
+ */
+export const HARAKAT_OPTIONS = [
+    { id: 'tasydid',   label: 'Tasydid (شدّة)',          unicode: '\u0651', defaultKeep: true },
+    { id: 'sukun',    label: 'Sukun (سُكون)',            unicode: '\u0652', defaultKeep: false },
+    { id: 'tanwin',   label: 'Tanwin (ـً ـٍ ـٌ)',         unicode: null,     defaultKeep: false, codepoints: ['\u064B','\u064C','\u064D'] },
+    { id: 'madda',    label: 'Maddah atas (ـٓ)',          unicode: '\u0653', defaultKeep: false },
+    { id: 'hamzaAbove', label: 'Hamzah atas (ـٔ)',       unicode: '\u0654', defaultKeep: false },
+    { id: 'hamzaBelow', label: 'Hamzah bawah (ـٕ)',      unicode: '\u0655', defaultKeep: false },
+    { id: 'superAlef', label: 'Alef kecil atas (ـٰ)',    unicode: '\u0670', defaultKeep: false },
+];
+
+/**
+ * Hapus harakat dari teks Arab.
+ * @param {string} text - Teks Arab input.
+ * @param {Object} keepOptions - Objek { [id]: boolean } menentukan harakat yang TETAP dipertahankan.
+ *   Secara default tasydid selalu dipertahankan.
+ * @returns {string}
+ */
+export function removeHarakat(text, keepOptions = {}) {
     if (!text) return "";
-    return text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+
+    // Gabungkan defaultKeep dengan opsi user
+    const keep = {};
+    HARAKAT_OPTIONS.forEach(h => {
+        keep[h.id] = h.id in keepOptions ? keepOptions[h.id] : h.defaultKeep;
+    });
+
+    // Bangun set codepoint yang akan dihapus
+    const removeSet = new Set();
+    // Semua harakat standar (U+064B–U+065F) + Quranic (U+06D6–U+06ED)
+    for (let cp = 0x064B; cp <= 0x065F; cp++) removeSet.add(String.fromCharCode(cp));
+    for (let cp = 0x06D6; cp <= 0x06ED; cp++) removeSet.add(String.fromCharCode(cp));
+    removeSet.add('\u0670'); // Superscript Alef
+
+    // Hapus codepoint yang ingin dipertahankan dari set
+    HARAKAT_OPTIONS.forEach(h => {
+        if (keep[h.id]) {
+            if (h.unicode) removeSet.delete(h.unicode);
+            if (h.codepoints) h.codepoints.forEach(cp => removeSet.delete(cp));
+        }
+    });
+
+    return [...text].filter(ch => !removeSet.has(ch)).join('');
 }
 
 export function downloadFile(content, fileName, contentType) {
