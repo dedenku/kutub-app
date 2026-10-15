@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { 
     FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, 
-    X, Download, Eye, Sparkles, BookOpen, Check, Info
+    X, Download, Eye, Sparkles, BookOpen, Check, Info, Scan
 } from 'lucide-react';
 import { removeHarakat, HARAKAT_OPTIONS } from '../../utils/studioUtils';
 import { saveChapterToSupabase } from '../../utils/supabaseBookService';
+import ImportPreviewModal from './ImportPreviewModal';
 
 // Default keepOptions: tasydid true, sisanya false
 const DEFAULT_KEEP = Object.fromEntries(HARAKAT_OPTIONS.map(h => [h.id, h.defaultKeep]));
@@ -33,6 +34,7 @@ export const ImportExcelModal = ({
     const [errorMsg, setErrorMsg] = useState('');
     const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | success
     const [keepHarakat, setKeepHarakat] = useState(DEFAULT_KEEP);
+    const [showPreview, setShowPreview] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
@@ -326,6 +328,7 @@ export const ImportExcelModal = ({
     };
 
     return (
+        <>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
             <div className="bg-card text-card-foreground border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl shadow-2xl space-y-5">
                 {/* Header */}
@@ -540,22 +543,31 @@ export const ImportExcelModal = ({
                                 </div>
 
                                 {/* Aksi Simpan */}
-                                <div className="grid grid-cols-2 gap-3 pt-2">
+                                <div className="grid grid-cols-3 gap-2 pt-2">
+                                    <button
+                                        onClick={() => setShowPreview(true)}
+                                        className="py-3 px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs rounded-2xl transition border border-indigo-500/30 flex items-center justify-center gap-1.5 cursor-pointer"
+                                        title="Lihat tampilan persis seperti di aplikasi"
+                                    >
+                                        <Scan className="w-4 h-4" />
+                                        <span>Pratinjau</span>
+                                    </button>
+
                                     <button
                                         onClick={handleOpenInEditor}
-                                        className="py-3 px-4 bg-muted hover:bg-muted/80 text-foreground font-bold text-xs rounded-2xl transition border border-border flex items-center justify-center gap-2 cursor-pointer"
+                                        className="py-3 px-3 bg-muted hover:bg-muted/80 text-foreground font-bold text-xs rounded-2xl transition border border-border flex items-center justify-center gap-1.5 cursor-pointer"
                                     >
                                         <Eye className="w-4 h-4 text-primary" />
-                                        <span>Buka & Sunting di Editor</span>
+                                        <span>Buka Editor</span>
                                     </button>
 
                                     <button
                                         onClick={handleSaveDirectly}
                                         disabled={saveStatus === 'saving'}
-                                        className="py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                                        className="py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                                     >
                                         <Check className="w-4 h-4" />
-                                        <span>{saveStatus === 'saving' ? 'Menyimpan...' : 'Simpan Langsung ke Cloud'}</span>
+                                        <span>{saveStatus === 'saving' ? 'Menyimpan...' : 'Simpan ke Cloud'}</span>
                                     </button>
                                 </div>
                             </div>
@@ -564,6 +576,13 @@ export const ImportExcelModal = ({
                 )}
             </div>
         </div>
+        {/* Preview Modal — tampilan 100% identik aplikasi */}
+        <ImportPreviewModal
+            isOpen={showPreview}
+            onClose={() => setShowPreview(false)}
+            parsedData={parsedData}
+        />
+        </>
     );
 };
 
