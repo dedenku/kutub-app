@@ -1,155 +1,282 @@
-import React, { useState, useCallback } from 'react';
-import { X, Eye, Maximize2, Minimize2, BookOpen, Hash, AlignJustify } from 'lucide-react';
+import React, { useState, useCallback, useContext } from 'react';
+import {
+    X, Maximize2, Minimize2, ChevronLeft, ChevronRight,
+    Hash, AlignJustify, Eye, ArrowLeft
+} from 'lucide-react';
+import { AppContext } from '../../contexts/AppContext';
 import LessonContent from '../learning/LessonContent';
+import LearningToolbar from '../learning/LearningToolbar';
+import BottomSlider from '../ui/BottomSlider';
+import TasykilMode from '../learning/TasykilMode';
+import Quiz from '../learning/Quiz';
+import ThemeToggle from '../ui/ThemeToggle';
+import { formatArabicNumerals } from '../../lib/utils';
 
 /**
  * ImportPreviewModal
- * Menampilkan pratinjau data Excel yang sudah diparsing menggunakan komponen
- * LessonContent yang persis sama dengan yang digunakan di aplikasi utama.
- * Tidak memerlukan upload ke Supabase terlebih dahulu.
+ * Pratinjau Naskah Impor Excel 100% Identik dengan Halaman Baca Aplikasi.
+ * Terintegrasi penuh dengan LearningToolbar (Display & Practice),
+ * BottomSlider (I'rab & Kamus), TasykilMode, Quiz, dan pengaturan gaya naskah.
  */
 const ImportPreviewModal = ({ isOpen, onClose, parsedData }) => {
-    const [isFullscreen, setIsFullscreen] = useState(false);
-    const [showTranslation, setShowTranslation] = useState(false);
+    const { settings, updateSettings, resetSettings } = useContext(AppContext);
 
-    // Dummy slider state handler (tidak membuka slider sungguhan dari dalam preview)
-    const handleSetSliderState = useCallback(() => {}, []);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [showFullTranslation, setShowFullTranslation] = useState(false);
+    const [isRightSidebarCollapsed, setIsRightSidebarCollapsed] = useState(false);
+    const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+    const [isQuizMode, setIsQuizMode] = useState(false);
+
+    // State untuk slider I'rab / Kamus saat kata diklik
+    const [sliderState, setSliderState] = useState({ isOpen: false });
 
     if (!isOpen || !parsedData) return null;
 
-    // Bentuk lessonData agar kompatibel dengan LessonContent
+    // Normalisasi struktur lessonData
     const lessonData = {
-        id: 'preview-import',
+        id: parsedData.id || 'preview-import',
         title: parsedData.title || 'Pratinjau Impor',
         titleArabic: parsedData.titleArabic || '',
         fullTranslation: parsedData.fullTranslation || '',
         textData: parsedData.textData || [],
-        quizData: [],
+        quizData: parsedData.quizData || [],
         isPremium: parsedData.isPremium || false,
         reference: parsedData.reference || '',
     };
 
     const bookData = {
-        title: parsedData.reference || parsedData.bookSlug || 'Kitab',
-        slug: parsedData.bookSlug || '',
+        title: parsedData.reference || parsedData.bookSlug || 'Kitab Kuning',
+        slug: parsedData.bookSlug || 'preview-book',
     };
 
     const totalWords = parsedData.totalWords || 0;
     const totalParagraphs = parsedData.totalParagraphs || 0;
     const translationPercent = parsedData.translationPercent || 0;
 
+    const handleExitTasykil = () => {
+        updateSettings({ isTasykilMode: false });
+    };
+
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-0 sm:p-2 md:p-3 bg-black/80 backdrop-blur-sm animate-in fade-in">
             <div
-                className={`bg-background border border-border flex flex-col shadow-2xl transition-all duration-300 ${
+                className={`bg-background text-foreground border border-border flex flex-col shadow-2xl transition-all duration-300 overflow-hidden ${
                     isFullscreen
-                        ? 'fixed inset-0 rounded-none'
-                        : 'w-full max-w-3xl max-h-[92vh] rounded-3xl'
+                        ? 'fixed inset-0 rounded-none w-screen h-screen'
+                        : 'w-full max-w-[96vw] xl:max-w-7xl h-[94vh] rounded-2xl sm:rounded-3xl'
                 }`}
             >
-                {/* Header */}
-                <div className={`flex items-center justify-between p-4 border-b border-border shrink-0 bg-card ${isFullscreen ? '' : 'rounded-t-3xl'}`}>
+                {/* Header Atas Modal */}
+                <header className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0 bg-card/80 backdrop-blur-xs">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                             <Eye className="w-4 h-4" />
                         </div>
                         <div>
-                            <h3 className="text-sm font-bold text-foreground">Pratinjau Naskah</h3>
-                            <p className="text-[11px] text-muted-foreground">
-                                Tampilan identik dengan halaman baca aplikasi
+                            <div className="flex items-center gap-2">
+                                <h3 className="text-xs sm:text-sm font-bold text-foreground">
+                                    Pratinjau Naskah Live (100% Identik Aplikasi)
+                                </h3>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hidden sm:inline-block">
+                                    Mode Pembaca Aktif
+                                </span>
+                            </div>
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-1">
+                                {bookData.title} &bull; {lessonData.title}
                             </p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+
+                    {/* Stats Ringkas */}
+                    <div className="hidden lg:flex items-center gap-2.5 px-3 py-1 bg-muted/50 rounded-xl border border-border/60 text-[11px]">
+                        <span className="flex items-center gap-1 text-muted-foreground">
+                            <Hash className="w-3.5 h-3.5" />
+                            <strong className="text-foreground">{totalWords}</strong> kata
+                        </span>
+                        <div className="w-px h-3 bg-border" />
+                        <span className="flex items-center gap-1 text-muted-foreground">
+                            <AlignJustify className="w-3.5 h-3.5" />
+                            <strong className="text-foreground">{totalParagraphs}</strong> paragraf
+                        </span>
+                        <div className="w-px h-3 bg-border" />
+                        <span className={translationPercent >= 80 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
+                            {translationPercent}% terjemahan
+                        </span>
+                    </div>
+
+                    {/* Kontrol Window */}
+                    <div className="flex items-center gap-1.5">
                         <button
                             onClick={() => setIsFullscreen(f => !f)}
-                            className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition cursor-pointer"
-                            title={isFullscreen ? 'Perkecil' : 'Layar Penuh'}
+                            className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition cursor-pointer"
+                            title={isFullscreen ? 'Perkecil Modal' : 'Layar Penuh'}
                         >
                             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                         </button>
                         <button
                             onClick={onClose}
-                            className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition cursor-pointer"
+                            className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-destructive rounded-lg hover:bg-muted transition cursor-pointer"
+                            title="Tutup Pratinjau (Kembali ke Impor)"
                         >
                             <X className="w-4 h-4" />
                         </button>
                     </div>
-                </div>
+                </header>
 
-                {/* Stats Bar */}
-                <div className="flex items-center gap-3 px-4 py-2.5 bg-muted/40 border-b border-border shrink-0 flex-wrap">
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
-                        <Hash className="w-3.5 h-3.5" />
-                        <span><strong className="text-foreground">{totalWords}</strong> kata</span>
-                    </div>
-                    <div className="w-px h-3 bg-border" />
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
-                        <AlignJustify className="w-3.5 h-3.5" />
-                        <span><strong className="text-foreground">{totalParagraphs}</strong> paragraf</span>
-                    </div>
-                    <div className="w-px h-3 bg-border" />
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                        <span className={translationPercent >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
-                            <strong>{translationPercent}%</strong> terjemahan terisi
-                        </span>
-                    </div>
+                {/* Kontainer Utama: 2 Kolom (Naskah Kitab di Kiri/Tengah + LearningToolbar di Kanan) */}
+                <div className="flex-1 flex overflow-hidden relative">
+                    {/* AREA UTAMA / KERTAS NASKAH (Bisa scroll vertikal) */}
+                    <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 bg-muted/20">
+                        {/* MODE KUIS INTERAKTIF */}
+                        {isQuizMode ? (
+                            <div className="max-w-3xl mx-auto space-y-4">
+                                <button
+                                    onClick={() => setIsQuizMode(false)}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card border border-border text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer shadow-xs"
+                                >
+                                    <ArrowLeft className="w-3.5 h-3.5" />
+                                    <span>Kembali ke Naskah Baca</span>
+                                </button>
+                                <div className="rounded-2xl border border-border overflow-hidden bg-card shadow-sm p-4 sm:p-6">
+                                    <Quiz
+                                        lessonData={lessonData}
+                                        onFinishQuiz={() => setIsQuizMode(false)}
+                                        lessonId={lessonData.id}
+                                    />
+                                </div>
+                            </div>
+                        ) : settings.isTasykilMode ? (
+                            /* MODE TASYKIL INTERAKTIF */
+                            <div className="max-w-4xl mx-auto space-y-4">
+                                <div className="rounded-2xl border border-border overflow-hidden bg-card shadow-sm">
+                                    <TasykilMode
+                                        lessonData={lessonData}
+                                        setSliderState={setSliderState}
+                                        onExit={handleExitTasykil}
+                                        isEmbedded={true}
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            /* MODE BACA NASKAH STANDAR (Seamless Paper Container persis BookPage) */
+                            <div className="max-w-4xl mx-auto">
+                                <div className="bg-card text-card-foreground border border-border shadow-xs rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 min-h-[60vh] space-y-4">
+                                    {/* Header Bab */}
+                                    <div className="text-center mb-6 pb-5 border-b border-border/50">
+                                        {lessonData.titleArabic && (
+                                            <h2 className="font-arabic text-2xl sm:text-3xl md:text-4xl text-primary font-bold mb-2">
+                                                {formatArabicNumerals(lessonData.titleArabic, settings?.arabicNumeralPreference || 'arabic')}
+                                            </h2>
+                                        )}
+                                        <h3 className="text-base sm:text-lg md:text-xl font-bold text-foreground">
+                                            {lessonData.title}
+                                        </h3>
+                                        {lessonData.reference && (
+                                            <p className="text-xs text-muted-foreground mt-1">
+                                                {lessonData.reference}
+                                            </p>
+                                        )}
+                                        <div className="w-16 h-1 bg-primary mx-auto mt-3 rounded-full opacity-70"></div>
+                                    </div>
 
-                    {/* Judul Arab */}
-                    {lessonData.titleArabic && (
-                        <>
-                            <div className="w-px h-3 bg-border hidden sm:block" />
-                            <span className="font-arabic text-primary text-sm font-bold hidden sm:block">{lessonData.titleArabic}</span>
-                        </>
-                    )}
+                                    {/* Render Komponen LessonContent Asli */}
+                                    <LessonContent
+                                        lessonData={lessonData}
+                                        bookData={bookData}
+                                        setSliderState={setSliderState}
+                                        fullTranslationContent={lessonData.fullTranslation}
+                                        globalFocusId={null}
+                                        setGlobalFocusId={() => {}}
+                                        showFullTranslation={showFullTranslation}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </main>
 
-                    {/* Toggle Terjemahan Lengkap */}
-                    {lessonData.fullTranslation && (
+                    {/* SISI KANAN: BILAH TOOLBAR PENGATURAN BACA (DESKTOP) */}
+                    <aside
+                        className={`hidden md:flex flex-col shrink-0 sticky self-start h-full relative overflow-visible z-20 transition-all duration-300 ease-in-out bg-card/60 backdrop-blur-xs ${
+                            isRightSidebarCollapsed
+                                ? 'w-0 border-transparent px-0'
+                                : 'w-80 px-4 border-l border-border'
+                        }`}
+                    >
+                        {/* Tombol Collapse / Expand Persis BookPage.jsx */}
                         <button
-                            onClick={() => setShowTranslation(v => !v)}
-                            className={`ml-auto flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                                showTranslation
-                                    ? 'bg-primary/15 text-primary border border-primary/30'
-                                    : 'bg-muted text-muted-foreground border border-border hover:border-primary/30'
+                            onClick={() => setIsRightSidebarCollapsed(!isRightSidebarCollapsed)}
+                            className={`absolute top-1/2 -translate-y-1/2 z-50 transition-all duration-200 flex items-center justify-center shadow-md group ${
+                                isRightSidebarCollapsed
+                                    ? 'right-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-l-xl rounded-r-none py-3 px-1.5 border border-r-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
+                                    : 'left-0 -translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
                             }`}
+                            title={isRightSidebarCollapsed ? 'Buka Pengaturan Baca' : 'Sembunyikan Pengaturan Baca'}
+                            aria-label={isRightSidebarCollapsed ? 'Buka Pengaturan Baca' : 'Sembunyikan Pengaturan Baca'}
                         >
-                            <BookOpen className="w-3 h-3" />
-                            Terjemahan Lengkap
+                            {isRightSidebarCollapsed ? (
+                                <div className="flex flex-col items-center gap-1">
+                                    <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
+                                    <span className="[writing-mode:vertical-lr] text-[10px] font-bold tracking-wider uppercase">Pengaturan</span>
+                                </div>
+                            ) : (
+                                <ChevronRight size={16} />
+                            )}
                         </button>
-                    )}
+
+                        {/* Konten Toolbar */}
+                        <div
+                            className={`w-full h-full transition-opacity duration-200 ${
+                                isRightSidebarCollapsed
+                                    ? 'opacity-0 invisible overflow-hidden pointer-events-none hidden'
+                                    : 'opacity-100 visible'
+                            } ${isAdvancedOpen ? 'overflow-y-auto sleek-scrollbar pr-1' : 'overflow-y-auto no-scrollbar'}`}
+                        >
+                            <div className="flex items-center justify-between my-3 border-b pb-2.5 border-border">
+                                <h2 className="text-sm font-bold text-foreground">Pengaturan Baca</h2>
+                                <ThemeToggle />
+                            </div>
+
+                            <div className="pb-6">
+                                <LearningToolbar
+                                    settings={settings}
+                                    updateSettings={updateSettings}
+                                    onReset={resetSettings}
+                                    lessonData={lessonData}
+                                    allChapters={[lessonData]}
+                                    showFullTranslation={showFullTranslation}
+                                    setShowFullTranslation={setShowFullTranslation}
+                                    onStartTasykil={() => updateSettings({ isTasykilMode: true })}
+                                    onStartQuiz={() => setIsQuizMode(true)}
+                                    isAdvancedOpen={isAdvancedOpen}
+                                    setIsAdvancedOpen={setIsAdvancedOpen}
+                                />
+                            </div>
+                        </div>
+                    </aside>
                 </div>
 
-                {/* Judul Latin */}
-                <div className="px-5 pt-4 pb-1 shrink-0">
-                    <h2 className="text-base font-bold text-foreground">{lessonData.title}</h2>
-                    {lessonData.reference && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{lessonData.reference}</p>
-                    )}
-                </div>
-
-                {/* Konten — Render LessonContent asli */}
-                <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6">
-                    <LessonContent
-                        lessonData={lessonData}
-                        bookData={bookData}
-                        setSliderState={handleSetSliderState}
-                        fullTranslationContent={lessonData.fullTranslation}
-                        globalFocusId={null}
-                        setGlobalFocusId={() => {}}
-                        showFullTranslation={showTranslation}
-                    />
-                </div>
-
-                {/* Footer */}
-                <div className={`px-5 py-3 border-t border-border bg-muted/30 shrink-0 ${isFullscreen ? '' : 'rounded-b-3xl'}`}>
-                    <p className="text-[11px] text-muted-foreground text-center">
-                        ✨ Tampilan di atas <strong>100% identik</strong> dengan halaman baca di aplikasi.
-                        Klik kata untuk melihat terjemahan &amp; i'rab (sesuai pengaturan harakat aktif).
-                    </p>
-                </div>
+                {/* Footer Modal Ringkas */}
+                <footer className="px-4 py-2 border-t border-border bg-card/90 text-center text-[11px] text-muted-foreground shrink-0 flex items-center justify-between">
+                    <span>
+                        ✨ <strong>Pratinjau Asli</strong>: Klik kata untuk membuka penjelasan I&apos;rab &amp; Kamus.
+                    </span>
+                    <button
+                        onClick={onClose}
+                        className="px-3 py-1 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition cursor-pointer"
+                    >
+                        Selesai Pratinjau
+                    </button>
+                </footer>
             </div>
+
+            {/* Bottom Slider untuk I'rab & Kamus saat kata diklik di dalam pratinjau */}
+            <BottomSlider
+                sliderState={sliderState}
+                onClose={() => setSliderState({ isOpen: false })}
+            />
         </div>
     );
 };
 
 export default ImportPreviewModal;
+

@@ -1995,3 +1995,78 @@ export const createManualOrderAdmin = async ({
     }
 };
 
+/**
+ * Mengambil Konfigurasi Sistem & Tipografi Naskah (app_settings key: 'system_config')
+ */
+export const fetchSystemConfig = async () => {
+    try {
+        const { data, error } = await supabase
+            .from('app_settings')
+            .select('*')
+            .eq('key', 'system_config')
+            .maybeSingle();
+
+        if (error || !data) {
+            const local = localStorage.getItem('kutub_system_config');
+            return local ? JSON.parse(local) : null;
+        }
+
+        // Simpan cache ke localStorage untuk akses instan (0 ms)
+        try {
+            localStorage.setItem('kutub_system_config', JSON.stringify(data.value));
+        } catch (_) {}
+
+        return data.value;
+    } catch (err) {
+        console.warn('Error fetching system config from Supabase:', err);
+        const local = localStorage.getItem('kutub_system_config');
+        return local ? JSON.parse(local) : null;
+    }
+};
+
+/**
+ * Menyimpan Konfigurasi Sistem & Tipografi Naskah ke Supabase & localStorage
+ * Khusus Super Admin
+ */
+export const saveSystemConfig = async (configData) => {
+    try {
+        localStorage.setItem('kutub_system_config', JSON.stringify(configData));
+
+        const { data: userAuth } = await supabase.auth.getUser();
+        const { data, error } = await supabase
+            .from('app_settings')
+            .upsert({
+                key: 'system_config',
+                value: configData,
+                description: 'Konfigurasi Sistem Global, Tipografi & Rumus Logat (Super Admin)',
+                updated_by: userAuth?.user?.id || null,
+                updated_at: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+        if (error) {
+            console.warn('Gagal menyimpan system_config ke Supabase, tersimpan lokal:', error.message);
+            throw error;
+        }
+
+        // Catat ke log audit admin
+        try {
+            await logAdminAction({
+                action: 'update_system_config',
+                targetType: 'system_config',
+                targetId: 'system_config',
+                details: {
+                    updated_at: new Date().toISOString()
+                }
+            });
+        } catch (_) {}
+
+        return { success: true, data: data?.value || configData };
+    } catch (err) {
+        console.error('Error saving system config:', err);
+        return { success: false, error: err.message || 'Gagal menyimpan konfigurasi sistem' };
+    }
+};
+
+

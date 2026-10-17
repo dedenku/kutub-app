@@ -195,9 +195,42 @@ export const saveChapterToSupabase = async (chapterData) => {
 
     const contentMdxValue = chapterData.rawMdxContent || chapterData.contentMdx || chapterData.content_mdx || null;
 
+    // 1. Tentukan chapter_index secara aman agar tidak menabrak constraint unik bc_unique_index (book_slug, chapter_index)
+    let resolvedIndex = null;
+    if (chapterData.chapterIndex !== undefined && chapterData.chapterIndex !== null && !isNaN(parseInt(chapterData.chapterIndex, 10))) {
+        resolvedIndex = parseInt(chapterData.chapterIndex, 10);
+    } else if (chapterData.order !== undefined && chapterData.order !== null && !isNaN(parseInt(chapterData.order, 10))) {
+        resolvedIndex = parseInt(chapterData.order, 10);
+    }
+
+    if (resolvedIndex === null) {
+        // Cek apakah bab ini sudah pernah ada di Supabase sebelumnya
+        const { data: existingChapter } = await supabase
+            .from('book_chapters')
+            .select('chapter_index')
+            .eq('book_slug', chapterData.bookSlug)
+            .eq('chapter_slug', chapterSlug)
+            .maybeSingle();
+
+        if (existingChapter && typeof existingChapter.chapter_index === 'number') {
+            resolvedIndex = existingChapter.chapter_index;
+        } else {
+            // Bab baru: ambil index tertinggi di kitab ini lalu tambahkan 1
+            const { data: maxRow } = await supabase
+                .from('book_chapters')
+                .select('chapter_index')
+                .eq('book_slug', chapterData.bookSlug)
+                .order('chapter_index', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            resolvedIndex = (maxRow && typeof maxRow.chapter_index === 'number') ? maxRow.chapter_index + 1 : 1;
+        }
+    }
+
     const payload = {
         book_slug: chapterData.bookSlug,
-        chapter_index: parseInt(chapterData.chapterIndex ?? chapterData.order ?? 0, 10),
+        chapter_index: resolvedIndex,
         chapter_slug: chapterSlug,
         title: chapterData.title,
         title_arabic: chapterData.titleArabic || '',

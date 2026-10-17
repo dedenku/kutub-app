@@ -7,7 +7,18 @@
 // "Reset ke Default" di Pengaturan Lanjutan aplikasi agar efeknya menimpa
 // setelan lama yang sudah terlanjur tersimpan di komputer/peramban pengguna.
 
-export const appConfig = {
+// Helper untuk memuat cache konfigurasi yang disimpan Super Admin dari Supabase
+const loadCachedSystemConfig = () => {
+    try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+            const raw = window.localStorage.getItem('kutub_system_config');
+            if (raw) return JSON.parse(raw);
+        }
+    } catch (_) {}
+    return null;
+};
+
+export const rawDefaultConfig = {
     // ---------------------------------------------------------
     // 1. IDENTITAS APLIKASI
     // ---------------------------------------------------------
@@ -74,10 +85,20 @@ export const appConfig = {
         pegonFallbackToLatin: true,       // true = Otomatis tampilkan terjemahan Latin jika teks Pegon pada kata tertentu belum diisi (false = jangan tampilkan terjemahan jika Pegon kosong).
 
         // --- Simbol Logat Mikro dalam Makna Pegon {...} ---
-        pegonSymbolScale: 0.65,           // Skala ukuran simbol logat di dalam teks Pegon (misal: {م:top-right})
-        pegonSymbolOffsetY: '0.65em',     // Jarak vertikal simbol logat mikro terhadap kata Pegon
-        pegonSymbolUseColor: true,        // true = Menggunakan warna utama simbol logat (var(--primary))
-        pegonSymbolBold: false,           // true = Simbol logat mikro dicetak tebal
+        // 1. Bagian Atas (Fawqaha: top, top-right, top-left)
+        pegonSymbolOffsetYTop: '1.3em',          // Jarak vertikal simbol logat mikro bagian ATAS dari kata Pegon
+        pegonSymbolOffsetXTopRight: '-0.5em',         // Jarak horizontal simbol logat mikro ATAS-KANAN (top-right) dari tepi kata Pegon
+        pegonSymbolOffsetXTopLeft: '-0.5em',          // Jarak horizontal simbol logat mikro ATAS-KIRI (top-left) dari tepi kata Pegon
+
+        // 2. Bagian Bawah (Tahtaha: bottom, bottom-right, bottom-left)
+        pegonSymbolOffsetYBottom: '0.55em',        // Jarak vertikal simbol logat mikro bagian BAWAH dari kata Pegon
+        pegonSymbolOffsetXBottomRight: '0em',      // Jarak horizontal simbol logat mikro BAWAH-KANAN (bottom-right) dari tepi kata Pegon
+        pegonSymbolOffsetXBottomLeft: '0em',       // Jarak horizontal simbol logat mikro BAWAH-KIRI (bottom-left) dari tepi kata Pegon
+
+        // 3. Skala Ukuran & Gaya Simbol Mikro
+        pegonSymbolScale: 0.65,                    // Skala ukuran simbol logat di dalam teks Pegon (misal: {م:top-right})
+        pegonSymbolUseColor: true,                 // true = Menggunakan warna utama simbol logat (var(--primary))
+        pegonSymbolBold: false,                    // true = Simbol logat mikro dicetak tebal
 
         // --- Simbol Logat Mengapung (Rumuz Nahwu di Naskah Kitab) ---
         // 1. Bagian Atas (Fawqaha: top, top-right, top-left)
@@ -189,63 +210,6 @@ export const appConfig = {
         showMobileLeftBorder: true       // true = Tampilkan garis penanda samping pada paruh kedua ('Ajuz) di layar HP
     },
 
-    // ---------------------------------------------------------
-    // 7. KONFIGURASI TRANSAKSI SEWA & BELI KITAB (WHATSAPP ADMIN PEMESANAN)
-    // ---------------------------------------------------------
-    monetization: {
-        // Nomor WhatsApp Admin khusus melayani konfirmasi pembayaran, aktivasi sewa, dan pembelian kitab
-        adminWhatsApp: '6283116969991', // Format internasional: 628...
-        adminName: "Admin Pemesanan & Aktivasi Sorogan",
-        currencySymbol: 'Rp',
-        plans: [
-            {
-                id: 'lifetime',
-                isLifetime: true,
-                label: 'Beli Kitab Ini (Akses Selamanya)',
-                badge: 'Akses Permanen',
-                price: 49000,
-                priceFormatted: 'Rp 49.000',
-                description: 'Beli 1x untuk akses penuh kitab ini selamanya tanpa batas waktu.'
-            },
-            {
-                id: '1_day',
-                durationDays: 1,
-                label: 'Sewa 1 Hari (24 Jam)',
-                badge: 'Murajaah Kilat',
-                price: 3000,
-                priceFormatted: 'Rp 3.000',
-                description: 'Akses penuh seluruh bab kitab ini selama 24 jam.'
-            },
-            {
-                id: '1_week',
-                durationDays: 7,
-                label: 'Sewa 1 Minggu (7 Hari)',
-                badge: 'Paling Populer',
-                price: 10000,
-                priceFormatted: 'Rp 10.000',
-                description: 'Akses penuh seluruh bab kitab ini selama 7 hari kalender.'
-            },
-            {
-                id: '1_month',
-                durationDays: 30,
-                label: 'Sewa 1 Bulan (30 Hari)',
-                badge: 'Paling Hemat',
-                price: 25000,
-                priceFormatted: 'Rp 25.000',
-                description: 'Akses penuh seluruh bab kitab ini selama 30 hari kalender.'
-            },
-            {
-                id: 'all_books_month',
-                durationDays: 30,
-                isAllBooks: true,
-                label: 'Akses Semua Kitab (1 Bulan VIP)',
-                badge: 'Akses Perpustakaan Penuh',
-                price: 49000,
-                priceFormatted: 'Rp 49.000',
-                description: 'Buka seluruh bab Pro di SEMUA kitab yang ada di perpustakaan selama 30 hari.'
-            }
-        ]
-    },
 
     // ---------------------------------------------------------
     // 8. KONFIGURASI PANDUAN & TUTORIAL INTERAKTIF
@@ -283,13 +247,41 @@ export const appConfig = {
             { id: 'irab', label: 'Penjelasan I\'rab / Kamus', icon: '📚', desc: 'Kaidah tata bahasa atau penjelasan kamus perlu koreksi' },
             { id: 'lainnya', label: 'Lainnya / Masukan Redaksional', icon: '✍️', desc: 'Saran redaksional atau perbaikan lainnya' }
         ]
-    },
+    }
+};
 
-    // ---------------------------------------------------------
-    // 10. KONFIGURASI BATAS AKSES TAMU (TANPA LOGIN)
-    // ---------------------------------------------------------
-    guestAccess: {
-        enabled: true,                         // true = Aktifkan pembatasan bab tanpa login
-        defaultFreeChaptersWithoutLogin: 3,    // Jumlah bab default yang bisa dibaca tanpa login (-1 = tanpa batas)
+// Gabungkan konfigurasi bawaan dengan cache setelan dari Super Admin
+const _cached = loadCachedSystemConfig();
+
+export const appConfig = {
+    ...rawDefaultConfig,
+    ...(_cached || {}),
+    defaultTextSettings: {
+        ...rawDefaultConfig.defaultTextSettings,
+        ...(_cached?.defaultTextSettings || {})
+    },
+    defaultFeatures: {
+        ...rawDefaultConfig.defaultFeatures,
+        ...(_cached?.defaultFeatures || {})
+    },
+    layout: {
+        ...rawDefaultConfig.layout,
+        ...(_cached?.layout || {})
+    },
+    guideTableSettings: {
+        ...rawDefaultConfig.guideTableSettings,
+        ...(_cached?.guideTableSettings || {})
+    },
+    syair: {
+        ...rawDefaultConfig.syair,
+        ...(_cached?.syair || {})
+    },
+    tutorial: {
+        ...rawDefaultConfig.tutorial,
+        ...(_cached?.tutorial || {})
+    },
+    reportIssue: {
+        ...rawDefaultConfig.reportIssue,
+        ...(_cached?.reportIssue || {})
     }
 };

@@ -62,6 +62,7 @@ export const ImportExcelModal = ({
                 ['Key', 'Value'],
                 ['Judul Latin', 'Fardhu-Fardhu Wudhu'],
                 ['Judul Arab', 'فَصْلٌ فِي فُرُوْضِ الْوُضُوْءِ'],
+                ['Nomor Urut Bab (Opsional)', ''],
                 ['Status Berbayar (Pro)', 'Gratis'],
                 ['Terjemahan Lengkap', 'Fardhu wudhu ada enam perkara: pertama niat saat membasuh wajah...'],
                 ['Referensi', activeBookObj.title || 'Matan Al-Ghayah wat-Taqrib']
@@ -71,12 +72,12 @@ export const ImportExcelModal = ({
 
             // Sheet 2: Materi Kata
             const materiRows = [
-                ['Teks Arab (Harakat)', 'Terjemahan Kata', 'Rumus Logat', 'Makna Pegon', "I'rab & Nahwu", 'Tasykil', 'Kamus'],
-                ['فَصْلٌ', 'bermula ini satu pasal', 'top-right:U.', 'utawi iki iku sak fasal', "Khabar dari mubtada mahdzuf", '', ''],
-                ['فُرُوْضُ', 'adapun fardhu-fardhu', 'top-right:U.', 'utawi piro-piro fardhune', 'Mubtada marfu bil dhammah', '', ''],
-                ['الْوُضُوْءِ', 'wudhu', 'bottom:U.O O U? OU,USU', 'wudhu', 'Mudhaf ilaih majrur bil kasrah', '', ''],
-                ['سِتَّةُ', 'itu ada enam', 'bottom:Or', 'iku enem piro-piro', 'Khabar mubtada', '', ''],
-                ['أَشْيَاءَ', 'perkara', 'bottom:U.O O U? OU,USU', 'perkoro', 'Tamyiz / Mudhaf ilaih majrur bil fathah', '', '']
+                ['Teks Arab (Harakat)', 'Terjemahan Kata', 'Rumus Logat', 'Makna Pegon', "I'rab & Nahwu", 'Tasykil', 'Kamus', 'Pegon Sunda', 'Pegon Jawa'],
+                ['فَصْلٌ', 'bermula ini satu pasal', 'top-right:U.', 'utawi iki iku sak fasal', "Khabar dari mubtada mahdzuf", '', '', 'ari ieu eta sahiji fasal', 'utawi iki iku sak fasal'],
+                ['فُرُوْضُ', 'adapun fardhu-fardhu', 'top-right:U.', 'utawi piro-piro fardhune', 'Mubtada marfu bil dhammah', '', '', 'piro-piro fardhuna', 'piro-piro fardhune'],
+                ['الْوُضُوْءِ', 'wudhu', 'bottom:U.O O U? OU,USU', 'wudhu', 'Mudhaf ilaih majrur bil kasrah', '', '', 'wudhu', 'wudhu'],
+                ['سِتَّةُ', 'itu ada enam', 'bottom:Or', 'iku enem piro-piro', 'Khabar mubtada', '', '', 'eta aya genep', 'iku enem piro-piro'],
+                ['أَشْيَاءَ', 'perkara', 'bottom:U.O O U? OU,USU', 'perkoro', 'Tamyiz / Mudhaf ilaih majrur bil fathah', '', '', 'pirang-pirang perkawis', 'perkoro']
             ];
             const wsMateri = XLSX.utils.aoa_to_sheet(materiRows);
             XLSX.utils.book_append_sheet(wb, wsMateri, 'Materi');
@@ -116,6 +117,7 @@ export const ImportExcelModal = ({
                 let isPremium = false;
                 let fullTranslation = '';
                 let reference = '';
+                let chapterIndex = null;
 
                 // A. Baca Sheet "Info Bab" jika tersedia
                 const infoSheetName = wb.SheetNames.find(n => /info|meta|bab/i.test(n));
@@ -133,6 +135,10 @@ export const ImportExcelModal = ({
                         }
                         if (k.includes('terjemahan') || k.includes('arti') || k.includes('translation')) fullTranslation = v;
                         if (k.includes('referensi') || k.includes('kitab') || k.includes('sumber')) reference = v;
+                        if (k.includes('nomor') || k.includes('urutan') || k.includes('index') || k.includes('order')) {
+                            const parsedNum = parseInt(v, 10);
+                            if (!isNaN(parsedNum)) chapterIndex = parsedNum;
+                        }
                     });
                 }
 
@@ -146,26 +152,56 @@ export const ImportExcelModal = ({
                 }
 
                 // Temukan baris header
+                // Temukan baris header
                 let headerRowIndex = 0;
                 let colArab = 0, colTrans = 1, colLogat = 2, colPegon = 3, colIrab = 4, colTasykil = 5, colKamus = 6;
+                let colPegonSu = -1, colPegonJv = -1;
 
                 for (let i = 0; i < Math.min(5, materiRows.length); i++) {
                     const row = materiRows[i];
                     if (!Array.isArray(row)) continue;
                     const rStr = row.join(' ').toLowerCase();
-                    if (rStr.includes('arab') || rStr.includes('kata') || rStr.includes('teks')) {
+                    if (rStr.includes('arab') || rStr.includes('kata') || rStr.includes('teks') || rStr.includes('berharakat')) {
                         headerRowIndex = i;
                         row.forEach((col, cIdx) => {
-                            const c = String(col || '').toLowerCase();
-                            if (c.includes('arab') || c.includes('harakat') || c.includes('teks')) colArab = cIdx;
-                            else if (c.includes('terjemah') || c.includes('arti') || c.includes('makna')) colTrans = cIdx;
-                            else if (c.includes('logat') || c.includes('rumus') || c.includes('gandul')) colLogat = cIdx;
-                            else if (c.includes('pegon') || c.includes('jawa') || c.includes('sunda')) colPegon = cIdx;
-                            else if (c.includes('irab') || c.includes("i'rab") || c.includes('nahwu')) colIrab = cIdx;
-                            else if (c.includes('tasykil') || c.includes('tashkil')) colTasykil = cIdx;
-                            else if (c.includes('kamus') || c.includes('catatan') || c.includes('penjelasan')) colKamus = cIdx;
+                            const c = String(col || '').toLowerCase().trim();
+                            if (!c) return;
+
+                            if (c.includes('arab') || c.includes('harakat') || c.includes('teks')) {
+                                colArab = cIdx;
+                            } else if (c.includes('terjemah') || c.includes('arti') || c.includes('makna latin') || c === 'translation') {
+                                colTrans = cIdx;
+                            } else if (c.includes('logat') || c.includes('rumus') || c.includes('gandul') || c.includes('simbol')) {
+                                colLogat = cIdx;
+                            } else if (c.includes('sunda') || c === 'pegon_su' || c.includes('pegon su')) {
+                                colPegonSu = cIdx;
+                            } else if (c.includes('jawa') || c === 'pegon_jv' || c.includes('pegon jv')) {
+                                colPegonJv = cIdx;
+                            } else if (c.includes('pegon') || c.includes('makna')) {
+                                colPegon = cIdx;
+                            } else if (c.includes('irab') || c.includes("i'rab") || c.includes('nahwu')) {
+                                colIrab = cIdx;
+                            } else if (c.includes('tasykil') || c.includes('tashkil')) {
+                                colTasykil = cIdx;
+                            } else if (c.includes('kamus') || c.includes('catatan') || c.includes('penjelasan')) {
+                                colKamus = cIdx;
+                            }
                         });
                         break;
+                    }
+                }
+
+                // Fallback jika tidak terdeteksi via nama header tetapi kolom ke-7 dan ke-8 ada
+                if (colPegonSu === -1 && materiRows[headerRowIndex] && materiRows[headerRowIndex].length > 7) {
+                    const col7Header = String(materiRows[headerRowIndex][7] || '').toLowerCase();
+                    if (col7Header.includes('sunda') || col7Header.includes('su') || !col7Header) {
+                        colPegonSu = 7;
+                    }
+                }
+                if (colPegonJv === -1 && materiRows[headerRowIndex] && materiRows[headerRowIndex].length > 8) {
+                    const col8Header = String(materiRows[headerRowIndex][8] || '').toLowerCase();
+                    if (col8Header.includes('jawa') || col8Header.includes('jv') || !col8Header) {
+                        colPegonJv = 8;
                     }
                 }
 
@@ -173,6 +209,8 @@ export const ImportExcelModal = ({
                 const textData = [[]];
                 let totalWords = 0;
                 let translatedWords = 0;
+                let hasPegonSuData = false;
+                let hasPegonJvData = false;
 
                 for (let r = headerRowIndex + 1; r < materiRows.length; r++) {
                     const row = materiRows[r];
@@ -240,15 +278,19 @@ export const ImportExcelModal = ({
                         continue;
                     }
 
-                    const terjemahan = String(row[colTrans] || '').trim();
-                    const simbolLogat = String(row[colLogat] || '').trim();
-                    const pegon = String(row[colPegon] || '').trim();
-                    const irab = String(row[colIrab] || '').trim();
+                    const terjemahan = colTrans !== -1 ? String(row[colTrans] || '').trim() : '';
+                    const simbolLogat = colLogat !== -1 ? String(row[colLogat] || '').trim() : '';
+                    const pegon = colPegon !== -1 ? String(row[colPegon] || '').trim() : '';
+                    const pegonSu = colPegonSu !== -1 ? String(row[colPegonSu] || '').trim() : '';
+                    const pegonJv = colPegonJv !== -1 ? String(row[colPegonJv] || '').trim() : '';
+                    const irab = colIrab !== -1 ? String(row[colIrab] || '').trim() : '';
                     const tasykil = colTasykil !== -1 ? String(row[colTasykil] || '').trim() : '';
                     const kamus = colKamus !== -1 ? String(row[colKamus] || '').trim() : '';
 
                     totalWords++;
                     if (terjemahan) translatedWords++;
+                    if (pegonSu) hasPegonSuData = true;
+                    if (pegonJv) hasPegonJvData = true;
 
                     textData[textData.length - 1].push({
                         berharakat: rawArab,
@@ -256,6 +298,9 @@ export const ImportExcelModal = ({
                         terjemahan,
                         simbol_logat: simbolLogat,
                         pegon_id: pegon,
+                        pegon: pegon,
+                        pegon_su: pegonSu,
+                        pegon_jv: pegonJv,
                         irab,
                         kamus,
                         tasykil
@@ -276,11 +321,14 @@ export const ImportExcelModal = ({
                     isPremium,
                     fullTranslation,
                     reference: reference || activeBookObj.title,
+                    chapterIndex: chapterIndex,
                     textData: cleanTextData,
                     totalParagraphs: cleanTextData.length,
                     totalWords,
                     translatedWords,
-                    translationPercent: Math.round((translatedWords / totalWords) * 100)
+                    translationPercent: Math.round((translatedWords / totalWords) * 100),
+                    hasPegonSu: hasPegonSuData,
+                    hasPegonJv: hasPegonJvData
                 });
             } catch (err) {
                 console.error('Excel parse error:', err);
@@ -506,26 +554,52 @@ export const ImportExcelModal = ({
                                         </div>
                                     </div>
 
-                                    {/* Info Pokok */}
+                                    {/* Info Pokok & Bahasa Terdeteksi */}
                                     <div className="space-y-1 text-xs text-muted-foreground">
                                         <p>Judul Bab: <strong className="text-foreground">{parsedData.title}</strong></p>
                                         {parsedData.titleArabic && (
                                             <p>Judul Arab: <strong className="font-arabic text-primary">{parsedData.titleArabic}</strong></p>
                                         )}
+                                        <div className="flex items-center gap-1.5 pt-1 flex-wrap">
+                                            <span className="text-[10px] text-muted-foreground font-semibold">Bahasa Pegon Terdeteksi:</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-muted text-foreground border border-border">
+                                                Indonesia (ID)
+                                            </span>
+                                            {parsedData.hasPegonSu ? (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">
+                                                    ✓ Sunda (SU)
+                                                </span>
+                                            ) : (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-normal bg-muted/40 text-muted-foreground line-through">
+                                                    Sunda
+                                                </span>
+                                            )}
+                                            {parsedData.hasPegonJv ? (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
+                                                    ✓ Jawa (JV)
+                                                </span>
+                                            ) : (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-normal bg-muted/40 text-muted-foreground line-through">
+                                                    Jawa
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 
                                 {/* Tabel Cuplikan Kata (6 Kata Pertama) */}
                                 <div className="space-y-1.5">
                                     <span className="text-[11px] font-bold text-muted-foreground">Cuplikan 6 Kata Pertama:</span>
-                                    <div className="border border-border rounded-2xl overflow-hidden text-xs">
-                                        <table className="w-full text-left">
+                                    <div className="border border-border rounded-2xl overflow-x-auto text-xs">
+                                        <table className="w-full text-left whitespace-nowrap">
                                             <thead className="bg-muted/60 text-muted-foreground font-bold text-[11px]">
                                                 <tr>
                                                     <th className="p-2.5 text-right">Teks Arab</th>
                                                     <th className="p-2.5">Terjemahan</th>
                                                     <th className="p-2.5">Rumus Logat</th>
-                                                    <th className="p-2.5">Pegon</th>
+                                                    <th className="p-2.5">Pegon (ID)</th>
+                                                    {parsedData.hasPegonSu && <th className="p-2.5 text-purple-600 dark:text-purple-400">Pegon Sunda</th>}
+                                                    {parsedData.hasPegonJv && <th className="p-2.5 text-blue-600 dark:text-blue-400">Pegon Jawa</th>}
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border/60 font-medium">
@@ -534,7 +608,13 @@ export const ImportExcelModal = ({
                                                         <td className="p-2.5 text-right font-arabic font-bold text-primary">{w.berharakat || w.gundul}</td>
                                                         <td className="p-2.5 text-foreground">{w.terjemahan || '-'}</td>
                                                         <td className="p-2.5 font-mono text-emerald-600 text-[11px]">{w.simbol_logat || '-'}</td>
-                                                        <td className="p-2.5 text-muted-foreground">{w.pegon_id || '-'}</td>
+                                                        <td className="p-2.5 text-muted-foreground font-arabic text-sm">{w.pegon_id || w.pegon || '-'}</td>
+                                                        {parsedData.hasPegonSu && (
+                                                            <td className="p-2.5 text-purple-700 dark:text-purple-300 font-arabic text-sm">{w.pegon_su || '-'}</td>
+                                                        )}
+                                                        {parsedData.hasPegonJv && (
+                                                            <td className="p-2.5 text-blue-700 dark:text-blue-300 font-arabic text-sm">{w.pegon_jv || '-'}</td>
+                                                        )}
                                                     </tr>
                                                 ))}
                                             </tbody>

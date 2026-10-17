@@ -83,6 +83,19 @@ export const AppProvider = ({ children }) => {
     document.title = appConfig.appName;
   }, []);
 
+  // Background sync setelan sistem dari Supabase (non-blocking)
+  useEffect(() => {
+    import('../utils/adminService').then(({ fetchSystemConfig }) => {
+      fetchSystemConfig().then(cloudConfig => {
+        if (cloudConfig) {
+          if (cloudConfig.appName) {
+            document.title = cloudConfig.appName;
+          }
+        }
+      }).catch(() => {});
+    }).catch(() => {});
+  }, []);
+
   // Ensure new default settings are merged
   useEffect(() => {
     setSettings(prev => ({

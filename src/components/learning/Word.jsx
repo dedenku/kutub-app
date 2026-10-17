@@ -129,10 +129,40 @@ const renderPegonFormattedText = (text, settings = {}) => {
   const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
 
   // Setelan konfigurasi untuk simbol mikro {symbol:position}
-  const symbolScale = settings.pegonSymbolScale || 0.65;
-  const isSymbolBold = settings.pegonSymbolBold !== undefined ? settings.pegonSymbolBold : true;
-  const useSymbolColor = settings.pegonSymbolUseColor !== undefined ? settings.pegonSymbolUseColor : true;
-  const offsetY = settings.pegonSymbolOffsetY || '0.65em';
+  const symbolScale = settings.pegonSymbolScale || appConfig.defaultTextSettings?.pegonSymbolScale || 0.65;
+  const isSymbolBold = settings.pegonSymbolBold !== undefined ? settings.pegonSymbolBold : (appConfig.defaultTextSettings?.pegonSymbolBold !== false);
+  const useSymbolColor = settings.pegonSymbolUseColor !== undefined ? settings.pegonSymbolUseColor : (appConfig.defaultTextSettings?.pegonSymbolUseColor !== false);
+
+  const cfg = appConfig.defaultTextSettings || {};
+
+  // Jarak Vertikal Simbol Logat Mikro (Atas & Bawah)
+  const offsetYTop = settings.pegonSymbolOffsetYTop !== undefined
+    ? settings.pegonSymbolOffsetYTop
+    : (cfg.pegonSymbolOffsetYTop || settings.pegonSymbolOffsetY || cfg.pegonSymbolOffsetY || '0.65em');
+
+  const offsetYBottom = settings.pegonSymbolOffsetYBottom !== undefined
+    ? settings.pegonSymbolOffsetYBottom
+    : (cfg.pegonSymbolOffsetYBottom || settings.pegonSymbolOffsetY || cfg.pegonSymbolOffsetY || '0.65em');
+
+  // Jarak Horizontal Bagian Atas (Top-Right & Top-Left)
+  const offsetXTopRight = settings.pegonSymbolOffsetXTopRight !== undefined
+    ? settings.pegonSymbolOffsetXTopRight
+    : (cfg.pegonSymbolOffsetXTopRight || '0em');
+
+  const offsetXTopLeft = settings.pegonSymbolOffsetXTopLeft !== undefined
+    ? settings.pegonSymbolOffsetXTopLeft
+    : (cfg.pegonSymbolOffsetXTopLeft || '0em');
+
+  // Jarak Horizontal Bagian Bawah (Bottom-Right & Bottom-Left)
+  const offsetXBottomRight = settings.pegonSymbolOffsetXBottomRight !== undefined
+    ? settings.pegonSymbolOffsetXBottomRight
+    : (cfg.pegonSymbolOffsetXBottomRight || '0em');
+
+  const offsetXBottomLeft = settings.pegonSymbolOffsetXBottomLeft !== undefined
+    ? settings.pegonSymbolOffsetXBottomLeft
+    : (cfg.pegonSymbolOffsetXBottomLeft || '0em');
+
+  const transformX = 'translateX(-50%)';
 
   const processedText = formatArabicNumerals(text, numeralPreference);
   const tokens = parsePegonTokens(processedText);
@@ -142,26 +172,26 @@ const renderPegonFormattedText = (text, settings = {}) => {
 
     let posStyle = {};
     switch (position) {
-      case 'top-right':
-        posStyle = { top: `-${offsetY}`, right: 0 };
-        break;
-      case 'top-left':
-        posStyle = { top: `-${offsetY}`, left: 0 };
-        break;
-      case 'bottom-right':
-        posStyle = { bottom: `-${offsetY}`, right: 0 };
-        break;
-      case 'bottom-left':
-        posStyle = { bottom: `-${offsetY}`, left: 0 };
-        break;
       case 'top':
-        posStyle = { top: `-${offsetY}`, left: '50%', transform: 'translateX(-50%)' };
+        posStyle = { top: `-${offsetYTop}`, left: '50%', transform: transformX };
         break;
       case 'bottom':
-        posStyle = { bottom: `-${offsetY}`, left: '50%', transform: 'translateX(-50%)' };
+        posStyle = { bottom: `-${offsetYBottom}`, left: '50%', transform: transformX };
+        break;
+      case 'top-right':
+        posStyle = { top: `-${offsetYTop}`, right: offsetXTopRight };
+        break;
+      case 'top-left':
+        posStyle = { top: `-${offsetYTop}`, left: offsetXTopLeft };
+        break;
+      case 'bottom-right':
+        posStyle = { bottom: `-${offsetYBottom}`, right: offsetXBottomRight };
+        break;
+      case 'bottom-left':
+        posStyle = { bottom: `-${offsetYBottom}`, left: offsetXBottomLeft };
         break;
       default:
-        posStyle = { top: `-${offsetY}`, right: 0 };
+        posStyle = { top: `-${offsetYTop}`, right: offsetXTopRight };
     }
 
     return (

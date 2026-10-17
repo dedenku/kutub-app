@@ -18,7 +18,7 @@ export const CURRENT_TERMS_VERSION = 'v2026.10';
 const STORAGE_KEY = 'sorogan_terms_agreed_version';
 
 const TermsAgreementModal = () => {
-    const { user, profile, signOut } = useAuth();
+    const { user, profile, isLoading, signOut } = useAuth();
 
     const [isOpen, setIsOpen] = useState(false);
     const [isChecked, setIsChecked] = useState(false);
@@ -26,27 +26,49 @@ const TermsAgreementModal = () => {
     const [showDeclineWarning, setShowDeclineWarning] = useState(false);
 
     useEffect(() => {
-        // Jika pengguna TIDAK LOGIN (tamu / anonim), jangan pernah tampilkan modal
+        // 1. Jika status autentikasi masih loading, jangan tampilkan modal (cegah flicker saat refresh)
+        if (isLoading) {
+            setIsOpen(false);
+            return;
+        }
+
+        // 2. Jika pengguna TIDAK LOGIN (tamu / anonim), jangan pernah tampilkan modal
         if (!user) {
             setIsOpen(false);
             return;
         }
 
-        // Cek apakah persetujuan sudah tersimpan untuk user ini
         const userStorageKey = `${STORAGE_KEY}_${user.id}`;
         const localVersion = localStorage.getItem(userStorageKey);
-        const profileVersion = profile?.terms_agreed_version;
-
         const isAgreedLocal = localVersion === CURRENT_TERMS_VERSION;
+
+        // 3. Jika di localStorage sudah terbukti setuju, langsung pastikan modal tertutup
+        if (isAgreedLocal) {
+            setIsOpen(false);
+            return;
+        }
+
+        // 4. Jika di localStorage belum ada dan data profil masih dalam proses fetch, tunggu hingga profil siap
+        if (profile === null) {
+            setIsOpen(false);
+            return;
+        }
+
+        const profileVersion = profile?.terms_agreed_version;
         const isAgreedProfile = profileVersion === CURRENT_TERMS_VERSION;
 
-        // Tampilkan modal HANYA jika akun yang login belum menyetujui versi terbaru
-        if (!isAgreedLocal && !isAgreedProfile) {
-            setIsOpen(true);
-        } else {
+        // Auto-cache ke localStorage jika profil di database sudah menyetujui
+        if (isAgreedProfile) {
+            try {
+                localStorage.setItem(userStorageKey, CURRENT_TERMS_VERSION);
+            } catch (_) {}
             setIsOpen(false);
+            return;
         }
-    }, [user, profile]);
+
+        // 5. Tampilkan modal HANYA jika akun yang login benar-benar belum menyetujui versi terbaru
+        setIsOpen(true);
+    }, [user, profile, isLoading]);
 
     const handleAccept = async () => {
         if (!isChecked || !user) return;
