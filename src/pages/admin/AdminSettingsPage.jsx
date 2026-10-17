@@ -559,7 +559,7 @@ const AdminSettingsPage = () => {
 
                                 {/* Kolom Kanan: Live Preview Canvas (5 Kolom Sticky) */}
                                 <div className="xl:col-span-5 sticky top-20 space-y-4">
-                                    <LiveLogatPreview config={systemConfig} />
+                                    <LiveLogatPreview config={systemConfig} onConfigChange={setSystemConfig} />
                                 </div>
                             </div>
                         ) : (
@@ -579,7 +579,7 @@ const AdminSettingsPage = () => {
                                     />
                                 </div>
                                 <div className="xl:col-span-5 sticky top-20 space-y-4">
-                                    <LiveLogatPreview config={systemConfig} />
+                                    <LiveLogatPreview config={systemConfig} onConfigChange={setSystemConfig} />
                                 </div>
                             </div>
                         ) : (
