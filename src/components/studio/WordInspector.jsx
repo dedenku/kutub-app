@@ -69,12 +69,19 @@ const getLogatPositionClasses = (position) => {
     }
 };
 
-// Helper normalisasi tasykil options ke array
+// Helper normalisasi tasykil options ke array (mendukung koma biasa, koma Arab ،, titik koma)
 const normalizeTasykilOptions = (opts) => {
     if (!opts) return [];
-    if (Array.isArray(opts)) return opts.map(s => String(s || '').trim()).filter(Boolean);
+    if (Array.isArray(opts)) {
+        return opts.flatMap(item => {
+            if (typeof item === 'string') {
+                return item.split(/[,،;\u060C]/).map(s => s.trim()).filter(Boolean);
+            }
+            return item;
+        }).map(s => String(s || '').trim()).filter(Boolean);
+    }
     if (typeof opts === 'string') {
-        return opts.split(',').map(s => s.trim()).filter(Boolean);
+        return opts.split(/[,،;\u060C]/).map(s => s.trim()).filter(Boolean);
     }
     return [];
 };
@@ -436,15 +443,28 @@ const WordInspector = ({
         }
     };
 
-    // Handler Tambah Opsi Harakat Custom
+    // Handler Tambah Opsi Harakat Custom (bisa satu atau banyak sekaligus dipisahkan koma Arab ، atau koma biasa)
     const handleAddCustomOption = (e) => {
         e?.preventDefault();
         const trimmed = customOptionInput.trim();
         if (!trimmed) return;
         
+        const newItems = trimmed
+            .split(/[,،;\u060C]/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
         const existing = [...currentTasykilOptions];
-        if (!existing.includes(trimmed) && trimmed !== rawArab) {
-            existing.push(trimmed);
+        let hasNew = false;
+
+        newItems.forEach(item => {
+            if (!existing.includes(item) && item !== rawArab) {
+                existing.push(item);
+                hasNew = true;
+            }
+        });
+
+        if (hasNew) {
             onUpdateWord('tasykil_options', existing);
         }
         setCustomOptionInput('');

@@ -6,11 +6,35 @@ import { ChevronLeft, ChevronRight, Flame, RotateCcw, CheckCircle2, XCircle, Arr
 
 const normalizeTasykilOptions = (options) => {
     if (!options) return [];
-    if (Array.isArray(options)) return options.filter(Boolean);
+    if (Array.isArray(options)) {
+        return options.flatMap(item => {
+            if (typeof item === 'string') {
+                return item.split(/[,،;\u060C]/).map(s => s.trim()).filter(Boolean);
+            }
+            return item;
+        }).filter(Boolean);
+    }
     if (typeof options === 'string') {
-        return options.split(',').map(s => s.trim()).filter(Boolean);
+        return options.split(/[,،;\u060C]/).map(s => s.trim()).filter(Boolean);
     }
     return [];
+};
+
+/**
+ * Hapus format simbol logat internal dari teks Arab agar tidak tampil sebagai teks mentah
+ * di mode Tasykil yang merender teks langsung sebagai string (bukan via komponen Word.jsx).
+ * Format yang dibersihkan:
+ *  - {م:tr}, {م:top-right}, {[م]:tl}, dll.  → kurung kurawal dengan titik dua
+ *  - [م:top-right], [فا:tr], dll.             → kurung siku dengan titik dua (simbol terikat posisi)
+ */
+const stripEmbeddedSimbolLogat = (text) => {
+    if (!text) return text;
+    return text
+        // Hapus format kurung kurawal: {simbol:posisi} atau {[simbol]:posisi}
+        .replace(/\{[^}:]+:[^}]+\}/g, '')
+        // Hapus format kurung siku dengan titik dua: [simbol:posisi]
+        .replace(/\[[^\]:]+:[^\]]+\]/g, '')
+        .trim();
 };
 
 const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbeddedProp }) => {
@@ -895,16 +919,16 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                     const isActiveTarget = activeWord && activeWord.id === wordId;
                                     const isPopoverTarget = showPopover && popoverTargetId === wordId;
 
-                                    let displayText = wordData.berharakat;
+                                    let displayText = stripEmbeddedSimbolLogat(wordData.berharakat);
 
                                     if (isQuizWord) {
                                         if (!wordResult) {
                                             // Kata soal tasykil selalu tampil gundul sampai dijawab, baik di sesi aktif maupun di sesi lain
-                                            displayText = wordData.gundul || wordData.berharakat;
+                                            displayText = stripEmbeddedSimbolLogat(wordData.gundul || wordData.berharakat);
                                         } else if (wordResult.status === 'wrong') {
                                             displayText = wordResult.selectedOption;
                                         } else {
-                                            displayText = wordData.berharakat;
+                                            displayText = stripEmbeddedSimbolLogat(wordData.berharakat);
                                         }
                                     }
 

@@ -167,7 +167,10 @@ export const ImportExcelModal = ({
                             const c = String(col || '').toLowerCase().trim();
                             if (!c) return;
 
-                            if (c.includes('arab') || c.includes('harakat') || c.includes('teks')) {
+                            // Prioritaskan tasykil sebelum teks arab agar kolom seperti opsi_harakat atau harakat_options tidak tertukar
+                            if (c.includes('tasykil') || c.includes('tashkil') || c.includes('opsi_harakat') || c.includes('pilihan_harakat') || c.includes('harakat_opsi') || c.includes('harakat_option')) {
+                                colTasykil = cIdx;
+                            } else if (c.includes('arab') || c.includes('teks') || c.includes('berharakat') || (c.includes('harakat') && !c.includes('opsi') && !c.includes('pilihan') && !c.includes('option'))) {
                                 colArab = cIdx;
                             } else if (c.includes('terjemah') || c.includes('arti') || c.includes('makna latin') || c === 'translation') {
                                 colTrans = cIdx;
@@ -181,8 +184,6 @@ export const ImportExcelModal = ({
                                 colPegon = cIdx;
                             } else if (c.includes('irab') || c.includes("i'rab") || c.includes('nahwu')) {
                                 colIrab = cIdx;
-                            } else if (c.includes('tasykil') || c.includes('tashkil')) {
-                                colTasykil = cIdx;
                             } else if (c.includes('kamus') || c.includes('catatan') || c.includes('penjelasan')) {
                                 colKamus = cIdx;
                             }
@@ -191,7 +192,10 @@ export const ImportExcelModal = ({
                     }
                 }
 
-                // Fallback jika tidak terdeteksi via nama header tetapi kolom ke-7 dan ke-8 ada
+                // Fallback jika tidak terdeteksi via nama header tetapi kolom ke-5, ke-7 dan ke-8 ada
+                if (colTasykil === -1 && materiRows[headerRowIndex] && materiRows[headerRowIndex].length > 5) {
+                    colTasykil = 5;
+                }
                 if (colPegonSu === -1 && materiRows[headerRowIndex] && materiRows[headerRowIndex].length > 7) {
                     const col7Header = String(materiRows[headerRowIndex][7] || '').toLowerCase();
                     if (col7Header.includes('sunda') || col7Header.includes('su') || !col7Header) {
@@ -209,6 +213,7 @@ export const ImportExcelModal = ({
                 const textData = [[]];
                 let totalWords = 0;
                 let translatedWords = 0;
+                let totalTasykilWords = 0;
                 let hasPegonSuData = false;
                 let hasPegonJvData = false;
 
@@ -284,13 +289,23 @@ export const ImportExcelModal = ({
                     const pegonSu = colPegonSu !== -1 ? String(row[colPegonSu] || '').trim() : '';
                     const pegonJv = colPegonJv !== -1 ? String(row[colPegonJv] || '').trim() : '';
                     const irab = colIrab !== -1 ? String(row[colIrab] || '').trim() : '';
-                    const tasykil = colTasykil !== -1 ? String(row[colTasykil] || '').trim() : '';
+                    const tasykilRaw = colTasykil !== -1 ? String(row[colTasykil] || '').trim() : '';
                     const kamus = colKamus !== -1 ? String(row[colKamus] || '').trim() : '';
+
+                    // Normalisasi opsi tasykil menjadi array string (dipisahkan koma latin, koma arab ،, atau titik koma ;)
+                    let tasykilOptions = [];
+                    if (tasykilRaw) {
+                        tasykilOptions = tasykilRaw
+                            .split(/[,،;]/)
+                            .map(s => s.trim())
+                            .filter(Boolean);
+                    }
 
                     totalWords++;
                     if (terjemahan) translatedWords++;
                     if (pegonSu) hasPegonSuData = true;
                     if (pegonJv) hasPegonJvData = true;
+                    if (tasykilOptions.length > 0) totalTasykilWords++;
 
                     textData[textData.length - 1].push({
                         berharakat: rawArab,
@@ -303,7 +318,8 @@ export const ImportExcelModal = ({
                         pegon_jv: pegonJv,
                         irab,
                         kamus,
-                        tasykil
+                        tasykil: tasykilRaw,
+                        tasykil_options: tasykilOptions
                     });
                 }
 
@@ -328,7 +344,9 @@ export const ImportExcelModal = ({
                     translatedWords,
                     translationPercent: Math.round((translatedWords / totalWords) * 100),
                     hasPegonSu: hasPegonSuData,
-                    hasPegonJv: hasPegonJvData
+                    hasPegonJv: hasPegonJvData,
+                    hasTasykil: totalTasykilWords > 0,
+                    totalTasykilWords
                 });
             } catch (err) {
                 console.error('Excel parse error:', err);
@@ -583,6 +601,15 @@ export const ImportExcelModal = ({
                                                     Jawa
                                                 </span>
                                             )}
+                                            {parsedData.hasTasykil ? (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                                                    ✓ Kuis Tasykil ({parsedData.totalTasykilWords} kata)
+                                                </span>
+                                            ) : (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-normal bg-muted/40 text-muted-foreground line-through">
+                                                    Kuis Tasykil
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -600,6 +627,7 @@ export const ImportExcelModal = ({
                                                     <th className="p-2.5">Pegon (ID)</th>
                                                     {parsedData.hasPegonSu && <th className="p-2.5 text-purple-600 dark:text-purple-400">Pegon Sunda</th>}
                                                     {parsedData.hasPegonJv && <th className="p-2.5 text-blue-600 dark:text-blue-400">Pegon Jawa</th>}
+                                                    {parsedData.hasTasykil && <th className="p-2.5 text-amber-600 dark:text-amber-400">Opsi Tasykil</th>}
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border/60 font-medium">
@@ -614,6 +642,13 @@ export const ImportExcelModal = ({
                                                         )}
                                                         {parsedData.hasPegonJv && (
                                                             <td className="p-2.5 text-blue-700 dark:text-blue-300 font-arabic text-sm">{w.pegon_jv || '-'}</td>
+                                                        )}
+                                                        {parsedData.hasTasykil && (
+                                                            <td className="p-2.5 text-amber-700 dark:text-amber-300 font-arabic text-sm">
+                                                                {Array.isArray(w.tasykil_options) && w.tasykil_options.length > 0 
+                                                                    ? w.tasykil_options.join(' ، ') 
+                                                                    : (w.tasykil || '-')}
+                                                            </td>
                                                         )}
                                                     </tr>
                                                 ))}
