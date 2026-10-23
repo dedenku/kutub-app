@@ -318,8 +318,9 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
         if (options.length === 0) return [];
 
         const targetResult = results[popoverTargetId];
+        const correctAnswer = stripEmbeddedSimbolLogat(wordData.berharakat);
         const extraSelected = targetResult?.selectedOption ? [targetResult.selectedOption] : [];
-        const allOptions = Array.from(new Set([wordData.berharakat, ...options, ...extraSelected]))
+        const allOptions = Array.from(new Set([correctAnswer, ...options, ...extraSelected]))
             .map(opt => (typeof opt === 'string' ? opt.trim() : (opt?.text || opt?.option || String(opt || ''))))
             .filter(Boolean);
 
@@ -442,7 +443,8 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
         const currentTargetWord = allQuizWords.find(w => w.id === popoverTargetId) || interactiveWords.find(w => w.id === popoverTargetId) || activeWord;
         if (!currentTargetWord) return;
 
-        const isCorrect = (selectedOption || '').trim() === (currentTargetWord.berharakat || '').trim();
+        const correctAnswer = stripEmbeddedSimbolLogat(currentTargetWord.berharakat || '');
+        const isCorrect = (selectedOption || '').trim() === correctAnswer.trim();
 
         if (isCorrect) {
             playCorrect();
@@ -1021,7 +1023,7 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                                             /* Tampilan Evaluasi Setelah Dijawab: ukuran font sama dengan teks aslinya */
                                                             <div className="flex flex-col gap-2 min-w-[5em]">
                                                                 {currentOptions.map((option, idx) => {
-                                                                    const isCorrect = option === wordData.berharakat;
+                                                                    const isCorrect = option === stripEmbeddedSimbolLogat(wordData.berharakat);
                                                                     const isUserSelection = option === wordResult.selectedOption;
                                                                     const isUserWrongSelection = isUserSelection && !isCorrect;
 
