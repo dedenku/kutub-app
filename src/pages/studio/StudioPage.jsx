@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import StudioDashboard from './StudioDashboard';
 import StudioEditor from './StudioEditor';
@@ -64,9 +64,9 @@ const StudioPage = () => {
     });
 
         // Memuat seluruh metadata kitab dan bab langsung dari Supabase
-    const loadStudioData = useCallback(async () => {
+    const loadStudioData = useCallback(async (silent = false) => {
         try {
-            setIsLoading(true);
+            if (!silent) setIsLoading(true);
             const [books, allChapters] = await Promise.all([
                 fetchBooksFromSupabase(),
                 fetchChaptersFromSupabase() // Mengambil seluruh bab dari seluruh kitab
@@ -96,7 +96,7 @@ const StudioPage = () => {
         } catch (err) {
             console.error("Gagal memuat data studio dari Supabase:", err);
         } finally {
-            setIsLoading(false);
+            if (!silent) setIsLoading(false);
         }
     }, []);
 
@@ -176,12 +176,24 @@ const StudioPage = () => {
     const handleSaveLesson = async (lessonId, updatedData) => {
         try {
             await saveChapterToSupabase(updatedData);
+
+            // Update cache lokal langsung agar sinkron tanpa flash reload
+            setLessonsMap(prev => {
+                const next = { ...prev };
+                if (updatedData.id) next[updatedData.id] = updatedData;
+                if (updatedData.bookSlug && updatedData.chapterSlug) {
+                    next[`${updatedData.bookSlug}/${updatedData.chapterSlug}`] = updatedData;
+                }
+                return next;
+            });
+
             setToast({
                 show: true,
                 message: `Perubahan bab "${updatedData.title}" berhasil disimpan langsung ke Supabase!`,
                 type: 'success'
             });
-            loadStudioData();
+
+            loadStudioData(true);
 
             // Jika sebelumnya di /new, arahkan ke rute bab yang baru disimpan
             const newChapterSlug = updatedData.chapterSlug || updatedData.id?.split('/').pop();
@@ -198,37 +210,43 @@ const StudioPage = () => {
         setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
     };
 
-    // Resolusi Data Editor jika sedang di rute Editor
-    let editorInitialData = null;
-    let editorLessonId = null;
-
-    if (isNewRoute) {
-        editorInitialData = customCreatedData || {
-            title: "",
-            titleArabic: "",
-            bookSlug: routeBookSlug || availableBooks[0]?.slug || "matan-taqrib",
-            isPremium: false,
-            textData: [[]],
-            quizData: [],
-            fullTranslation: "",
-            reference: ""
-        };
-        editorLessonId = null;
-    } else if (routeChapterSlug) {
+    // Resolusi Data Editor jika sedang di rute Editor (dimemoize agar reference stabil dan tidak mereset kata aktif)
+    const editorTargetChapter = useMemo(() => {
+        if (!routeChapterSlug) return null;
         const fullId = `${routeBookSlug}/${routeChapterSlug}`;
-        const found = lessonsMap[fullId] || 
+        return lessonsMap[fullId] || 
             lessonsMap[routeChapterSlug] || 
             localMasterIndex.find(l => 
                 (l.bookSlug === routeBookSlug && l.chapterSlug === routeChapterSlug) ||
                 l.id === fullId || 
                 l.id === routeChapterSlug
-            );
+            ) || null;
+    }, [routeBookSlug, routeChapterSlug, lessonsMap, localMasterIndex]);
 
-        if (found) {
-            editorInitialData = JSON.parse(JSON.stringify(found));
-            editorLessonId = found.id || fullId;
+    const { editorInitialData, editorLessonId } = useMemo(() => {
+        if (isNewRoute) {
+            return {
+                editorInitialData: customCreatedData || {
+                    title: "",
+                    titleArabic: "",
+                    bookSlug: routeBookSlug || availableBooks[0]?.slug || "matan-taqrib",
+                    isPremium: false,
+                    textData: [[]],
+                    quizData: [],
+                    fullTranslation: "",
+                    reference: ""
+                },
+                editorLessonId: null
+            };
         }
-    }
+        if (editorTargetChapter) {
+            return {
+                editorInitialData: editorTargetChapter,
+                editorLessonId: editorTargetChapter.id || `${routeBookSlug}/${routeChapterSlug}`
+            };
+        }
+        return { editorInitialData: null, editorLessonId: null };
+    }, [isNewRoute, customCreatedData, routeBookSlug, routeChapterSlug, availableBooks, editorTargetChapter]);
 
     const isEditorView = isNewRoute || Boolean(routeChapterSlug);
 
@@ -270,12 +288,21 @@ const StudioPage = () => {
                     </header>
 
                     {toast.show && (
-                        <div className={`mb-6 p-4 rounded-xl text-sm font-medium shadow-md border animate-fade-in ${
+                        <div className={`fixed top-5 right-5 z-[100000] p-4 rounded-2xl text-xs md:text-sm font-semibold shadow-2xl border backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-3 duration-300 flex items-center gap-3 max-w-md ${
                             toast.type === 'success' 
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' 
-                                : 'bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800'
+                                ? 'bg-emerald-600 text-white border-emerald-500 shadow-emerald-500/20' 
+                                : 'bg-red-600 text-white border-red-500 shadow-red-500/20'
                         }`}>
-                            {toast.message}
+                            <span className="text-base shrink-0">{toast.type === 'success' ? '✓' : '⚠️'}</span>
+                            <div className="flex-1">{toast.message}</div>
+                            <button
+                                type="button"
+                                onClick={() => setToast(prev => ({ ...prev, show: false }))}
+                                className="p-1 rounded-lg hover:bg-white/20 transition cursor-pointer text-white/80 hover:text-white"
+                                title="Tutup Notifikasi"
+                            >
+                                ✕
+                            </button>
                         </div>
                     )}
 

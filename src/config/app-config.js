@@ -59,6 +59,7 @@ export const rawDefaultConfig = {
         translationLineHeight: 1.3,       // Kerapatan baris teks terjemahan jika kalimat panjang dan turun baris.
         translationMarginTop: '0.75rem',  // Jarak vertikal terjemahan teks biasa dari kata Arab di atasnya.
         translationMarginBottom: '1rem',// Jarak renggang dari terjemahan ke baris Arab selanjutnya.
+        showRowDivider: false,          // Garis hairline pembatas antar baris teks kitab.
 
         // --- Fitur Kurung Siku [...] pada Terjemahan Latin ---
         translationBracketBold: true,            // true = Teks terjemahan di dalam kurung siku [...] dicetak TEBAL (bold). false = Font normal.
@@ -175,6 +176,7 @@ export const rawDefaultConfig = {
         includeRumuzLogatInBook: true, // true = Rumus Logat masuk ke naskah kitab & daftar isi akhir.
         showChapterNumbers: true,      // true = Tampilkan nomor bab/pasal pada daftar isi kitab & sidebar
         themeColor: "green",           // Preset warna aplikasi: neutral, blue, green, orange, red, rose, violet, yellow.
+        showRowDivider: false,         // true = Menampilkan garis hairline pembatas antar baris teks kitab ala buku bergaris.
         enableAds: false               // true = Menampilkan slot iklan Google AdSense pada aplikasi.
     },
 

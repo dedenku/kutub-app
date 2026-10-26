@@ -294,9 +294,11 @@ export const StudioGuideModal = ({ isOpen, onClose, initialTab = 'content' }) =>
                                         <span>Aturan & Shorthand Penulisan Simbol Mikro:</span>
                                     </p>
                                     <ul className="list-disc list-inside space-y-1 text-muted-foreground text-[11px] leading-relaxed">
-                                        <li><strong>Kode Posisi:</strong> Gunakan shorthand <code className="font-mono text-primary">tr</code> (kanan atas), <code className="font-mono text-primary">tl</code> (kiri atas), <code className="font-mono text-primary">br</code> (kanan bawah), <code className="font-mono text-primary">bl</code> (kiri bawah), <code className="font-mono text-primary">top</code>, atau <code className="font-mono text-primary">bottom</code>.</li>
-                                        <li><strong>Multi-Simbol:</strong> Pisahkan dengan koma atau titik koma, contoh: <code className="font-mono text-primary">{'{م:tr, نف:bl}'}</code>.</li>
-                                        <li><strong>Berdiri Sendiri:</strong> Tulis terpisah dengan spasi, misal: <code className="font-mono text-primary">{'{فا:tl}'}</code>.</li>
+                                        <li><strong>Format Superscript (Atas):</strong> Gunakan shorthand <code className="font-mono text-primary">{'{م:sup}'}</code>, tag HTML <code className="font-mono text-primary">&lt;sup&gt;م&lt;/sup&gt;</code>, atau format markdown <code className="font-mono text-primary">^م^</code>.</li>
+                                        <li><strong>Format Subscript (Bawah):</strong> Gunakan shorthand <code className="font-mono text-primary">{'{م:sub}'}</code>, tag HTML <code className="font-mono text-primary">&lt;sub&gt;م&lt;/sub&gt;</code>, atau format markdown <code className="font-mono text-primary">~م~</code>.</li>
+                                        <li><strong>Kode Posisi Mengapung:</strong> Gunakan shorthand <code className="font-mono text-primary">tr</code> (kanan atas), <code className="font-mono text-primary">tl</code> (kiri atas), <code className="font-mono text-primary">br</code> (kanan bawah), <code className="font-mono text-primary">bl</code> (kiri bawah), <code className="font-mono text-primary">top</code>, atau <code className="font-mono text-primary">bottom</code>.</li>
+                                        <li><strong>Multi-Simbol:</strong> Pisahkan dengan koma atau titik koma, contoh: <code className="font-mono text-primary">{'{م:sup, نف:sub}'}</code> atau <code className="font-mono text-primary">&lt;sup&gt;م فا&lt;/sup&gt;</code>.</li>
+                                        <li><strong>Berdiri Sendiri:</strong> Tulis terpisah dengan spasi, misal: <code className="font-mono text-primary">{'{فا:sup}'}</code>.</li>
                                     </ul>
                                 </div>
                             </section>

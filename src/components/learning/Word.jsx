@@ -3,6 +3,36 @@ import { AppContext } from '../../contexts/AppContext';
 import { appConfig } from '../../config/app-config';
 import { convertDigitsToArabic, convertDigitsToLatin, formatArabicNumerals } from '../../lib/utils';
 
+export const normalizeLogatPosition = (rawPos) => {
+  const p = (rawPos || 'top-right').trim().toLowerCase();
+  switch (p) {
+    case 'tr': return 'top-right';
+    case 'tl': return 'top-left';
+    case 'br': return 'bottom-right';
+    case 'bl': return 'bottom-left';
+    case 't': return 'top';
+    case 'b': return 'bottom';
+    case 'fawqaha': return 'top-right';
+    case 'tahtaha': return 'bottom-right';
+    case 'sup':
+    case 'superscript':
+    case 'atas':
+      return 'sup';
+    case 'sub':
+    case 'subscript':
+    case 'bawah':
+      return 'sub';
+    default: return p;
+  }
+};
+
+export const KNOWN_LOGAT_POSITIONS = new Set([
+  'top', 'bottom', 'top-right', 'top-left', 'bottom-right', 'bottom-left',
+  'top-center', 'bottom-center', 'tr', 'tl', 'br', 'bl', 't', 'b',
+  'fawqaha', 'tahtaha', 'hidzaaha', 'samping',
+  'sup', 'superscript', 'sub', 'subscript', 'atas', 'bawah'
+]);
+
 const getNgaLogatPositionStyle = (position, settings = {}) => {
   const cfg = appConfig.defaultTextSettings || {};
 
@@ -34,91 +64,188 @@ const getNgaLogatPositionStyle = (position, settings = {}) => {
     : (cfg.simbolLogatOffsetXBottomLeft || settings.simbolLogatOffsetXBottom || cfg.simbolLogatOffsetXBottom || settings.simbolLogatOffsetX || cfg.simbolLogatOffsetX || '-0.25em');
 
   const transformX = 'translateX(-50%)'; // Untuk posisi tengah (top / bottom)
+  const norm = normalizeLogatPosition(position);
 
-  switch (position) {
+  switch (norm) {
     case 'top': return { top: `-${offsetYTop}`, left: '50%', transform: transformX };
     case 'bottom': return { bottom: `-${offsetYBottom}`, left: '50%', transform: transformX };
     case 'top-left': return { top: `-${offsetYTop}`, left: offsetXTopLeft };
     case 'top-right': return { top: `-${offsetYTop}`, right: offsetXTopRight };
     case 'bottom-left': return { bottom: `-${offsetYBottom}`, left: offsetXBottomLeft };
     case 'bottom-right': return { bottom: `-${offsetYBottom}`, right: offsetXBottomRight };
+    case 'sup': return { top: `-${offsetYTop}`, right: offsetXTopRight, verticalAlign: 'super' };
+    case 'sub': return { bottom: `-${offsetYBottom}`, right: offsetXBottomRight, verticalAlign: 'sub' };
     default: return {};
   }
 };
 
-const parsePegonSymbols = (braceContent) => {
-  const raw = braceContent.replace(/^\{|\}$/g, '').trim();
-  const items = raw.split(/[,،;؛|]/).map(s => s.trim()).filter(Boolean);
-  return items.map(item => {
-    const colonIdx = item.indexOf(':');
-    const rawSym = colonIdx !== -1 ? item.substring(0, colonIdx).trim() : item;
-    let pos = (colonIdx !== -1 ? item.substring(colonIdx + 1).trim() : 'top-right').toLowerCase();
-    if (pos === 'tr') pos = 'top-right';
-    else if (pos === 'tl') pos = 'top-left';
-    else if (pos === 'br') pos = 'bottom-right';
-    else if (pos === 'bl') pos = 'bottom-left';
-    return { symbol: rawSym, position: pos };
+// Mengikat simbol logat mikro ke kata / rumuz terkait dengan SATU Non-Breaking Space (\u00A0):
+// 1. Memisahkan simbol dengan satu spasi agar huruf Arab tetap berwujud huruf tunggal utuh (misal fa tetap ditulis ف bukan فـ atau ـف)
+// 2. Menggunakan Non-Breaking Space (\u00A0) agar simbol menempel erat dengan kata terkait dan TIDAK PERNAH terpisah ke baris baru
+// Mendukung {...}, ^...^, ~...~, <sup>...</sup>, <sub>...</sub>
+export const attachPegonSymbols = (text) => {
+  if (!text) return '';
+
+  return text.replace(/([^\s\u00A0])\s*(\{[^}]+\}|\^[^\^\s]+?\^|~[^~\s]+?~|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>)/gi, (match, prefix, symbol) => {
+    return `${prefix}\u00A0${symbol}`;
   });
 };
 
 const parsePegonTokens = (text) => {
-  const rawParts = text.split(/(\[[^\]]+\]|\{[^}]+\})/g).filter(p => p !== '');
-  const tokens = [];
+  if (!text) return [];
+
+  // Tokenizer pattern: kurung siku [...], kurung kurawal {...}, tag <sup>...</sup>, <sub...>, markdown ^...^ dan ~...~
+  const tokenRegex = /(\[[^\]]+\]|\{[^}]+\}|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>|\^[^\^\s]+?\^|~[^~\s]+?~)/gi;
+  const rawParts = text.split(tokenRegex);
+  const rawTokens = [];
 
   for (let i = 0; i < rawParts.length; i++) {
     const part = rawParts[i];
+    if (part === '' || part === undefined) continue;
 
+    // 1. Tag HTML <sup>...</sup>
+    if (/^<sup[^>]*>[\s\S]*?<\/sup>$/i.test(part)) {
+      const inner = part.replace(/<sup[^>]*>|<\/sup>/gi, '').trim();
+      rawTokens.push({ type: 'sup', content: inner });
+      continue;
+    }
+
+    // 2. Tag HTML <sub>...</sub>
+    if (/^<sub[^>]*>[\s\S]*?<\/sub>$/i.test(part)) {
+      const inner = part.replace(/<sub[^>]*>|<\/sub>/gi, '').trim();
+      rawTokens.push({ type: 'sub', content: inner });
+      continue;
+    }
+
+    // 3. Markdown Superscript ^...^ (mendukung ^م^ atau ^{م}^)
+    if (/^\^[^\^\s]+?\^$/.test(part)) {
+      const inner = part.slice(1, -1).trim().replace(/^\{|\}$/g, '');
+      rawTokens.push({ type: 'sup', content: inner });
+      continue;
+    }
+
+    // 4. Markdown Subscript ~...~ (mendukung ~م~ atau ~{م}~)
+    if (/^~[^~\s]+?~$/.test(part)) {
+      const inner = part.slice(1, -1).trim().replace(/^\{|\}$/g, '');
+      rawTokens.push({ type: 'sub', content: inner });
+      continue;
+    }
+
+    // 5. Kurung Kurawal Simbol Logat {...} (seperti {م}, {م:sup}, {م:atas}, {م:fawqaha}, {م:sub}, {م:bawah}, dll.)
     if (part.startsWith('{') && part.endsWith('}')) {
-      const symbols = parsePegonSymbols(part);
-      const nextPart = rawParts[i + 1];
+      const inner = part.slice(1, -1).trim();
+      const items = inner.split(/[,،;؛|]/).map(s => s.trim()).filter(Boolean);
+      items.forEach(item => {
+        const colonIdx = item.indexOf(':');
+        const sym = colonIdx !== -1 ? item.substring(0, colonIdx).trim() : item;
+        const pos = colonIdx !== -1 ? item.substring(colonIdx + 1).trim().toLowerCase() : 'sup';
+        const isSub = pos === 'sub' || pos === 'subscript' || pos === 'bawah' || pos === 'tahtaha' || pos.startsWith('bottom');
+        rawTokens.push({
+          type: isSub ? 'sub' : 'sup',
+          content: sym
+        });
+      });
+      continue;
+    }
 
-      // 1. Cek apakah menempel langsung atau mendahului kata berikutnya
-      if (nextPart) {
-        if (nextPart.startsWith('[') && nextPart.endsWith(']')) {
-          tokens.push({ type: 'word-with-symbols', word: nextPart, isBracket: true, symbols });
-          i++;
+    // 6. Kurung Siku Rumuz Pegon [...] (seperti [utawi], [iku])
+    if (part.startsWith('[') && part.endsWith(']')) {
+      rawTokens.push({ type: 'bracket', content: part });
+      continue;
+    }
+
+    // 7. Teks Pegon Biasa
+    rawTokens.push({ type: 'text', content: part });
+  }
+
+  // Grouping kata terkait dengan simbol logat mikro agar:
+  // 1. Dipisahkan satu spasi non-breaking (\u00A0) sehingga huruf Arab tetap utuh (misal ف bukan فـ)
+  // 2. Menempel rapat dengan kata terkait dalam whiteSpace: nowrap sehingga tidak pernah dipisah garis baru
+  const groups = [];
+
+  for (let i = 0; i < rawTokens.length; i++) {
+    const token = rawTokens[i];
+
+    if (token.type === 'sup' || token.type === 'sub') {
+      // Cari elemen kata / bracket sebelumnya (lewati token yang murni spasi jika ada)
+      let targetGroup = null;
+      let targetIdx = -1;
+
+      for (let j = groups.length - 1; j >= 0; j--) {
+        const g = groups[j];
+        if (g.type === 'compound-word' || g.type === 'bracket') {
+          targetGroup = g;
+          targetIdx = j;
+          break;
+        }
+        if (g.type === 'text') {
+          if (/\S/.test(g.content)) {
+            targetGroup = g;
+            targetIdx = j;
+            break;
+          }
+        }
+      }
+
+      if (targetGroup) {
+        // Hapus token spasi kosong yang mungkin terjepit di antara targetGroup dan simbol ini
+        if (targetIdx < groups.length - 1) {
+          groups.splice(targetIdx + 1);
+        }
+
+        if (targetGroup.type === 'bracket') {
+          targetGroup.type = 'compound-word';
+          targetGroup.symbols = targetGroup.symbols || [];
+          targetGroup.symbols.push(token);
           continue;
-        } else if (!nextPart.startsWith('{')) {
-          const match = nextPart.match(/^(\s*)([^\s\[\]{}]+)([\s\S]*)$/);
-          if (match && match[2]) {
-            if (match[1]) tokens.push({ type: 'text', content: match[1] });
-            tokens.push({ type: 'word-with-symbols', word: match[2], isBracket: false, symbols });
-            if (match[3]) {
-              rawParts[i + 1] = match[3];
+        } else if (targetGroup.type === 'compound-word') {
+          targetGroup.symbols.push(token);
+          continue;
+        } else if (targetGroup.type === 'text') {
+          const text = targetGroup.content;
+          const match = text.match(/^(.*?)(\S+)([\s\u00A0]*)$/);
+          if (match) {
+            const beforeWord = match[1];
+            const targetWord = match[2];
+            if (beforeWord) {
+              targetGroup.content = beforeWord;
             } else {
-              i++;
+              groups.splice(targetIdx, 1);
             }
+            groups.push({
+              type: 'compound-word',
+              isBracket: false,
+              wordContent: targetWord,
+              symbols: [token]
+            });
             continue;
           }
         }
       }
 
-      // 2. Cek apakah menempel pada kata sebelumnya (misal: مَرْفُوعٌ{نف:bl})
-      const prevToken = tokens[tokens.length - 1];
-      if (prevToken && prevToken.type === 'text' && !prevToken.content.endsWith(' ')) {
-        const match = prevToken.content.match(/([\s\S]*?)([^\s\[\]{}]+)$/);
-        if (match) {
-          if (match[1]) prevToken.content = match[1];
-          else tokens.pop();
-          tokens.push({ type: 'word-with-symbols', word: match[2], isBracket: false, symbols });
-          continue;
-        }
-      } else if (prevToken && prevToken.type === 'bracket') {
-        tokens.pop();
-        tokens.push({ type: 'word-with-symbols', word: prevToken.content, isBracket: true, symbols });
-        continue;
-      }
+      groups.push({
+        type: 'standalone-symbol',
+        symbol: token
+      });
+      continue;
+    }
 
-      // 3. Fallback: simbol berdiri sendiri
-      tokens.push({ type: 'standalone-symbol', symbols });
-    } else if (part.startsWith('[') && part.endsWith(']')) {
-      tokens.push({ type: 'bracket', content: part });
+    if (token.type === 'bracket') {
+      groups.push({
+        type: 'bracket',
+        isBracket: true,
+        wordContent: token.content,
+        symbols: []
+      });
     } else {
-      tokens.push({ type: 'text', content: part });
+      groups.push({
+        type: 'text',
+        content: token.content
+      });
     }
   }
 
-  return tokens;
+  return groups;
 };
 
 const renderPegonFormattedText = (text, settings = {}) => {
@@ -128,109 +255,75 @@ const renderPegonFormattedText = (text, settings = {}) => {
   const useBracketColor = settings.pegonBracketUseSymbolColor !== undefined ? settings.pegonBracketUseSymbolColor : true;
   const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
 
-  // Setelan konfigurasi untuk simbol mikro {symbol:position}
-  const symbolScale = settings.pegonSymbolScale || appConfig.defaultTextSettings?.pegonSymbolScale || 0.65;
+  // Format Superscript / Subscript murni seperti aplikasi Microsoft Word & Google Docs
+  const symbolScale = settings.pegonSymbolScale || appConfig.defaultTextSettings?.pegonSymbolScale || 0.72;
   const isSymbolBold = settings.pegonSymbolBold !== undefined ? settings.pegonSymbolBold : (appConfig.defaultTextSettings?.pegonSymbolBold !== false);
   const useSymbolColor = settings.pegonSymbolUseColor !== undefined ? settings.pegonSymbolUseColor : (appConfig.defaultTextSettings?.pegonSymbolUseColor !== false);
 
-  const cfg = appConfig.defaultTextSettings || {};
+  // Pastikan simbol mikro terikat dengan satu spasi non-breaking ke kata terkait
+  const processedText = attachPegonSymbols(formatArabicNumerals(text, numeralPreference));
+  const groups = parsePegonTokens(processedText);
 
-  // Jarak Vertikal Simbol Logat Mikro (Atas & Bawah)
-  const offsetYTop = settings.pegonSymbolOffsetYTop !== undefined
-    ? settings.pegonSymbolOffsetYTop
-    : (cfg.pegonSymbolOffsetYTop || settings.pegonSymbolOffsetY || cfg.pegonSymbolOffsetY || '0.65em');
+  return groups.map((item, index) => {
+    // 1. Kata terkait bersama simbol-simbol logatnya (TIDAK AKAN DIPISAH GARIS BARU & ADA SPASI NON-BREAKING)
+    if (item.type === 'compound-word') {
+      const isBracket = item.isBracket;
+      const wordText = item.wordContent;
+      const displayWord = isBracket && hideBrackets ? wordText.slice(1, -1) : wordText;
 
-  const offsetYBottom = settings.pegonSymbolOffsetYBottom !== undefined
-    ? settings.pegonSymbolOffsetYBottom
-    : (cfg.pegonSymbolOffsetYBottom || settings.pegonSymbolOffsetY || cfg.pegonSymbolOffsetY || '0.65em');
+      return (
+        <span
+          key={index}
+          style={{
+            display: 'inline',
+            whiteSpace: 'nowrap' // Mencegah pemisahan garis baru antara kata dan simbol
+          }}
+        >
+          {/* Teks Kata Terkait */}
+          <span
+            className={isBracket && useBracketColor ? 'text-primary' : ''}
+            style={{
+              color: isBracket && useBracketColor ? 'hsl(var(--primary))' : 'currentColor',
+              fontWeight: isBracket ? (isBracketBold ? 'bold' : 'normal') : 'inherit'
+            }}
+          >
+            {displayWord}
+          </span>
 
-  // Jarak Horizontal Bagian Atas (Top-Right & Top-Left)
-  const offsetXTopRight = settings.pegonSymbolOffsetXTopRight !== undefined
-    ? settings.pegonSymbolOffsetXTopRight
-    : (cfg.pegonSymbolOffsetXTopRight || '0em');
+          {/* Simbol Logat Mikro (Dipisahkan satu spasi non-breaking agar huruf Arab tetap utuh ف bukan فـ) */}
+          {item.symbols && item.symbols.map((sym, sIdx) => {
+            const isSup = sym.type === 'sup';
+            const Tag = isSup ? 'sup' : 'sub';
 
-  const offsetXTopLeft = settings.pegonSymbolOffsetXTopLeft !== undefined
-    ? settings.pegonSymbolOffsetXTopLeft
-    : (cfg.pegonSymbolOffsetXTopLeft || '0em');
-
-  // Jarak Horizontal Bagian Bawah (Bottom-Right & Bottom-Left)
-  const offsetXBottomRight = settings.pegonSymbolOffsetXBottomRight !== undefined
-    ? settings.pegonSymbolOffsetXBottomRight
-    : (cfg.pegonSymbolOffsetXBottomRight || '0em');
-
-  const offsetXBottomLeft = settings.pegonSymbolOffsetXBottomLeft !== undefined
-    ? settings.pegonSymbolOffsetXBottomLeft
-    : (cfg.pegonSymbolOffsetXBottomLeft || '0em');
-
-  const transformX = 'translateX(-50%)';
-
-  const processedText = formatArabicNumerals(text, numeralPreference);
-  const tokens = parsePegonTokens(processedText);
-
-  const renderSymbolGroup = (list, position) => {
-    if (!list || list.length === 0) return null;
-
-    let posStyle = {};
-    switch (position) {
-      case 'top':
-        posStyle = { top: `-${offsetYTop}`, left: '50%', transform: transformX };
-        break;
-      case 'bottom':
-        posStyle = { bottom: `-${offsetYBottom}`, left: '50%', transform: transformX };
-        break;
-      case 'top-right':
-        posStyle = { top: `-${offsetYTop}`, right: offsetXTopRight };
-        break;
-      case 'top-left':
-        posStyle = { top: `-${offsetYTop}`, left: offsetXTopLeft };
-        break;
-      case 'bottom-right':
-        posStyle = { bottom: `-${offsetYBottom}`, right: offsetXBottomRight };
-        break;
-      case 'bottom-left':
-        posStyle = { bottom: `-${offsetYBottom}`, left: offsetXBottomLeft };
-        break;
-      default:
-        posStyle = { top: `-${offsetYTop}`, right: offsetXTopRight };
+            return (
+              <React.Fragment key={sIdx}>
+                {/* 1 spasi non-breaking space pemisah agar simbol berdiri utuh */}
+                {'\u00A0'}
+                <Tag
+                  className={useSymbolColor ? 'text-primary' : ''}
+                  style={{
+                    fontSize: `${symbolScale}em`,
+                    fontWeight: isSymbolBold ? 'bold' : 'normal',
+                    color: useSymbolColor ? 'hsl(var(--primary))' : 'currentColor',
+                    verticalAlign: isSup ? 'super' : 'sub',
+                    lineHeight: 0,
+                    whiteSpace: 'nowrap',
+                    userSelect: 'text'
+                  }}
+                  title={`Simbol Logat Mikro (${isSup ? 'Superscript' : 'Subscript'}): ${sym.content}`}
+                >
+                  <bdi>{sym.content}</bdi>
+                </Tag>
+              </React.Fragment>
+            );
+          })}
+        </span>
+      );
     }
 
-    return (
-      <span
-        style={{
-          position: 'absolute',
-          ...posStyle,
-          display: 'inline-flex',
-          gap: '0.1em',
-          pointerEvents: 'none',
-          whiteSpace: 'nowrap',
-          lineHeight: 1,
-          zIndex: 2
-        }}
-      >
-        {list.map((item, idx) => (
-          <span
-            key={idx}
-            className={useSymbolColor ? 'text-primary' : ''}
-            style={{
-              fontSize: `${symbolScale}em`,
-              fontWeight: isSymbolBold ? 'bold' : 'normal',
-              color: useSymbolColor ? 'hsl(var(--primary))' : 'currentColor',
-              lineHeight: 1,
-              userSelect: 'text'
-            }}
-            title={`Simbol Logat: ${item.symbol} (${item.position})`}
-          >
-            {item.symbol}
-          </span>
-        ))}
-      </span>
-    );
-  };
-
-  return tokens.map((token, index) => {
-    // 1. Rumuz kurung siku [...]
-    if (token.type === 'bracket') {
-      const content = hideBrackets ? token.content.slice(1, -1) : token.content;
+    // 2. Rumuz Kurung Siku Tanpa Simbol [...]
+    if (item.type === 'bracket') {
+      const content = hideBrackets ? item.wordContent.slice(1, -1) : item.wordContent;
       return (
         <span
           key={index}
@@ -246,124 +339,40 @@ const renderPegonFormattedText = (text, settings = {}) => {
       );
     }
 
-    // 2. Kata dengan simbol logat mikro terikat (top-right, top-left, bottom-right, bottom-left)
-    if (token.type === 'word-with-symbols') {
-      const { word, isBracket, symbols } = token;
-      const grouped = {
-        'top-right': [],
-        'top-left': [],
-        'bottom-right': [],
-        'bottom-left': [],
-        'top': [],
-        'bottom': []
-      };
-
-      symbols.forEach(s => {
-        if (grouped[s.position]) {
-          grouped[s.position].push(s);
-        } else {
-          grouped['top-right'].push(s);
-        }
-      });
-
-      const wordContent = isBracket
-        ? (hideBrackets ? word.slice(1, -1) : word)
-        : word;
+    // 3. Simbol Logat Berdiri Sendiri (jika tanpa kata di depannya)
+    if (item.type === 'standalone-symbol') {
+      const sym = item.symbol;
+      const isSup = sym.type === 'sup';
+      const Tag = isSup ? 'sup' : 'sub';
 
       return (
-        <span
+        <Tag
           key={index}
+          className={useSymbolColor ? 'text-primary' : ''}
           style={{
-            position: 'relative',
-            display: 'inline-block',
-            verticalAlign: 'baseline',
-            lineHeight: 'inherit'
+            fontSize: `${symbolScale}em`,
+            fontWeight: isSymbolBold ? 'bold' : 'normal',
+            color: useSymbolColor ? 'hsl(var(--primary))' : 'currentColor',
+            verticalAlign: isSup ? 'super' : 'sub',
+            lineHeight: 0,
+            whiteSpace: 'nowrap',
+            userSelect: 'text'
           }}
+          title={`Simbol Logat Mikro (${isSup ? 'Superscript' : 'Subscript'}): ${sym.content}`}
         >
-          <span
-            className={isBracket && useBracketColor ? 'text-primary' : ''}
-            style={{
-              color: isBracket && useBracketColor ? 'hsl(var(--primary))' : 'currentColor',
-              fontWeight: isBracket ? (isBracketBold ? 'bold' : 'normal') : 'inherit',
-              display: 'inline'
-            }}
-          >
-            {wordContent}
-          </span>
-
-          {renderSymbolGroup(grouped['top-right'], 'top-right')}
-          {renderSymbolGroup(grouped['top-left'], 'top-left')}
-          {renderSymbolGroup(grouped['bottom-right'], 'bottom-right')}
-          {renderSymbolGroup(grouped['bottom-left'], 'bottom-left')}
-          {renderSymbolGroup(grouped['top'], 'top')}
-          {renderSymbolGroup(grouped['bottom'], 'bottom')}
-        </span>
+          <bdi>{sym.content}</bdi>
+        </Tag>
       );
     }
 
-    // 3. Simbol mikro berdiri sendiri (tanpa kata terikat)
-    if (token.type === 'standalone-symbol') {
-      return (
-        <span key={index} style={{ display: 'inline' }}>
-          {token.symbols.map((item, idx) => {
-            const isTop = item.position === 'top-right' || item.position === 'top-left' || item.position === 'top';
-            const isLeft = item.position === 'top-left' || item.position === 'bottom-left';
-
-            return (
-              <span
-                key={idx}
-                className={useSymbolColor ? 'text-primary' : ''}
-                style={{
-                  fontSize: `${symbolScale}em`,
-                  fontWeight: isSymbolBold ? 'bold' : 'normal',
-                  color: useSymbolColor ? 'hsl(var(--primary))' : 'currentColor',
-                  display: 'inline-block',
-                  verticalAlign: isTop ? 'super' : 'sub',
-                  lineHeight: 1,
-                  transform: isTop ? 'translateY(-0.15em)' : 'translateY(0.15em)',
-                  marginLeft: isLeft ? '0.25em' : '0.1em',
-                  marginRight: isLeft ? '0.1em' : '0.25em',
-                  userSelect: 'text'
-                }}
-                title={`Simbol Logat: ${item.symbol} (${item.position})`}
-              >
-                {item.symbol}
-              </span>
-            );
-          })}
-        </span>
-      );
-    }
-
-    // 4. Teks biasa
+    // 4. Teks Pegon Biasa
     return (
       <span key={index} style={{ color: 'currentColor' }}>
-        {token.content}
+        {item.content}
       </span>
     );
   });
 };
-
-const normalizeLogatPosition = (rawPos) => {
-  const p = (rawPos || 'top-right').trim().toLowerCase();
-  switch (p) {
-    case 'tr': return 'top-right';
-    case 'tl': return 'top-left';
-    case 'br': return 'bottom-right';
-    case 'bl': return 'bottom-left';
-    case 't': return 'top';
-    case 'b': return 'bottom';
-    case 'fawqaha': return 'top-right';
-    case 'tahtaha': return 'bottom-right';
-    default: return p;
-  }
-};
-
-const KNOWN_LOGAT_POSITIONS = new Set([
-  'top', 'bottom', 'top-right', 'top-left', 'bottom-right', 'bottom-left',
-  'top-center', 'bottom-center', 'tr', 'tl', 'br', 'bl', 't', 'b',
-  'fawqaha', 'tahtaha', 'hidzaaha', 'samping'
-]);
 
 export const parseWordSimbolLogat = (rawLogat) => {
   if (!rawLogat) return [];
@@ -440,8 +449,8 @@ export const parseWordSimbolLogat = (rawLogat) => {
 
 const parseArabicTokensWithSymbols = (rawText) => {
   if (!rawText) return [];
-  // Match [symbol:position] or {symbol:position}
-  const regex = /(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/g;
+  // Match [symbol:position] or {symbol:position} or <sup>...</sup> or <sub>...</sub> or ^...^ or ~...~
+  const regex = /(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+}|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>|\^[^\^\s]+?\^|~[^~\s]+?~)/gi;
   const rawParts = rawText.split(regex);
   
   const tokens = [];
@@ -449,51 +458,67 @@ const parseArabicTokensWithSymbols = (rawText) => {
     const part = rawParts[i];
     if (!part) continue;
 
+    let symbol = null;
+    let position = 'top-right';
+
     if ((part.startsWith('[') && part.endsWith(']')) || (part.startsWith('{') && part.endsWith('}'))) {
       const inner = part.slice(1, -1);
       const colonIdx = inner.indexOf(':');
       if (colonIdx !== -1) {
-        const symbol = inner.slice(0, colonIdx).trim();
-        const posRaw = inner.slice(colonIdx + 1).trim();
-        const position = normalizeLogatPosition(posRaw);
-        
-        // Lookahead: check if next part starts with a non-whitespace word
-        const nextPart = rawParts[i + 1];
-        const nextHasWord = nextPart && /^\S/.test(nextPart);
+        symbol = inner.slice(0, colonIdx).trim();
+        position = normalizeLogatPosition(inner.slice(colonIdx + 1).trim());
+      }
+    } else if (/^<sup[^>]*>[\s\S]*?<\/sup>$/i.test(part)) {
+      symbol = part.replace(/<sup[^>]*>|<\/sup>/gi, '').trim();
+      position = 'sup';
+    } else if (/^<sub[^>]*>[\s\S]*?<\/sub>$/i.test(part)) {
+      symbol = part.replace(/<sub[^>]*>|<\/sub>/gi, '').trim();
+      position = 'sub';
+    } else if (/^\^[^\^\s]+?\^$/.test(part)) {
+      symbol = part.slice(1, -1).trim();
+      position = 'sup';
+    } else if (/^~[^~\s]+?~$/.test(part)) {
+      symbol = part.slice(1, -1).trim();
+      position = 'sub';
+    }
 
-        if (nextHasWord) {
-          tokens.push({ type: 'pending-prefix-symbol', symbol, position });
-        } else {
-          // Attach as suffix to previous word
-          const prevToken = tokens[tokens.length - 1];
-          if (prevToken && prevToken.type === 'text') {
-            const match = prevToken.text.match(/^([\s\S]*?)(\S+)$/);
-            if (match) {
-              if (match[1]) {
-                prevToken.text = match[1];
-                tokens.push({
-                  type: 'word-with-symbols',
-                  text: match[2],
-                  symbols: [{ symbol, position }]
-                });
-              } else {
-                tokens.pop();
-                tokens.push({
-                  type: 'word-with-symbols',
-                  text: match[2],
-                  symbols: [{ symbol, position }]
-                });
-              }
-              continue;
+    if (symbol) {
+      // Lookahead: check if next part starts with a non-whitespace word
+      const nextPart = rawParts[i + 1];
+      const nextHasWord = nextPart && /^\S/.test(nextPart);
+
+      if (nextHasWord) {
+        tokens.push({ type: 'pending-prefix-symbol', symbol, position });
+      } else {
+        // Attach as suffix to previous word
+        const prevToken = tokens[tokens.length - 1];
+        if (prevToken && prevToken.type === 'text') {
+          const match = prevToken.text.match(/^([\s\S]*?)(\S+)$/);
+          if (match) {
+            if (match[1]) {
+              prevToken.text = match[1];
+              tokens.push({
+                type: 'word-with-symbols',
+                text: match[2],
+                symbols: [{ symbol, position }]
+              });
+            } else {
+              tokens.pop();
+              tokens.push({
+                type: 'word-with-symbols',
+                text: match[2],
+                symbols: [{ symbol, position }]
+              });
             }
-          } else if (prevToken && prevToken.type === 'word-with-symbols') {
-            prevToken.symbols.push({ symbol, position });
             continue;
           }
-          tokens.push({ type: 'pending-prefix-symbol', symbol, position });
+        } else if (prevToken && prevToken.type === 'word-with-symbols') {
+          prevToken.symbols.push({ symbol, position });
+          continue;
         }
-        continue;
+        tokens.push({ type: 'pending-prefix-symbol', symbol, position });
       }
+      continue;
     }
     
     // Regular text part
@@ -627,44 +652,12 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
 
 const renderLatinTranslationTokens = (text, settings = {}) => {
   if (!text) return null;
-  const hideBrackets = settings.translationHideBrackets !== undefined 
-    ? settings.translationHideBrackets 
-    : (appConfig.defaultTextSettings?.translationHideBrackets !== false);
-
-  const isBracketBold = settings.translationBracketBold !== undefined 
-    ? settings.translationBracketBold 
-    : Boolean(appConfig.defaultTextSettings?.translationBracketBold);
-
-  const usePrimaryColor = settings.translationBracketUsePrimaryColor !== undefined 
-    ? settings.translationBracketUsePrimaryColor 
-    : (appConfig.defaultTextSettings?.translationBracketUsePrimaryColor !== false);
-
-  // Split by all bracketed sections [...]
-  const parts = text.split(/(\[[^\]]+\])/g);
-  return parts.map((part, index) => {
-    if (part.startsWith('[') && part.endsWith(']')) {
-      const innerContent = part.slice(1, -1);
-      const displayContent = hideBrackets ? innerContent : part;
-      return (
-        <span
-          key={index}
-          className={`${usePrimaryColor ? 'text-primary' : ''} ${isBracketBold ? 'font-bold' : 'font-normal'}`}
-          style={{
-            color: usePrimaryColor ? 'hsl(var(--primary))' : 'inherit',
-            fontWeight: isBracketBold ? 'bold' : 'normal',
-            display: 'inline'
-          }}
-        >
-          {displayContent}
-        </span>
-      );
-    }
-    return <span key={index}>{part}</span>;
-  });
+  return renderPegonFormattedText(text, settings);
 };
 
-const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, onClick, onDoubleClick }) => {
-  const { settings } = useContext(AppContext);
+const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, onClick, onDoubleClick, settings: propSettings, translationLang: propTranslationLang }) => {
+  const { settings: contextSettings } = useContext(AppContext);
+  const settings = propSettings ? { ...(contextSettings || {}), ...propSettings } : (contextSettings || {});
   const isPunctuation = /[.،؟:!()"«»]/.test(wordData.gundul) && wordData.gundul.length < 3;
   const lastTapRef = useRef(0);
   const handleWordTap = (e) => {
@@ -684,7 +677,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
     return parseWordSimbolLogat(wordData?.simbol_logat || wordData?.simbolLogat);
   }, [wordData?.simbol_logat, wordData?.simbolLogat]);
 
-  const translationLang = settings.translationLang || 'indonesia';
+  const translationLang = propTranslationLang || (propSettings && propSettings.translationLang) || settings.translationLang || 'indonesia';
   const isPegonLang = translationLang.startsWith('pegon_');
 
   const activePegonText = (() => {
@@ -765,15 +758,19 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       tempMeasurer.textContent = '';
 
       const useArabicNumerals = settings.pegonUseArabicNumerals !== undefined ? settings.pegonUseArabicNumerals : true;
-      const normalizedPegonText = useArabicNumerals ? convertDigitsToArabic(activePegonText) : activePegonText;
+      const bondedPegonText = attachPegonSymbols(useArabicNumerals ? convertDigitsToArabic(activePegonText) : activePegonText);
       const hideBrackets = settings.pegonHideBrackets !== undefined ? settings.pegonHideBrackets : true;
-      const displayableText = (hideBrackets ? normalizedPegonText.replace(/\[|\]/g, '') : normalizedPegonText)
+      const displayableText = (hideBrackets ? bondedPegonText.replace(/\[|\]/g, '') : bondedPegonText)
         .replace(/\{([^}]+)\}/g, (_, inner) => {
           return inner.split(/[,،;؛|]/).map(item => {
             const colonIdx = item.indexOf(':');
             return colonIdx !== -1 ? item.substring(0, colonIdx).trim() : item.trim();
-          }).join('');
-        });
+          }).join('\u00A0');
+        })
+        .replace(/<sup[^>]*>([\s\S]*?)<\/sup>/gi, '$1')
+        .replace(/<sub[^>]*>([\s\S]*?)<\/sub>/gi, '$1')
+        .replace(/\^([^\^\s]+?)\^/g, '$1')
+        .replace(/~([^~\s]+?)~/g, '$1');
 
       const words = displayableText.split(' ');
       let lines = [];
@@ -807,7 +804,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
 
       // Petakan kembali teks asli (dengan kurung siku & simbol mikro) ke baris terpisah
       // agar render formatted span tetap mendapatkan token lengkap
-      const originalWords = normalizedPegonText.split(' ');
+      const originalWords = bondedPegonText.split(' ');
       let originalLines = [];
       let wordIndex = 0;
 

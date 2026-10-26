@@ -48,12 +48,12 @@ const QUICK_SAMPLE_LESSON = {
       {
         gundul: 'رب',
         berharakat: 'رَبِّ',
-        simbol_logat: [{ symbol: 'ن', position: 'top' }],
-        pegon: 'kang [ngopeni] {ن:top}',
-        pegon_jv: 'kang [ngopeni] {ن:top}',
-        pegon_su: 'anu [ngurus] {ن:top}',
-        pegon_id: 'tuhan yang [memelihara] {ن:top}',
-        terjemahan: 'tuhan yang [memelihara]'
+        simbol_logat: [{ symbol: 'ن', position: 'sup' }],
+        pegon: 'kang [ngopeni] {ن:sup}',
+        pegon_jv: 'kang [ngopeni] {ن:sup}',
+        pegon_su: 'anu [ngurus] {ن:sup}',
+        pegon_id: 'tuhan yang [memelihara] {ن:sup}',
+        terjemahan: 'tuhan yang [memelihara] {ن:sup}'
       },
       {
         gundul: 'العالمين',

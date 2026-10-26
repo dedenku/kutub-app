@@ -8,6 +8,14 @@ const FONT_OPTIONS = [
   { id: '"Scheherazade New", serif', name: 'Scheherazade New (Tebal & Padat)', sample: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ' }
 ];
 
+// Helper parse float dari string misal "0.75rem" -> 0.75
+const parseRem = (val, fallback = 0) => {
+  if (typeof val === 'number') return val;
+  if (!val) return fallback;
+  const num = parseFloat(String(val).replace('rem', ''));
+  return isNaN(num) ? fallback : num;
+};
+
 export const TypographySettingsTab = ({ config, onChange, onResetTab }) => {
   const textSettings = config?.defaultTextSettings || {};
 
@@ -226,6 +234,55 @@ export const TypographySettingsTab = ({ config, onChange, onResetTab }) => {
           </div>
         </div>
 
+        {/* Jarak Vertikal Pegon terhadap Teks Arab di Atas & Baris di Bawah */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div className="space-y-2 bg-muted/30 p-3.5 rounded-2xl border border-border/60">
+            <div className="flex justify-between items-center text-xs">
+              <div>
+                <label className="font-bold text-foreground">Jarak dari Teks Arab di Atasnya</label>
+                <span className="text-[11px] text-muted-foreground block">
+                  Nilai minus mendekatkan Pegon ke kata Arab
+                </span>
+              </div>
+              <span className="font-mono font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10">
+                {textSettings.pegonTranslateY || '-0.25rem'}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="-1.5"
+              max="1.0"
+              step="0.05"
+              value={parseRem(textSettings.pegonTranslateY, -0.25)}
+              onChange={(e) => handleUpdate('pegonTranslateY', `${e.target.value}rem`)}
+              className="w-full accent-primary cursor-pointer"
+            />
+          </div>
+
+          <div className="space-y-2 bg-muted/30 p-3.5 rounded-2xl border border-border/60">
+            <div className="flex justify-between items-center text-xs">
+              <div>
+                <label className="font-bold text-foreground">Jarak Ruang ke Baris di Bawahnya</label>
+                <span className="text-[11px] text-muted-foreground block">
+                  Renggangan ruang dari Pegon ke baris berikutnya
+                </span>
+              </div>
+              <span className="font-mono font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10">
+                {textSettings.pegonMarginBottom || '0.15rem'}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="2.0"
+              step="0.05"
+              value={parseRem(textSettings.pegonMarginBottom, 0.15)}
+              onChange={(e) => handleUpdate('pegonMarginBottom', `${e.target.value}rem`)}
+              className="w-full accent-primary cursor-pointer"
+            />
+          </div>
+        </div>
+
         {/* Toggles Pegon Bracket */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           <label className="flex items-center justify-between p-3 rounded-2xl border border-border bg-background cursor-pointer">
@@ -346,6 +403,75 @@ export const TypographySettingsTab = ({ config, onChange, onResetTab }) => {
               className="w-full accent-primary cursor-pointer"
             />
           </div>
+        </div>
+
+        {/* Jarak Vertikal Terjemahan Latin terhadap Teks Arab di Atas & Baris di Bawah */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div className="space-y-2 bg-muted/30 p-3.5 rounded-2xl border border-border/60">
+            <div className="flex justify-between items-center text-xs">
+              <div>
+                <label className="font-bold text-foreground">Jarak dari Teks Arab di Atasnya</label>
+                <span className="text-[11px] text-muted-foreground block">
+                  Jarak vertikal teks terjemahan ke kata Arab di atas
+                </span>
+              </div>
+              <span className="font-mono font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10">
+                {textSettings.translationMarginTop || '0.75rem'}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="2.0"
+              step="0.05"
+              value={parseRem(textSettings.translationMarginTop, 0.75)}
+              onChange={(e) => handleUpdate('translationMarginTop', `${e.target.value}rem`)}
+              className="w-full accent-primary cursor-pointer"
+            />
+          </div>
+
+          <div className="space-y-2 bg-muted/30 p-3.5 rounded-2xl border border-border/60">
+            <div className="flex justify-between items-center text-xs">
+              <div>
+                <label className="font-bold text-foreground">Jarak Ruang ke Baris di Bawahnya</label>
+                <span className="text-[11px] text-muted-foreground block">
+                  Jarak renggang dari terjemahan ke baris Arab selanjutnya
+                </span>
+              </div>
+              <span className="font-mono font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10">
+                {textSettings.translationMarginBottom || '1rem'}
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="2.5"
+              step="0.05"
+              value={parseRem(textSettings.translationMarginBottom, 1.0)}
+              onChange={(e) => handleUpdate('translationMarginBottom', `${e.target.value}rem`)}
+              className="w-full accent-primary cursor-pointer"
+            />
+          </div>
+        </div>
+
+        {/* Opsi Garis Hairline Pembatas Antar Baris */}
+        <div className="pt-2">
+          <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background hover:border-primary/40 transition cursor-pointer">
+            <div className="space-y-0.5 pr-2">
+              <span className="text-xs font-bold text-foreground block">
+                Garis Hairline Pembatas Antar-Baris
+              </span>
+              <span className="text-[11px] text-muted-foreground block">
+                Tampilkan garis hairline pembatas antar baris naskah kitab ala buku bergaris santri.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={Boolean(textSettings.showRowDivider)}
+              onChange={(e) => handleUpdate('showRowDivider', e.target.checked)}
+              className="w-4 h-4 accent-primary rounded cursor-pointer"
+            />
+          </label>
         </div>
       </div>
     </div>

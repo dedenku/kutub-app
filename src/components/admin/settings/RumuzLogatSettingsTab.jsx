@@ -240,10 +240,10 @@ export const RumuzLogatSettingsTab = ({ config, onChange, onResetTab, rawDefault
         <div className="border-b border-border/80 pb-3">
           <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
             <span className="p-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">✨</span>
-            <span>2. Simbol Logat Mikro (Makna Pegon Miring {'{...}'})</span>
+            <span>2. Simbol Logat Mikro (Pegon & Terjemahan {'{...}'})</span>
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Simbol rumuz mikro berukuran mini yang melekat pada kata Pegon, misalnya <code className="bg-muted px-1.5 py-0.5 rounded text-[11px]">puji {'{م:top-right}'}</code>.
+            Simbol rumuz mikro berukuran mini yang melekat pada kata. Mendukung format dan posisi <strong>superscript</strong> (<code className="bg-muted px-1 rounded text-[11px]">{'{م:sup}'}</code>, <code className="bg-muted px-1 rounded text-[11px]">&lt;sup&gt;م&lt;/sup&gt;</code>, <code className="bg-muted px-1 rounded text-[11px]">^م^</code>), <strong>subscript</strong> (<code className="bg-muted px-1 rounded text-[11px]">{'{م:sub}'}</code>, <code className="bg-muted px-1 rounded text-[11px]">&lt;sub&gt;م&lt;/sub&gt;</code>, <code className="bg-muted px-1 rounded text-[11px]">~م~</code>), serta posisi mengapung (<code className="bg-muted px-1 rounded text-[11px]">tr</code>, <code className="bg-muted px-1 rounded text-[11px]">tl</code>, <code className="bg-muted px-1 rounded text-[11px]">br</code>, <code className="bg-muted px-1 rounded text-[11px]">bl</code>).
           </p>
         </div>
 

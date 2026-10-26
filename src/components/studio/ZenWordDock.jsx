@@ -1,0 +1,902 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
+import {
+    Languages,
+    Scale,
+    Sparkles,
+    Zap,
+    ChevronLeft,
+    ChevronRight,
+    Minus,
+    Plus,
+    Eye,
+    EyeOff,
+    PanelRight,
+    Wand2,
+    Save,
+    Check,
+    X,
+    Loader2,
+    Maximize2,
+    ExternalLink
+} from 'lucide-react';
+import Word from '../learning/Word';
+import ErabComposerModal from './ErabComposerModal';
+import QuickInsertHelper from './QuickInsertHelper';
+import paletSimbolLogatData from '../../data/palet-simbol-logat.json';
+
+// Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
+const parseLogatSymbols = (simbolLogatProp) => {
+    if (!simbolLogatProp) return [];
+    if (Array.isArray(simbolLogatProp)) {
+        return simbolLogatProp.map(s => {
+            if (typeof s === 'object' && s !== null) return s;
+            const str = String(s || '').trim();
+            const colon = str.indexOf(':');
+            if (colon !== -1) {
+                return { position: str.substring(0, colon).trim(), symbol: str.substring(colon + 1).trim() };
+            }
+            return { position: 'top-right', symbol: str };
+        });
+    }
+    const raw = String(simbolLogatProp).trim();
+    if (!raw) return [];
+
+    return raw.split(',').map(item => {
+        const str = item.trim();
+        const colon = str.indexOf(':');
+        if (colon !== -1) {
+            return { position: str.substring(0, colon).trim(), symbol: str.substring(colon + 1).trim() };
+        }
+        return { position: 'top-right', symbol: str };
+    }).filter(s => s.symbol);
+};
+
+const ZenWordDock = ({
+    word,
+    selectedWordLoc,
+    totalWords,
+    wordIndexInChapter,
+    flatWordList = [],
+    onSelectWordLoc,
+    onUpdateWord,
+    onNavigatePrev,
+    onNavigateNext,
+    onJumpNextEmpty,
+    onApplyToAllSimilar,
+    onToggleLayoutMode,
+    onSave,
+    isSaving = false
+}) => {
+    // -------------------------------------------------------------
+    // HOOKS (Dideklarasikan di paling atas untuk mematuhi React Rules of Hooks)
+    // -------------------------------------------------------------
+    const [zenTab, setZenTab] = useState('makna');
+    const [isFullscreen, setIsFullscreen] = useState(false);
+
+    const [contextPrevCount, setContextPrevCount] = useState(2);
+    const [contextNextCount, setContextNextCount] = useState(2);
+    const [previewLang, setPreviewLang] = useState('auto');
+    const [previewHarakat, setPreviewHarakat] = useState(true);
+    const [previewShowLogat, setPreviewShowLogat] = useState(true);
+    const [isPreviewVisible, setIsPreviewVisible] = useState(true);
+
+    const [activeFocusedField, setActiveFocusedField] = useState('terjemahan');
+    const [isErabModalOpen, setIsErabModalOpen] = useState(false);
+
+    // Refs untuk input textarea terjemah & pegon agar sisip cepat tepat di posisi kursor
+    const inputRefs = {
+        terjemahan: useRef(null),
+        pegon_id: useRef(null),
+        pegon_su: useRef(null),
+        pegon_jv: useRef(null)
+    };
+
+    // Lock body scroll when fullscreen
+    useEffect(() => {
+        if (isFullscreen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => { document.body.style.overflow = ''; };
+    }, [isFullscreen]);
+
+    const [justSaved, setJustSaved] = useState(false);
+    const prevIsSavingRef = useRef(isSaving);
+
+    useEffect(() => {
+        if (prevIsSavingRef.current && !isSaving) {
+            setJustSaved(true);
+            const timer = setTimeout(() => setJustSaved(false), 2500);
+            return () => clearTimeout(timer);
+        }
+        prevIsSavingRef.current = isSaving;
+    }, [isSaving]);
+
+    // Keyboard shortcuts in fullscreen: Escape to exit, Ctrl+S to save, Ctrl/Alt+Arrow to navigate
+    useEffect(() => {
+        if (!isFullscreen) return;
+        const handler = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setIsFullscreen(false);
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                onSave?.();
+            }
+            if ((e.ctrlKey || e.altKey) && e.key === 'ArrowLeft') {
+                e.preventDefault();
+                onNavigateNext?.();
+            }
+            if ((e.ctrlKey || e.altKey) && e.key === 'ArrowRight') {
+                e.preventDefault();
+                onNavigatePrev?.();
+            }
+        };
+        window.addEventListener('keydown', handler);
+        return () => window.removeEventListener('keydown', handler);
+    }, [isFullscreen, onNavigatePrev, onNavigateNext, onSave]);
+
+    // Cari indeks kata aktif di flat list
+    const currentFlatIdx = useMemo(() => {
+        if (!selectedWordLoc || !Array.isArray(flatWordList) || flatWordList.length === 0) return -1;
+        return flatWordList.findIndex(
+            item => item.pIndex === selectedWordLoc.pIndex && item.wIndex === selectedWordLoc.wIndex
+        );
+    }, [selectedWordLoc, flatWordList]);
+
+    // Kata-kata sekeliling untuk ta'alluq target di ErabComposerModal
+    const surroundingWords = useMemo(() => {
+        if (!Array.isArray(flatWordList) || currentFlatIdx === -1) return [];
+        const start = Math.max(0, currentFlatIdx - 10);
+        const end = Math.min(flatWordList.length, currentFlatIdx + 11);
+        return flatWordList.slice(start, end).map(item => item.word);
+    }, [flatWordList, currentFlatIdx]);
+
+    // Kata-kata sebelum kata aktif (dalam urutan baca Arab RTL, kata sebelumnya di sebelah KANAN)
+    const wordsBefore = useMemo(() => {
+        if (currentFlatIdx <= 0 || !Array.isArray(flatWordList)) return [];
+        const start = Math.max(0, currentFlatIdx - contextPrevCount);
+        return flatWordList.slice(start, currentFlatIdx);
+    }, [currentFlatIdx, flatWordList, contextPrevCount]);
+
+    // Kata-kata sesudah kata aktif (dalam urutan baca Arab RTL, kata sesudahnya di sebelah KIRI)
+    const wordsAfter = useMemo(() => {
+        if (currentFlatIdx === -1 || !Array.isArray(flatWordList)) return [];
+        const end = Math.min(flatWordList.length, currentFlatIdx + 1 + contextNextCount);
+        return flatWordList.slice(currentFlatIdx + 1, end);
+    }, [currentFlatIdx, flatWordList, contextNextCount]);
+
+    // Bahasa terjemahan aktif yang sedang di-preview
+    // Jika 'auto', preview akan otomatis mengikuti input field yang sedang difokuskan pengguna!
+    const effectivePreviewLang = useMemo(() => {
+        if (previewLang !== 'auto') return previewLang;
+        if (activeFocusedField === 'pegon_su') return 'pegon_su';
+        if (activeFocusedField === 'pegon_jv') return 'pegon_jv';
+        if (activeFocusedField === 'pegon_id') return 'pegon_id';
+        return 'indonesia';
+    }, [previewLang, activeFocusedField]);
+
+    // Objek data kata aktif untuk preview asli 100%
+    const activePreviewWordData = useMemo(() => {
+        if (!word) return null;
+
+        // Pilih teks pegon sesuai bahasa yang aktif
+        let pegonDisplay = '';
+        if (effectivePreviewLang === 'pegon_su') {
+            pegonDisplay = word.pegon_su || '';
+        } else if (effectivePreviewLang === 'pegon_jv') {
+            pegonDisplay = word.pegon_jv || '';
+        } else {
+            // pegon_id atau indonesia — keduanya tetap tampilkan pegon_id
+            pegonDisplay = word.pegon_id || word.pegon || '';
+        }
+
+        // terjemahan latin hanya muncul saat effectivePreviewLang === 'indonesia'
+        const translationDisplay = typeof word.terjemahan === 'object'
+            ? (word.terjemahan?.indonesia || '')
+            : (word.terjemahan || '');
+
+        return {
+            ...word,
+            berharakat: word.berharakat || word.arab || word.arabic || '',
+            gundul: word.gundul || '',
+            terjemahan: translationDisplay,
+            pegon: pegonDisplay,
+            pegon_id: word.pegon_id || word.pegon || '',
+            pegon_su: word.pegon_su || '',
+            pegon_jv: word.pegon_jv || '',
+            simbol_logat: word.simbol_logat || word.simbolLogat || []
+        };
+    }, [word, effectivePreviewLang]);
+
+    // Generator kata konteks di preview
+    const getContextWordData = (w) => {
+        let pegonDisplay = w.pegon_id || w.pegon || '';
+        let translationDisplay = w.terjemahan || '';
+
+        if (effectivePreviewLang === 'pegon_su') {
+            pegonDisplay = w.pegon_su || '';
+        } else if (effectivePreviewLang === 'pegon_jv') {
+            pegonDisplay = w.pegon_jv || '';
+        } else if (effectivePreviewLang === 'pegon_id') {
+            pegonDisplay = w.pegon_id || w.pegon || '';
+        }
+
+        return {
+            ...w,
+            berharakat: w.berharakat || w.arab || w.arabic || '',
+            gundul: w.gundul || '',
+            terjemahan: translationDisplay,
+            pegon: pegonDisplay,
+            pegon_id: w.pegon_id || w.pegon || '',
+            pegon_su: w.pegon_su || '',
+            pegon_jv: w.pegon_jv || '',
+            simbol_logat: w.simbol_logat || w.simbolLogat || []
+        };
+    };
+
+    // -------------------------------------------------------------
+    // EARLY RETURN JIKA BELUM ADA KATA YANG DIPILIH
+    // -------------------------------------------------------------
+    if (!word || !selectedWordLoc) {
+        return (
+            <div className="bg-card border border-border rounded-3xl p-8 text-center shadow-xs min-h-[180px] flex flex-col justify-center items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                    <Sparkles className="w-6 h-6" />
+                </div>
+                <div>
+                    <h4 className="text-sm font-bold text-foreground">Mode Zen â€” Belum ada kata dipilih</h4>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+                        Pilih sebuah kata pada naskah di atas, lalu klik <strong>Buka Mode Zen</strong> untuk mengedit dalam layar penuh.
+                    </p>
+                </div>
+                {onToggleLayoutMode && (
+                    <button type="button" onClick={onToggleLayoutMode} className="px-3 py-1.5 rounded-xl border border-border text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer flex items-center gap-1.5">
+                        <PanelRight className="w-3.5 h-3.5" />
+                        <span>Beralih ke Dock Samping</span>
+                    </button>
+                )}
+            </div>
+        );
+    }
+
+    const { pIndex, wIndex } = selectedWordLoc;
+
+    const currentTrans = typeof word.terjemahan === 'object'
+        ? (word.terjemahan?.indonesia || '')
+        : (word.terjemahan || '');
+
+    const currentLogat = Array.isArray(word.simbol_logat)
+        ? word.simbol_logat.map(s => typeof s === 'object' ? (s.position || 'top-right') + ':' + (s.symbol || '') : s).join(', ')
+        : (word.simbol_logat || word.simbolLogat || '');
+
+    const parsedLogatList = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
+    const logatGroups = paletSimbolLogatData?.groups || [];
+
+    // Helper sisip token atau kurung siku tepat setelah kursor teks aktif
+    const handleInsertTokenAtCursor = (targetField, token) => {
+        const field = ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(targetField)
+            ? targetField
+            : (activeFocusedField && ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(activeFocusedField) ? activeFocusedField : 'terjemahan');
+
+        const inputEl = inputRefs[field]?.current;
+        const currentVal = (field === 'terjemahan'
+            ? (typeof word?.terjemahan === 'object' ? (word?.terjemahan?.indonesia || '') : (word?.terjemahan || ''))
+            : (word?.[field] || ''));
+
+        let newText = '';
+        let newCursorPos = 0;
+
+        if (inputEl && typeof inputEl.selectionStart === 'number') {
+            const start = inputEl.selectionStart;
+            const end = inputEl.selectionEnd;
+
+            const before = currentVal.substring(0, start);
+            const after = currentVal.substring(end);
+
+            // Cek kebutuhan spasi pintar agar tidak berhimpitan
+            const needLeadingSpace = before.length > 0 && !/\s$/.test(before);
+            const needTrailingSpace = after.length > 0 && !/^\s/.test(after);
+
+            const insertText = (needLeadingSpace ? ' ' : '') + token + (needTrailingSpace ? ' ' : '');
+            newText = before + insertText + after;
+            newCursorPos = start + insertText.length;
+        } else {
+            const needSpace = currentVal.length > 0 && !/\s$/.test(currentVal);
+            newText = currentVal + (needSpace ? ' ' : '') + token;
+            newCursorPos = newText.length;
+        }
+
+        onUpdateWord(field, newText);
+        if (field === 'pegon_id') {
+            onUpdateWord('pegon', newText);
+        }
+
+        if (inputEl) {
+            requestAnimationFrame(() => {
+                try {
+                    inputEl.focus();
+                    inputEl.setSelectionRange(newCursorPos, newCursorPos);
+                } catch (err) {
+                    // ignore
+                }
+            });
+        }
+    };
+
+    // Helper sisip kurung siku tepat di kursor
+    const handleInsertBracket = (fieldName) => {
+        handleInsertTokenAtCursor(fieldName, '[...]');
+    };
+
+    // Helper tambah shortcut logat
+    const handleAddLogatShortcut = (symbolCode) => {
+        if (!symbolCode) return;
+        let currentArr = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
+        const incoming = parseLogatSymbols(symbolCode);
+
+        incoming.forEach(inc => {
+            const existsIndex = currentArr.findIndex(x => x.position === inc.position);
+            if (existsIndex !== -1) {
+                currentArr[existsIndex] = inc;
+            } else {
+                currentArr.push(inc);
+            }
+        });
+
+        const newStr = currentArr.map(s => s.position + ':' + s.symbol).join(', ');
+        onUpdateWord('simbol_logat', newStr);
+    };
+
+
+    // -----------------------------------------------------------------------
+    // Computed values (outside the portal, so they're always available)
+    // -----------------------------------------------------------------------
+    const wordArabic = word?.berharakat || word?.arab || word?.arabic || word?.gundul || 'â€”';
+
+    // -----------------------------------------------------------------------
+    // FULLSCREEN PORTAL CONTENT
+    // -----------------------------------------------------------------------
+    const fullscreenContent = (
+        <div className="fixed inset-0 z-[9999] flex flex-col bg-background">
+            {/* â”€â”€ TOP BAR â”€â”€ */}
+            <div className="flex items-center justify-between px-5 py-2.5 border-b border-border bg-card shrink-0 gap-3">
+                {/* Left: word + nav */}
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="font-arabic text-2xl font-bold leading-none shrink-0" dir="rtl">{wordArabic}</span>
+                    <div className="shrink-0">
+                        <div className="text-[10px] text-muted-foreground font-bold">P#{pIndex + 1}</div>
+                        <div className="text-[11px] text-foreground font-semibold">
+                            Kata {(wordIndexInChapter ?? wIndex) + 1}/{totalWords}
+                        </div>
+                    </div>
+
+                    <button type="button" onClick={onJumpNextEmpty} className="px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl text-[10px] font-bold flex items-center gap-1 cursor-pointer shrink-0" title="Lompat ke kata kosong">
+                        <Zap className="w-3 h-3" /><span className="hidden sm:inline">Kosong</span>
+                    </button>
+                </div>
+
+                {/* Center: view toggles */}
+                <div className="flex items-center gap-1.5 flex-wrap justify-center">
+                    <button type="button" onClick={() => setPreviewHarakat(p => !p)} className={`px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${previewHarakat ? 'bg-primary/10 text-primary border-primary/30' : 'border-border text-muted-foreground hover:bg-muted'}`} title="Toggle Harakat/Gundul">
+                        <Sparkles className="w-3 h-3" /><span>{previewHarakat ? 'Harakat' : 'Gundul'}</span>
+                    </button>
+                    <button type="button" onClick={() => setPreviewShowLogat(p => !p)} className={`px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${previewShowLogat ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'border-border text-muted-foreground hover:bg-muted'}`} title="Toggle Simbol Logat">
+                        {previewShowLogat ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        <span>Logat</span>
+                    </button>
+                    <button type="button" onClick={() => setIsPreviewVisible(p => !p)} className="p-1.5 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer" title={isPreviewVisible ? 'Sembunyikan Preview' : 'Tampilkan Preview'}>
+                        {isPreviewVisible ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                    </button>
+                </div>
+
+                {/* Right: Save + Exit */}
+                <div className="flex items-center gap-2 shrink-0">
+                    {onSave && (
+                        <button
+                            type="button"
+                            onClick={onSave}
+                            disabled={isSaving}
+                            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 shadow-sm ${
+                                justSaved 
+                                    ? 'bg-emerald-600 text-white hover:bg-emerald-700' 
+                                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                            }`}
+                            title="Simpan Perubahan ke Supabase (Ctrl+S)"
+                        >
+                            {isSaving ? (
+                                <>
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    <span>Menyimpan...</span>
+                                </>
+                            ) : justSaved ? (
+                                <>
+                                    <Check className="w-3.5 h-3.5" />
+                                    <span>Tersimpan!</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Save className="w-3.5 h-3.5" />
+                                    <span>Simpan</span>
+                                </>
+                            )}
+                        </button>
+                    )}
+                    <button type="button" onClick={() => setIsFullscreen(false)} className="px-3 py-2 rounded-xl border border-border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer hover:bg-muted text-foreground" title="Keluar Mode Zen (Esc)">
+                        <X className="w-3.5 h-3.5" />
+                        {/* <span className="hidden sm:inline">Keluar Zen</span> */}
+                    </button>
+                </div>
+            </div>
+
+            {/* â”€â”€ PREVIEW STRIP â”€â”€ */}
+            {isPreviewVisible && (
+                <div className="px-6 py-4 border-b border-border bg-gradient-to-b from-muted/30 to-transparent shrink-0 min-h-[145px] flex flex-col justify-between">
+                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-border/40 text-[10px]">
+                        <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-muted-foreground">Pratinjau Kata:</span>
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
+                                {effectivePreviewLang === 'indonesia' ? 'Terjemah Latin' : effectivePreviewLang === 'pegon_id' ? 'Pegon ID' : effectivePreviewLang === 'pegon_su' ? 'Pegon SU' : 'Pegon JV'}
+                            </span>
+                            {previewLang === 'auto' && <span className="text-[9px] text-muted-foreground italic">(otomatis)</span>}
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <span className="text-muted-foreground hidden sm:inline">Bahasa:</span>
+                            {['auto', 'indonesia', 'pegon_id', 'pegon_su', 'pegon_jv'].map((langKey) => (
+                                <button key={langKey} type="button" onClick={() => setPreviewLang(langKey)} className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold transition cursor-pointer ${previewLang === langKey ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted'}`}>
+                                    {langKey === 'auto' ? 'Auto' : langKey === 'indonesia' ? 'Latin' : langKey.replace('pegon_', '').toUpperCase()}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 py-2 flex-1 min-h-[96px]">
+                        <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-xl border border-border shrink-0">
+                            <button type="button" onClick={onNavigateNext} disabled={wordIndexInChapter >= totalWords - 1} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer" title="Kata Berikutnya (Ctrl+← / Alt+←)">
+                                <ChevronLeft className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0 p-1 bg-muted/60 rounded-xl border border-border text-[10px]">
+                            <button type="button" onClick={() => setContextNextCount(p => Math.max(0, p - 1))} className="p-1 hover:bg-card rounded-md cursor-pointer text-muted-foreground hover:text-foreground"><Minus className="w-2.5 h-2.5" /></button>
+                            <span className="font-bold px-1 text-foreground">+{contextNextCount}</span>
+                            <button type="button" onClick={() => setContextNextCount(p => Math.min(6, p + 1))} className="p-1 hover:bg-card rounded-md cursor-pointer text-muted-foreground hover:text-foreground"><Plus className="w-2.5 h-2.5" /></button>
+                        </div>
+                        <div className="flex-1 flex items-center justify-center overflow-x-auto overflow-y-visible [scrollbar-width:none] py-3 px-2">
+                            <div className="inline-flex items-center gap-6 sm:gap-8 min-w-max" dir="rtl">
+                                {wordsBefore.map((item) => (
+                                    <div key={`fs-prev-${item.pIndex}-${item.wIndex}`} onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)} className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 p-1 rounded-xl hover:bg-muted/50 text-center shrink-0">
+                                        <Word wordData={getContextWordData(item.word)} translationLang={effectivePreviewLang} isHarakatVisible={previewHarakat} isTranslationVisible={effectivePreviewLang === 'indonesia'} isNgaLogatVisible={previewShowLogat} isPegonVisible={effectivePreviewLang.startsWith('pegon_')} />
+                                    </div>
+                                ))}
+                                <div className="relative inline-flex flex-col items-center justify-center p-1 scale-105 z-10 shrink-0">
+                                    <Word wordData={activePreviewWordData} translationLang={effectivePreviewLang} isHarakatVisible={previewHarakat} isTranslationVisible={effectivePreviewLang === 'indonesia'} isNgaLogatVisible={previewShowLogat} isPegonVisible={effectivePreviewLang.startsWith('pegon_')} />
+                                </div>
+                                {wordsAfter.map((item) => (
+                                    <div key={`fs-next-${item.pIndex}-${item.wIndex}`} onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)} className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 p-1 rounded-xl hover:bg-muted/50 text-center shrink-0">
+                                        <Word wordData={getContextWordData(item.word)} translationLang={effectivePreviewLang} isHarakatVisible={previewHarakat} isTranslationVisible={effectivePreviewLang === 'indonesia'} isNgaLogatVisible={previewShowLogat} isPegonVisible={effectivePreviewLang.startsWith('pegon_')} />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0 p-1 bg-muted/60 rounded-xl border border-border text-[10px]">
+                            <button type="button" onClick={() => setContextPrevCount(p => Math.max(0, p - 1))} className="p-1 hover:bg-card rounded-md cursor-pointer text-muted-foreground hover:text-foreground"><Minus className="w-2.5 h-2.5" /></button>
+                            <span className="font-bold px-1 text-foreground">+{contextPrevCount}</span>
+                            <button type="button" onClick={() => setContextPrevCount(p => Math.min(6, p + 1))} className="p-1 hover:bg-card rounded-md cursor-pointer text-muted-foreground hover:text-foreground"><Plus className="w-2.5 h-2.5" /></button>
+                        </div>
+                        <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-xl border border-border shrink-0">
+                            <button type="button" onClick={onNavigatePrev} disabled={wordIndexInChapter === 0} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer" title="Kata Sebelumnya (Ctrl+→ / Alt+→)">
+                                <ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* â”€â”€ TAB SWITCHER â”€â”€ */}
+            <div className="px-6 py-2 border-b border-border bg-muted/20 shrink-0 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => setZenTab('makna')} className={`py-1.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${zenTab === 'makna' ? 'bg-card text-foreground shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground hover:bg-background/50'}`}>
+                        <Languages className="w-3.5 h-3.5 text-primary" /><span>Detail Makna &amp; Terjemah</span>
+                    </button>
+                    <button type="button" onClick={() => setZenTab('nahwu')} className={`py-1.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${zenTab === 'nahwu' ? 'bg-card text-foreground shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground hover:bg-background/50'}`}>
+                        <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /><span>Nahwu &amp; Rumuz Logat</span>
+                        {parsedLogatList.length > 0 && <span className="px-1.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px]">{parsedLogatList.length}</span>}
+                    </button>
+                </div>
+                <div className="text-[11px] text-muted-foreground hidden sm:flex items-center gap-2">
+                    <span>Input aktif:</span>
+                    <span className="font-bold text-foreground font-mono bg-muted px-2 py-0.5 rounded-lg border border-border">{activeFocusedField}</span>
+                </div>
+            </div>
+
+            {/* â”€â”€ SCROLLABLE EDITOR AREA â”€â”€ */}
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 [scrollbar-width:thin]">
+                {zenTab === 'makna' && (
+                    <div className="space-y-4 animate-in fade-in duration-150">
+                        {/* Grid 4 Kolom */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            {/* KOLOM 1: Terjemahan Indonesia */}
+                            <div className={`p-3 rounded-2xl border transition-all flex flex-col justify-between ${activeFocusedField === 'terjemahan' ? 'bg-primary/5 border-primary ring-2 ring-primary/20' : 'bg-background border-border'}`}>
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>ðŸ‡®ðŸ‡©</span><span>Terjemah Indonesia (Latin)</span></label>
+                                        <button type="button" onClick={() => handleInsertBracket('terjemahan')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                    </div>
+                                    <textarea ref={inputRefs.terjemahan} rows={4} value={currentTrans} onFocus={() => setActiveFocusedField('terjemahan')} onChange={(e) => onUpdateWord('terjemahan', e.target.value)} placeholder="Arti bahasa Indonesia..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
+                                </div>
+                                <div className="pt-2 flex items-center justify-between border-t border-border/50 text-[10px]">
+                                    <span className="text-muted-foreground">{currentTrans.length} karakter</span>
+                                    {currentTrans && <button type="button" onClick={() => onApplyToAllSimilar(word.gundul, currentTrans)} className="text-primary hover:underline font-bold cursor-pointer">Terapkan ke Semua</button>}
+                                </div>
+                            </div>
+                            {/* KOLOM 2: Pegon Indonesia */}
+                            <div className={`p-3 rounded-2xl border transition-all flex flex-col justify-between ${activeFocusedField === 'pegon_id' ? 'bg-primary/5 border-primary ring-2 ring-primary/20' : 'bg-background border-border'}`}>
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>ðŸ“œ</span><span>Pegon Indonesia</span></label>
+                                        <button type="button" onClick={() => handleInsertBracket('pegon_id')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                    </div>
+                                    <textarea ref={inputRefs.pegon_id} rows={4} dir="rtl" value={word.pegon_id || word.pegon || ''} onFocus={() => setActiveFocusedField('pegon_id')} onChange={(e) => { onUpdateWord('pegon_id', e.target.value); onUpdateWord('pegon', e.target.value); }} placeholder="ÙÙŽÙŠÝ¢ÙŽÙˆÙ† Ø¥ÙŠÙ†Ø¯ÙŽÙˆÙ†ÙŠØ³ÙÙŠÙŽØ§..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
+                                </div>
+                                <div className="pt-2 flex items-center justify-between border-t border-border/50 text-[10px]">
+                                    <span className="text-muted-foreground">{(word.pegon_id || word.pegon || '').length} huruf</span>
+                                    {(word.pegon_id || word.pegon) && <button type="button" onClick={() => onApplyToAllSimilar(word.gundul, word.pegon_id || word.pegon)} className="text-primary hover:underline font-bold cursor-pointer">Terapkan ke Semua</button>}
+                                </div>
+                            </div>
+                            {/* KOLOM 3: Pegon Sunda */}
+                            <div className={`p-3 rounded-2xl border transition-all flex flex-col justify-between ${activeFocusedField === 'pegon_su' ? 'bg-primary/5 border-primary ring-2 ring-primary/20' : 'bg-background border-border'}`}>
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>ðŸ”ï¸</span><span>Pegon Sunda</span></label>
+                                        <button type="button" onClick={() => handleInsertBracket('pegon_su')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                    </div>
+                                    <textarea ref={inputRefs.pegon_su} rows={4} dir="rtl" value={word.pegon_su || ''} onFocus={() => setActiveFocusedField('pegon_su')} onChange={(e) => onUpdateWord('pegon_su', e.target.value)} placeholder="ÙÙŽÙŠÝ¢ÙŽÙˆÙ† Ø³ÙÙˆÙ†Ø¯ÙŽØ§..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
+                                </div>
+                                <div className="pt-2 flex items-center justify-between border-t border-border/50 text-[10px]">
+                                    <span className="text-muted-foreground">{(word.pegon_su || '').length} huruf</span>
+                                    {word.pegon_su && <button type="button" onClick={() => onApplyToAllSimilar(word.gundul, word.pegon_su)} className="text-primary hover:underline font-bold cursor-pointer">Terapkan ke Semua</button>}
+                                </div>
+                            </div>
+                            {/* KOLOM 4: Pegon Jawa */}
+                            <div className={`p-3 rounded-2xl border transition-all flex flex-col justify-between ${activeFocusedField === 'pegon_jv' ? 'bg-primary/5 border-primary ring-2 ring-primary/20' : 'bg-background border-border'}`}>
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>ðŸŒ¾</span><span>Pegon Jawa</span></label>
+                                        <button type="button" onClick={() => handleInsertBracket('pegon_jv')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                    </div>
+                                    <textarea ref={inputRefs.pegon_jv} rows={4} dir="rtl" value={word.pegon_jv || ''} onFocus={() => setActiveFocusedField('pegon_jv')} onChange={(e) => onUpdateWord('pegon_jv', e.target.value)} placeholder="ÙÙŽÙŠÝ¢ÙŽÙˆÙ† Ø¬ÙŽØ§ÙˆÙŽØ§ (Ø§ÙÙˆØªÙŽØ§ÙˆÙÙŠØŒ Ø¥ÙÙŠÙƒÙÙˆ...)" className="w-full px-3 py-2 bg-card border border-border rounded-xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
+                                </div>
+                                <div className="pt-2 flex items-center justify-between border-t border-border/50 text-[10px]">
+                                    <span className="text-muted-foreground">{(word.pegon_jv || '').length} huruf</span>
+                                    {word.pegon_jv && <button type="button" onClick={() => onApplyToAllSimilar(word.gundul, word.pegon_jv)} className="text-primary hover:underline font-bold cursor-pointer">Terapkan ke Semua</button>}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Sisip Cepat Istilah Gandul — Terpisah & Dinamis Sesuai Mode */}
+                        <QuickInsertHelper
+                            activeMode={activeFocusedField}
+                            activeField={activeFocusedField}
+                            onInsert={(token, targetField) => handleInsertTokenAtCursor(targetField, token)}
+                        />
+                    </div>
+                )}
+
+                {zenTab === 'nahwu' && (
+                    <div className="space-y-6 animate-in fade-in duration-150 max-w-7xl mx-auto pb-4">
+                        {/* CARD UTAMA: I'rab & Kedudukan Nahwu (Wizard Interaktif & Teks Baku) */}
+                        <div className="p-5 md:p-6 bg-card border border-border/80 rounded-3xl shadow-xs space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                        <Scale className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                                            <span>I'rab & Kedudukan Nahwu</span>
+                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                                Standar Baku
+                                            </span>
+                                        </h3>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Penyusunan kedudukan gramatika Arab komprehensif dengan wizard interaktif atau edit teks manual.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <Link
+                                    to="/erab"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold transition self-start sm:self-auto cursor-pointer"
+                                >
+                                    <span>Buka Alat /erab Lengkap</span>
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                </Link>
+                            </div>
+
+                            {/* Tombol Banner Utama Wizard I'rab */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsErabModalOpen(true)}
+                                    className="md:col-span-2 py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl text-xs md:text-sm font-bold transition shadow-sm flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                                >
+                                    <div className="flex items-center gap-3 text-left">
+                                        <div className="p-2 rounded-xl bg-white/20 text-white shrink-0">
+                                            <Sparkles className="w-5 h-5" />
+                                        </div>
+                                        <div>
+                                            <div className="text-white font-bold">
+                                                {(word.irab || word.erab) ? "Edit I'rab dengan Wizard Interaktif" : "✨ Susun I'rab Baku Interaktif (Wizard)"}
+                                            </div>
+                                            <div className="text-[11px] text-emerald-100 font-normal">
+                                                Generator otomatis kedudukan isim/fi'il/harf, wujuh, & tanda i'rab
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span className="px-2.5 py-1 rounded-xl bg-white/20 text-white text-[11px] font-bold shrink-0">
+                                        Buka Wizard ↗
+                                    </span>
+                                </button>
+
+                                {/* Quick status card */}
+                                <div className="p-3.5 bg-muted/40 border border-border rounded-2xl flex flex-col justify-between">
+                                    <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                                        Status I'rab:
+                                    </span>
+                                    <div className="flex items-center justify-between mt-1">
+                                        <span className={`text-xs font-bold ${word.irab || word.erab ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                                            {word.irab || word.erab ? '✓ Terisi Baku' : 'Belum disusun'}
+                                        </span>
+                                        {(word.irab || word.erab) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    onUpdateWord('irab', '');
+                                                    onUpdateWord('erab', '');
+                                                    onUpdateWord('erab_data', null);
+                                                }}
+                                                className="text-[10px] text-destructive hover:underline cursor-pointer font-bold"
+                                            >
+                                                Kosongkan
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Display Box Teks I'rab Aktif di Kitab (Jika Ada) */}
+                            {(word.irab || word.erab) && (
+                                <div className="p-4 md:p-5 bg-emerald-500/10 border border-emerald-500/25 rounded-2xl space-y-2 text-right" dir="rtl">
+                                    <div className="flex items-center justify-between border-b border-emerald-500/20 pb-2" dir="ltr">
+                                        <span className="text-xs text-emerald-800 dark:text-emerald-300 font-bold font-sans">
+                                            Teks I'rab Aktif di Kitab:
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsErabModalOpen(true)}
+                                                className="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
+                                            >
+                                                Edit dengan Wizard
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p className="font-arabic text-xl md:text-2xl font-bold text-foreground leading-loose tracking-wide py-1">
+                                        {word.irab || word.erab}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Input Manual Cadangan */}
+                            <div className="space-y-1.5 pt-1">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-bold text-muted-foreground">
+                                        Atau edit / tulis teks manual I'rab (Arab):
+                                    </label>
+                                    <span className="text-[10px] text-muted-foreground">Tersinkronisasi otomatis dengan database</span>
+                                </div>
+                                <input
+                                    type="text"
+                                    dir="rtl"
+                                    value={word.irab || word.erab || ''}
+                                    onFocus={() => setActiveFocusedField('irab')}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        onUpdateWord('irab', val);
+                                        onUpdateWord('erab', val);
+                                    }}
+                                    placeholder="مُبْتَدَأٌ مَرْفُوعٌ بِالضَّمَّةِ الظَّاهِرَةِ..."
+                                    className="w-full px-4 py-2.5 bg-background border border-border rounded-xl text-sm font-arabic font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/20 text-right placeholder:text-muted-foreground/40"
+                                />
+                            </div>
+                        </div>
+
+                        {/* CARD KEDUA: Morfologi & Ta'alluq */}
+                        <div className="p-5 bg-card border border-border/80 rounded-3xl shadow-xs space-y-3">
+                            <h4 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                                <span>Morfologi & Hubungan Sintaksis (Ta'alluq)</span>
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-muted-foreground">Jenis Kata / Wazan (Arab)</label>
+                                    <input
+                                        type="text"
+                                        value={word.wazan || word.jenisKata || ''}
+                                        onFocus={() => setActiveFocusedField('wazan')}
+                                        onChange={(e) => onUpdateWord('wazan', e.target.value)}
+                                        placeholder="Contoh: فَعَلَ / اِسْمُ فَاعِلٍ / مَصْدَرٌ..."
+                                        className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs font-arabic text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-right"
+                                        dir="rtl"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[11px] font-bold text-muted-foreground">Ta'alluq (Kaitan Gramatikal)</label>
+                                    <input
+                                        type="text"
+                                        value={word.taalluq || word.ta_alluq || ''}
+                                        onFocus={() => setActiveFocusedField('taalluq')}
+                                        onChange={(e) => onUpdateWord('taalluq', e.target.value)}
+                                        placeholder="Berkaitan dengan kata/jumlah..."
+                                        className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* CARD KETIGA: Simbol Logat Pesantren */}
+                        <div className="p-5 bg-card border border-border/80 rounded-3xl shadow-xs space-y-4">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h4 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                        <span>🏷️</span>
+                                        <span>Rumus Simbol Logat Gandul (Pesantren)</span>
+                                    </h4>
+                                    <p className="text-[11px] text-muted-foreground">
+                                        Simbol kedudukan nahwu khas pegon pesantren (contoh: mubtada <code>utawi</code>, khabar <code>iku</code>, fa'il <code>sapa/apa</code>).
+                                    </p>
+                                </div>
+                                {currentLogat && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onUpdateWord('simbol_logat', '')}
+                                        className="text-xs font-bold text-muted-foreground hover:text-destructive cursor-pointer"
+                                    >
+                                        Bersihkan Logat
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <input
+                                    type="text"
+                                    value={currentLogat}
+                                    onFocus={() => setActiveFocusedField('simbol_logat')}
+                                    onChange={(e) => onUpdateWord('simbol_logat', e.target.value)}
+                                    placeholder="posisi:simbol (contoh: top-right:م, bottom:مت)"
+                                    className="w-full px-4 py-2 bg-background border border-border rounded-xl text-xs font-mono text-emerald-600 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                                />
+                                <p className="text-[10px] text-muted-foreground">
+                                    Format posisi: <code>top-right</code>, <code>top-left</code>, <code>bottom-right</code>, <code>bottom-left</code>, <code>top</code>, <code>bottom</code>, <code>sup</code>, <code>sub</code>.
+                                </p>
+                            </div>
+
+                            {/* Palet Shortcut Logat Cepat */}
+                            <div className="space-y-3 pt-2 border-t border-border/60">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-bold text-muted-foreground">
+                                        Palet Cepat Gramatika Pesantren (Klik untuk menambahkan):
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                                    {logatGroups.map((grp, gIdx) => (
+                                        <div key={gIdx} className="p-3 bg-muted/30 border border-border rounded-2xl space-y-2 hover:bg-muted/50 transition">
+                                            <div className="flex items-center justify-between border-b border-border/60 pb-1.5">
+                                                <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                                                    <span>{grp.icon || '📌'}</span>
+                                                    <span>{grp.category}</span>
+                                                </span>
+                                                <span className="text-[9px] text-muted-foreground">{grp.items?.length || 0}</span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {grp.items?.map((sc, sIdx) => (
+                                                    <button
+                                                        key={sIdx}
+                                                        type="button"
+                                                        onClick={() => handleAddLogatShortcut(sc.val || sc.code || (sc.position && sc.symbol ? `${sc.position}:${sc.symbol}` : ''))}
+                                                        className={`px-2 py-1 rounded-xl border text-xs font-bold transition cursor-pointer text-left flex items-center gap-1.5 shadow-2xs ${grp.color || 'bg-card border-border hover:bg-emerald-500/10 hover:border-emerald-500/30 text-foreground'}`}
+                                                        title={sc.name ? `${sc.name} (${sc.maknaPegon ? 'Pegon: ' + sc.maknaPegon : ''})` : `${sc.label} → ${sc.val || sc.code}`}
+                                                    >
+                                                        <span className="font-bold font-arabic text-sm">{sc.symbol || sc.label}</span>
+                                                        <span className="text-[10px] opacity-80 truncate max-w-[85px]">{sc.name || sc.label}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Modal I'rab Composer */}
+            <ErabComposerModal
+                isOpen={isErabModalOpen}
+                onClose={() => setIsErabModalOpen(false)}
+                word={word}
+                availableTargetWords={surroundingWords}
+                onApply={(arabText, erabData) => {
+                    onUpdateWord({
+                        irab: arabText,
+                        erab: arabText,
+                        erab_data: erabData
+                    });
+                    setIsErabModalOpen(false);
+                }}
+            />
+        </div>
+    );
+
+    // -----------------------------------------------------------------------
+    // IN-PLACE COMPACT PLACEHOLDER (shown in the normal document flow)
+    // -----------------------------------------------------------------------
+    return (
+        <>
+            {/* Compact card shown in-place below the naskah editor */}
+            <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-sm">
+                <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <span className="font-arabic text-2xl font-bold leading-none shrink-0" dir="rtl">{wordArabic}</span>
+                        <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-foreground">Kata {(wordIndexInChapter ?? wIndex) + 1}/{totalWords} â€” P#{pIndex + 1}</div>
+                            <div className="text-[10px] text-muted-foreground truncate">
+                                {currentTrans ? `"${currentTrans.slice(0, 50)}${currentTrans.length > 50 ? 'â€¦' : ''}"` : 'Belum ada terjemahan'}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-0.5 p-0.5 bg-muted/60 rounded-xl border border-border">
+                            <button type="button" onClick={onNavigatePrev} disabled={wordIndexInChapter === 0} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer"><ChevronLeft className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={onNavigateNext} disabled={wordIndexInChapter >= totalWords - 1} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer"><ChevronRight className="w-3.5 h-3.5" /></button>
+                        </div>
+                        <button type="button" onClick={() => setIsFullscreen(true)} className="px-3 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer hover:bg-primary/90 shadow-sm" title="Buka editor kata dalam mode Zen Fullscreen">
+                            <Maximize2 className="w-3.5 h-3.5" /><span>Buka Mode Zen</span>
+                        </button>
+                        {onToggleLayoutMode && (
+                            <button type="button" onClick={onToggleLayoutMode} className="p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer" title="Beralih ke Panel Samping Klasik">
+                                <PanelRight className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {parsedLogatList.length > 0 && (
+                    <div className="px-4 py-2 border-b border-border flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-bold text-muted-foreground">Simbol Logat:</span>
+                        {parsedLogatList.map((s, i) => (
+                            <span key={i} className="px-2 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-full text-[10px] font-mono font-bold border border-emerald-500/20">
+                                {s.position}: <span className="font-arabic">{s.symbol}</span>
+                            </span>
+                        ))}
+                    </div>
+                )}
+
+                <div className="px-4 py-3 text-center text-[11px] text-muted-foreground">
+                    Klik <strong className="text-foreground">Buka Mode Zen</strong> untuk mengedit makna &amp; nahwu dalam layar penuh terfokus.
+                </div>
+            </div>
+
+            {/* Fullscreen portal */}
+            {isFullscreen && createPortal(fullscreenContent, document.body)}
+        </>
+    );
+};
+
+export default ZenWordDock;

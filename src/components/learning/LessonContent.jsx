@@ -363,7 +363,7 @@ const LessonContent = ({
                 const items = processParagraphItems(paragraph);
 
                 return (
-                  <div key={pIndex} className={`mb-6 transition-opacity duration-300 paragraph-container text-justify [text-align-last:right] ${isUnfocused ? 'paragraph-unfocused' : ''}`}>
+                  <div key={pIndex} className={`mb-6 transition-all duration-300 paragraph-container text-justify [text-align-last:right] ${isUnfocused ? 'paragraph-unfocused' : ''} ${settings.showRowDivider ? 'border-b border-border/40 pb-5 last:border-b-0 last:pb-0' : ''}`}>
                     {items.map((item, iIdx) => {
                       if (item.type === 'prose') {
                         return (

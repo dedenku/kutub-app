@@ -1,7 +1,7 @@
 import React, { useContext, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AppContext } from '../../contexts/AppContext';
-import { Sun, Moon, Palette, Check, X, Sparkles, SlidersHorizontal, Hash } from 'lucide-react';
+import { Sun, Moon, Palette, Check, X, Sparkles, SlidersHorizontal, Hash, Minus } from 'lucide-react';
 
 const COLOR_OPTIONS = [
   { id: 'green', name: 'Hijau Zamrud', label: 'Default', bgClass: 'bg-emerald-500' },
@@ -21,7 +21,9 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
     themeColor, 
     setThemeColor,
     arabicNumeralPreference,
-    setArabicNumeralPreference
+    setArabicNumeralPreference,
+    settings,
+    updateSettings
   } = useContext(AppContext);
 
   useEffect(() => {
@@ -203,6 +205,32 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
                 );
               })}
             </div>
+          </div>
+
+          {/* 4. Garis Pembatas Antar-Baris (Hairline Divider) */}
+          <div className="space-y-2">
+            <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Minus className="w-3.5 h-3.5 text-primary" /> Garis Pembatas Antar-Baris
+            </label>
+            <label className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border border-border/70 bg-card hover:border-primary/40 transition-colors cursor-pointer group">
+              <div className="space-y-0.5 pr-2">
+                <span className="text-xs sm:text-sm font-semibold text-foreground block group-hover:text-primary transition-colors">
+                  Garis Hairline Antar-Baris
+                </span>
+                <span className="text-[11px] sm:text-xs text-muted-foreground block leading-relaxed">
+                  Tampilkan garis hairline pembatas halus antar baris naskah kitab ala buku bergaris santri.
+                </span>
+              </div>
+              <div className="relative inline-flex items-center">
+                <input
+                  type="checkbox"
+                  id="general-toggle-row-divider"
+                  checked={Boolean(settings?.showRowDivider)}
+                  onChange={(e) => updateSettings({ showRowDivider: e.target.checked })}
+                  className="w-4 h-4 sm:w-5 sm:h-5 accent-primary rounded cursor-pointer"
+                />
+              </div>
+            </label>
           </div>
         </div>
 

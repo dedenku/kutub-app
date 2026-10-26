@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { 
     ScrollText, 
@@ -13,12 +13,15 @@ import {
     Heading1, 
     Languages, 
     Scale, 
-    Eye, 
+    Eye,
+    EyeOff,
     Plus, 
     X, 
     CheckSquare 
 } from 'lucide-react';
+import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
+import QuickInsertHelper from './QuickInsertHelper';
 import paletSimbolLogatData from '../../data/palet-simbol-logat.json';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
@@ -151,10 +154,63 @@ const WordInspector = ({
     // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format'
     const [inspectorTab, setInspectorTab] = useState('makna');
     const [pegonTab, setPegonTab] = useState('id'); // 'id' | 'su' | 'jv'
-    const [previewShowGundul, setPreviewShowGundul] = useState(false);
+    const [previewHarakat, setPreviewHarakat] = useState(true);
+    const [previewLang, setPreviewLang] = useState('auto'); // 'auto' | 'indonesia' | 'pegon_id' | 'pegon_su' | 'pegon_jv'
+    const [previewShowLogat, setPreviewShowLogat] = useState(true);
+    const [activeFocusedField, setActiveFocusedField] = useState('terjemahan');
     const [isSyairAccordionOpen, setIsSyairAccordionOpen] = useState(false);
     const [customOptionInput, setCustomOptionInput] = useState('');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
+
+    // Refs untuk input terjemah & pegon agar sisip cepat tepat di kursor
+    const inputRefs = {
+        terjemahan: useRef(null),
+        pegon_id: useRef(null),
+        pegon_su: useRef(null),
+        pegon_jv: useRef(null)
+    };
+
+    const currentTrans = typeof word?.terjemahan === 'object'
+        ? (word.terjemahan?.indonesia || '')
+        : (word?.terjemahan || '');
+
+    // Bahasa preview efektif — jika 'auto', ikuti fokus input dan subtab bahasa yang aktif
+    const effectivePreviewLang = useMemo(() => {
+        if (previewLang !== 'auto') return previewLang;
+        if (activeFocusedField === 'pegon_su' || (activeFocusedField === 'pegon' && pegonTab === 'su')) return 'pegon_su';
+        if (activeFocusedField === 'pegon_jv' || (activeFocusedField === 'pegon' && pegonTab === 'jv')) return 'pegon_jv';
+        if (activeFocusedField === 'pegon_id' || (activeFocusedField === 'pegon' && pegonTab === 'id')) return 'pegon_id';
+        if (activeFocusedField === 'terjemahan') return 'indonesia';
+        if (pegonTab === 'su') return 'pegon_su';
+        if (pegonTab === 'jv') return 'pegon_jv';
+        return currentTrans ? 'indonesia' : 'pegon_id';
+    }, [previewLang, activeFocusedField, pegonTab, currentTrans]);
+
+    // Data kata untuk preview Word component (100% sinkron)
+    const activePreviewWordData = useMemo(() => {
+        if (!word) return null;
+
+        let pegonDisplay = '';
+        if (effectivePreviewLang === 'pegon_su') {
+            pegonDisplay = word.pegon_su || '';
+        } else if (effectivePreviewLang === 'pegon_jv') {
+            pegonDisplay = word.pegon_jv || '';
+        } else {
+            pegonDisplay = word.pegon_id || word.pegon || '';
+        }
+
+        return {
+            ...word,
+            berharakat: word.berharakat || word.arab || word.arabic || '',
+            gundul: word.gundul || '',
+            terjemahan: currentTrans,
+            pegon: pegonDisplay,
+            pegon_id: word.pegon_id || word.pegon || '',
+            pegon_su: word.pegon_su || '',
+            pegon_jv: word.pegon_jv || '',
+            simbol_logat: word.simbol_logat || word.simbolLogat || []
+        };
+    }, [word, effectivePreviewLang, currentTrans]);
 
     if (!word || !selectedWordLoc) {
         return (
@@ -311,10 +367,6 @@ const WordInspector = ({
             ? (word.pegon_jv || '') 
             : (word.pegon_id || word.pegon || '');
 
-    const currentTrans = typeof word.terjemahan === 'object'
-        ? (word.terjemahan?.indonesia || '')
-        : (word.terjemahan || '');
-
     const currentLogat = Array.isArray(word.simbol_logat)
         ? word.simbol_logat.map(s => typeof s === 'object' ? (s.position || 'top-right') + ':' + (s.symbol || '') : s).join(', ')
         : (word.simbol_logat || word.simbolLogat || '');
@@ -324,6 +376,7 @@ const WordInspector = ({
     // Opsi Mode Tasykil
     const currentTasykilOptions = normalizeTasykilOptions(word.tasykil_options);
     const isTasykilActive = currentTasykilOptions.length > 0;
+
 
     // Terapkan Token Standar XLSX & Judul secara atomik
     const applyToken = (type) => {
@@ -423,6 +476,58 @@ const WordInspector = ({
 
         const newStr = currentArr.map(s => s.position + ':' + s.symbol).join(', ');
         onUpdateWord('simbol_logat', newStr);
+    };
+
+    // Helper sisip token atau kurung siku tepat setelah kursor teks aktif
+    const handleInsertTokenAtCursor = (targetField, token) => {
+        const field = ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(targetField)
+            ? targetField
+            : pegonTab === 'su' ? 'pegon_su'
+            : pegonTab === 'jv' ? 'pegon_jv'
+            : (activeFocusedField && ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(activeFocusedField) ? activeFocusedField : 'pegon_id');
+
+        const inputEl = inputRefs[field]?.current;
+        const currentVal = (field === 'terjemahan'
+            ? (typeof word?.terjemahan === 'object' ? (word?.terjemahan?.indonesia || '') : (word?.terjemahan || ''))
+            : (word?.[field] || ''));
+
+        let newText = '';
+        let newCursorPos = 0;
+
+        if (inputEl && typeof inputEl.selectionStart === 'number') {
+            const start = inputEl.selectionStart;
+            const end = inputEl.selectionEnd;
+
+            const before = currentVal.substring(0, start);
+            const after = currentVal.substring(end);
+
+            const needLeadingSpace = before.length > 0 && !/\s$/.test(before);
+            const needTrailingSpace = after.length > 0 && !/^\s/.test(after);
+
+            const insertText = (needLeadingSpace ? ' ' : '') + token + (needTrailingSpace ? ' ' : '');
+            newText = before + insertText + after;
+            newCursorPos = start + insertText.length;
+        } else {
+            const needSpace = currentVal.length > 0 && !/\s$/.test(currentVal);
+            newText = currentVal + (needSpace ? ' ' : '') + token;
+            newCursorPos = newText.length;
+        }
+
+        onUpdateWord(field, newText);
+        if (field === 'pegon_id') {
+            onUpdateWord('pegon', newText);
+        }
+
+        if (inputEl) {
+            requestAnimationFrame(() => {
+                try {
+                    inputEl.focus();
+                    inputEl.setSelectionRange(newCursorPos, newCursorPos);
+                } catch (err) {
+                    // ignore
+                }
+            });
+        }
     };
 
     // Handler Toggle Mode Tasykil
@@ -581,72 +686,70 @@ const WordInspector = ({
 
             {/* 3. BODY SCROLLABLE DENGAN SCROLLBAR SENDIRI */}
             <div className="p-4 md:p-5 overflow-y-auto overscroll-contain space-y-4 flex-1 [scrollbar-width:thin]">
-                {/* MINI HERO PREVIEW LIVE (KATA ARAB + SIMBOL LOGAT + MAKNA GANDUL) */}
-                <div className="bg-gradient-to-b from-primary/5 to-muted/30 border border-primary/20 rounded-2xl p-4 text-center space-y-2 relative overflow-hidden">
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground border-b border-border/40 pb-1.5">
-                        <span className="font-bold flex items-center gap-1 text-foreground">
-                            <Eye className="w-3.5 h-3.5 text-primary" />
-                            <span>Live Preview Pembelajaran</span>
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => setPreviewShowGundul(prev => !prev)}
-                            className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
-                        >
-                            {previewShowGundul ? 'Tampilkan Berharakat' : 'Tampilkan Gundul'}
-                        </button>
-                    </div>
-
-                    {/* Wadah Kata Arab dengan Simbol Logat Mengambang */}
-                    <div className="pt-2 pb-1 flex items-center justify-center">
-                        <div className="relative inline-block px-3 py-1">
-                            {/* Teks Arab Utama */}
-                            <span className="font-arabic text-2xl md:text-3xl font-bold text-foreground leading-relaxed select-none">
-                                {previewShowGundul 
-                                    ? (word.gundul || word.berharakat || '...') 
-                                    : (word.berharakat || word.gundul || '...')}
+                {/* PREVIEW KATA AKTIF (SAMA SEPERTI ZENWORDDOCK, TANPA OPSI TAMBAH KONTEKS) */}
+                <div className="bg-gradient-to-b from-muted/30 to-transparent border border-border rounded-2xl p-3.5 space-y-3 relative overflow-hidden">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-border/40 text-[10px] gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold text-muted-foreground flex items-center gap-1 shrink-0">
+                                <Eye className="w-3.5 h-3.5 text-primary" />
+                                <span>Pratinjau Kata:</span>
                             </span>
-
-                            {/* Simbol-simbol Logat Mengambang Live */}
-                            {parsedLogatList.map((lg, idx) => {
-                                const rawSym = lg.symbol || '';
-                                const isBracketed = rawSym.startsWith('[') && rawSym.endsWith(']');
-                                const cleanSym = isBracketed ? rawSym.slice(1, -1) : rawSym;
-                                const isCompact = cleanSym.length <= 2;
-
-                                return (
-                                    <span
-                                        key={idx}
-                                        className={'absolute ' + getLogatPositionClasses(lg.position) + ' ' + (
-                                            isBracketed 
-                                                ? 'inline-flex items-center justify-center ' + (isCompact ? 'w-5 h-5 aspect-square p-0' : 'min-w-5 h-5 px-1.5') + ' rounded-full border border-primary/50 text-primary font-bold text-[10px] bg-transparent pointer-events-none select-none z-10'
-                                                : 'px-1 py-0.5 bg-primary text-primary-foreground rounded-md text-[10px] font-bold font-mono shadow-2xs pointer-events-none select-none z-10'
-                                        )}
-                                        title={'Simbol: ' + lg.symbol + ' (' + lg.position + ')'}
-                                    >
-                                        <span className={isBracketed ? "flex items-center justify-center w-full h-full text-center leading-none" : "leading-none"}>
-                                            {cleanSym}
-                                        </span>
-                                    </span>
-                                );
-                            })}
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold shrink-0">
+                                {effectivePreviewLang === 'indonesia' ? 'Terjemah Latin' : effectivePreviewLang === 'pegon_id' ? 'Pegon ID' : effectivePreviewLang === 'pegon_su' ? 'Pegon SU' : 'Pegon JV'}
+                            </span>
+                            {previewLang === 'auto' && <span className="text-[9px] text-muted-foreground italic shrink-0">(otomatis)</span>}
+                        </div>
+                        
+                        <div className="flex items-center gap-1 flex-wrap">
+                            <button
+                                type="button"
+                                onClick={() => setPreviewHarakat(p => !p)}
+                                className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${previewHarakat ? 'bg-primary/10 text-primary border-primary/30' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                                title="Toggle Harakat / Gundul"
+                            >
+                                <Sparkles className="w-3 h-3" />
+                                <span>{previewHarakat ? 'Harakat' : 'Gundul'}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setPreviewShowLogat(p => !p)}
+                                className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ${previewShowLogat ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                                title="Toggle Simbol Logat"
+                            >
+                                {previewShowLogat ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                                <span>Logat</span>
+                            </button>
+                            <div className="h-3.5 w-px bg-border/60 mx-0.5" />
+                            {['auto', 'indonesia', 'pegon_id', 'pegon_su', 'pegon_jv'].map((langKey) => (
+                                <button
+                                    key={langKey}
+                                    type="button"
+                                    onClick={() => setPreviewLang(langKey)}
+                                    className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold transition cursor-pointer ${previewLang === langKey ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted'}`}
+                                >
+                                    {langKey === 'auto' ? 'Auto' : langKey === 'indonesia' ? 'Latin' : langKey.replace('pegon_', '').toUpperCase()}
+                                </button>
+                            ))}
                         </div>
                     </div>
 
-                    {/* Tampilan Makna Gandul (Pegon) Live */}
-                    {currentPegonText ? (
-                        <div className="pt-1">
-                            <div className="inline-block px-3 py-1 bg-background/80 border border-border rounded-xl shadow-2xs">
-                                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 font-sans">
-                                    {currentPegonText}
-                                </span>
-                            </div>
+                    {/* Satu Kata Aktif Saja (Tanpa Frame Pembungkus) */}
+                    <div className="py-3 flex items-center justify-center">
+                        <div className="relative inline-flex flex-col items-center justify-center p-1 z-10 shrink-0">
+                            <Word
+                                wordData={activePreviewWordData}
+                                translationLang={effectivePreviewLang}
+                                isHarakatVisible={previewHarakat}
+                                isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                isNgaLogatVisible={previewShowLogat}
+                                isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                            />
                         </div>
-                    ) : null}
+                    </div>
 
                     {/* Simulasi Popover Pilihan Harakat jika di Tab Tasykil */}
                     {inspectorTab === 'tasykil' && isTasykilActive && (
-                        <div className="mt-2 pt-2 border-t border-border/40 text-center animate-in fade-in">
+                        <div className="mt-1 pt-2 border-t border-border/40 text-center animate-in fade-in">
                             <span className="text-[10px] text-muted-foreground block mb-1.5 font-bold">
                                 Pratinjau Popover Soal Latihan:
                             </span>
@@ -750,8 +853,10 @@ const WordInspector = ({
                                 )}
                             </div>
                             <input
+                                ref={inputRefs.terjemahan}
                                 type="text"
                                 value={currentTrans}
+                                onFocus={() => setActiveFocusedField('terjemahan')}
                                 onChange={(e) => onUpdateWord('terjemahan', e.target.value)}
                                 placeholder="Contoh: pujian, yang maha pemurah..."
                                 className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -768,7 +873,10 @@ const WordInspector = ({
                                 <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg text-[10px]">
                                     <button
                                         type="button"
-                                        onClick={() => setPegonTab('id')}
+                                        onClick={() => {
+                                            setPegonTab('id');
+                                            setActiveFocusedField('pegon_id');
+                                        }}
                                         className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
                                             pegonTab === 'id' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         )}
@@ -777,7 +885,10 @@ const WordInspector = ({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setPegonTab('su')}
+                                        onClick={() => {
+                                            setPegonTab('su');
+                                            setActiveFocusedField('pegon_su');
+                                        }}
                                         className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
                                             pegonTab === 'su' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         )}
@@ -786,7 +897,10 @@ const WordInspector = ({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setPegonTab('jv')}
+                                        onClick={() => {
+                                            setPegonTab('jv');
+                                            setActiveFocusedField('pegon_jv');
+                                        }}
                                         className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
                                             pegonTab === 'jv' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         )}
@@ -798,8 +912,14 @@ const WordInspector = ({
 
                             {pegonTab === 'id' && (
                                 <input
+                                    ref={inputRefs.pegon_id}
                                     type="text"
+                                    dir="rtl"
                                     value={word.pegon_id || word.pegon || ''}
+                                    onFocus={() => {
+                                        setPegonTab('id');
+                                        setActiveFocusedField('pegon_id');
+                                    }}
                                     onChange={(e) => {
                                         onUpdateWord('pegon_id', e.target.value);
                                         onUpdateWord('pegon', e.target.value);
@@ -811,8 +931,14 @@ const WordInspector = ({
 
                             {pegonTab === 'su' && (
                                 <input
+                                    ref={inputRefs.pegon_su}
                                     type="text"
+                                    dir="rtl"
                                     value={word.pegon_su || ''}
+                                    onFocus={() => {
+                                        setPegonTab('su');
+                                        setActiveFocusedField('pegon_su');
+                                    }}
                                     onChange={(e) => onUpdateWord('pegon_su', e.target.value)}
                                     placeholder="Makna gandul Bahasa Sunda (contoh: ari sadayana puji)..."
                                     className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -821,14 +947,27 @@ const WordInspector = ({
 
                             {pegonTab === 'jv' && (
                                 <input
+                                    ref={inputRefs.pegon_jv}
                                     type="text"
+                                    dir="rtl"
                                     value={word.pegon_jv || ''}
+                                    onFocus={() => {
+                                        setPegonTab('jv');
+                                        setActiveFocusedField('pegon_jv');
+                                    }}
                                     onChange={(e) => onUpdateWord('pegon_jv', e.target.value)}
                                     placeholder="Makna gandul Bahasa Jawa (contoh: utawi sekabehane puji)..."
                                     className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                                 />
                             )}
                         </div>
+
+                        {/* Bantuan Sisip Cepat yang Berubah Sesuai Mode Aktif */}
+                        <QuickInsertHelper
+                            activeMode={activeFocusedField}
+                            activeField={activeFocusedField}
+                            onInsert={(token, targetField) => handleInsertTokenAtCursor(targetField, token)}
+                        />
 
                         {/* Catatan Kamus & Penjelasan Tambahan */}
                         <div>

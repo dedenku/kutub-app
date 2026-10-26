@@ -290,7 +290,12 @@ const AdminSettingsPage = () => {
                         pegonLineHeight: rawDefaultConfig.defaultTextSettings.pegonLineHeight,
                         tooltipSize: rawDefaultConfig.defaultTextSettings.tooltipSize,
                         translationDisplayMode: rawDefaultConfig.defaultTextSettings.translationDisplayMode,
-                        fullTranslationSize: rawDefaultConfig.defaultTextSettings.fullTranslationSize
+                        fullTranslationSize: rawDefaultConfig.defaultTextSettings.fullTranslationSize,
+                        pegonTranslateY: rawDefaultConfig.defaultTextSettings.pegonTranslateY,
+                        pegonMarginBottom: rawDefaultConfig.defaultTextSettings.pegonMarginBottom,
+                        translationMarginTop: rawDefaultConfig.defaultTextSettings.translationMarginTop,
+                        translationMarginBottom: rawDefaultConfig.defaultTextSettings.translationMarginBottom,
+                        showRowDivider: rawDefaultConfig.defaultTextSettings.showRowDivider
                     }
                 }));
                 break;

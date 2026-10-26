@@ -1,7 +1,7 @@
 import MdxStudioEditor from '../../components/studio/MdxStudioEditor';
 import ReorderChaptersModal from '../../components/studio/ReorderChaptersModal';
 import { updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     Save,
     ArrowLeft,
@@ -20,10 +20,13 @@ import {
     Lock,
     BookOpen,
     FileText,
-    Loader2
+    Loader2,
+    PanelBottom,
+    PanelRight
 } from 'lucide-react';
 import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 import WordInspector from '../../components/studio/WordInspector';
+import ZenWordDock from '../../components/studio/ZenWordDock';
 import LessonContent from '../../components/learning/LessonContent';
 import Quiz from '../../components/learning/Quiz';
 import FullTranslation from '../../components/learning/FullTranslation';
@@ -83,6 +86,17 @@ const StudioEditor = ({
     const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
     const [isUnsavedPromptOpen, setIsUnsavedPromptOpen] = useState(false);
 
+    // Layout Inspector Kata: 'bottom' (Luas Selebar Layar) | 'side' (Panel Samping)
+    const [inspectorLayout, setInspectorLayout] = useState(() => {
+        return localStorage.getItem('studio_inspector_layout') || 'bottom';
+    });
+
+    const handleToggleInspectorLayout = () => {
+        const next = inspectorLayout === 'bottom' ? 'side' : 'bottom';
+        setInspectorLayout(next);
+        localStorage.setItem('studio_inspector_layout', next);
+    };
+
     const bookChaptersForReorder = useMemo(() => {
         return allLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (lessonData.bookSlug || '').trim().toLowerCase());
     }, [allLessons, lessonData.bookSlug]);
@@ -105,14 +119,24 @@ const StudioEditor = ({
     const [previewSubTab, setPreviewSubTab] = useState('text'); // 'text' | 'translation' | 'quiz' | 'tasykil'
     const [previewSliderState, setPreviewSliderState] = useState({ isOpen: false, data: null });
 
-    // Sync when initialData changes from outside
+    // Sync when initialData changes from outside (e.g. user navigates to a new lesson)
+    const activeLessonIdRef = useRef(lessonId);
+    const hasLoadedInitialRef = useRef(Boolean(initialData));
+
     useEffect(() => {
-        if (initialData) {
-            setLessonData(normalizeLesson(initialData));
-            setSelectedWordLoc(null);
-            setUndoStack([]);
-            setRedoStack([]);
-            setSaveStatus('saved');
+        const isNewLesson = lessonId && lessonId !== activeLessonIdRef.current;
+        const isLateInitialLoad = !hasLoadedInitialRef.current && Boolean(initialData);
+
+        if (isNewLesson || isLateInitialLoad) {
+            activeLessonIdRef.current = lessonId;
+            if (initialData) {
+                hasLoadedInitialRef.current = true;
+                setLessonData(normalizeLesson(initialData));
+                setSelectedWordLoc(null);
+                setUndoStack([]);
+                setRedoStack([]);
+                setSaveStatus('saved');
+            }
         }
     }, [initialData, lessonId]);
 
@@ -622,6 +646,20 @@ const StudioEditor = ({
                         <span className="hidden sm:inline">Split View</span>
                     </button>
 
+                    {/* Toggle Tata Letak Inspector (Dock Bawah Luas vs Samping) */}
+                    <button
+                        onClick={handleToggleInspectorLayout}
+                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${
+                            inspectorLayout === 'bottom'
+                                ? 'bg-primary/10 text-primary border-primary/30'
+                                : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                        }`}
+                        title={inspectorLayout === 'bottom' ? "Beralih ke Panel Samping Klasik" : "Beralih ke Dock Bawah (Luas Selebar Layar)"}
+                    >
+                        {inspectorLayout === 'bottom' ? <PanelBottom className="w-4 h-4" /> : <PanelRight className="w-4 h-4" />}
+                        <span className="hidden sm:inline">{inspectorLayout === 'bottom' ? 'Dock Bawah' : 'Dock Samping'}</span>
+                    </button>
+
                     {/* Pratinjau Modal Button */}
                     <button
                         onClick={() => {
@@ -650,8 +688,14 @@ const StudioEditor = ({
 
             {/* Layout Utama Editor */}
             <div className={`grid gap-6 ${isSplitView ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'} items-start`}>
-                {/* Panel Kiri: Naskah Flowing / Metadata */}
-                <div className={`${activeTab !== 'editor' ? 'lg:col-span-12 w-full' : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-8')} space-y-6 transition-all duration-300`}>
+                {/* Panel Atas / Utama: Naskah Flowing / Syarah / Metadata */}
+                <div className={`${
+                    activeTab !== 'editor'
+                        ? 'lg:col-span-12 w-full'
+                        : inspectorLayout === 'bottom'
+                            ? (isSplitView ? 'lg:col-span-8' : 'lg:col-span-12 w-full')
+                            : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-8')
+                } space-y-6 transition-all duration-300`}>
                     {/* Tab Pilihan Konten */}
                     <div className="flex items-center gap-2 p-1.5 bg-muted/60 rounded-2xl border border-border">
                         <button
@@ -692,15 +736,17 @@ const StudioEditor = ({
                     </div>
 
                     {activeTab === 'editor' && (
-                        <FlowingTextEditor
-                            textData={lessonData.textData}
-                            selectedWordLoc={selectedWordLoc}
-                            onSelectWord={(pIndex, wIndex) => setSelectedWordLoc({ pIndex, wIndex })}
-                            onAddParagraph={handleAddParagraph}
-                            onDeleteParagraph={handleDeleteParagraph}
-                            onAddWord={handleAddWord}
-                            onDeleteWord={handleDeleteWord}
-                        />
+                        <div className={inspectorLayout === 'bottom' ? "bg-card border border-border rounded-3xl p-4 sm:p-5 shadow-2xs max-h-[38vh] min-h-[180px] overflow-y-auto [scrollbar-width:thin]" : ""}>
+                            <FlowingTextEditor
+                                textData={lessonData.textData}
+                                selectedWordLoc={selectedWordLoc}
+                                onSelectWord={(pIndex, wIndex) => setSelectedWordLoc({ pIndex, wIndex })}
+                                onAddParagraph={handleAddParagraph}
+                                onDeleteParagraph={handleDeleteParagraph}
+                                onAddWord={handleAddWord}
+                                onDeleteWord={handleDeleteWord}
+                            />
+                        </div>
                     )}
 
                     {activeTab === 'mdx' && (
@@ -1062,24 +1108,47 @@ const StudioEditor = ({
                     )}
                 </div>
 
-                {/* Panel Kanan: Inspector Kata */}
+                {/* Panel Inspector Kata (Bawah Kompak atau Samping Klasik) */}
                 {activeTab === 'editor' && (
-                    <div className={`${isSplitView ? 'lg:col-span-4' : 'lg:col-span-4'} sticky top-[84px] z-20 h-[calc(100vh-104px)] max-h-[calc(100vh-104px)] animate-in fade-in duration-200`}>
-                        <WordInspector
-                            word={selectedWord}
-                            selectedWordLoc={selectedWordLoc}
-                            onUpdateWord={handleUpdateWord}
-                            onNavigatePrev={() => handleNavigateWord(-1)}
-                            onNavigateNext={() => handleNavigateWord(1)}
-                            onJumpNextEmpty={handleJumpNextEmpty}
-                            onApplyToAllSimilar={handleApplyToAllSimilar}
-                            onAddWord={handleAddWord}
-                            onDeleteWord={handleDeleteWord}
-                            onInsertTasykilBreak={handleInsertTasykilBreak}
-                            totalWords={flatWordList.length}
-                            wordIndexInChapter={currentFlatIndex}
-                            surroundingWords={surroundingWords}
-                        />
+                    <div className={`${
+                        inspectorLayout === 'bottom'
+                            ? 'col-span-12 w-full'
+                            : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-4') + ' sticky top-[84px] z-20 h-[calc(100vh-104px)] max-h-[calc(100vh-104px)]'
+                    } animate-in fade-in duration-200`}>
+                        {inspectorLayout === 'bottom' ? (
+                            <ZenWordDock
+                                word={selectedWord}
+                                selectedWordLoc={selectedWordLoc}
+                                onUpdateWord={handleUpdateWord}
+                                onNavigatePrev={() => handleNavigateWord(-1)}
+                                onNavigateNext={() => handleNavigateWord(1)}
+                                onJumpNextEmpty={handleJumpNextEmpty}
+                                onApplyToAllSimilar={handleApplyToAllSimilar}
+                                totalWords={flatWordList.length}
+                                wordIndexInChapter={currentFlatIndex}
+                                flatWordList={flatWordList}
+                                onSelectWordLoc={(pIdx, wIdx) => setSelectedWordLoc({ pIndex: pIdx, wIndex: wIdx })}
+                                onToggleLayoutMode={handleToggleInspectorLayout}
+                                onSave={handleManualSave}
+                                isSaving={isSaving}
+                            />
+                        ) : (
+                            <WordInspector
+                                word={selectedWord}
+                                selectedWordLoc={selectedWordLoc}
+                                onUpdateWord={handleUpdateWord}
+                                onNavigatePrev={() => handleNavigateWord(-1)}
+                                onNavigateNext={() => handleNavigateWord(1)}
+                                onJumpNextEmpty={handleJumpNextEmpty}
+                                onApplyToAllSimilar={handleApplyToAllSimilar}
+                                onAddWord={handleAddWord}
+                                onDeleteWord={handleDeleteWord}
+                                onInsertTasykilBreak={handleInsertTasykilBreak}
+                                totalWords={flatWordList.length}
+                                wordIndexInChapter={currentFlatIndex}
+                                surroundingWords={surroundingWords}
+                            />
+                        )}
                     </div>
                 )}
 
