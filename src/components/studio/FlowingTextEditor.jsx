@@ -50,6 +50,8 @@ const FlowingTextEditor = ({
                     return Boolean((tr && tr.trim()) || (w.pegon && w.pegon.trim()) || (w.pegon_id && w.pegon_id.trim()));
                 }).length;
                 const pct = totalWordsInP > 0 ? Math.round((filledWords / totalWordsInP) * 100) : 0;
+                const flaggedCount = paragraph.filter(w => w && w._flag).length;
+                const notesCount = paragraph.filter(w => w && w._note?.trim()).length;
                 const isCurrentPSelected = selectedWordLoc?.pIndex === pIndex;
 
                 // Track active syair block inside paragraph for styling
@@ -64,13 +66,23 @@ const FlowingTextEditor = ({
                     >
                         {/* Header Paragraf */}
                         <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-xs font-bold text-foreground">
                                     Paragraf #{pIndex + 1}
                                 </span>
                                 <span className="text-[11px] text-muted-foreground">
                                     {totalWordsInP} kata • {pct}% terisi
                                 </span>
+                                {flaggedCount > 0 && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                                        🚩 {flaggedCount} ditandai
+                                    </span>
+                                )}
+                                {notesCount > 0 && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20">
+                                        📝 {notesCount} catatan
+                                    </span>
+                                )}
                             </div>
 
                             <div className="flex items-center gap-1.5">
@@ -247,6 +259,36 @@ const FlowingTextEditor = ({
                                                                     : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
                                                     }`}
                                                 >
+                                                    {/* Indikator Flag */}
+                                                    {word._flag && (
+                                                        <span
+                                                            className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-background z-10 ${
+                                                                word._flag === 'review'
+                                                                    ? 'bg-amber-500'
+                                                                    : word._flag === 'done'
+                                                                    ? 'bg-emerald-500'
+                                                                    : word._flag === 'question'
+                                                                    ? 'bg-blue-500'
+                                                                    : 'bg-red-500'
+                                                            }`}
+                                                            title={`Status: ${
+                                                                word._flag === 'review' ? 'Perlu Tinjau' :
+                                                                word._flag === 'done' ? 'Selesai' :
+                                                                word._flag === 'question' ? 'Ada Pertanyaan' : 'Ada Error'
+                                                            }`}
+                                                        />
+                                                    )}
+
+                                                    {/* Indikator Catatan Editor */}
+                                                    {word._note?.trim() && (
+                                                        <span
+                                                            className="absolute -top-1.5 -left-1.5 text-[10px] leading-none z-10 drop-shadow-xs"
+                                                            title="Ada Catatan Editor"
+                                                        >
+                                                            📝
+                                                        </span>
+                                                    )}
+
                                                     {/* Teks Arab Berharakat */}
                                                     <span className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
                                                         isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''

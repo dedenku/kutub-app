@@ -19,12 +19,22 @@ import {
     X,
     Loader2,
     Maximize2,
-    ExternalLink
+    ExternalLink,
+    Flag,
+    StickyNote,
+    Trash2
 } from 'lucide-react';
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
 import paletSimbolLogatData from '../../data/palet-simbol-logat.json';
+
+const FLAG_CONFIG = {
+    review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
+    done: { label: 'Selesai', color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30', dot: 'bg-emerald-500', icon: '🟢' },
+    question: { label: 'Ada Tanya', color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-500/10 border-blue-500/30', dot: 'bg-blue-500', icon: '🔵' },
+    error: { label: 'Ada Error', color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10 border-red-500/30', dot: 'bg-red-500', icon: '🔴' },
+};
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -81,9 +91,26 @@ const ZenWordDock = ({
     const [previewHarakat, setPreviewHarakat] = useState(true);
     const [previewShowLogat, setPreviewShowLogat] = useState(true);
     const [isPreviewVisible, setIsPreviewVisible] = useState(true);
+    const [previewScale, setPreviewScale] = useState(() => {
+        try {
+            const saved = localStorage.getItem('zen_dock_preview_scale');
+            return saved ? Math.min(2.2, Math.max(0.6, parseFloat(saved))) : 1;
+        } catch (e) {
+            return 1;
+        }
+    });
+
+    useEffect(() => {
+        try {
+            localStorage.setItem('zen_dock_preview_scale', String(previewScale));
+        } catch (e) {
+            // ignore
+        }
+    }, [previewScale]);
 
     const [activeFocusedField, setActiveFocusedField] = useState('terjemahan');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
+    const [flagDropdownOpen, setFlagDropdownOpen] = useState(false);
 
     // Refs untuk input textarea terjemah & pegon agar sisip cepat tepat di posisi kursor
     const inputRefs = {
@@ -127,11 +154,11 @@ const ZenWordDock = ({
                 e.preventDefault();
                 onSave?.();
             }
-            if ((e.ctrlKey || e.altKey) && e.key === 'ArrowLeft') {
+            if ((e.altKey) && e.key === 'ArrowLeft') {
                 e.preventDefault();
                 onNavigateNext?.();
             }
-            if ((e.ctrlKey || e.altKey) && e.key === 'ArrowRight') {
+            if ((e.altKey) && e.key === 'ArrowRight') {
                 e.preventDefault();
                 onNavigatePrev?.();
             }
@@ -357,6 +384,8 @@ const ZenWordDock = ({
     // Computed values (outside the portal, so they're always available)
     // -----------------------------------------------------------------------
     const wordArabic = word?.berharakat || word?.arab || word?.arabic || word?.gundul || 'â€”';
+    const currentFlag = word?._flag || null;
+    const flagCfg = currentFlag ? FLAG_CONFIG[currentFlag] : null;
 
     // -----------------------------------------------------------------------
     // FULLSCREEN PORTAL CONTENT
@@ -367,12 +396,43 @@ const ZenWordDock = ({
             <div className="flex items-center justify-between px-5 py-2.5 border-b border-border bg-card shrink-0 gap-3">
                 {/* Left: word + nav */}
                 <div className="flex items-center gap-3 min-w-0">
-                    <span className="font-arabic text-2xl font-bold leading-none shrink-0" dir="rtl">{wordArabic}</span>
+                    <span className="font-arabic text-2xl font-bold leading-none shrink-0" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{wordArabic}</span>
                     <div className="shrink-0">
                         <div className="text-[10px] text-muted-foreground font-bold">P#{pIndex + 1}</div>
                         <div className="text-[11px] text-foreground font-semibold">
                             Kata {(wordIndexInChapter ?? wIndex) + 1}/{totalWords}
                         </div>
+                    </div>
+
+                    {/* Flag badge dropdown */}
+                    <div className="relative shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setFlagDropdownOpen(o => !o)}
+                            className={`px-2 py-1 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${flagCfg ? `${flagCfg.bg} ${flagCfg.color}` : 'border-border text-muted-foreground hover:bg-muted'
+                                }`}
+                            title="Tandai kata ini"
+                        >
+                            {flagCfg ? <span>{flagCfg.icon}</span> : <Flag className="w-3 h-3" />}
+                            <span className="hidden sm:inline">{flagCfg ? flagCfg.label : 'Tandai'}</span>
+                        </button>
+                        {flagDropdownOpen && (
+                            <div className="absolute left-0 top-full mt-1 z-50 bg-card border border-border rounded-2xl shadow-2xl p-1.5 min-w-[160px] animate-in fade-in slide-in-from-top-2">
+                                <button type="button" onClick={() => { onUpdateWord('_flag', null); setFlagDropdownOpen(false); }}
+                                    className="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-muted-foreground hover:bg-muted text-left flex items-center gap-2 cursor-pointer transition">
+                                    <span className="w-3 h-3 rounded-full bg-muted-foreground/30" /> Hapus Tanda
+                                </button>
+                                {Object.entries(FLAG_CONFIG).map(([key, cfg]) => (
+                                    <button key={key} type="button"
+                                        onClick={() => { onUpdateWord('_flag', key); setFlagDropdownOpen(false); }}
+                                        className={`w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-left flex items-center gap-2 cursor-pointer transition hover:bg-muted ${currentFlag === key ? cfg.bg + ' ' + cfg.color : 'text-foreground'
+                                            }`}>
+                                        <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
+                                        {cfg.icon} {cfg.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <button type="button" onClick={onJumpNextEmpty} className="px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl text-[10px] font-bold flex items-center gap-1 cursor-pointer shrink-0" title="Lompat ke kata kosong">
@@ -401,11 +461,10 @@ const ZenWordDock = ({
                             type="button"
                             onClick={onSave}
                             disabled={isSaving}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 shadow-sm ${
-                                justSaved 
-                                    ? 'bg-emerald-600 text-white hover:bg-emerald-700' 
-                                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                            }`}
+                            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 shadow-sm ${justSaved
+                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                                }`}
                             title="Simpan Perubahan ke Supabase (Ctrl+S)"
                         >
                             {isSaving ? (
@@ -435,14 +494,39 @@ const ZenWordDock = ({
 
             {/* â”€â”€ PREVIEW STRIP â”€â”€ */}
             {isPreviewVisible && (
-                <div className="px-6 py-4 border-b border-border bg-gradient-to-b from-muted/30 to-transparent shrink-0 min-h-[145px] flex flex-col justify-between">
-                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-border/40 text-[10px]">
-                        <div className="flex items-center gap-1.5">
+                <div className="px-6 py-4 border-b border-border bg-gradient-to-b from-muted/30 to-transparent shrink-0 min-h-[165px] sm:min-h-[180px] flex flex-col justify-between">
+                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-border/40 text-[10px] gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-muted-foreground">Pratinjau Kata:</span>
                             <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
                                 {effectivePreviewLang === 'indonesia' ? 'Terjemah Latin' : effectivePreviewLang === 'pegon_id' ? 'Pegon ID' : effectivePreviewLang === 'pegon_su' ? 'Pegon SU' : 'Pegon JV'}
                             </span>
                             {previewLang === 'auto' && <span className="text-[9px] text-muted-foreground italic">(otomatis)</span>}
+
+                            {/* Kontrol Ukuran Teks Preview: Dua Tombol - dan + Proporsional */}
+                            <div className="flex items-center gap-0.5 bg-muted/60 border border-border rounded-lg p-0.5 ml-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewScale(s => Math.max(0.6, +(s - 0.1).toFixed(2)))}
+                                    className="p-1 hover:bg-card rounded cursor-pointer text-muted-foreground hover:text-foreground transition disabled:opacity-30"
+                                    title="Kecilkan Ukuran Teks Preview (-)"
+                                    disabled={previewScale <= 0.6}
+                                >
+                                    <Minus className="w-2.5 h-2.5" />
+                                </button>
+                                <span className="text-[9px] font-bold px-1 text-foreground min-w-[28px] text-center select-none" title="Ukuran Teks Preview">
+                                    {Math.round(previewScale * 100)}%
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewScale(s => Math.min(2.2, +(s + 0.1).toFixed(2)))}
+                                    className="p-1 hover:bg-card rounded cursor-pointer text-muted-foreground hover:text-foreground transition disabled:opacity-30"
+                                    title="Besarkan Ukuran Teks Preview (+)"
+                                    disabled={previewScale >= 2.2}
+                                >
+                                    <Plus className="w-2.5 h-2.5" />
+                                </button>
+                            </div>
                         </div>
                         <div className="flex items-center gap-1">
                             <span className="text-muted-foreground hidden sm:inline">Bahasa:</span>
@@ -454,9 +538,9 @@ const ZenWordDock = ({
                         </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 py-2 flex-1 min-h-[96px]">
+                    <div className="flex items-center justify-between gap-3 py-2 flex-1 min-h-[110px] sm:min-h-[125px]">
                         <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-xl border border-border shrink-0">
-                            <button type="button" onClick={onNavigateNext} disabled={wordIndexInChapter >= totalWords - 1} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer" title="Kata Berikutnya (Ctrl+← / Alt+←)">
+                            <button type="button" onClick={onNavigateNext} disabled={wordIndexInChapter >= totalWords - 1} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer" title="Kata Berikutnya (Alt+←)">
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
                         </div>
@@ -465,19 +549,61 @@ const ZenWordDock = ({
                             <span className="font-bold px-1 text-foreground">+{contextNextCount}</span>
                             <button type="button" onClick={() => setContextNextCount(p => Math.min(6, p + 1))} className="p-1 hover:bg-card rounded-md cursor-pointer text-muted-foreground hover:text-foreground"><Plus className="w-2.5 h-2.5" /></button>
                         </div>
-                        <div className="flex-1 flex items-center justify-center overflow-x-auto overflow-y-visible [scrollbar-width:none] py-3 px-2">
-                            <div className="inline-flex items-center gap-6 sm:gap-8 min-w-max" dir="rtl">
+                        <div className="flex-1 flex items-center justify-center overflow-x-auto [scrollbar-width:none] pt-7 pb-3 px-3">
+                            <div
+                                className="inline-flex items-center gap-6 sm:gap-8 min-w-max transition-all duration-200"
+                                dir="rtl"
+                                style={{
+                                    fontFamily: '"Noto Naskh Arabic", serif',
+                                    '--arabic-font-family': '"Noto Naskh Arabic", serif',
+                                    '--arabic-font-size': `${1.875 * previewScale}rem`,
+                                    '--ngalogat-font-size': `${1.35 * previewScale}rem`,
+                                    '--pegon-font-size': `${1.05 * previewScale}rem`,
+                                    '--tooltip-font-size': `${0.875 * previewScale}rem`,
+                                    '--word-spacing': `${0.35 * previewScale}rem`,
+                                    fontSize: `${1.875 * previewScale}rem`
+                                }}
+                            >
                                 {wordsBefore.map((item) => (
-                                    <div key={`fs-prev-${item.pIndex}-${item.wIndex}`} onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)} className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 p-1 rounded-xl hover:bg-muted/50 text-center shrink-0">
-                                        <Word wordData={getContextWordData(item.word)} translationLang={effectivePreviewLang} isHarakatVisible={previewHarakat} isTranslationVisible={effectivePreviewLang === 'indonesia'} isNgaLogatVisible={previewShowLogat} isPegonVisible={effectivePreviewLang.startsWith('pegon_')} />
+                                    <div
+                                        key={`fs-prev-${item.pIndex}-${item.wIndex}`}
+                                        onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)}
+                                        className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 pt-4 pb-2 px-2.5 rounded-2xl hover:bg-muted/50 text-center shrink-0 overflow-visible"
+                                    >
+                                        <Word
+                                            wordData={getContextWordData(item.word)}
+                                            translationLang={effectivePreviewLang}
+                                            isHarakatVisible={previewHarakat}
+                                            isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                            isNgaLogatVisible={previewShowLogat}
+                                            isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                                        />
                                     </div>
                                 ))}
-                                <div className="relative inline-flex flex-col items-center justify-center p-1 scale-105 z-10 shrink-0">
-                                    <Word wordData={activePreviewWordData} translationLang={effectivePreviewLang} isHarakatVisible={previewHarakat} isTranslationVisible={effectivePreviewLang === 'indonesia'} isNgaLogatVisible={previewShowLogat} isPegonVisible={effectivePreviewLang.startsWith('pegon_')} />
+                                <div className="relative inline-flex flex-col items-center justify-center pt-4 pb-2 px-3 rounded-2xl bg-muted/40 border border-border/60 scale-105 z-10 shrink-0 overflow-visible shadow-xs">
+                                    <Word
+                                        wordData={activePreviewWordData}
+                                        translationLang={effectivePreviewLang}
+                                        isHarakatVisible={previewHarakat}
+                                        isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                        isNgaLogatVisible={previewShowLogat}
+                                        isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                                    />
                                 </div>
                                 {wordsAfter.map((item) => (
-                                    <div key={`fs-next-${item.pIndex}-${item.wIndex}`} onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)} className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 p-1 rounded-xl hover:bg-muted/50 text-center shrink-0">
-                                        <Word wordData={getContextWordData(item.word)} translationLang={effectivePreviewLang} isHarakatVisible={previewHarakat} isTranslationVisible={effectivePreviewLang === 'indonesia'} isNgaLogatVisible={previewShowLogat} isPegonVisible={effectivePreviewLang.startsWith('pegon_')} />
+                                    <div
+                                        key={`fs-next-${item.pIndex}-${item.wIndex}`}
+                                        onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)}
+                                        className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 pt-4 pb-2 px-2.5 rounded-2xl hover:bg-muted/50 text-center shrink-0 overflow-visible"
+                                    >
+                                        <Word
+                                            wordData={getContextWordData(item.word)}
+                                            translationLang={effectivePreviewLang}
+                                            isHarakatVisible={previewHarakat}
+                                            isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                            isNgaLogatVisible={previewShowLogat}
+                                            isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                                        />
                                     </div>
                                 ))}
                             </div>
@@ -488,7 +614,7 @@ const ZenWordDock = ({
                             <button type="button" onClick={() => setContextPrevCount(p => Math.min(6, p + 1))} className="p-1 hover:bg-card rounded-md cursor-pointer text-muted-foreground hover:text-foreground"><Plus className="w-2.5 h-2.5" /></button>
                         </div>
                         <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-xl border border-border shrink-0">
-                            <button type="button" onClick={onNavigatePrev} disabled={wordIndexInChapter === 0} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer" title="Kata Sebelumnya (Ctrl+→ / Alt+→)">
+                            <button type="button" onClick={onNavigatePrev} disabled={wordIndexInChapter === 0} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer" title="Kata Sebelumnya (Alt+→)">
                                 <ChevronRight className="w-4 h-4" />
                             </button>
                         </div>
@@ -505,6 +631,10 @@ const ZenWordDock = ({
                     <button type="button" onClick={() => setZenTab('nahwu')} className={`py-1.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${zenTab === 'nahwu' ? 'bg-card text-foreground shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground hover:bg-background/50'}`}>
                         <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /><span>Nahwu &amp; Rumuz Logat</span>
                         {parsedLogatList.length > 0 && <span className="px-1.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px]">{parsedLogatList.length}</span>}
+                    </button>
+                    <button type="button" onClick={() => setZenTab('catatan')} className={`py-1.5 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer relative ${zenTab === 'catatan' ? 'bg-card text-foreground shadow-xs border border-border' : 'text-muted-foreground hover:text-foreground hover:bg-background/50'}`}>
+                        <StickyNote className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" /><span>Catatan Editor</span>
+                        {word?._note?.trim() && <span className="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block" />}
                     </button>
                 </div>
                 <div className="text-[11px] text-muted-foreground hidden sm:flex items-center gap-2">
@@ -824,6 +954,82 @@ const ZenWordDock = ({
                         </div>
                     </div>
                 )}
+
+                {zenTab === 'catatan' && (
+                    <div className="space-y-4 animate-in fade-in duration-150 max-w-4xl mx-auto">
+                        <div className="p-4 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex items-start gap-3">
+                            <StickyNote className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+                            <div className="text-xs text-orange-950 dark:text-orange-200">
+                                <p className="font-bold text-sm">Catatan Internal Editor</p>
+                                <p className="text-xs opacity-80 mt-1 leading-relaxed">
+                                    Catatan ini hanya disimpan untuk keperluan pentashih dan tim penyusun, dan tidak akan ditampilkan kepada pembaca umum.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Quick Tag Templates */}
+                        <div className="space-y-2">
+                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Sisip Template Cepat:</span>
+                            <div className="flex flex-wrap gap-2">
+                                {[
+                                    '[Ikhtilaf Naskah]',
+                                    '[Tashih Ulang]',
+                                    '[Perlu Rujuk Kamus]',
+                                    '[Catatan I\'rab]',
+                                    '[Rujukan Kitab Lain]',
+                                    '[Catatan Makna]'
+                                ].map(tag => (
+                                    <button
+                                        key={tag}
+                                        type="button"
+                                        onClick={() => {
+                                            const current = word._note || '';
+                                            const updated = current ? `${current}\n${tag} ` : `${tag} `;
+                                            onUpdateWord('_note', updated);
+                                        }}
+                                        className="px-2.5 py-1 rounded-xl bg-card hover:bg-muted text-xs font-medium text-foreground transition cursor-pointer border border-border"
+                                    >
+                                        + {tag}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Textarea */}
+                        <div className="space-y-2 bg-card border border-border rounded-3xl p-5 shadow-xs">
+                            <div className="flex items-center justify-between">
+                                <label className="text-xs font-bold text-foreground">Isi Catatan Internal:</label>
+                                <span className="text-xs text-muted-foreground">
+                                    {(word._note || '').length} / 1000 karakter
+                                </span>
+                            </div>
+                            <textarea
+                                value={word._note || ''}
+                                onChange={(e) => onUpdateWord('_note', e.target.value)}
+                                rows={8}
+                                maxLength={1000}
+                                placeholder="Tulis catatan editor, ikhtilaf naskah, keraguan terjemah, atau referensi kitab di sini..."
+                                className="w-full px-4 py-3 bg-background border border-border rounded-2xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-orange-500/20 resize-none leading-relaxed"
+                            />
+                            {word._note && (
+                                <div className="flex justify-end pt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (window.confirm('Hapus seluruh catatan editor untuk kata ini?')) {
+                                                onUpdateWord('_note', '');
+                                            }
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl text-xs font-bold text-destructive hover:bg-destructive/10 transition cursor-pointer flex items-center gap-1.5"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>Hapus Catatan</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Modal I'rab Composer */}
@@ -853,11 +1059,21 @@ const ZenWordDock = ({
             <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-sm">
                 <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-arabic text-2xl font-bold leading-none shrink-0" dir="rtl">{wordArabic}</span>
+                        <span className="font-arabic text-2xl font-bold leading-none shrink-0" dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>{wordArabic}</span>
                         <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-foreground">Kata {(wordIndexInChapter ?? wIndex) + 1}/{totalWords} â€” P#{pIndex + 1}</div>
+                            <div className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                                <span>Kata {(wordIndexInChapter ?? wIndex) + 1}/{totalWords} — P#{pIndex + 1}</span>
+                                {flagCfg && (
+                                    <span className={`px-1.5 py-0.2 rounded-md text-[9px] font-bold border ${flagCfg.bg} ${flagCfg.color}`}>
+                                        {flagCfg.icon} {flagCfg.label}
+                                    </span>
+                                )}
+                                {word._note?.trim() && (
+                                    <span className="text-[10px]" title="Ada catatan editor">📝</span>
+                                )}
+                            </div>
                             <div className="text-[10px] text-muted-foreground truncate">
-                                {currentTrans ? `"${currentTrans.slice(0, 50)}${currentTrans.length > 50 ? 'â€¦' : ''}"` : 'Belum ada terjemahan'}
+                                {currentTrans ? `"${currentTrans.slice(0, 50)}${currentTrans.length > 50 ? '…' : ''}"` : 'Belum ada terjemahan'}
                             </div>
                         </div>
                     </div>

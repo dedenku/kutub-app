@@ -356,6 +356,100 @@ const StudioEditor = ({
         setSelectedWordLoc(null);
     };
 
+    // Split Word — pisah 1 kata menjadi 2 kata
+    const handleSplitWord = (pIndex, wIndex, part1, part2) => {
+        if (!part1.trim() || !part2.trim()) return;
+        pushSnapshot(lessonData);
+        const nextData = JSON.parse(JSON.stringify(lessonData));
+        const p = nextData.textData?.[pIndex];
+        if (!p) return;
+        const original = p[wIndex];
+        const word1 = {
+            ...original,
+            berharakat: part1.trim(),
+            gundul: removeHarakat(part1.trim()),
+        };
+        const word2 = {
+            berharakat: part2.trim(),
+            gundul: removeHarakat(part2.trim()),
+            terjemahan: '',
+            pegon: '',
+            pegon_id: '',
+            pegon_su: '',
+            pegon_jv: '',
+            simbol_logat: [],
+            irab: '',
+            kamus: '',
+        };
+        p.splice(wIndex, 1, word1, word2);
+        setLessonData(nextData);
+        setSelectedWordLoc({ pIndex, wIndex });
+    };
+
+    // Merge Words — gabung kata aktif dengan kata sebelumnya atau sesudahnya
+    const handleMergeWords = (pIndex, wIndex, direction) => {
+        pushSnapshot(lessonData);
+        const nextData = JSON.parse(JSON.stringify(lessonData));
+        const p = nextData.textData?.[pIndex];
+        if (!p) return;
+
+        const aIdx = direction === 'prev' ? wIndex - 1 : wIndex;
+        const bIdx = direction === 'prev' ? wIndex : wIndex + 1;
+        if (aIdx < 0 || bIdx >= p.length) return;
+
+        const wA = p[aIdx];
+        const wB = p[bIdx];
+
+        const joinedBerharakat = (wA.berharakat || wA.gundul || '') + (wB.berharakat || wB.gundul || '');
+        const joinedGundul = (wA.gundul || '') + (wB.gundul || '');
+
+        const trA = typeof wA.terjemahan === 'object' ? (wA.terjemahan?.indonesia || '') : (wA.terjemahan || '');
+        const trB = typeof wB.terjemahan === 'object' ? (wB.terjemahan?.indonesia || '') : (wB.terjemahan || '');
+        const joinedTrans = [trA, trB].filter(Boolean).join(' ');
+
+        const merged = {
+            ...wA,
+            berharakat: joinedBerharakat,
+            gundul: joinedGundul,
+            terjemahan: joinedTrans,
+            pegon_id: [wA.pegon_id, wB.pegon_id].filter(Boolean).join(' '),
+            pegon_su: [wA.pegon_su, wB.pegon_su].filter(Boolean).join(' '),
+            pegon_jv: [wA.pegon_jv, wB.pegon_jv].filter(Boolean).join(' '),
+        };
+
+        p.splice(aIdx, 2, merged);
+        setLessonData(nextData);
+        setSelectedWordLoc({ pIndex, wIndex: aIdx });
+    };
+
+    // Split Paragraph — pecah paragraf menjadi 2, kata aktif jadi awal paragraf baru
+    const handleSplitParagraph = (pIndex, wIndex) => {
+        if (wIndex === 0) return; // tidak ada yang tersisa di kiri
+        pushSnapshot(lessonData);
+        const nextData = JSON.parse(JSON.stringify(lessonData));
+        const p = nextData.textData?.[pIndex];
+        if (!p) return;
+
+        const leftP = p.slice(0, wIndex);
+        const rightP = p.slice(wIndex);
+
+        nextData.textData.splice(pIndex, 1, leftP, rightP);
+        setLessonData(nextData);
+        setSelectedWordLoc({ pIndex: pIndex + 1, wIndex: 0 });
+    };
+
+    // Merge Paragraphs — gabung paragraf aktif dengan paragraf di atasnya
+    const handleMergeParagraphs = (pIndex) => {
+        if (pIndex === 0) return;
+        pushSnapshot(lessonData);
+        const nextData = JSON.parse(JSON.stringify(lessonData));
+        const prevLen = nextData.textData[pIndex - 1].length;
+        const merged = [...nextData.textData[pIndex - 1], ...nextData.textData[pIndex]];
+        nextData.textData.splice(pIndex - 1, 2, merged);
+        setLessonData(nextData);
+        setSelectedWordLoc({ pIndex: pIndex - 1, wIndex: prevLen });
+    };
+
     // Process Raw Arabic Text into word tokens
     const handleProcessRawText = () => {
         if (!rawArabicText.trim()) return;
@@ -1131,6 +1225,7 @@ const StudioEditor = ({
                                 onToggleLayoutMode={handleToggleInspectorLayout}
                                 onSave={handleManualSave}
                                 isSaving={isSaving}
+                                surroundingWords={surroundingWords}
                             />
                         ) : (
                             <WordInspector
@@ -1144,9 +1239,15 @@ const StudioEditor = ({
                                 onAddWord={handleAddWord}
                                 onDeleteWord={handleDeleteWord}
                                 onInsertTasykilBreak={handleInsertTasykilBreak}
+                                onSplitWord={handleSplitWord}
+                                onMergeWords={handleMergeWords}
+                                onSplitParagraph={handleSplitParagraph}
+                                onMergeParagraphs={handleMergeParagraphs}
                                 totalWords={flatWordList.length}
                                 wordIndexInChapter={currentFlatIndex}
                                 surroundingWords={surroundingWords}
+                                flatWordList={flatWordList}
+                                totalParagraphs={lessonData?.textData?.length || 0}
                             />
                         )}
                     </div>

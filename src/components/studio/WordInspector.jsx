@@ -17,7 +17,13 @@ import {
     EyeOff,
     Plus, 
     X, 
-    CheckSquare 
+    CheckSquare,
+    Flag,
+    StickyNote,
+    Scissors,
+    GitMerge,
+    SplitSquareHorizontal,
+    Layers2
 } from 'lucide-react';
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
@@ -136,11 +142,21 @@ const generateHarakatOptions = (baseWord, type = 'isim') => {
     return Array.from(new Set(variations.filter(v => v !== correctWord)));
 };
 
+// Konstanta konfigurasi flag
+const FLAG_CONFIG = {
+    review:   { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400',   bg: 'bg-amber-500/10 border-amber-500/30',   dot: 'bg-amber-500',   icon: '🟡' },
+    done:     { label: 'Selesai',      color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30', dot: 'bg-emerald-500', icon: '🟢' },
+    question: { label: 'Ada Tanya',   color: 'text-blue-600 dark:text-blue-400',     bg: 'bg-blue-500/10 border-blue-500/30',     dot: 'bg-blue-500',    icon: '🔵' },
+    error:    { label: 'Ada Error',   color: 'text-red-600 dark:text-red-400',       bg: 'bg-red-500/10 border-red-500/30',       dot: 'bg-red-500',     icon: '🔴' },
+};
+
 const WordInspector = ({
     word,
     selectedWordLoc,
     wordIndexInChapter,
     totalWords,
+    totalParagraphs = 0,
+    flatWordList = [],
     onAddWord,
     onUpdateWord,
     onApplyToAllSimilar,
@@ -149,9 +165,13 @@ const WordInspector = ({
     onJumpNextEmpty,
     onDeleteWord,
     onInsertTasykilBreak,
+    onSplitWord,
+    onMergeWords,
+    onSplitParagraph,
+    onMergeParagraphs,
     surroundingWords = []
 }) => {
-    // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format'
+    // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format' | 'struktur' | 'catatan'
     const [inspectorTab, setInspectorTab] = useState('makna');
     const [pegonTab, setPegonTab] = useState('id'); // 'id' | 'su' | 'jv'
     const [previewHarakat, setPreviewHarakat] = useState(true);
@@ -161,6 +181,12 @@ const WordInspector = ({
     const [isSyairAccordionOpen, setIsSyairAccordionOpen] = useState(false);
     const [customOptionInput, setCustomOptionInput] = useState('');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
+    // State flag & catatan
+    const [flagDropdownOpen, setFlagDropdownOpen] = useState(false);
+    // State tab Struktur
+    const [splitPart1, setSplitPart1] = useState('');
+    const [splitPart2, setSplitPart2] = useState('');
+    const [splitMode, setSplitMode] = useState(false);
 
     // Refs untuk input terjemah & pegon agar sisip cepat tepat di kursor
     const inputRefs = {
@@ -168,6 +194,13 @@ const WordInspector = ({
         pegon_id: useRef(null),
         pegon_su: useRef(null),
         pegon_jv: useRef(null)
+    };
+
+    const tabScrollRef = useRef(null);
+    const scrollTabs = (offset) => {
+        if (tabScrollRef.current) {
+            tabScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+        }
     };
 
     const currentTrans = typeof word?.terjemahan === 'object'
@@ -212,6 +245,20 @@ const WordInspector = ({
         };
     }, [word, effectivePreviewLang, currentTrans]);
 
+    const pIndex = selectedWordLoc?.pIndex ?? 0;
+    const wIndex = selectedWordLoc?.wIndex ?? 0;
+
+    // Helper kata sebelum dan sesudah untuk tab struktur (wajib sebelum early return agar konsisten dengan React Hook rules)
+    const prevWord = useMemo(() => {
+        if (!selectedWordLoc || wIndex <= 0 || !flatWordList.length) return null;
+        return flatWordList.find(item => item.pIndex === pIndex && item.wIndex === wIndex - 1)?.word || null;
+    }, [flatWordList, selectedWordLoc, pIndex, wIndex]);
+
+    const nextWord = useMemo(() => {
+        if (!selectedWordLoc || !flatWordList.length) return null;
+        return flatWordList.find(item => item.pIndex === pIndex && item.wIndex === wIndex + 1)?.word || null;
+    }, [flatWordList, selectedWordLoc, pIndex, wIndex]);
+
     if (!word || !selectedWordLoc) {
         return (
             <div className="bg-card border border-border rounded-3xl p-8 text-center text-muted-foreground space-y-3 shadow-xs h-full flex flex-col justify-center items-center">
@@ -228,7 +275,6 @@ const WordInspector = ({
         );
     }
 
-    const { pIndex, wIndex } = selectedWordLoc;
     const gundul = (word.gundul || '').trim();
     const berharakat = (word.berharakat || '').trim();
     const rawArab = (berharakat || gundul).trim();
@@ -581,21 +627,56 @@ const WordInspector = ({
         onUpdateWord('tasykil_options', updated);
     };
 
+    const currentFlag = word?._flag || null;
+    const flagCfg = currentFlag ? FLAG_CONFIG[currentFlag] : null;
+
     return (
         <div className="h-full flex flex-col bg-card border border-border rounded-3xl overflow-hidden shadow-xs relative">
             {/* 1. HEADER INSPECTOR (PINNED / TETAP DI ATAS) */}
             <div className="p-3.5 md:p-4 border-b border-border bg-card/95 backdrop-blur-xs shrink-0 flex items-center justify-between z-10">
-                <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
                         {wordIndexInChapter + 1}
                     </span>
-                    <div>
+                    <div className="min-w-0">
                         <h4 className="text-xs font-bold text-foreground">Inspector Kata</h4>
                         <span className="text-[10px] text-muted-foreground">Paragraf #{pIndex + 1} • Kata #{wIndex + 1}</span>
                     </div>
+                    {/* Flag badge mini */}
+                    <div className="relative shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setFlagDropdownOpen(o => !o)}
+                            className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${
+                                flagCfg ? `${flagCfg.bg} ${flagCfg.color}` : 'border-border text-muted-foreground hover:bg-muted'
+                            }`}
+                            title="Tandai kata ini"
+                        >
+                            {flagCfg ? <span>{flagCfg.icon}</span> : <Flag className="w-3 h-3" />}
+                            <span className="hidden sm:inline">{flagCfg ? flagCfg.label : 'Tandai'}</span>
+                        </button>
+                        {flagDropdownOpen && (
+                            <div className="absolute left-0 top-full mt-1 z-50 bg-card border border-border rounded-2xl shadow-2xl p-1.5 min-w-[160px] animate-in fade-in slide-in-from-top-2">
+                                <button type="button" onClick={() => { onUpdateWord('_flag', null); setFlagDropdownOpen(false); }}
+                                    className="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-muted-foreground hover:bg-muted text-left flex items-center gap-2 cursor-pointer transition">
+                                    <span className="w-3 h-3 rounded-full bg-muted-foreground/30" /> Hapus Tanda
+                                </button>
+                                {Object.entries(FLAG_CONFIG).map(([key, cfg]) => (
+                                    <button key={key} type="button"
+                                        onClick={() => { onUpdateWord('_flag', key); setFlagDropdownOpen(false); }}
+                                        className={`w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-left flex items-center gap-2 cursor-pointer transition hover:bg-muted ${
+                                            currentFlag === key ? cfg.bg + ' ' + cfg.color : 'text-foreground'
+                                        }`}>
+                                        <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
+                                        {cfg.icon} {cfg.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                     <button
                         type="button"
                         onClick={onNavigatePrev}
@@ -621,66 +702,143 @@ const WordInspector = ({
                         title="Lompat ke kata kosong berikutnya"
                     >
                         <Zap className="w-3 h-3" />
-                        <span>Kosong</span>
+                        <span className="hidden sm:inline">Kosong</span>
                     </button>
                 </div>
             </div>
 
-            {/* 2. TAB SWITCHER (PINNED / TETAP DI ATAS) */}
-            <div className="p-2 border-b border-border bg-muted/20 shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {/* 2. TAB SWITCHER (PINNED / TETAP DI ATAS DENGAN KONTROL GESER) */}
+            <div className="relative border-b border-border bg-muted/20 shrink-0 flex items-center">
                 <button
                     type="button"
-                    onClick={() => setInspectorTab('makna')}
-                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
-                        inspectorTab === 'makna'
-                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                    )}
+                    onClick={() => scrollTabs(-90)}
+                    className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition cursor-pointer shrink-0 border-r border-border/50"
+                    title="Geser tab ke kiri"
+                    aria-label="Geser tab ke kiri"
                 >
-                    <Languages className="w-3.5 h-3.5 text-primary" />
-                    <span>Makna</span>
+                    <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
+
+                <div
+                    ref={tabScrollRef}
+                    onWheel={(e) => {
+                        if (e.deltaY !== 0) {
+                            e.currentTarget.scrollLeft += e.deltaY;
+                        }
+                    }}
+                    className="p-1.5 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth flex-1"
+                >
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('makna');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                            inspectorTab === 'makna'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <Languages className="w-3.5 h-3.5 text-primary" />
+                        <span>Makna</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('nahwu');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                            inspectorTab === 'nahwu'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span>Nahwu</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('tasykil');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap relative ' + (
+                            inspectorTab === 'tasykil'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <CheckSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <span>Tasykil</span>
+                        {isTasykilActive && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block"></span>
+                        )}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('format');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                            inspectorTab === 'format'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <Heading1 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                        <span>Format</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('struktur');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                            inspectorTab === 'struktur'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <Layers2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                        <span>Struktur</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('catatan');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap relative ' + (
+                            inspectorTab === 'catatan'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <StickyNote className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" />
+                        <span>Catatan</span>
+                        {word?._note?.trim() && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block" />
+                        )}
+                    </button>
+                </div>
 
                 <button
                     type="button"
-                    onClick={() => setInspectorTab('nahwu')}
-                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
-                        inspectorTab === 'nahwu'
-                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                    )}
+                    onClick={() => scrollTabs(90)}
+                    className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition cursor-pointer shrink-0 border-l border-border/50"
+                    title="Geser tab ke kanan"
+                    aria-label="Geser tab ke kanan"
                 >
-                    <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Nahwu</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setInspectorTab('tasykil')}
-                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap relative ' + (
-                        inspectorTab === 'tasykil'
-                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                    )}
-                >
-                    <CheckSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    <span>Tasykil</span>
-                    {isTasykilActive && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block"></span>
-                    )}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setInspectorTab('format')}
-                    className={'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
-                        inspectorTab === 'format'
-                            ? 'bg-card text-foreground shadow-2xs border border-border/80'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                    )}
-                >
-                    <Heading1 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                    <span>Format</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                 </button>
             </div>
 
@@ -734,8 +892,8 @@ const WordInspector = ({
                     </div>
 
                     {/* Satu Kata Aktif Saja (Tanpa Frame Pembungkus) */}
-                    <div className="py-3 flex items-center justify-center">
-                        <div className="relative inline-flex flex-col items-center justify-center p-1 z-10 shrink-0">
+                    <div className="pt-6 pb-2 flex items-center justify-center overflow-visible" dir="rtl">
+                        <div className="relative inline-flex flex-col items-center justify-center pt-3 pb-1 px-3 z-10 shrink-0 overflow-visible" dir="rtl">
                             <Word
                                 wordData={activePreviewWordData}
                                 translationLang={effectivePreviewLang}
@@ -1514,6 +1672,379 @@ const WordInspector = ({
                                 Sisipkan
                             </button>
                         </div>
+                    </div>
+                )}
+
+                {/* 4.5. TAB STRUKTUR: PISAH / GABUNG KATA & PARAGRAF */}
+                {inspectorTab === 'struktur' && (
+                    <div className="space-y-4">
+                        {/* Section Header */}
+                        <div className="p-3 rounded-2xl bg-violet-500/10 border border-violet-500/20 text-xs text-violet-950 dark:text-violet-200 flex items-start gap-2">
+                            <Layers2 className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0 mt-0.5" />
+                            <div>
+                                <span className="font-bold">Editor Struktur Teks</span>
+                                <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                                    Pisah atau gabungkan kata, serta kelola batas paragraf langsung dari dock samping. Semua perubahan tersimpan di riwayat Undo/Redo.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* 1. KELOMPOK PISAH KATA (SPLIT WORD) */}
+                        <div className="p-4 bg-muted/20 border border-border rounded-2xl space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <Scissors className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                                    <h5 className="text-xs font-bold text-foreground">Pisah Kata (Split)</h5>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Potong 1 kata jadi 2</span>
+                            </div>
+
+                            {!splitMode ? (
+                                <div className="space-y-2">
+                                    <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between">
+                                        <div className="min-w-0">
+                                            <span className="text-[10px] text-muted-foreground block">Kata saat ini:</span>
+                                            <span className="font-arabic text-lg font-bold text-foreground" dir="rtl">
+                                                {rawArab || '...'}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSplitMode(true);
+                                                if (!splitPart1 && !splitPart2) {
+                                                    const clean = rawArab;
+                                                    const mid = Math.ceil(clean.length / 2);
+                                                    setSplitPart1(clean.slice(0, mid));
+                                                    setSplitPart2(clean.slice(mid));
+                                                }
+                                            }}
+                                            className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
+                                        >
+                                            <Scissors className="w-3.5 h-3.5" />
+                                            <span>Mulai Pisah Kata</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-3 p-3 bg-card border border-violet-500/30 rounded-xl">
+                                    <div className="text-[11px] font-bold text-violet-700 dark:text-violet-300">
+                                        Atur kedua bagian kata (RTL):
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2" dir="rtl">
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-bold text-muted-foreground">Bagian 1 (Awal)</label>
+                                            <input
+                                                type="text"
+                                                dir="rtl"
+                                                value={splitPart1}
+                                                onChange={(e) => setSplitPart1(e.target.value)}
+                                                placeholder="Contoh: وَ"
+                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-base font-arabic font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/20 text-right"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-bold text-muted-foreground">Bagian 2 (Akhir)</label>
+                                            <input
+                                                type="text"
+                                                dir="rtl"
+                                                value={splitPart2}
+                                                onChange={(e) => setSplitPart2(e.target.value)}
+                                                placeholder="Contoh: الْحَمْدُ"
+                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-base font-arabic font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/20 text-right"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Hasil Preview */}
+                                    <div className="p-2.5 rounded-lg bg-muted/40 border border-border flex items-center justify-between text-xs">
+                                        <span className="text-[10px] text-muted-foreground">Pratinjau Hasil:</span>
+                                        <div className="flex items-center gap-1.5 font-arabic font-bold text-sm" dir="rtl">
+                                            <span className="px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-700 dark:text-violet-300">{splitPart1 || '?'}</span>
+                                            <span className="text-muted-foreground">+</span>
+                                            <span className="px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-700 dark:text-violet-300">{splitPart2 || '?'}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="flex items-center justify-end gap-2 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSplitMode(false);
+                                                setSplitPart1('');
+                                                setSplitPart2('');
+                                            }}
+                                            className="px-3 py-1.5 rounded-xl border border-border text-xs font-bold text-muted-foreground hover:bg-muted transition cursor-pointer"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={!splitPart1.trim() || !splitPart2.trim() || !onSplitWord}
+                                            onClick={() => {
+                                                if (onSplitWord && splitPart1.trim() && splitPart2.trim()) {
+                                                    onSplitWord(pIndex, wIndex, splitPart1.trim(), splitPart2.trim());
+                                                    setSplitMode(false);
+                                                    setSplitPart1('');
+                                                    setSplitPart2('');
+                                                }
+                                            }}
+                                            className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                                        >
+                                            Terapkan Pemisahan
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 2. KELOMPOK GABUNG KATA (MERGE WORDS) */}
+                        <div className="p-4 bg-muted/20 border border-border rounded-2xl space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <GitMerge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                    <h5 className="text-xs font-bold text-foreground">Gabung Kata (Merge)</h5>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Satukan 2 kata bersebelahan</span>
+                            </div>
+
+                            <div className="space-y-2">
+                                {/* Gabung dengan Sebelumnya */}
+                                <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <span className="text-[10px] font-bold text-muted-foreground block">
+                                            {prevWord ? 'Gabung dengan Kata Sebelumnya:' : 'Kata Sebelumnya:'}
+                                        </span>
+                                        {prevWord ? (
+                                            <div className="font-arabic text-sm font-bold text-foreground truncate mt-0.5" dir="rtl">
+                                                <span className="text-emerald-600 dark:text-emerald-400">{prevWord.berharakat || prevWord.gundul}</span>
+                                                <span className="text-muted-foreground mx-1">+</span>
+                                                <span>{rawArab}</span>
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-muted-foreground italic">Tidak ada (awal paragraf)</span>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={!prevWord || !onMergeWords}
+                                        onClick={() => {
+                                            if (onMergeWords && prevWord) {
+                                                onMergeWords(pIndex, wIndex, 'prev');
+                                            }
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl border border-border hover:bg-emerald-500/10 hover:border-emerald-500/30 text-xs font-bold text-foreground hover:text-emerald-600 transition cursor-pointer disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                                    >
+                                        Gabung ke Sebelumnya
+                                    </button>
+                                </div>
+
+                                {/* Gabung dengan Sesudahnya */}
+                                <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <span className="text-[10px] font-bold text-muted-foreground block">
+                                            {nextWord ? 'Gabung dengan Kata Sesudahnya:' : 'Kata Sesudahnya:'}
+                                        </span>
+                                        {nextWord ? (
+                                            <div className="font-arabic text-sm font-bold text-foreground truncate mt-0.5" dir="rtl">
+                                                <span>{rawArab}</span>
+                                                <span className="text-muted-foreground mx-1">+</span>
+                                                <span className="text-emerald-600 dark:text-emerald-400">{nextWord.berharakat || nextWord.gundul}</span>
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-muted-foreground italic">Tidak ada (akhir paragraf)</span>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={!nextWord || !onMergeWords}
+                                        onClick={() => {
+                                            if (onMergeWords && nextWord) {
+                                                onMergeWords(pIndex, wIndex, 'next');
+                                            }
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl border border-border hover:bg-emerald-500/10 hover:border-emerald-500/30 text-xs font-bold text-foreground hover:text-emerald-600 transition cursor-pointer disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                                    >
+                                        Gabung ke Sesudahnya
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 3. KELOMPOK PARAGRAF (PECAH / GABUNG PARAGRAF) */}
+                        <div className="p-4 bg-muted/20 border border-border rounded-2xl space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <SplitSquareHorizontal className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                    <h5 className="text-xs font-bold text-foreground">Struktur Paragraf</h5>
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">Kelola pemisahan bab</span>
+                            </div>
+
+                            <div className="space-y-2">
+                                {/* Pecah Paragraf di Kata Ini */}
+                                <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <span className="text-xs font-bold text-foreground block">Pecah Paragraf di Sini</span>
+                                        <span className="text-[10px] text-muted-foreground block">
+                                            {wIndex === 0
+                                                ? 'Kata ini sudah berada di awal paragraf'
+                                                : `Kata "${rawArab}" akan jadi kata pertama di paragraf baru`}
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={wIndex === 0 || !onSplitParagraph}
+                                        onClick={() => {
+                                            if (onSplitParagraph && wIndex > 0) {
+                                                onSplitParagraph(pIndex, wIndex);
+                                            }
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30 text-xs font-bold transition cursor-pointer disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                                    >
+                                        Pecah Paragraf
+                                    </button>
+                                </div>
+
+                                {/* Gabung ke Paragraf Sebelumnya */}
+                                <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <span className="text-xs font-bold text-foreground block">Gabung ke Paragraf Atas</span>
+                                        <span className="text-[10px] text-muted-foreground block">
+                                            {pIndex === 0
+                                                ? 'Ini sudah paragraf pertama'
+                                                : `Gabungkan Paragraf #${pIndex + 1} ke Paragraf #${pIndex}`}
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={pIndex === 0 || !onMergeParagraphs}
+                                        onClick={() => {
+                                            if (onMergeParagraphs && pIndex > 0) {
+                                                onMergeParagraphs(pIndex);
+                                            }
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl border border-border hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground transition cursor-pointer disabled:opacity-30 disabled:pointer-events-none shrink-0"
+                                    >
+                                        Gabung Paragraf
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 4. KELOMPOK SISIP / HAPUS KATA CEPAT */}
+                        <div className="p-4 bg-muted/20 border border-border rounded-2xl space-y-3">
+                            <h5 className="text-xs font-bold text-foreground">Aksi Kata Cepat</h5>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => onAddWord && onAddWord(pIndex, wIndex, 'before')}
+                                    className="p-2.5 rounded-xl bg-card border border-border hover:bg-muted text-xs font-bold text-foreground transition cursor-pointer text-center"
+                                >
+                                    + Sisip Kanan (Sebelum)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => onAddWord && onAddWord(pIndex, wIndex, 'after')}
+                                    className="p-2.5 rounded-xl bg-card border border-border hover:bg-muted text-xs font-bold text-foreground transition cursor-pointer text-center"
+                                >
+                                    + Sisip Kiri (Sesudah)
+                                </button>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (window.confirm(`Hapus kata "${rawArab}" dari naskah?`)) {
+                                        onDeleteWord && onDeleteWord(pIndex, wIndex);
+                                    }
+                                }}
+                                className="w-full p-2.5 rounded-xl border border-destructive/30 hover:bg-destructive/10 text-destructive text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus Kata Ini</span>
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* 4.6. TAB CATATAN EDITOR INTERNAL */}
+                {inspectorTab === 'catatan' && (
+                    <div className="space-y-4">
+                        {/* Banner Info */}
+                        <div className="p-3.5 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex items-start gap-2.5">
+                            <StickyNote className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+                            <div className="text-xs text-orange-950 dark:text-orange-200">
+                                <p className="font-bold">Catatan Internal Editor</p>
+                                <p className="text-[11px] opacity-80 mt-0.5 leading-relaxed">
+                                    Catatan ini hanya disimpan untuk keperluan pentashih dan editor, dan tidak akan ditampilkan kepada pembaca umum.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Quick Tag Templates */}
+                        <div className="space-y-1.5">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sisip Template Cepat:</span>
+                            <div className="flex flex-wrap gap-1.5">
+                                {[
+                                    '[Ikhtilaf Naskah]',
+                                    '[Tashih Ulang]',
+                                    '[Perlu Rujuk Kamus]',
+                                    '[Catatan I\'rab]',
+                                    '[Rujukan Kitab Lain]',
+                                    '[Catatan Makna]'
+                                ].map(tag => (
+                                    <button
+                                        key={tag}
+                                        type="button"
+                                        onClick={() => {
+                                            const current = word._note || '';
+                                            const updated = current ? `${current}\n${tag} ` : `${tag} `;
+                                            onUpdateWord('_note', updated);
+                                        }}
+                                        className="px-2 py-1 rounded-lg bg-muted hover:bg-muted/80 text-[10px] font-medium text-foreground transition cursor-pointer border border-border"
+                                    >
+                                        + {tag}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Textarea */}
+                        <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                                <label className="text-xs font-bold text-foreground">Isi Catatan:</label>
+                                <span className="text-[10px] text-muted-foreground">
+                                    {(word._note || '').length} / 1000 karakter
+                                </span>
+                            </div>
+                            <textarea
+                                value={word._note || ''}
+                                onChange={(e) => onUpdateWord('_note', e.target.value)}
+                                rows={7}
+                                maxLength={1000}
+                                placeholder="Tulis catatan editor, ikhtilaf naskah, keraguan terjemah, atau referensi kitab di sini..."
+                                className="w-full px-3.5 py-2.5 bg-background border border-border rounded-2xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-orange-500/20 resize-none shadow-2xs leading-relaxed"
+                            />
+                        </div>
+
+                        {/* Action button: Hapus Catatan */}
+                        {word._note && (
+                            <div className="flex justify-end pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (window.confirm('Hapus seluruh catatan editor untuk kata ini?')) {
+                                            onUpdateWord('_note', '');
+                                        }
+                                    }}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-destructive hover:bg-destructive/10 transition cursor-pointer flex items-center gap-1.5"
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Hapus Catatan</span>
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

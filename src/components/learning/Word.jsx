@@ -588,66 +588,70 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
 
   const tokens = parseArabicTokensWithSymbols(rawText);
 
-  return tokens.map((token, idx) => {
-    if (token.type === 'text') {
-      return <span key={idx}>{formatArabicNumerals(token.text, numeralPreference)}</span>;
-    }
+  return (
+    <span dir="rtl" style={{ direction: 'rtl', unicodeBidi: 'isolate' }}>
+      {tokens.map((token, idx) => {
+        if (token.type === 'text') {
+          return <span key={idx}>{formatArabicNumerals(token.text, numeralPreference)}</span>;
+        }
 
-    if (token.type === 'word-with-symbols') {
-      return (
-        <span key={idx} className="relative inline-block align-baseline">
-          {formatArabicNumerals(token.text, numeralPreference)}
-          {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-            const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
+        if (token.type === 'word-with-symbols') {
+          return (
+            <span key={idx} className="relative inline-block align-baseline">
+              {formatArabicNumerals(token.text, numeralPreference)}
+              {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
+                const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
 
-            return (
-              <span
-                key={sIdx}
-                className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
-                style={{
-                  fontSize: `var(--ngalogat-font-size)`,
-                  lineHeight: '1',
-                  boxSizing: 'border-box',
-                  ...getNgaLogatPositionStyle(logat.position, settings),
-                }}
-              >
-                <span className="leading-none">
-                  {displaySymbol}
-                </span>
-              </span>
-            );
-          })}
-        </span>
-      );
-    }
+                return (
+                  <span
+                    key={sIdx}
+                    className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
+                    style={{
+                      fontSize: `var(--ngalogat-font-size)`,
+                      lineHeight: '1',
+                      boxSizing: 'border-box',
+                      ...getNgaLogatPositionStyle(logat.position, settings),
+                    }}
+                  >
+                    <span className="leading-none">
+                      {displaySymbol}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+          );
+        }
 
-    if (token.type === 'standalone-symbols') {
-      return (
-        <span key={idx} className="relative inline-block align-baseline">
-          {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-            const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
+        if (token.type === 'standalone-symbols') {
+          return (
+            <span key={idx} className="relative inline-block align-baseline">
+              {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
+                const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
 
-            return (
-              <span
-                key={sIdx}
-                className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
-                style={{
-                  fontSize: `var(--ngalogat-font-size)`,
-                  ...getNgaLogatPositionStyle(logat.position, settings),
-                }}
-              >
-                <span className="leading-none">
-                  {displaySymbol}
-                </span>
-              </span>
-            );
-          })}
-        </span>
-      );
-    }
+                return (
+                  <span
+                    key={sIdx}
+                    className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
+                    style={{
+                      fontSize: `var(--ngalogat-font-size)`,
+                      ...getNgaLogatPositionStyle(logat.position, settings),
+                    }}
+                  >
+                    <span className="leading-none">
+                      {displaySymbol}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+          );
+        }
 
-    return null;
-  });
+        return null;
+      })}
+    </span>
+  );
 };
 
 const renderLatinTranslationTokens = (text, settings = {}) => {
@@ -856,7 +860,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       }}
     >
       {/* Custom hover background, positioned relative to the word text for visual balance */}
-      <span ref={wordRef} className="relative z-10">
+      <span ref={wordRef} className="relative z-10" dir="rtl">
         {!isPunctuation && (
           <span
             className="absolute left-[-4px] right-[-4px] bg-primary/10 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none -z-10"
