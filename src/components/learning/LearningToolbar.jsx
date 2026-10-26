@@ -2,7 +2,7 @@ import { appConfig } from '../../config/app-config';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen, FileText, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw,
-  Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2
+  Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2, Minus
 } from 'lucide-react';
 
 const ARABIC_FONTS = [
@@ -562,6 +562,23 @@ const LearningToolbar = ({
                     type="checkbox"
                     checked={Boolean(settings.isSoundEnabled)}
                     onChange={(e) => updateSettings({ isSoundEnabled: e.target.checked })}
+                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                  />
+                </label>
+
+                {/* Garis Hairline Antar-Baris (Buku Bergaris Santri) */}
+                <label className="flex items-center justify-between cursor-pointer group">
+                  <div className="flex flex-col pr-2">
+                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                      <Minus className="w-3.5 h-3.5 text-primary" />
+                      <span>Garis Hairline Antar-Baris</span>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground ml-5.5">Ala buku bergaris santri</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.showRowDivider)}
+                    onChange={(e) => updateSettings({ showRowDivider: e.target.checked })}
                     className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
                   />
                 </label>

@@ -109,7 +109,7 @@ export const TypographySettingsTab = ({ config, onChange, onResetTab }) => {
         </div>
 
         {/* Sliders Teks Arab */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="space-y-2 bg-muted/30 p-3.5 rounded-2xl border border-border/60">
             <div className="flex justify-between items-center text-xs">
               <label className="font-bold text-foreground">Ukuran Huruf Arab</label>
@@ -142,6 +142,24 @@ export const TypographySettingsTab = ({ config, onChange, onResetTab }) => {
               step="0.05"
               value={textSettings.lineHeight || 2.5}
               onChange={(e) => handleUpdate('lineHeight', parseFloat(e.target.value))}
+              className="w-full accent-primary cursor-pointer"
+            />
+          </div>
+
+          <div className="space-y-2 bg-muted/30 p-3.5 rounded-2xl border border-border/60">
+            <div className="flex justify-between items-center text-xs">
+              <label className="font-bold text-foreground">Jarak Antar-Paragraf</label>
+              <span className="font-mono font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10">
+                {textSettings.paragraphSpacing || 2.25} rem
+              </span>
+            </div>
+            <input
+              type="range"
+              min="1.0"
+              max="4.0"
+              step="0.1"
+              value={textSettings.paragraphSpacing || 2.25}
+              onChange={(e) => handleUpdate('paragraphSpacing', parseFloat(e.target.value))}
               className="w-full accent-primary cursor-pointer"
             />
           </div>

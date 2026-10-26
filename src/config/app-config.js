@@ -48,7 +48,8 @@ export const rawDefaultConfig = {
 
         // --- Teks Arab Kitab ---
         arabicSize: 1.35,       // Ukuran font teks Arab kitab utama.
-        lineHeight: 2.5,        // Jarak kerenggangan vertikal antar-baris teks Arab.
+        lineHeight: 2.5,        // Jarak kerenggangan vertikal antar-baris teks Arab (skala multiplier).
+        paragraphSpacing: 2.25, // Jarak renggang pemisah antar-paragraf teks kitab (rem).
         wordSpacing: 0.25,      // Jarak spasi horizontal antar-kata Arab.
 
         // --- Terjemahan Latin (Tooltip / Toast) ---
@@ -60,6 +61,8 @@ export const rawDefaultConfig = {
         translationMarginTop: '0.75rem',  // Jarak vertikal terjemahan teks biasa dari kata Arab di atasnya.
         translationMarginBottom: '1rem',// Jarak renggang dari terjemahan ke baris Arab selanjutnya.
         showRowDivider: false,          // Garis hairline pembatas antar baris teks kitab.
+        rowDividerThickness: '1px',     // Ketebalan default garis pembatas: '1px', '1.5px', '2px'.
+        rowDividerColor: 'border',      // Warna default garis pembatas: 'border', 'foreground', 'primary'.
 
         // --- Fitur Kurung Siku [...] pada Terjemahan Latin ---
         translationBracketBold: true,            // true = Teks terjemahan di dalam kurung siku [...] dicetak TEBAL (bold). false = Font normal.

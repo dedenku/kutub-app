@@ -656,7 +656,14 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
 
 const renderLatinTranslationTokens = (text, settings = {}) => {
   if (!text) return null;
-  return renderPegonFormattedText(text, settings);
+  const latinSettings = {
+    ...settings,
+    arabicNumeralPreference: 'latin', // Terjemah Indonesia Latin per kata selalu menggunakan angka latin/barat
+    pegonHideBrackets: settings.translationHideBrackets !== undefined ? settings.translationHideBrackets : (appConfig.defaultTextSettings?.translationHideBrackets !== false),
+    pegonBracketBold: settings.translationBracketBold !== undefined ? settings.translationBracketBold : (appConfig.defaultTextSettings?.translationBracketBold !== false),
+    pegonBracketUseSymbolColor: settings.translationBracketUsePrimaryColor !== undefined ? settings.translationBracketUsePrimaryColor : (appConfig.defaultTextSettings?.translationBracketUsePrimaryColor !== false),
+  };
+  return renderPegonFormattedText(text, latinSettings);
 };
 
 const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, onClick, onDoubleClick, settings: propSettings, translationLang: propTranslationLang }) => {
@@ -761,8 +768,8 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       const measuredLineHeight = tempMeasurer.offsetHeight;
       tempMeasurer.textContent = '';
 
-      const useArabicNumerals = settings.pegonUseArabicNumerals !== undefined ? settings.pegonUseArabicNumerals : true;
-      const bondedPegonText = attachPegonSymbols(useArabicNumerals ? convertDigitsToArabic(activePegonText) : activePegonText);
+      const pegonNumeralPref = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
+      const bondedPegonText = attachPegonSymbols(formatArabicNumerals(activePegonText, pegonNumeralPref));
       const hideBrackets = settings.pegonHideBrackets !== undefined ? settings.pegonHideBrackets : true;
       const displayableText = (hideBrackets ? bondedPegonText.replace(/\[|\]/g, '') : bondedPegonText)
         .replace(/\{([^}]+)\}/g, (_, inner) => {

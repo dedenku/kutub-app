@@ -42,7 +42,7 @@ import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import StudioGuideModal from '../../components/studio/StudioGuideModal';
 import { exportAllBooksBackup, exportSingleBookBackup, deleteBookFromSupabase, updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
-import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical } from '../../utils/chapterHierarchy';
+import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical, moveItemToOrder } from '../../utils/chapterHierarchy';
 
 const StudioDashboard = ({
     lessons = [],
@@ -178,34 +178,61 @@ const StudioDashboard = ({
 
     // Filtered Lessons in Focused View
 
+    const [reorderOrderInputs, setReorderOrderInputs] = useState({});
+
     const startReorderMode = () => {
         const structured = computeChapterNumbers(activeBookLessons);
         setReorderItems(structured);
         setIsReorderMode(true);
         setSelectedReorderIdx(null);
+        setReorderOrderInputs({});
     };
 
     const resetReorderItems = () => {
         const structured = computeChapterNumbers(activeBookLessons);
         setReorderItems(structured);
         setSelectedReorderIdx(null);
+        setReorderOrderInputs({});
     };
 
     const cancelReorderMode = () => {
         setIsReorderMode(false);
         setReorderItems([]);
         setSelectedReorderIdx(null);
+        setReorderOrderInputs({});
     };
 
     const moveReorderItem = (fromIdx, direction) => {
         const updated = moveHierarchicalItem(reorderItems, fromIdx, direction);
         const renumbered = computeChapterNumbers(updated);
         setReorderItems(renumbered);
+        setReorderOrderInputs({});
         // Track new position of moved item
         const movedItem = reorderItems[fromIdx];
         if (movedItem) {
-            const newPos = renumbered.findIndex(c => (c.id || c.chapterSlug) === (movedItem.id || movedItem.chapterSlug));
+            const movedId = movedItem.id || movedItem.chapterSlug;
+            const newPos = renumbered.findIndex(c => (c.id || c.chapterSlug) === movedId);
             if (newPos !== -1) setSelectedReorderIdx(newPos);
+        }
+    };
+
+    const moveReorderToOrder = (fromIdx, targetOrderNum) => {
+        const renumbered = moveItemToOrder(reorderItems, fromIdx, targetOrderNum);
+        setReorderItems(renumbered);
+        setReorderOrderInputs({});
+        const movedItem = reorderItems[fromIdx];
+        if (movedItem) {
+            const movedId = movedItem.id || movedItem.chapterSlug;
+            const newPos = renumbered.findIndex(c => (c.id || c.chapterSlug) === movedId);
+            if (newPos !== -1) setSelectedReorderIdx(newPos);
+        }
+    };
+
+    const jumpReorderExtreme = (fromIdx, extreme) => {
+        if (extreme === 'top') {
+            moveReorderToOrder(fromIdx, 1);
+        } else if (extreme === 'bottom') {
+            moveReorderToOrder(fromIdx, reorderItems.length);
         }
     };
 
@@ -889,12 +916,21 @@ const StudioDashboard = ({
                                         Mode Pengaturan Urutan Daftar Isi Aktif
                                     </h4>
                                     <p className="text-xs text-muted-foreground">
-                                        Gunakan tombol panah <strong>↑ Naik</strong> dan <strong>↓ Turun</strong> pada setiap baris untuk menyusun urutan bab, lalu klik "Simpan Urutan".
+                                        Ketik langsung angka nomor urut lalu tekan <strong>Enter</strong>, atau gunakan tombol panah <strong>↑</strong> dan <strong>↓</strong> untuk menggeser.
                                     </p>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsReorderModalOpen(true)}
+                                    className="px-3.5 py-2 rounded-xl bg-background hover:bg-muted text-foreground text-xs font-semibold border border-border transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                    title="Buka dialog pengaturan urutan lengkap dengan fitur pencarian"
+                                >
+                                    <Layers size={13} className="text-primary" />
+                                    <span>Tampilan Modal</span>
+                                </button>
                                 <button
                                     type="button"
                                     onClick={resetReorderItems}
@@ -930,12 +966,19 @@ const StudioDashboard = ({
                             dynamicReorderedNumbered.map((lesson, idx) => {
                                 const isSelected = selectedReorderIdx === idx;
                                 const isArt = Boolean(lesson.isArticle || lesson.chapterType === 'article' || lesson.chapterType === 'mdx');
+                                const itemKey = lesson.id || lesson.chapterSlug || `item-${idx}`;
+                                const currentInputVal = reorderOrderInputs[itemKey] !== undefined 
+                                    ? reorderOrderInputs[itemKey] 
+                                    : String(idx + 1);
+
+                                const canUp = canMoveHierarchical(dynamicReorderedNumbered, idx, -1);
+                                const canDown = canMoveHierarchical(dynamicReorderedNumbered, idx, 1);
 
                                 return (
                                     <div
-                                        key={lesson.id || lesson.chapterSlug || idx}
+                                        key={itemKey}
                                         onClick={() => setSelectedReorderIdx(idx)}
-                                        className={`flex items-center justify-between p-4 transition-all cursor-pointer ${isSelected
+                                        className={`flex items-center justify-between p-3.5 sm:p-4 transition-all cursor-pointer ${isSelected
                                             ? 'bg-primary/10 border-l-4 border-l-primary'
                                             : lesson.isSubChapter
                                                 ? 'bg-muted/20 pl-8'
@@ -943,14 +986,54 @@ const StudioDashboard = ({
                                             }`}
                                     >
                                         <div className="flex items-center space-x-3.5 flex-1 min-w-0">
-                                            {/* Number Badge */}
-                                            <div className={`flex shrink-0 items-center justify-center min-w-8 h-8 px-2 rounded-xl text-xs font-bold border ${lesson.isSubChapter
-                                                ? 'bg-muted text-muted-foreground border-border'
-                                                : lesson.isParent
-                                                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
-                                                    : 'bg-primary/10 text-primary border-primary/20'
-                                                }`}>
-                                                {lesson.displayNumber || idx + 1}
+                                            {/* Direct Number Input & Hierarchy Badge */}
+                                            <div 
+                                                className="flex items-center gap-1.5 shrink-0"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <div className="relative group flex items-center" title="Ketik nomor urutan baru lalu tekan Enter untuk memindahkan">
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        pattern="[0-9]*"
+                                                        value={currentInputVal}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value.replace(/[^0-9]/g, '');
+                                                            setReorderOrderInputs(prev => ({ ...prev, [itemKey]: val }));
+                                                        }}
+                                                        onFocus={(e) => e.target.select()}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter') {
+                                                                e.currentTarget.blur();
+                                                            }
+                                                        }}
+                                                        onBlur={() => {
+                                                            if (currentInputVal && currentInputVal !== String(idx + 1)) {
+                                                                moveReorderToOrder(idx, currentInputVal);
+                                                            } else {
+                                                                setReorderOrderInputs(prev => {
+                                                                    const next = { ...prev };
+                                                                    delete next[itemKey];
+                                                                    return next;
+                                                                });
+                                                            }
+                                                        }}
+                                                        className={`w-10 sm:w-11 h-8 text-center text-xs font-bold rounded-xl border transition-all focus:outline-none focus:ring-2 focus:ring-primary ${
+                                                            lesson.isSubChapter
+                                                                ? 'bg-muted text-foreground border-border hover:border-primary/50'
+                                                                : lesson.isParent
+                                                                ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:border-indigo-500'
+                                                                : 'bg-primary/10 text-primary border-primary/20 hover:border-primary'
+                                                        }`}
+                                                    />
+                                                </div>
+
+                                                {/* Hierarchy indicator jika sub-bab */}
+                                                {lesson.isSubChapter && lesson.displayNumber && (
+                                                    <span className="text-[10px] font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md border border-border/60" title={`Sub-bab nomor ${lesson.displayNumber}`}>
+                                                        {lesson.displayNumber}
+                                                    </span>
+                                                )}
                                             </div>
 
                                             <div className="flex-1 min-w-0 pr-4">
@@ -991,23 +1074,48 @@ const StudioDashboard = ({
 
                                         {/* In-Place Reorder Actions */}
                                         <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                                            {/* Jump to Top */}
                                             <button
                                                 type="button"
-                                                disabled={!canMoveHierarchical(dynamicReorderedNumbered, idx, -1)}
+                                                disabled={!canUp}
+                                                onClick={() => jumpReorderExtreme(idx, 'top')}
+                                                className="p-2 rounded-xl bg-background hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed hidden sm:inline-flex shadow-2xs"
+                                                title="Pindah ke Paling Atas"
+                                            >
+                                                <ChevronsUp size={14} />
+                                            </button>
+
+                                            {/* Move 1 Up */}
+                                            <button
+                                                type="button"
+                                                disabled={!canUp}
                                                 onClick={() => moveReorderItem(idx, -1)}
-                                                className="p-2 rounded-xl bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-20 cursor-pointer shadow-2xs"
-                                                title="Pindah ke Atas"
+                                                className="p-2 rounded-xl bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed shadow-2xs"
+                                                title="Pindah 1 Langkah ke Atas"
                                             >
                                                 <ArrowUp size={15} />
                                             </button>
+
+                                            {/* Move 1 Down */}
                                             <button
                                                 type="button"
-                                                disabled={!canMoveHierarchical(dynamicReorderedNumbered, idx, 1)}
+                                                disabled={!canDown}
                                                 onClick={() => moveReorderItem(idx, 1)}
-                                                className="p-2 rounded-xl bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-20 cursor-pointer shadow-2xs"
-                                                title="Pindah ke Bawah"
+                                                className="p-2 rounded-xl bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed shadow-2xs"
+                                                title="Pindah 1 Langkah ke Bawah"
                                             >
                                                 <ArrowDown size={15} />
+                                            </button>
+
+                                            {/* Jump to Bottom */}
+                                            <button
+                                                type="button"
+                                                disabled={!canDown}
+                                                onClick={() => jumpReorderExtreme(idx, 'bottom')}
+                                                className="p-2 rounded-xl bg-background hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed hidden sm:inline-flex shadow-2xs"
+                                                title="Pindah ke Paling Bawah"
+                                            >
+                                                <ChevronsDown size={14} />
                                             </button>
                                         </div>
                                     </div>

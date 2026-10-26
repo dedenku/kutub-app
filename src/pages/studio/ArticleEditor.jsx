@@ -48,8 +48,30 @@ const ArticleEditor = ({
     const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
 
     const bookChaptersForReorder = useMemo(() => {
-        return allLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (bookSlug || '').trim().toLowerCase());
-    }, [allLessons, bookSlug]);
+        const list = allLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (bookSlug || '').trim().toLowerCase());
+        const currentSlug = chapterSlug || (title ? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : '');
+        const currentId = lessonId || currentSlug;
+        const currentData = {
+            id: currentId,
+            chapterSlug: currentSlug,
+            bookSlug,
+            order: parseInt(order, 10) || (list.length + 1),
+            chapterIndex: parseInt(order, 10) || (list.length + 1),
+            title: title.trim() || 'Artikel Tanpa Judul',
+            titleArabic: titleArabic.trim(),
+            isArticle: true,
+            chapterType: 'article',
+            isParent: Boolean(isParent),
+            isSubChapter: Boolean(isSubChapter),
+            groupId: isParent ? (currentSlug || currentId) : (isSubChapter ? groupId : null)
+        };
+
+        const exists = list.some(l => (l.chapterSlug || l.id) === (currentSlug || currentId));
+        if (!exists) {
+            return [...list, currentData];
+        }
+        return list.map(l => (l.chapterSlug || l.id) === (currentSlug || currentId) ? { ...l, ...currentData } : l);
+    }, [allLessons, bookSlug, chapterSlug, lessonId, order, title, titleArabic, isParent, isSubChapter, groupId]);
 
     const parentCandidates = useMemo(() => {
         return bookChaptersForReorder.filter(c => 

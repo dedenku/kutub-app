@@ -1,13 +1,188 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import FullTranslation from './FullTranslation';
-import React, { useState, useEffect, useContext, useMemo } from 'react';
+import React, { useState, useEffect, useContext, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
 import { formatArabicNumerals } from '../../lib/utils';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import MdxRenderer from '../common/MdxRenderer';
+
+// Komponen yang mendeteksi baris visual secara dinamis menggunakan ResizeObserver
+// dan menggambar garis hairline di antara setiap baris visual (bukan per isNewLine editorial)
+const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
+  words,
+  blockKey,
+  pIndex,
+  renderWord,
+  showDivider,
+  dividerThickness,
+  dividerColorKey,
+  rowGap,
+}) {
+  const containerRef = useRef(null);
+  const [hairlinePositions, setHairlinePositions] = useState([]);
+
+  const borderColor = useMemo(() => {
+    if (dividerColorKey === 'primary')    return 'hsl(var(--primary) / 0.55)';
+    if (dividerColorKey === 'foreground') return 'hsl(var(--foreground) / 0.25)';
+    return 'hsl(var(--border))';
+  }, [dividerColorKey]);
+
+  // Dapatkan batas visual SEBENARNYA dari sebuah elemen,
+  // termasuk semua turunan (simbol logat, harakat, dll.) yang position:absolute
+  // sehingga menonjol keluar dari kotak layout elemen itu sendiri.
+  const getTrueRect = useCallback((el) => {
+    let minTop = Infinity, maxBottom = -Infinity;
+    const walk = (node) => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 || r.height > 0) {
+        minTop    = Math.min(minTop,    r.top);
+        maxBottom = Math.max(maxBottom, r.bottom);
+      }
+      for (const child of node.children) walk(child);
+    };
+    walk(el);
+    return {
+      top:    minTop    === Infinity  ? el.getBoundingClientRect().top    : minTop,
+      bottom: maxBottom === -Infinity ? el.getBoundingClientRect().bottom : maxBottom,
+    };
+  }, []);
+
+  const measureLines = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || !showDivider) {
+      setHairlinePositions([]);
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+
+    // Abaikan: elemen hairline itu sendiri + spacer isNewLine (data-is-newline)
+    const children = Array.from(container.children).filter(
+      (el) =>
+        el.getAttribute('data-hairline')   !== 'true' &&
+        el.getAttribute('data-is-newline') !== 'true'
+    );
+    if (children.length < 1) {
+      setHairlinePositions([]);
+      return;
+    }
+
+    // Kelompokkan kata berdasarkan posisi top KOTAK KATA (stabil untuk grouping),
+    // toleransi ±4px untuk menoleransi perbedaan sub-pixel antar kata satu baris.
+    const TOLERANCE = 4;
+    const lines = [];
+    let currentLine = [];
+    let currentTop  = null;
+
+    for (const el of children) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      const top = rect.top;
+      if (currentTop === null || Math.abs(top - currentTop) > TOLERANCE) {
+        if (currentLine.length > 0) lines.push(currentLine);
+        currentLine = [el];
+        currentTop  = top;
+      } else {
+        currentLine.push(el);
+      }
+    }
+    if (currentLine.length > 0) lines.push(currentLine);
+    if (lines.length < 1) {
+      setHairlinePositions([]);
+      return;
+    }
+
+    // Hitung posisi hairline menggunakan batas visual SEBENARNYA (termasuk simbol logat)
+    const positions = [];
+    let prevOffset = 12;
+
+    for (let i = 0; i < lines.length; i++) {
+      const lineEls = lines[i];
+      // Bottom paling bawah baris ini — termasuk simbol yang menonjol ke bawah atau terjemahan
+      const trueBottom = Math.max(...lineEls.map((el) => getTrueRect(el).bottom));
+
+      if (i < lines.length - 1) {
+        // Top paling atas baris berikutnya — termasuk simbol logat yang menonjol ke atas
+        const nextLineEls = lines[i + 1];
+        const trueTopNext = Math.min(...nextLineEls.map((el) => getTrueRect(el).top));
+
+        let yPos;
+        // Jika sela bersih positif (trueTopNext > trueBottom), tempatkan tepat di tengah sela
+        if (trueTopNext > trueBottom) {
+          yPos = ((trueBottom + trueTopNext) / 2) - containerRect.top;
+        } else {
+          // Fallback aman jika sela sempit
+          yPos = (trueBottom + 6) - containerRect.top;
+        }
+        prevOffset = Math.max(8, (yPos + containerRect.top) - trueBottom);
+        positions.push(yPos);
+      } else {
+        // Baris terakhir: berikan ruang nafas yang seragam di bawah baris terakhir
+        // Mengikuti jarak dari baris sebelumnya agar konsisten dan tidak menempel huruf/harakat
+        positions.push((trueBottom + prevOffset) - containerRect.top);
+      }
+    }
+
+    setHairlinePositions(positions);
+  }, [showDivider, getTrueRect]);
+
+  useLayoutEffect(() => {
+    measureLines();
+    const container = containerRef.current;
+    if (!container) return;
+    const ro = new ResizeObserver(measureLines);
+    ro.observe(container);
+    return () => ro.disconnect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measureLines, blockKey, showDivider, rowGap]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative w-full flex flex-wrap"
+      dir="rtl"
+      style={{
+        rowGap: rowGap,
+      }}
+    >
+      {words.map((w, i) => {
+        if (w.isNewLine) {
+          // spacer editorial — ditandai agar tidak dihitung saat pengukuran
+          return (
+            <div
+              key={`nl-${i}`}
+              data-is-newline="true"
+              className={`w-full${showDivider ? '' : ' h-3 md:h-5'}`}
+            />
+          );
+        }
+        return renderWord(w, pIndex, w._originalIndex);
+      })}
+
+      {/* Hairline dividers — posisi absolut berdasarkan pengukuran layout nyata */}
+      {showDivider && hairlinePositions.map((y, i) => (
+        <div
+          key={`hl-${i}`}
+          data-hairline="true"
+          style={{
+            position: 'absolute',
+            top: `${y}px`,
+            left: 0,
+            right: 0,
+            height: 0,
+            borderTopStyle: 'solid',
+            borderTopWidth: dividerThickness || '1px',
+            borderTopColor: borderColor,
+            pointerEvents: 'none',
+          }}
+        />
+      ))}
+    </div>
+  );
+});
 
 const LessonContent = ({ 
   lessonData, 
@@ -236,7 +411,9 @@ const LessonContent = ({
     }
 
     if (wordData.isNewLine) {
-      return <span key={wIndex} className="block w-full h-3 md:h-5"></span>;
+      // isNewLine kini ditangani oleh row-wrapper di renderProse
+      // tidak dirender secara individual
+      return null;
     }
 
     if (wordData.isTitle) {
@@ -263,7 +440,7 @@ const LessonContent = ({
               {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
            </div>
            {isTranslationVisible && wordData.terjemahan && (
-              <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{wordData.terjemahan}</span>
+              <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{formatArabicNumerals(wordData.terjemahan, 'latin')}</span>
            )}
         </div>
       );
@@ -362,14 +539,43 @@ const LessonContent = ({
                 const isUnfocused = settings.isFocusMode && globalFocusId && globalFocusId !== paragraphId;
                 const items = processParagraphItems(paragraph);
 
+                // Jarak antar-baris (line-height) teks Arab:
+                // lineHeight default 2.5 (skala multiplier). Di flexbox, jarak sela antar-baris diatur oleh rowGap.
+                // Rumus rowGap: (lineHeight - 1.0) × 1.25 × (arabicSize / 1.35) dalam rem.
+                // Jarak antar-baris ini konstan dan tidak berubah apakah garis pembatas aktif maupun non-aktif.
+                const baseLineHeight = Number(settings.lineHeight !== undefined ? settings.lineHeight : 2.5);
+                const baseArabicSize = Number(settings.arabicSize !== undefined ? settings.arabicSize : 1.35);
+                const baseLineGapRem = Math.max(0.4, (baseLineHeight - 1.0) * 1.25 * (baseArabicSize / 1.35));
+                const rowGap = `${baseLineGapRem}rem`;
+
+                // Jarak antar-paragraf (paragraph-spacing):
+                // Mengikuti settings.paragraphSpacing dari admin (default 2.25rem di app-config.js)
+                const paragraphMarginRem = Number(settings.paragraphSpacing !== undefined ? settings.paragraphSpacing : 2.25) * (baseArabicSize / 1.35);
+
                 return (
-                  <div key={pIndex} className={`mb-6 transition-all duration-300 paragraph-container text-justify [text-align-last:right] ${isUnfocused ? 'paragraph-unfocused' : ''} ${settings.showRowDivider ? 'border-b border-border/40 pb-5 last:border-b-0 last:pb-0' : ''}`}>
+                  <div
+                    key={pIndex}
+                    className={`transition-all duration-300 paragraph-container ${isUnfocused ? 'paragraph-unfocused' : ''}`}
+                    style={{
+                      // Jarak antar paragraf independen dari settings/admin (default 2.25rem)
+                      marginBottom: `${paragraphMarginRem}rem`,
+                    }}
+                  >
                     {items.map((item, iIdx) => {
                       if (item.type === 'prose') {
+                        const blockKey = `${lessonData.id || lessonData.title}-${pIndex}-${iIdx}`;
                         return (
-                          <React.Fragment key={iIdx}>
-                            {item.words.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
-                          </React.Fragment>
+                          <ProseParagraphBlock
+                            key={iIdx}
+                            blockKey={blockKey}
+                            words={item.words}
+                            pIndex={pIndex}
+                            renderWord={renderSingleWord}
+                            showDivider={Boolean(settings.showRowDivider)}
+                            dividerThickness={settings.rowDividerThickness || '1px'}
+                            dividerColorKey={settings.rowDividerColor || 'border'}
+                            rowGap={rowGap}
+                          />
                         );
                       } else if (item.type === 'syair') {
                         return (
@@ -380,7 +586,7 @@ const LessonContent = ({
                             {item.stanzas.map((stanza, sIdx) => (
                               <div
                                 key={sIdx}
-                                className="relative w-full grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10 lg:gap-14 items-baseline border-b border-border/50 pb-3.5 last:border-b-0 last:pb-0"
+                                className={`relative w-full grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10 lg:gap-14 items-baseline border-b border-border/50 pb-3.5 ${settings.showRowDivider ? 'mb-3.5' : 'last:border-b-0 last:pb-0'}`}
                               >
                                 {/* Right Column (RTL): Shadr (Paruh Awal Bait) */}
                                 <div className="w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2" dir="rtl">

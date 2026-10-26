@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
     X, ArrowUp, ArrowDown, ChevronsUp, ChevronsDown, Save, 
-    Layers, BookOpen, FileText, CheckCircle2, RotateCcw
+    Layers, BookOpen, FileText, CheckCircle2, RotateCcw,
+    Search, Hash, AlertCircle, HelpCircle
 } from 'lucide-react';
-import { computeChapterNumbers, moveHierarchicalItem, canMoveHierarchical } from '../../utils/chapterHierarchy';
+import { computeChapterNumbers, moveHierarchicalItem, canMoveHierarchical, moveItemToOrder } from '../../utils/chapterHierarchy';
 
 const ReorderChaptersModal = ({ 
     isOpen, 
@@ -16,37 +17,81 @@ const ReorderChaptersModal = ({
     const [chapters, setChapters] = useState([]);
     const [isSaving, setIsSaving] = useState(false);
     const [selectedIdx, setSelectedIdx] = useState(null);
-    const [titleLanguageMode, setTitleLanguageMode] = useState('both');
+    const [searchQuery, setSearchQuery] = useState('');
+    // State lokal untuk menampung teks yang sedang diketik pada input nomor urutan masing-masing item
+    const [orderInputs, setOrderInputs] = useState({});
 
-    // Initialize list when modal opens
-    React.useEffect(() => {
+    // Inisialisasi daftar bab terstruktur saat modal dibuka
+    useEffect(() => {
         if (isOpen) {
-            const copy = JSON.parse(JSON.stringify(initialChapters));
+            const copy = JSON.parse(JSON.stringify(initialChapters || []));
             copy.sort((a, b) => {
                 const oA = parseInt(a.chapterIndex ?? a.order ?? 0, 10);
                 const oB = parseInt(b.chapterIndex ?? b.order ?? 0, 10);
                 return oA - oB;
             });
-            setChapters(copy);
+            // Gunakan computeChapterNumbers agar sub-bab dan nomor hierarki tersinkronisasi sejak awal
+            const structured = computeChapterNumbers(copy);
+            setChapters(structured);
             setSelectedIdx(null);
+            setSearchQuery('');
+            setOrderInputs({});
         }
     }, [isOpen, initialChapters]);
 
-    // Live preview of dynamic chapter numbers
+    // Live preview dari dynamic chapter numbers & hierarki
     const numberedPreview = useMemo(() => {
         return computeChapterNumbers(chapters);
     }, [chapters]);
 
     if (!isOpen) return null;
 
+    const getItemKey = (item, fallbackIdx) => {
+        return item.id || item.chapterSlug || item.slug || `item-${fallbackIdx}`;
+    };
+
+    /**
+     * Menggeser 1 langkah ke atas (-1) atau ke bawah (1)
+     */
     const moveItem = (fromIndex, direction) => {
         const updated = moveHierarchicalItem(chapters, fromIndex, direction);
         const renumbered = computeChapterNumbers(updated);
         setChapters(renumbered);
+        setOrderInputs({});
+        
         const movedItem = chapters[fromIndex];
         if (movedItem) {
-            const newPos = renumbered.findIndex(c => (c.id || c.chapterSlug) === (movedItem.id || movedItem.chapterSlug));
+            const movedId = getItemKey(movedItem, fromIndex);
+            const newPos = renumbered.findIndex((c, i) => getItemKey(c, i) === movedId);
             if (newPos !== -1) setSelectedIdx(newPos);
+        }
+    };
+
+    /**
+     * Memindahkan item langsung ke nomor urutan tertentu (1-indexed).
+     * Item di nomor target beserta setelahnya akan tergeser ke bawahnya.
+     */
+    const moveToOrder = (fromIndex, targetOrderNum) => {
+        const renumbered = moveItemToOrder(chapters, fromIndex, targetOrderNum);
+        setChapters(renumbered);
+        setOrderInputs({});
+
+        const item = chapters[fromIndex];
+        if (item) {
+            const movedId = getItemKey(item, fromIndex);
+            const newPos = renumbered.findIndex((c, i) => getItemKey(c, i) === movedId);
+            if (newPos !== -1) setSelectedIdx(newPos);
+        }
+    };
+
+    /**
+     * Loncat langsung ke posisi paling atas atau paling bawah
+     */
+    const jumpToExtreme = (fromIndex, extreme) => {
+        if (extreme === 'top') {
+            moveToOrder(fromIndex, 1);
+        } else if (extreme === 'bottom') {
+            moveToOrder(fromIndex, chapters.length);
         }
     };
 
@@ -56,17 +101,29 @@ const ReorderChaptersModal = ({
             await onSaveOrders(bookSlug, chapters);
             onClose();
         } catch (err) {
-            alert('Gagal menyimpan urutan: ' + err.message);
+            alert('Gagal menyimpan urutan: ' + (err?.message || err));
         } finally {
             setIsSaving(false);
         }
     };
 
+    // Filter pencarian
+    const filteredItemsWithOriginalIdx = numberedPreview
+        .map((item, originalIdx) => ({ item, originalIdx }))
+        .filter(({ item, originalIdx }) => {
+            if (!searchQuery.trim()) return true;
+            const q = searchQuery.toLowerCase().trim();
+            const titleMatch = (item.title || '').toLowerCase().includes(q);
+            const arabicMatch = (item.titleArabic || '').includes(q);
+            const numberMatch = String(originalIdx + 1) === q || String(item.displayNumber) === q;
+            return titleMatch || arabicMatch || numberMatch;
+        });
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
             <div className="bg-card w-full max-w-2xl rounded-3xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                 {/* Modal Header */}
-                <div className="p-5 border-b border-border flex items-center justify-between bg-muted/30">
+                <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-muted/30">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-2xl bg-primary/10 text-primary border border-primary/20">
                             <Layers size={20} />
@@ -83,111 +140,221 @@ const ReorderChaptersModal = ({
                     <button
                         onClick={onClose}
                         className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                        title="Tutup"
                     >
                         <X size={18} />
                     </button>
                 </div>
 
-                {/* Info Tips */}
-                <div className="px-6 py-3 bg-primary/5 border-b border-primary/10 text-xs text-primary dark:text-primary/90 flex items-center justify-between">
-                    <span>💡 Klik pada bab untuk memilih, lalu gunakan tombol panah untuk menaikkan atau menurunkan posisi.</span>
+                {/* Sub-header: Search & Quick Guide */}
+                <div className="px-4 py-3 bg-muted/20 border-b border-border flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between text-xs">
+                    <div className="relative flex-1">
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                            type="text"
+                            placeholder="Cari judul bab, artikel, atau nomor urut..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full pl-8.5 pr-8 py-1.5 rounded-xl bg-background border border-border text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                            >
+                                <X size={12} />
+                            </button>
+                        )}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 shrink-0">
+                        <HelpCircle size={13} className="text-primary shrink-0" />
+                        <span>Ketik angka urutan langsung lalu tekan <strong>Enter</strong></span>
+                    </div>
                 </div>
 
                 {/* Chapter List Area */}
-                <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-2">
-                    {numberedPreview.map((item, idx) => {
-                        const isSelected = selectedIdx === idx;
-                        const isArt = Boolean(item.isArticle || item.chapterType === 'article' || item.chapterType === 'mdx');
+                <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-2">
+                    {filteredItemsWithOriginalIdx.length === 0 ? (
+                        <div className="text-center py-12 text-muted-foreground text-xs">
+                            Tidak ada bab atau artikel yang cocok dengan pencarian "{searchQuery}".
+                        </div>
+                    ) : (
+                        filteredItemsWithOriginalIdx.map(({ item, originalIdx }) => {
+                            const isSelected = selectedIdx === originalIdx;
+                            const isArt = Boolean(item.isArticle || item.chapterType === 'article' || item.chapterType === 'mdx');
+                            const itemKey = getItemKey(item, originalIdx);
+                            const currentInputVal = orderInputs[itemKey] !== undefined 
+                                ? orderInputs[itemKey] 
+                                : String(originalIdx + 1);
 
-                        return (
-                            <div
-                                key={item.id || item.chapterSlug || idx}
-                                onClick={() => setSelectedIdx(idx)}
-                                className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
-                                    isSelected 
-                                        ? 'bg-primary/15 border-primary shadow-sm ring-2 ring-primary/20' 
-                                        : item.isSubChapter
-                                        ? 'bg-muted/20 border-border/80 pl-8 ml-3'
-                                        : 'bg-card border-border hover:border-border/80 hover:bg-muted/30'
-                                }`}
-                            >
-                                <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    {/* Number / Badge */}
-                                    <div className={`flex shrink-0 items-center justify-center min-w-8 h-8 px-2 rounded-xl text-xs font-bold border ${
-                                        item.isSubChapter
-                                            ? 'bg-muted text-muted-foreground border-border'
-                                            : item.isParent
-                                            ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
-                                            : 'bg-primary/10 text-primary border-primary/20'
-                                    }`}>
-                                        {item.displayNumber || idx + 1}
-                                    </div>
+                            const canUp = canMoveHierarchical(chapters, originalIdx, -1);
+                            const canDown = canMoveHierarchical(chapters, originalIdx, 1);
 
-                                    {/* Title & Info */}
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs sm:text-sm font-bold text-foreground truncate">
-                                                {item.title}
-                                            </span>
-                                            {isArt && (
-                                                <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                                                    MDX
-                                                </span>
-                                            )}
-                                            {item.isParent && (
-                                                <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                                                    Induk
-                                                </span>
-                                            )}
-                                            {item.isSubChapter && (
-                                                <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-muted text-muted-foreground border border-border">
-                                                    Pasal
+                            return (
+                                <div
+                                    key={itemKey}
+                                    onClick={() => setSelectedIdx(originalIdx)}
+                                    className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border transition-all cursor-pointer ${
+                                        isSelected 
+                                            ? 'bg-primary/15 border-primary shadow-sm ring-2 ring-primary/20' 
+                                            : item.isSubChapter
+                                            ? 'bg-muted/20 border-border/80 pl-6 sm:pl-8 ml-2 sm:ml-3'
+                                            : 'bg-card border-border hover:border-border/80 hover:bg-muted/30'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                        {/* Direct Number Input & Hierarchy Badge */}
+                                        <div 
+                                            className="flex items-center gap-1.5 shrink-0"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <div className="relative group flex items-center" title="Ketik nomor urutan baru lalu tekan Enter untuk memindahkan">
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    pattern="[0-9]*"
+                                                    value={currentInputVal}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value.replace(/[^0-9]/g, '');
+                                                        setOrderInputs(prev => ({ ...prev, [itemKey]: val }));
+                                                    }}
+                                                    onFocus={(e) => e.target.select()}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.currentTarget.blur();
+                                                        }
+                                                    }}
+                                                    onBlur={() => {
+                                                        if (currentInputVal && currentInputVal !== String(originalIdx + 1)) {
+                                                            moveToOrder(originalIdx, currentInputVal);
+                                                        } else {
+                                                            // Reset
+                                                            setOrderInputs(prev => {
+                                                                const next = { ...prev };
+                                                                delete next[itemKey];
+                                                                return next;
+                                                            });
+                                                        }
+                                                    }}
+                                                    className={`w-10 sm:w-11 h-8 text-center text-xs font-bold rounded-xl border transition-all focus:outline-none focus:ring-2 focus:ring-primary ${
+                                                        item.isSubChapter
+                                                            ? 'bg-muted/70 text-foreground border-border hover:border-primary/50'
+                                                            : item.isParent
+                                                            ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:border-indigo-500'
+                                                            : 'bg-primary/10 text-primary border-primary/20 hover:border-primary'
+                                                    }`}
+                                                />
+                                            </div>
+
+                                            {/* Sub-chapter display indicator */}
+                                            {item.isSubChapter && item.displayNumber && (
+                                                <span className="text-[10px] font-semibold text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md border border-border/60" title={`Sub-bab nomor ${item.displayNumber}`}>
+                                                    {item.displayNumber}
                                                 </span>
                                             )}
                                         </div>
-                                        {item.titleArabic && (
-                                            <p className="font-arabic text-xs text-primary/70 truncate text-right" dir="rtl">
-                                                {item.titleArabic}
-                                            </p>
-                                        )}
+
+                                        {/* Title & Info */}
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="text-xs sm:text-sm font-bold text-foreground truncate max-w-[200px] sm:max-w-[320px]">
+                                                    {item.title || '(Tanpa Judul)'}
+                                                </span>
+                                                {isArt && (
+                                                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
+                                                        MDX
+                                                    </span>
+                                                )}
+                                                {item.isParent && (
+                                                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                                                        Induk
+                                                    </span>
+                                                )}
+                                                {item.isSubChapter && (
+                                                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-muted text-muted-foreground border border-border">
+                                                        Pasal
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {item.titleArabic && (
+                                                <p className="font-arabic text-xs text-primary/70 truncate text-right mt-0.5" dir="rtl">
+                                                    {item.titleArabic}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Reorder Action Controls */}
+                                    <div className="flex items-center gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                                        {/* Jump to Top */}
+                                        <button
+                                            type="button"
+                                            disabled={!canUp}
+                                            onClick={() => jumpToExtreme(originalIdx, 'top')}
+                                            className="p-1.5 rounded-lg bg-background hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed hidden sm:inline-flex"
+                                            title="Pindah ke Paling Atas"
+                                        >
+                                            <ChevronsUp size={13} />
+                                        </button>
+
+                                        {/* Move 1 Up */}
+                                        <button
+                                            type="button"
+                                            disabled={!canUp}
+                                            onClick={() => moveItem(originalIdx, -1)}
+                                            className="p-1.5 rounded-lg bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed"
+                                            title="Pindah 1 Langkah ke Atas"
+                                        >
+                                            <ArrowUp size={14} />
+                                        </button>
+
+                                        {/* Move 1 Down */}
+                                        <button
+                                            type="button"
+                                            disabled={!canDown}
+                                            onClick={() => moveItem(originalIdx, 1)}
+                                            className="p-1.5 rounded-lg bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed"
+                                            title="Pindah 1 Langkah ke Bawah"
+                                        >
+                                            <ArrowDown size={14} />
+                                        </button>
+
+                                        {/* Jump to Bottom */}
+                                        <button
+                                            type="button"
+                                            disabled={!canDown}
+                                            onClick={() => jumpToExtreme(originalIdx, 'bottom')}
+                                            className="p-1.5 rounded-lg bg-background hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed hidden sm:inline-flex"
+                                            title="Pindah ke Paling Bawah"
+                                        >
+                                            <ChevronsDown size={13} />
+                                        </button>
                                     </div>
                                 </div>
-
-                                {/* Reorder Controls for this row */}
-                                <div className="flex items-center gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
-                                    <button
-                                        type="button"
-                                        disabled={idx === 0}
-                                        onClick={() => moveItem(idx, idx - 1)}
-                                        className="p-1.5 rounded-lg bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-30 cursor-pointer"
-                                        title="Pindah ke Atas"
-                                    >
-                                        <ArrowUp size={14} />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={idx === chapters.length - 1}
-                                        onClick={() => moveItem(idx, idx + 1)}
-                                        className="p-1.5 rounded-lg bg-background hover:bg-muted text-foreground border border-border transition disabled:opacity-30 cursor-pointer"
-                                        title="Pindah ke Bawah"
-                                    >
-                                        <ArrowDown size={14} />
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })
+                    )}
                 </div>
 
                 {/* Modal Footer */}
-                <div className="p-4 border-t border-border flex items-center justify-between bg-muted/20">
+                <div className="p-3.5 sm:p-4 border-t border-border flex items-center justify-between bg-muted/20">
                     <button
                         type="button"
                         onClick={() => {
-                            const copy = JSON.parse(JSON.stringify(initialChapters));
-                            setChapters(copy);
+                            const copy = JSON.parse(JSON.stringify(initialChapters || []));
+                            copy.sort((a, b) => {
+                                const oA = parseInt(a.chapterIndex ?? a.order ?? 0, 10);
+                                const oB = parseInt(b.chapterIndex ?? b.order ?? 0, 10);
+                                return oA - oB;
+                            });
+                            const structured = computeChapterNumbers(copy);
+                            setChapters(structured);
+                            setOrderInputs({});
+                            setSelectedIdx(null);
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                        className="px-3 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                        title="Kembalikan urutan semula sebelum diedit"
                     >
                         <RotateCcw size={14} />
                         <span>Reset</span>
@@ -197,7 +364,7 @@ const ReorderChaptersModal = ({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 rounded-xl bg-background hover:bg-muted text-foreground text-xs font-semibold border border-border transition cursor-pointer"
+                            className="px-3.5 sm:px-4 py-2 rounded-xl bg-background hover:bg-muted text-foreground text-xs font-semibold border border-border transition cursor-pointer"
                         >
                             Batal
                         </button>
@@ -205,7 +372,7 @@ const ReorderChaptersModal = ({
                             type="button"
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="px-5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold flex items-center gap-2 shadow-md shadow-primary/20 transition cursor-pointer disabled:opacity-50"
+                            className="px-4 sm:px-5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold flex items-center gap-2 shadow-md shadow-primary/20 transition cursor-pointer disabled:opacity-50"
                         >
                             <Save size={15} />
                             <span>{isSaving ? 'Menyimpan...' : 'Simpan Urutan'}</span>
@@ -216,5 +383,4 @@ const ReorderChaptersModal = ({
         </div>
     );
 };
-
 export default ReorderChaptersModal;

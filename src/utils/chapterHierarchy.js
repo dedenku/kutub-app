@@ -26,16 +26,19 @@ export function computeChapterNumbers(rawChapters = []) {
     });
 
     rawList.forEach(c => {
-        if (c.isSubChapter) {
-            const gid = c.groupId;
-            if (gid && parentGroupIds.has(gid)) {
-                if (!subChaptersMap[gid]) subChaptersMap[gid] = [];
-                subChaptersMap[gid].push(c);
-            } else {
-                orphanSubChapters.push(c);
-            }
+        const gid = c.groupId;
+        // Hanya anggap sebagai sub-bab jika memiliki groupId dan groupId tersebut terdaftar pada Bab Induk
+        const hasValidParent = Boolean(c.isSubChapter && gid && parentGroupIds.has(gid));
+
+        if (hasValidParent) {
+            if (!subChaptersMap[gid]) subChaptersMap[gid] = [];
+            subChaptersMap[gid].push(c);
         } else {
-            topLevelList.push(c);
+            // Bab mandiri, artikel MDX mandiri, atau bab induk
+            topLevelList.push({
+                ...c,
+                isSubChapter: false
+            });
         }
     });
 
@@ -56,8 +59,11 @@ export function computeChapterNumbers(rawChapters = []) {
         }
     });
 
-    // Masukkan orphan sub-bab jika ada
-    orphanSubChapters.forEach(child => structured.push(child));
+    // Masukkan orphan sub-bab jika ada (fallback)
+    orphanSubChapters.forEach(child => structured.push({
+        ...child,
+        isSubChapter: false
+    }));
 
     // 3. Hitung penomoran hierarki natural (1, 2, 2.1, 2.2, 3)
     let mainCounter = 0;
@@ -111,7 +117,7 @@ export function computeChapterNumbers(rawChapters = []) {
 
 /**
  * Pemindahan Hierarkis Cerdas (Group-Aware Reordering)
- * Memungkinkan bab mandiri melompati seluruh blok bab induk beserta sub-babnya,
+ * Memungkinkan bab mandiri/artikel MDX melompati seluruh blok bab induk beserta sub-babnya,
  * dan menjaga agar bab induk berpindah bersama seluruh sub-bab di bawahnya.
  */
 export function moveHierarchicalItem(structuredList = [], fromIdx, direction) {
@@ -120,10 +126,10 @@ export function moveHierarchicalItem(structuredList = [], fromIdx, direction) {
     const item = structuredList[fromIdx];
     if (!item) return structuredList;
 
-    const isSub = Boolean(item.isSubChapter);
-    const isParent = Boolean(item.isParent);
+    // Cek apakah item benar-benar sub-bab yang terikat ke bab induk yang ada di list
+    const hasParentInList = Boolean(item.isSubChapter && item.groupId && structuredList.some(p => p.isParent && (p.groupId === item.groupId || p.chapterSlug === item.groupId || p.id === item.groupId)));
 
-    if (isSub) {
+    if (hasParentInList) {
         // Pindahkan sub-bab di antara sesama sub-bab dari bab induk yang sama
         const targetIdx = fromIdx + direction;
         if (targetIdx < 0 || targetIdx >= structuredList.length) return structuredList;
@@ -138,9 +144,9 @@ export function moveHierarchicalItem(structuredList = [], fromIdx, direction) {
         return structuredList;
     }
 
-    // Hitung seluruh unit bab utama ini (bab utama + seluruh sub-babnya jika bab induk)
+    // Bab Mandiri, Artikel MDX Mandiri, atau Bab Induk
     let unitLength = 1;
-    if (isParent) {
+    if (item.isParent) {
         const pGid = item.groupId || item.chapterSlug || item.id;
         for (let i = fromIdx + 1; i < structuredList.length; i++) {
             if (structuredList[i].isSubChapter && structuredList[i].groupId === pGid) {
@@ -154,7 +160,7 @@ export function moveHierarchicalItem(structuredList = [], fromIdx, direction) {
     if (direction === -1) {
         // Bergerak ke ATAS
         if (fromIdx === 0) return structuredList;
-        // Cari posisi awal dari bab utama sebelumnya di atas
+        // Cari posisi awal dari bab utama sebelumnya di atas (bukan sub-bab)
         let prevUnitStart = fromIdx - 1;
         while (prevUnitStart > 0 && structuredList[prevUnitStart].isSubChapter) {
             prevUnitStart--;
@@ -196,7 +202,10 @@ export function canMoveHierarchical(structuredList = [], idx, direction) {
     const item = structuredList[idx];
     if (!item) return false;
 
-    if (item.isSubChapter) {
+    // Cek apakah item benar-benar sub-bab yang terikat ke bab induk yang ada di list
+    const hasParentInList = Boolean(item.isSubChapter && item.groupId && structuredList.some(p => p.isParent && (p.groupId === item.groupId || p.chapterSlug === item.groupId || p.id === item.groupId)));
+
+    if (hasParentInList) {
         const targetIdx = idx + direction;
         if (targetIdx < 0 || targetIdx >= structuredList.length) return false;
         const target = structuredList[targetIdx];
@@ -220,6 +229,46 @@ export function canMoveHierarchical(structuredList = [], idx, direction) {
         return idx + unitLength < structuredList.length;
     }
     return false;
+}
+
+/**
+ * Memindahkan item ke nomor urutan tertentu (1-indexed).
+ * Menggeser item di nomor tujuan ke bawahnya.
+ */
+export function moveItemToOrder(list = [], fromIdx, targetOrderNum) {
+    if (!list || !list.length) return list;
+    const targetOrder = parseInt(targetOrderNum, 10);
+    if (isNaN(targetOrder)) return list;
+
+    const clampedTargetOrder = Math.max(1, Math.min(list.length, targetOrder));
+    const targetIdx = clampedTargetOrder - 1;
+    if (targetIdx === fromIdx) return list;
+
+    const item = list[fromIdx];
+    if (!item) return list;
+
+    let unitLength = 1;
+    if (item.isParent) {
+        const pGid = item.groupId || item.chapterSlug || item.id;
+        for (let i = fromIdx + 1; i < list.length; i++) {
+            if (list[i].isSubChapter && list[i].groupId === pGid) {
+                unitLength++;
+            } else {
+                break;
+            }
+        }
+    }
+
+    const copy = [...list];
+    const extracted = copy.splice(fromIdx, unitLength);
+
+    let insertIdx = targetIdx;
+    if (fromIdx < targetIdx) {
+        insertIdx = Math.max(0, targetIdx - (unitLength - 1));
+    }
+
+    copy.splice(insertIdx, 0, ...extracted);
+    return computeChapterNumbers(copy);
 }
 
 /**

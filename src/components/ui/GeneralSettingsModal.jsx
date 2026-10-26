@@ -1,7 +1,7 @@
 import React, { useContext, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AppContext } from '../../contexts/AppContext';
-import { Sun, Moon, Palette, Check, X, Sparkles, SlidersHorizontal, Hash, Minus } from 'lucide-react';
+import { Sun, Moon, Palette, Check, X, Sparkles, SlidersHorizontal, Hash, Minus, Ruler } from 'lucide-react';
 
 const COLOR_OPTIONS = [
   { id: 'green', name: 'Hijau Zamrud', label: 'Default', bgClass: 'bg-emerald-500' },
@@ -22,6 +22,10 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
     setThemeColor,
     arabicNumeralPreference,
     setArabicNumeralPreference,
+    rowDividerThickness,
+    setRowDividerThickness,
+    rowDividerColor,
+    setRowDividerColor,
     settings,
     updateSettings
   } = useContext(AppContext);
@@ -207,30 +211,72 @@ export const GeneralSettingsModal = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          {/* 4. Garis Pembatas Antar-Baris (Hairline Divider) */}
-          <div className="space-y-2">
+          {/* 4. Pengaturan Garis Hairline */}
+          <div className="space-y-2 sm:space-y-3">
             <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Minus className="w-3.5 h-3.5 text-primary" /> Garis Pembatas Antar-Baris
+              <Minus className="w-3.5 h-3.5 text-primary" /> Garis Pemisah Baris (Hairline)
             </label>
-            <label className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border border-border/70 bg-card hover:border-primary/40 transition-colors cursor-pointer group">
-              <div className="space-y-0.5 pr-2">
-                <span className="text-xs sm:text-sm font-semibold text-foreground block group-hover:text-primary transition-colors">
-                  Garis Hairline Antar-Baris
-                </span>
-                <span className="text-[11px] sm:text-xs text-muted-foreground block leading-relaxed">
-                  Tampilkan garis hairline pembatas halus antar baris naskah kitab ala buku bergaris santri.
-                </span>
+
+            {/* Ketebalan */}
+            <div className="space-y-1.5">
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground px-1">Ketebalan</p>
+              <div className="grid grid-cols-3 gap-2 p-1 bg-muted/60 rounded-xl border border-border/60">
+                {[{ val: '1px', label: 'Tipis', sub: '1px' }, { val: '1.5px', label: 'Sedang', sub: '1.5px' }, { val: '2px', label: 'Tebal', sub: '2px' }].map(opt => {
+                  const active = (rowDividerThickness || '1px') === opt.val;
+                  return (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setRowDividerThickness(opt.val)}
+                      className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg text-xs transition-all duration-200 ${
+                        active
+                          ? 'bg-background text-foreground shadow-sm font-semibold border border-border'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                      }`}
+                    >
+                      {/* Pratinjau garis */}
+                      <div className="w-8 mb-1.5" style={{ borderTopStyle: 'solid', borderTopWidth: opt.val, borderTopColor: active ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))' }} />
+                      <span className="font-bold">{opt.label}</span>
+                      <span className="text-[9px] text-muted-foreground">{opt.sub}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <div className="relative inline-flex items-center">
-                <input
-                  type="checkbox"
-                  id="general-toggle-row-divider"
-                  checked={Boolean(settings?.showRowDivider)}
-                  onChange={(e) => updateSettings({ showRowDivider: e.target.checked })}
-                  className="w-4 h-4 sm:w-5 sm:h-5 accent-primary rounded cursor-pointer"
-                />
+            </div>
+
+            {/* Warna */}
+            <div className="space-y-1.5">
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground px-1">Warna</p>
+              <div className="grid grid-cols-3 gap-2 p-1 bg-muted/60 rounded-xl border border-border/60">
+                {[
+                  { val: 'border',     label: 'Default',  desc: 'Netral',  colorStyle: 'hsl(var(--border))' },
+                  { val: 'foreground', label: 'Teks',     desc: 'Abu',     colorStyle: 'hsl(var(--foreground) / 0.4)' },
+                  { val: 'primary',    label: 'Tema',     desc: 'Warna utama', colorStyle: 'hsl(var(--primary) / 0.7)' },
+                ].map(opt => {
+                  const active = (rowDividerColor || 'border') === opt.val;
+                  return (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setRowDividerColor(opt.val)}
+                      className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg text-xs transition-all duration-200 ${
+                        active
+                          ? 'bg-background text-foreground shadow-sm font-semibold border border-border'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                      }`}
+                    >
+                      {/* Pratinjau warna */}
+                      <div className="w-8 mb-1.5" style={{ borderTopStyle: 'solid', borderTopWidth: rowDividerThickness || '1px', borderTopColor: opt.colorStyle }} />
+                      <span className="font-bold">{opt.label}</span>
+                      <span className="text-[9px] text-muted-foreground">{opt.desc}</span>
+                    </button>
+                  );
+                })}
               </div>
-            </label>
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed px-1">
+              Aktifkan garis dari Opsi Lanjutan di sidebar kanan saat membaca kitab.
+            </p>
           </div>
         </div>
 

@@ -14,6 +14,7 @@ const applySettingsToDOM = (settings) => {
   document.documentElement.style.setProperty('--arabic-font-size', `${settings.arabicSize}rem`);
   document.documentElement.style.setProperty('--tooltip-font-size', `${settings.tooltipSize}rem`);
   document.documentElement.style.setProperty('--arabic-line-height', settings.lineHeight);
+  document.documentElement.style.setProperty('--paragraph-spacing', `${settings.paragraphSpacing || 2.25}rem`);
   document.documentElement.style.setProperty('--word-spacing', `${settings.wordSpacing}rem`);
   document.documentElement.style.setProperty('--irab-font-size', `${settings.irabSize}rem`);
   document.documentElement.style.setProperty('--full-translation-size', `${settings.fullTranslationSize || 1.05}rem`);
@@ -183,7 +184,18 @@ export const AppProvider = ({ children }) => {
   const [lastReset, setLastReset] = React.useState(Date.now());
 
   const resetSettings = () => {
-    setSettings(defaultSettings);
+    const freshDefaults = {
+      ...defaultSettings,
+      showRowDivider: false,
+      rowDividerThickness: appConfig.defaultTextSettings?.rowDividerThickness || '1px',
+      rowDividerColor: appConfig.defaultTextSettings?.rowDividerColor || 'border',
+    };
+    setSettings(freshDefaults);
+    try {
+      localStorage.setItem('kutubAppSettings', JSON.stringify(freshDefaults));
+    } catch (e) {
+      console.error(e);
+    }
     setLastReset(Date.now());
   };
 
@@ -191,6 +203,22 @@ export const AppProvider = ({ children }) => {
   const setArabicNumeralPreference = (pref) => {
     updateSettings({ arabicNumeralPreference: pref });
   };
+
+  const showRowDivider = settings.showRowDivider !== undefined 
+    ? Boolean(settings.showRowDivider) 
+    : Boolean(appConfig.defaultTextSettings?.showRowDivider || appConfig.defaultFeatures?.showRowDivider || false);
+
+  const setShowRowDivider = (val) => {
+    updateSettings({ showRowDivider: Boolean(val) });
+  };
+
+  // Ketebalan garis hairline: '1px' | '1.5px' | '2px' (default '1px')
+  const rowDividerThickness = settings.rowDividerThickness || appConfig.defaultTextSettings?.rowDividerThickness || '1px';
+  const setRowDividerThickness = (val) => updateSettings({ rowDividerThickness: val });
+
+  // Warna garis hairline: 'border' | 'foreground' | 'primary' (default 'border')
+  const rowDividerColor = settings.rowDividerColor || appConfig.defaultTextSettings?.rowDividerColor || 'border';
+  const setRowDividerColor = (val) => updateSettings({ rowDividerColor: val });
 
   const value = {
     theme,
@@ -200,6 +228,12 @@ export const AppProvider = ({ children }) => {
     setThemeColor,
     arabicNumeralPreference,
     setArabicNumeralPreference,
+    showRowDivider,
+    setShowRowDivider,
+    rowDividerThickness,
+    setRowDividerThickness,
+    rowDividerColor,
+    setRowDividerColor,
     completedLessons: completedLessonsData,
     toggleLessonComplete,
     isLessonCompleted,
