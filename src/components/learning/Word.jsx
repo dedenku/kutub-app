@@ -700,9 +700,23 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
 
   const hasPegonText = Boolean(activePegonText);
   const allowLatinFallback = settings.pegonFallbackToLatin !== undefined ? settings.pegonFallbackToLatin : true;
-  // Jika memilih Pegon tapi teks Pegon kosong, cek opsi fallback ke Terjemahan Latin
-  const shouldShowPegon = (isTranslationVisible && isPegonLang && hasPegonText) || (isPegonVisible && hasPegonText);
-  const shouldShowTranslation = (isTranslationVisible && (!isPegonLang || (!hasPegonText && allowLatinFallback))) && Boolean(wordData.terjemahan);
+
+  // Logika Eksklusif: Terjemahan Latin dan Terjemahan Pegon tidak boleh aktif bersamaan / bertumpuk
+  let shouldShowPegon = false;
+  let shouldShowTranslation = false;
+
+  if (isPegonLang) {
+    // Mode Pegon aktif:
+    if ((isTranslationVisible || isPegonVisible) && hasPegonText) {
+      shouldShowPegon = true;
+    } else if ((isTranslationVisible || isPegonVisible) && !hasPegonText && allowLatinFallback && Boolean(wordData.terjemahan)) {
+      shouldShowTranslation = true;
+    }
+  } else {
+    // Mode Latin (Indonesia): Pegon tidak boleh tampil, hanya Latin yang tampil
+    shouldShowPegon = false;
+    shouldShowTranslation = Boolean(isTranslationVisible && wordData.terjemahan);
+  }
 
   const wordRef = useRef(null);
     const translationDisplayMode = settings.translationDisplayMode || appConfig.defaultTextSettings?.translationDisplayMode || 'inline';

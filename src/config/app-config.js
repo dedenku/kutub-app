@@ -165,7 +165,7 @@ export const rawDefaultConfig = {
     defaultFeatures: {
         isHarakatMode: true,           // true = Harakat standar menyala sejak awal.
         isTranslationMode: false,      // true = Mode Terjemah Per Kata otomatis menyala di awal.
-        translationLang: 'Indonesia',  // Bahasa Terjemahan Per Kata default: 'indonesia', 'pegon_id', 'pegon_su', atau 'pegon_jv'.
+        translationLang: 'indonesia',  // Bahasa Terjemahan Per Kata default: 'indonesia', 'pegon_id', 'pegon_su', atau 'pegon_jv'.
         showAllTranslations: false,    // true = Semua terjemahan per-kata terbuka sekaligus sejak awal.
         showAllHarakat: false,         // true = Semua harakat Tasykil terbuka sekaligus sejak awal.
         isFocusMode: false,            // true = Mode Fokus layar penuh (tanpa bilah menu & toolbar).

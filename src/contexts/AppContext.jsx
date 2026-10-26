@@ -184,18 +184,21 @@ export const AppProvider = ({ children }) => {
   const [lastReset, setLastReset] = React.useState(Date.now());
 
   const resetSettings = () => {
-    const freshDefaults = {
-      ...defaultSettings,
-      showRowDivider: false,
-      rowDividerThickness: appConfig.defaultTextSettings?.rowDividerThickness || '1px',
-      rowDividerColor: appConfig.defaultTextSettings?.rowDividerColor || 'border',
-    };
-    setSettings(freshDefaults);
-    try {
-      localStorage.setItem('kutubAppSettings', JSON.stringify(freshDefaults));
-    } catch (e) {
-      console.error(e);
-    }
+    setSettings(prev => {
+      const updated = {
+        ...defaultSettings,
+        showRowDivider: false,
+        // Pertahankan styling tampilan garis pembatas (ketebalan & warna) dari Pengaturan Umum
+        rowDividerThickness: prev.rowDividerThickness || appConfig.defaultTextSettings?.rowDividerThickness || '1px',
+        rowDividerColor: prev.rowDividerColor || appConfig.defaultTextSettings?.rowDividerColor || 'border',
+      };
+      try {
+        localStorage.setItem('kutubAppSettings', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
     setLastReset(Date.now());
   };
 
