@@ -94,26 +94,6 @@ const LearningToolbar = ({
     };
   }, [lessonData]);
 
-  // Fallback translation lang if selected not available
-  useEffect(() => {
-    if (!lessonData?.textData) return;
-    const currentLang = settings.translationLang || 'indonesia';
-
-    if (!translationAvailability[currentLang]) {
-      let fallbackLang = 'indonesia';
-      if (translationAvailability.indonesia) fallbackLang = 'indonesia';
-      else if (translationAvailability.pegon_id) fallbackLang = 'pegon_id';
-      else if (translationAvailability.pegon_su) fallbackLang = 'pegon_su';
-      else if (translationAvailability.pegon_jv) fallbackLang = 'pegon_jv';
-
-      const isPegon = fallbackLang.startsWith('pegon_');
-      updateSettings({
-        translationLang: fallbackLang,
-        isPegonMode: isPegon ? settings.isTranslationMode : false
-      });
-    }
-  }, [lessonData, translationAvailability, settings.translationLang]);
-
   // Font size stepper helpers (independen untuk Mode Arab & Mode Terjemahan Lengkap)
   const arabicSize = settings.arabicSize || (appConfig.defaultTextSettings?.arabicSize || 1.35);
   const fullTranslationSize = settings.fullTranslationSize || (appConfig.defaultTextSettings?.fullTranslationSize || 1.05);
@@ -492,7 +472,6 @@ const LearningToolbar = ({
                   <button
                     key={lang.id}
                     type="button"
-                    disabled={!isAvailable}
                     onClick={() => {
                       const isPegon = lang.id.startsWith('pegon_');
                       updateSettings({
@@ -501,11 +480,11 @@ const LearningToolbar = ({
                         showAllPegon: isPegon ? settings.showAllTranslations : false
                       });
                     }}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 ${isSelected
+                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 cursor-pointer ${isSelected
                         ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
                         : isAvailable
                           ? 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium'
-                          : 'bg-muted/30 border-border/30 text-muted-foreground/40 cursor-not-allowed'
+                          : 'bg-muted/20 border-border/40 text-muted-foreground/60 hover:bg-muted/30 font-medium'
                       }`}
                   >
                     <span className="truncate">{lang.name}</span>

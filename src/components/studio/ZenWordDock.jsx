@@ -142,7 +142,7 @@ const ZenWordDock = ({
         prevIsSavingRef.current = isSaving;
     }, [isSaving]);
 
-    // Keyboard shortcuts in fullscreen: Escape to exit, Ctrl+S to save, Ctrl/Alt+Arrow to navigate
+    // Keyboard shortcuts in fullscreen: Escape to exit, Ctrl+S to save, Alt+ArrowLeft/Right to navigate words, Alt+ArrowUp/Down to switch translation fields
     useEffect(() => {
         if (!isFullscreen) return;
         const handler = (e) => {
@@ -161,6 +161,34 @@ const ZenWordDock = ({
             if ((e.altKey) && e.key === 'ArrowRight') {
                 e.preventDefault();
                 onNavigatePrev?.();
+            }
+            if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                e.preventDefault();
+                setZenTab('makna');
+                const TRANSLATION_FIELDS = ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'];
+                setActiveFocusedField(prevField => {
+                    const currentIdx = TRANSLATION_FIELDS.indexOf(prevField);
+                    const validIdx = currentIdx === -1 ? 0 : currentIdx;
+                    const nextIdx = e.key === 'ArrowDown'
+                        ? (validIdx + 1) % TRANSLATION_FIELDS.length
+                        : (validIdx - 1 + TRANSLATION_FIELDS.length) % TRANSLATION_FIELDS.length;
+                    const nextField = TRANSLATION_FIELDS[nextIdx];
+
+                    requestAnimationFrame(() => {
+                        const el = inputRefs[nextField]?.current;
+                        if (el) {
+                            el.focus();
+                            try {
+                                const len = el.value.length;
+                                el.setSelectionRange(len, len);
+                            } catch (err) {
+                                // ignore
+                            }
+                        }
+                    });
+
+                    return nextField;
+                });
             }
         };
         window.addEventListener('keydown', handler);
@@ -315,6 +343,7 @@ const ZenWordDock = ({
             ? (typeof word?.terjemahan === 'object' ? (word?.terjemahan?.indonesia || '') : (word?.terjemahan || ''))
             : (word?.[field] || ''));
 
+        const isPegon = field.startsWith('pegon_');
         let newText = '';
         let newCursorPos = 0;
 
@@ -325,15 +354,15 @@ const ZenWordDock = ({
             const before = currentVal.substring(0, start);
             const after = currentVal.substring(end);
 
-            // Cek kebutuhan spasi pintar agar tidak berhimpitan
-            const needLeadingSpace = before.length > 0 && !/\s$/.test(before);
-            const needTrailingSpace = after.length > 0 && !/^\s/.test(after);
+            // Spasi otomatis dinonaktifkan pada Pegon agar harakat dan huruf khusus tidak terpisah spasi
+            const needLeadingSpace = !isPegon && before.length > 0 && !/\s$/.test(before);
+            const needTrailingSpace = !isPegon && after.length > 0 && !/^\s/.test(after);
 
             const insertText = (needLeadingSpace ? ' ' : '') + token + (needTrailingSpace ? ' ' : '');
             newText = before + insertText + after;
             newCursorPos = start + insertText.length;
         } else {
-            const needSpace = currentVal.length > 0 && !/\s$/.test(currentVal);
+            const needSpace = !isPegon && currentVal.length > 0 && !/\s$/.test(currentVal);
             newText = currentVal + (needSpace ? ' ' : '') + token;
             newCursorPos = newText.length;
         }
@@ -640,6 +669,7 @@ const ZenWordDock = ({
                 <div className="text-[11px] text-muted-foreground hidden sm:flex items-center gap-2">
                     <span>Input aktif:</span>
                     <span className="font-bold text-foreground font-mono bg-muted px-2 py-0.5 rounded-lg border border-border">{activeFocusedField}</span>
+                    <span className="text-[10px] text-muted-foreground/80 font-mono bg-muted/60 px-1.5 py-0.5 rounded border border-border/50" title="Pindah kolom input terjemahan aktif">Alt+↑ / Alt+↓</span>
                 </div>
             </div>
 

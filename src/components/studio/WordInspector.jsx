@@ -537,6 +537,7 @@ const WordInspector = ({
             ? (typeof word?.terjemahan === 'object' ? (word?.terjemahan?.indonesia || '') : (word?.terjemahan || ''))
             : (word?.[field] || ''));
 
+        const isPegon = field.startsWith('pegon_');
         let newText = '';
         let newCursorPos = 0;
 
@@ -547,14 +548,15 @@ const WordInspector = ({
             const before = currentVal.substring(0, start);
             const after = currentVal.substring(end);
 
-            const needLeadingSpace = before.length > 0 && !/\s$/.test(before);
-            const needTrailingSpace = after.length > 0 && !/^\s/.test(after);
+            // Spasi otomatis dinonaktifkan pada Pegon agar harakat dan huruf khusus tidak terpisah spasi
+            const needLeadingSpace = !isPegon && before.length > 0 && !/\s$/.test(before);
+            const needTrailingSpace = !isPegon && after.length > 0 && !/^\s/.test(after);
 
             const insertText = (needLeadingSpace ? ' ' : '') + token + (needTrailingSpace ? ' ' : '');
             newText = before + insertText + after;
             newCursorPos = start + insertText.length;
         } else {
-            const needSpace = currentVal.length > 0 && !/\s$/.test(currentVal);
+            const needSpace = !isPegon && currentVal.length > 0 && !/\s$/.test(currentVal);
             newText = currentVal + (needSpace ? ' ' : '') + token;
             newCursorPos = newText.length;
         }
