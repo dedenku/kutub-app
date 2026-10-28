@@ -1,13 +1,13 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { 
-    Info, 
-    Lightbulb, 
-    Sparkles, 
-    BookMarked, 
-    Scale, 
-    AlertTriangle 
+import {
+    Info,
+    Lightbulb,
+    Sparkles,
+    BookMarked,
+    Scale,
+    AlertTriangle
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { arabicRatio, extractNodeText } from '../../utils/arabic';
@@ -84,47 +84,47 @@ function detectCalloutType(rawText = '') {
 
 const createMarkdownComponents = () => ({
     h1: ({ node, className, ...props }) => (
-        <h1 
+        <h1
             dir="auto"
             className={cn(
                 "font-bold text-primary mt-6 mb-3 pb-2 border-b border-border/60 first:mt-0 font-sans tracking-tight",
                 className
             )}
             style={{ fontSize: 'calc(var(--full-translation-size, 1.05rem) * 1.55)', lineHeight: '1.4' }}
-            {...props} 
+            {...props}
         />
     ),
     h2: ({ node, className, ...props }) => (
-        <h2 
+        <h2
             dir="auto"
             className={cn(
                 "font-bold text-foreground mt-5 mb-2.5 font-sans tracking-tight",
                 className
             )}
             style={{ fontSize: 'calc(var(--full-translation-size, 1.05rem) * 1.32)', lineHeight: '1.4' }}
-            {...props} 
+            {...props}
         />
     ),
     h3: ({ node, className, ...props }) => (
-        <h3 
+        <h3
             dir="auto"
             className={cn(
                 "font-semibold text-primary/90 mt-4 mb-2 font-sans",
                 className
             )}
             style={{ fontSize: 'calc(var(--full-translation-size, 1.05rem) * 1.15)', lineHeight: '1.4' }}
-            {...props} 
+            {...props}
         />
     ),
     p: ({ node, className, ...props }) => (
-        <p 
+        <p
             dir="auto"
             className={cn(
                 "leading-relaxed text-foreground/90 mb-4 font-sans tracking-normal transition-all duration-200",
                 className
             )}
-            style={{ fontSize: 'var(--full-translation-size, 1.05rem)', lineHeight: '1.85' }} 
-            {...props} 
+            style={{ fontSize: 'var(--full-translation-size, 1.05rem)', lineHeight: '1.85' }}
+            {...props}
         />
     ),
     blockquote: ({ node, className, children, ...props }) => {
@@ -136,7 +136,7 @@ const createMarkdownComponents = () => ({
             const Icon = config.icon;
 
             return (
-                <div 
+                <div
                     dir="auto"
                     className={cn(
                         "my-5 p-4 sm:p-5 rounded-2xl border transition-all duration-200 shadow-2xs space-y-2 not-prose",
@@ -162,7 +162,7 @@ const createMarkdownComponents = () => ({
         const isArabic = arabicRatio(rawText) > 0.4;
 
         return (
-            <blockquote 
+            <blockquote
                 dir={isArabic ? 'rtl' : 'auto'}
                 className={cn(
                     "my-4 p-4 rounded-xl border-s-4 transition-colors",
@@ -179,41 +179,41 @@ const createMarkdownComponents = () => ({
         );
     },
     ul: ({ node, className, ...props }) => (
-        <ul 
+        <ul
             dir="auto"
             className={cn(
                 "list-disc ps-6 mb-4 space-y-2 text-foreground/90 font-sans",
                 className
             )}
-            style={{ fontSize: 'var(--full-translation-size, 1.05rem)', lineHeight: '1.75' }} 
-            {...props} 
+            style={{ fontSize: 'var(--full-translation-size, 1.05rem)', lineHeight: '1.75' }}
+            {...props}
         />
     ),
     ol: ({ node, className, ...props }) => (
-        <ol 
+        <ol
             dir="auto"
             className={cn(
                 "list-decimal ps-6 mb-4 space-y-2 text-foreground/90 font-sans",
                 className
             )}
-            style={{ fontSize: 'var(--full-translation-size, 1.05rem)', lineHeight: '1.75' }} 
-            {...props} 
+            style={{ fontSize: 'var(--full-translation-size, 1.05rem)', lineHeight: '1.75' }}
+            {...props}
         />
     ),
     li: ({ node, className, ...props }) => (
-        <li 
+        <li
             dir="auto"
-            className={cn("leading-relaxed", className)} 
-            {...props} 
+            className={cn("leading-relaxed", className)}
+            {...props}
         />
     ),
     table: ({ node, className, ...props }) => (
         <div className="overflow-x-auto my-6 rounded-xl border border-border shadow-xs not-prose">
-            <table 
+            <table
                 dir="auto"
-                className={cn("w-full text-left border-collapse font-sans", className)} 
-                style={{ fontSize: 'calc(var(--full-translation-size, 1.05rem) * 0.9)' }} 
-                {...props} 
+                className={cn("w-full text-left border-collapse font-sans", className)}
+                style={{ fontSize: 'calc(var(--full-translation-size, 1.05rem) * 0.9)' }}
+                {...props}
             />
         </div>
     ),
@@ -328,9 +328,9 @@ const FullTranslation = ({ text, isVisible = true, variant = 'card' }) => {
                     return <LiveComp key={seg.key || idx} {...seg.props} />;
                 }
                 return (
-                    <ReactMarkdown 
-                        key={idx} 
-                        remarkPlugins={[remarkGfm]} 
+                    <ReactMarkdown
+                        key={idx}
+                        remarkPlugins={[remarkGfm]}
                         components={defaultMarkdownComponents}
                     >
                         {seg.content}
@@ -350,7 +350,7 @@ const FullTranslation = ({ text, isVisible = true, variant = 'card' }) => {
 
     return (
         <div className="w-full max-w-4xl mx-auto my-4 animate-in fade-in duration-300">
-            <div className="p-6 sm:p-8 rounded-2xl bg-card border border-primary/20 shadow-xs relative overflow-hidden">
+            <div className="p-6 sm:p-8 rounded-2xl bg-card relative overflow-hidden">
                 {content}
             </div>
         </div>
