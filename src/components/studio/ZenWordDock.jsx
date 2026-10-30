@@ -27,7 +27,7 @@ import {
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
-import paletSimbolLogatData from '../../data/palet-simbol-logat.json';
+import unifiedLogatData from '../../data/rumus-logat-unified.json';
 
 const FLAG_CONFIG = {
     review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
@@ -169,7 +169,7 @@ const ZenWordDock = ({
                 setActiveFocusedField(prevField => {
                     const currentIdx = TRANSLATION_FIELDS.indexOf(prevField);
                     const validIdx = currentIdx === -1 ? 0 : currentIdx;
-                    const nextIdx = e.key === 'ArrowDown'
+                    const nextIdx = e.key === 'ArrowUp'
                         ? (validIdx + 1) % TRANSLATION_FIELDS.length
                         : (validIdx - 1 + TRANSLATION_FIELDS.length) % TRANSLATION_FIELDS.length;
                     const nextField = TRANSLATION_FIELDS[nextIdx];
@@ -189,6 +189,7 @@ const ZenWordDock = ({
 
                     return nextField;
                 });
+
             }
         };
         window.addEventListener('keydown', handler);
@@ -330,7 +331,7 @@ const ZenWordDock = ({
         : (word.simbol_logat || word.simbolLogat || '');
 
     const parsedLogatList = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
-    const logatGroups = paletSimbolLogatData?.groups || [];
+    const logatGroups = unifiedLogatData?.paletteGroups || unifiedLogatData?.groups || [];
 
     // Helper sisip token atau kurung siku tepat setelah kursor teks aktif
     const handleInsertTokenAtCursor = (targetField, token) => {
