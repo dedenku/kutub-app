@@ -50,14 +50,6 @@ export const QUICK_INSERT_CONFIG = {
             { label: '[atas]', token: '[atas]', desc: '\'Ala' },
             { label: '[seperti]', token: '[seperti]', desc: 'Kaf' },
             { label: '[...]', token: '[...]', desc: 'Kurung Siku' },
-            { label: '{ف}', token: '{ف}', desc: 'Faedah' },
-            { label: '{م}', token: '{م}', desc: 'Mubtada' },
-            { label: '{خ}', token: '{خ}', desc: 'Khabar' },
-            { label: '{ح}', token: '{ح}', desc: 'Hal' },
-            { label: '{مص}', token: '{مص}', desc: 'Mashdar' },
-            { label: '(مر)', token: '(مر)', desc: 'Marji\'' },
-            { label: 'أَيْ', token: 'أَيْ', desc: 'Ay' },
-            { label: 'وَهُوَ', token: 'وَهُوَ', desc: 'Wahuwa' }
         ]
     },
     pegon_su: {
@@ -66,31 +58,15 @@ export const QUICK_INSERT_CONFIG = {
         badge: '🌾 Pegon Sunda',
         description: 'Gandul Pesantren Sunda (Jabar)',
         items: [
-            { label: '[ari]', token: '[ari]', desc: 'Mubtada' },
-            { label: '[eta]', token: '[eta]', desc: 'Khabar' },
-            { label: '[dina]', token: '[dina]', desc: 'Fi / Dzorof' },
-            { label: '[kalawan]', token: '[kalawan]', desc: 'Bi' },
-            { label: '[kalian]', token: '[kalian]', desc: 'Bi / Ma\'a' },
-            { label: '[saking]', token: '[saking]', desc: 'Min' },
-            { label: '[ti]', token: '[ti]', desc: 'Min' },
-            { label: '[mangka]', token: '[mangka]', desc: 'Fa' },
-            { label: '[bari]', token: '[bari]', desc: 'Hal' },
-            { label: '[halna]', token: '[halna]', desc: 'Hal' },
-            { label: '[karana]', token: '[karana]', desc: 'Li / Sabab' },
-            { label: '[kana]', token: '[kana]', desc: 'Ila / Maf\'ul' },
-            { label: '[tina]', token: '[tina]', desc: '\'An' },
-            { label: '[tinangtu]', token: '[tinangtu]', desc: 'Lazim' },
-            { label: '[supaya]', token: '[supaya]', desc: 'Kay' },
-            { label: '[sakira-kira]', token: '[sakira-kira]', desc: 'Kadar' },
-            { label: '[...]', token: '[...]', desc: 'Kurung Siku' },
-            { label: '{ف}', token: '{ف}', desc: 'Faedah' },
-            { label: '{م}', token: '{م}', desc: 'Mubtada' },
-            { label: '{خ}', token: '{خ}', desc: 'Khabar' },
-            { label: '{ح}', token: '{ح}', desc: 'Hal' },
-            { label: '{مص}', token: '{مص}', desc: 'Mashdar' },
-            { label: '(مر)', token: '(مر)', desc: 'Marji\'' },
-            { label: 'أَيْ', token: 'أَيْ', desc: 'Ay' },
-            { label: 'وَهُوَ', token: 'وَهُوَ', desc: 'Wahuwa' }
+            { label: '[ࣤ]', token: '[e]', desc: 'e' },
+            { label: '[ڠ]', token: '[ng]', desc: 'ng' },
+            { label: '[چ]', token: '[c]', desc: 'c' },
+            { label: '[ࢴ]', token: '[g]', desc: 'g' },
+            { label: '[ۑ]', token: '[ny]', desc: 'ny' },
+            { label: '[ٰ]', token: '[aa]', desc: 'aa' },
+            { label: '{ف}', token: '{ف}', desc: 'fail' },
+            { label: '{مف}', token: '{مف}', desc: 'maf`ul' },
+            { label: 'أَيْ', token: 'أَيْ', desc: 'Ay' }
         ]
     },
     pegon_jv: {
@@ -99,30 +75,15 @@ export const QUICK_INSERT_CONFIG = {
         badge: '🌾 Pegon Jawa',
         description: 'Gandul Pesantren Jawa Tradisional',
         items: [
-            { label: '[utawi]', token: '[utawi]', desc: 'Mubtada' },
-            { label: '[iku]', token: '[iku]', desc: 'Khabar' },
-            { label: '[ing dalem]', token: '[ing dalem]', desc: 'Fi / Dzorof' },
-            { label: '[kalawan]', token: '[kalawan]', desc: 'Bi' },
-            { label: '[saking]', token: '[saking]', desc: 'Min' },
-            { label: '[mangka]', token: '[mangka]', desc: 'Fa' },
-            { label: '[halé]', token: '[halé]', desc: 'Hal' },
-            { label: '[halna]', token: '[halna]', desc: 'Hal' },
-            { label: '[kerana]', token: '[kerana]', desc: 'Li / Sabab' },
-            { label: '[marang]', token: '[marang]', desc: 'Ila' },
-            { label: '[ing]', token: '[ing]', desc: 'Maf\'ul' },
-            { label: '[sarta]', token: '[sarta]', desc: 'Ma\'a' },
-            { label: '[kaya]', token: '[kaya]', desc: 'Kaf' },
-            { label: '[anapun]', token: '[anapun]', desc: 'Amma' },
-            { label: '[kelawan]', token: '[kelawan]', desc: 'Bi' },
-            { label: '[...]', token: '[...]', desc: 'Kurung Siku' },
-            { label: '{ف}', token: '{ف}', desc: 'Faedah' },
-            { label: '{م}', token: '{م}', desc: 'Mubtada' },
-            { label: '{خ}', token: '{خ}', desc: 'Khabar' },
-            { label: '{ح}', token: '{ح}', desc: 'Hal' },
-            { label: '{مص}', token: '{مص}', desc: 'Mashdar' },
-            { label: '(مر)', token: '(مر)', desc: 'Marji\'' },
-            { label: 'أَيْ', token: 'أَيْ', desc: 'Ay' },
-            { label: 'وَهُوَ', token: 'وَهُوَ', desc: 'Wahuwa' }
+            { label: '[ࣤ]', token: '[e]', desc: 'e' },
+            { label: '[ڠ]', token: '[ng]', desc: 'ng' },
+            { label: '[چ]', token: '[c]', desc: 'c' },
+            { label: '[ࢴ]', token: '[g]', desc: 'g' },
+            { label: '[ۑ]', token: '[ny]', desc: 'ny' },
+            { label: '[ٰ]', token: '[aa]', desc: 'aa' },
+            { label: '{ف}', token: '{ف}', desc: 'fail' },
+            { label: '{مف}', token: '{مف}', desc: 'maf`ul' },
+            { label: 'أَيْ', token: 'أَيْ', desc: 'Ay' }
         ]
     }
 };
@@ -137,9 +98,9 @@ const QuickInsertHelper = ({
     const normalizedMode = ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(activeMode)
         ? activeMode
         : activeMode === 'su' ? 'pegon_su'
-        : activeMode === 'jv' ? 'pegon_jv'
-        : activeMode === 'id' ? 'pegon_id'
-        : 'pegon_id';
+            : activeMode === 'jv' ? 'pegon_jv'
+                : activeMode === 'id' ? 'pegon_id'
+                    : 'pegon_id';
 
     const [selectedTab, setSelectedTab] = useState(normalizedMode);
 
@@ -168,11 +129,10 @@ const QuickInsertHelper = ({
                                 key={cfg.id}
                                 type="button"
                                 onClick={() => setSelectedTab(cfg.id)}
-                                className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
-                                    isCurrent
-                                        ? 'bg-card text-foreground shadow-2xs border border-border/60'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
+                                className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${isCurrent
+                                    ? 'bg-card text-foreground shadow-2xs border border-border/60'
+                                    : 'text-muted-foreground hover:text-foreground'
+                                    }`}
                                 title={cfg.description}
                             >
                                 {cfg.badge}
