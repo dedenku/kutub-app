@@ -1,7 +1,46 @@
 // Pemetaan Simbol Logat Pesantren (Kutub App) ke Pilihan Kedudukan I'rab Otomatis
 // Mendukung pemetaan berbasis posisi spesifik (position:symbol) dan fallback simbol umum
 
+// Tabel konversi shorthand <-> kanonik (untuk kompatibilitas format inline {simbol:posisi})
+const POS_SHORTHAND = {
+    'tr': 'top-right',
+    'br': 'bottom-right',
+    'tl': 'top-left',
+    'bl': 'bottom-left',
+    'top': 'top',
+    'bottom': 'bottom',
+    'fawqaha': 'top-right',
+    'tahtaha': 'bottom-right',
+    'hidzaaha': 'top-right'
+};
+
+export function normalizePositionShorthand(pos) {
+    if (!pos) return 'top-right';
+    const lower = String(pos).toLowerCase().trim();
+    return POS_SHORTHAND[lower] || lower;
+}
+
 export const POSITIONAL_LOGAT_MAP = {
+    // Posisi Bawah / Kanan-Bawah: ج = Majrur bi Harf
+    'bottom-right:ج': {
+        kedudukanId: 'majrur_bil_harf',
+        jenisId: 'isim_murab',
+        statusId: 'jar',
+        label: 'Majrur bil Harf (Majrur)'
+    },
+    'br:ج': {
+        kedudukanId: 'majrur_bil_harf',
+        jenisId: 'isim_murab',
+        statusId: 'jar',
+        label: 'Majrur bil Harf (Majrur)'
+    },
+    'bottom:ج': {
+        kedudukanId: 'majrur_bil_harf',
+        jenisId: 'isim_murab',
+        statusId: 'jar',
+        label: 'Majrur bil Harf (Majrur)'
+    },
+
     // Posisi Bawah (bawah/kiri-bawah/kanan-bawah): M = Muta'alliq
     'bottom:M': {
         kedudukanId: 'majrur_bil_harf',
@@ -208,6 +247,12 @@ export const LOGAT_TO_ERAB_MAP = {
         statusId: 'jar',
         label: 'Majrur bil Harf (Majrur)'
     },
+    'ج': {
+        kedudukanId: 'majrur_bil_harf',
+        jenisId: 'isim_murab',
+        statusId: 'jar',
+        label: 'Majrur bil Harf (Majrur)'
+    },
     'جر': {
         kedudukanId: 'majrur_bil_harf',
         jenisId: 'isim_murab',
@@ -285,7 +330,7 @@ export const LOGAT_TO_ERAB_MAP = {
 };
 
 /**
- * Parsing struktur simbol logat (bisa format array objek, atau teks CSV seperti "top-right:U., bottom:M")
+ * Parsing struktur simbol logat (bisa format array objek, atau teks CSV seperti "top-right:U., bottom:M", atau shorthand "br:ج")
  */
 export function parseLogatTokens(rawSimbolLogat) {
     if (!rawSimbolLogat) return [];
@@ -293,11 +338,20 @@ export function parseLogatTokens(rawSimbolLogat) {
         return rawSimbolLogat.map(item => {
             if (typeof item === 'string') {
                 const parts = item.split(':');
-                return parts.length > 1 
-                    ? { position: parts[0].trim(), symbol: parts.slice(1).join(':').trim() }
-                    : { position: '', symbol: item.trim() };
+                if (parts.length > 1) {
+                    const rawPos = parts[0].trim();
+                    const canonical = normalizePositionShorthand(rawPos);
+                    return { position: canonical, shorthand: rawPos, symbol: parts.slice(1).join(':').trim() };
+                }
+                return { position: '', symbol: item.trim() };
             }
-            return { position: item?.position || '', symbol: item?.symbol || '' };
+            const rawPos = item?.position || '';
+            const canonical = normalizePositionShorthand(rawPos);
+            return {
+                position: canonical,
+                shorthand: item?.shorthand || rawPos,
+                symbol: item?.symbol || ''
+            };
         }).filter(e => e.symbol);
     }
     const str = String(rawSimbolLogat).trim();
@@ -306,7 +360,13 @@ export function parseLogatTokens(rawSimbolLogat) {
     for (const item of items) {
         const parts = item.split(':');
         if (parts.length >= 2) {
-            parsed.push({ position: parts[0].trim(), symbol: parts.slice(1).join(':').trim() });
+            const rawPos = parts[0].trim();
+            const canonical = normalizePositionShorthand(rawPos);
+            parsed.push({
+                position: canonical,
+                shorthand: rawPos,
+                symbol: parts.slice(1).join(':').trim()
+            });
         } else {
             parsed.push({ position: '', symbol: item });
         }
@@ -326,17 +386,24 @@ export function getSuggestionFromLogat(rawSimbolLogat) {
     for (const token of tokens) {
         const cleanSymbol = (token.symbol || '').replace(/^\[|\]$/g, '').trim();
 
-        // 1. Cek kecocokan berbasis posisi spesifik jika tersedia
-        if (token.position) {
-            const posKey = `${token.position}:${token.symbol}`;
-            const cleanPosKey = `${token.position}:${cleanSymbol}`;
-            const matchedPos = POSITIONAL_LOGAT_MAP[posKey] || POSITIONAL_LOGAT_MAP[cleanPosKey];
-            if (matchedPos) {
-                return {
-                    simbol: token.symbol,
-                    position: token.position,
-                    ...matchedPos
-                };
+        // 1. Cek kecocokan berbasis posisi spesifik jika tersedia (coba kanonik dan shorthand)
+        if (token.position || token.shorthand) {
+            const keysToTry = [
+                `${token.position}:${token.symbol}`,
+                `${token.position}:${cleanSymbol}`,
+                token.shorthand ? `${token.shorthand}:${token.symbol}` : null,
+                token.shorthand ? `${token.shorthand}:${cleanSymbol}` : null,
+            ].filter(Boolean);
+
+            for (const key of keysToTry) {
+                const matchedPos = POSITIONAL_LOGAT_MAP[key];
+                if (matchedPos) {
+                    return {
+                        simbol: token.symbol,
+                        position: token.position,
+                        ...matchedPos
+                    };
+                }
             }
         }
 
@@ -353,3 +420,121 @@ export function getSuggestionFromLogat(rawSimbolLogat) {
 
     return null;
 }
+
+/**
+ * Pemetaan ID Kedudukan I'rab -> simbol logat & posisi yang direkomendasikan
+ * Sesuai spesifikasi tabel di docs/plans/sinkronisasi-logat-dan-irab.md
+ */
+export const ERAB_TO_LOGAT_MAP = {
+    // Marfu'at
+    'mubtada':           { symbol: 'م',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'khabar':            { symbol: 'خ',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'fail':              { symbol: 'ف',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'naibul_fail':       { symbol: 'نف',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'ismu_kana':         { symbol: 'فا',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'khabaru_inna':      { symbol: 'خإ',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'khabar_inna':       { symbol: 'خإ',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+
+    // Manshubat
+    'maful_bih':         { symbol: 'مف',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'maful_muthlaq':     { symbol: 'مط',     position: 'top-right',    shorthand: 'tr', irabStatus: 'nashab' },
+    'maful_fih_zhaman':  { symbol: 'زم',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'zharf_zaman':       { symbol: 'زم',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'maful_fih_makan':   { symbol: 'مك',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'zharf_makan':       { symbol: 'مك',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'hal':               { symbol: 'ح',      position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'tamyiz':            { symbol: 'تم',     position: 'top-right',    shorthand: 'tr', irabStatus: 'nashab' },
+    'ismu_inna':         { symbol: 'فإ',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'khabaru_kana':      { symbol: 'خا',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'khabar_kana':       { symbol: 'خا',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'maful_liahlih':     { symbol: 'مل',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+
+    // Majrurat
+    'mudhaf_ilaih':      { symbol: 'مض',     position: 'bottom-right', shorthand: 'br', irabStatus: 'jar' },
+    'majrur_bil_harf':   { symbol: 'ج',      position: 'bottom-right', shorthand: 'br', irabStatus: 'jar' },
+
+    // Tawabi'
+    'tabi_marfu_naat':   { symbol: 'ن',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'tabi_manshub_naat': { symbol: 'ن',      position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'tabi_majrur_naat':  { symbol: 'ن',      position: 'bottom-right', shorthand: 'br', irabStatus: 'jar' },
+    'naat':              { symbol: 'ن',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'tabi_marfu_athaf':  { symbol: 'ع',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'tabi_manshub_athaf':{ symbol: 'ع',      position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'tabi_majrur_athaf': { symbol: 'ع',      position: 'bottom-right', shorthand: 'br', irabStatus: 'jar' },
+    'athaf':             { symbol: 'ع',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'tabi_marfu_taukid': { symbol: 'كد',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'taukid':            { symbol: 'كد',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'tabi_marfu_badal':  { symbol: 'بد',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'tabi_manshub_badal':{ symbol: 'بد',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'tabi_majrur_badal': { symbol: 'بد',     position: 'bottom-right', shorthand: 'br', irabStatus: 'jar' },
+    'badal':             { symbol: 'بد',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+
+    // Fi'il Mudhari'
+    'mudhari_tajarrud':  { symbol: 'مض',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'mudhari_manshub':   { symbol: 'مض',     position: 'top-right',    shorthand: 'tr', irabStatus: 'nashab' },
+    'mudhari_majzum':    { symbol: 'مض',     position: 'top-right',    shorthand: 'tr', irabStatus: 'jazm' },
+
+    // Mustatsna & Munada
+    'mustatsna':         { symbol: 'مس',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'munada':            { symbol: 'من',     position: 'top-right',    shorthand: 'tr', irabStatus: 'nashab' },
+};
+
+/**
+ * Ekstrak taksonomi gramatikal dari data i'rab (pilihan wizard).
+ * @param {Object} erabData - Objek pilihan i'rab dari wizard
+ * @returns {{ grammar_type: string, irab_status: string, irab_role: string }}
+ */
+export function extractGrammarTaxonomy(erabData) {
+    if (!erabData) return { grammar_type: '', irab_status: '', irab_role: '' };
+
+    const pilihan = erabData.pilihan ||
+        (Array.isArray(erabData.wujuh) ? erabData.wujuh[erabData.activeWajhIndex || 0]?.pilihan : null) ||
+        erabData;
+
+    const jenis = pilihan?.jenis || erabData.jenis || '';
+    const status = pilihan?.status || erabData.status || erabData.statusId || '';
+    const kedudukan = pilihan?.kedudukan || erabData.kedudukan || erabData.kedudukanId || '';
+
+    let grammar_type = 'isim';
+    if (jenis?.startsWith('fiil') || jenis?.startsWith("fi'il")) grammar_type = 'fiil';
+    else if (jenis === 'harf' || jenis?.startsWith('harf')) grammar_type = 'harf';
+    else if (jenis?.includes('murab') || jenis?.includes('mabni')) grammar_type = 'isim';
+
+    return {
+        grammar_type,
+        irab_status: status,
+        irab_role: kedudukan
+    };
+}
+
+/**
+ * Dapatkan rekomendasi simbol logat berdasarkan data i'rab dari wizard.
+ * @param {Object} erabData - Objek pilihan i'rab (hasil wizard)
+ * @returns {{ symbol: string, position: string, shorthand: string } | null}
+ */
+export function getLogatFromErab(erabData) {
+    if (!erabData) return null;
+
+    const pilihan = erabData.pilihan ||
+        (Array.isArray(erabData.wujuh) ? erabData.wujuh[erabData.activeWajhIndex || 0]?.pilihan : null) ||
+        erabData;
+
+    const kedudukanId = pilihan?.kedudukan || erabData.kedudukan || erabData.kedudukanId || '';
+    const statusId = pilihan?.status || erabData.status || erabData.statusId || '';
+
+    // 1. Cek langsung dari ID kedudukan
+    const mapped = ERAB_TO_LOGAT_MAP[kedudukanId];
+    if (mapped) return mapped;
+
+    // 2. Fallback: kombinasi kedudukan + status (misal untuk tawabi' jika id-nya naat dan statusnya nashab/jar)
+    if (kedudukanId && statusId) {
+        const compositeKey = `${kedudukanId}_${statusId}`;
+        if (ERAB_TO_LOGAT_MAP[compositeKey]) return ERAB_TO_LOGAT_MAP[compositeKey];
+
+        const tabiKey = `tabi_${statusId}_${kedudukanId}`;
+        if (ERAB_TO_LOGAT_MAP[tabiKey]) return ERAB_TO_LOGAT_MAP[tabiKey];
+    }
+
+    return null;
+}
+

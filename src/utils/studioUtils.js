@@ -246,3 +246,127 @@ export const readWorkbook = async (file) => {
 export const sheetToJson = (sheet) => {
     return XLSX.utils.sheet_to_json(sheet, { header: 1 });
 };
+
+// =============================================================================
+// INLINE LOGAT MARKUP PARSER & SERIALIZER
+// Format: {simbol:posisi}kata atau kata{simbol:posisi}
+// Shorthand posisi: tr=top-right, br=bottom-right, tl=top-left, bl=bottom-left
+// =============================================================================
+
+/** Tabel konversi shorthand posisi ke nama kanonik */
+export const POSITION_SHORTHAND_MAP = {
+    'tr': 'top-right',
+    'br': 'bottom-right',
+    'tl': 'top-left',
+    'bl': 'bottom-left',
+    'top': 'top',
+    'bottom': 'bottom',
+    'fawqaha': 'top-right',
+    'tahtaha': 'bottom-right',
+    'hidzaaha': 'top-right', // samping -> top-right sebagai visual default
+};
+
+/** Tabel kebalikan: nama kanonik -> shorthand */
+export const POSITION_CANONICAL_MAP = {
+    'top-right': 'tr',
+    'bottom-right': 'br',
+    'top-left': 'tl',
+    'bottom-left': 'bl',
+    'top': 'top',
+    'bottom': 'bottom',
+};
+
+/**
+ * Normalisasi shorthand posisi ke nama kanonik.
+ * @param {string} pos - Kode posisi (shorthand atau kanonik)
+ * @returns {string} - Nama posisi kanonik
+ */
+export function normalizePosition(pos) {
+    if (!pos) return 'top-right';
+    const lower = String(pos).toLowerCase().trim();
+    return POSITION_SHORTHAND_MAP[lower] || lower;
+}
+
+/**
+ * Parse satu token kata naskah mentah yang mungkin mengandung markup inline logat.
+ * Mendukung format:
+ *   - Prefix: {simbol:posisi}kata  (kurung kurawal)
+ *   - Suffix: kata{simbol:posisi}
+ *   - Bracket: [simbol:posisi]kata (kurung siku, format alternatif)
+ *   - Multiple: {م:tr}{خ:tr}kata
+ *
+ * @param {string} rawWord - String kata mentah
+ * @returns {{ cleanArabic: string, simbolLogat: Array<{symbol: string, position: string, shorthand: string}> }}
+ */
+export function parseInlineLogatToken(rawWord) {
+    if (!rawWord || typeof rawWord !== 'string') {
+        return { cleanArabic: rawWord || '', simbolLogat: [] };
+    }
+
+    const simbolLogat = [];
+    let text = rawWord.trim();
+
+    // Regex untuk ekstrak semua token {simbol:posisi} atau [simbol:posisi]
+    const INLINE_REGEX = /\{([^}:]+):([^}]+)\}|\[([^\]:]+):([^\]]+)\]/g;
+    const extractedTokens = [];
+
+    let match;
+    while ((match = INLINE_REGEX.exec(rawWord)) !== null) {
+        const symbol = (match[1] || match[3] || '').trim();
+        const posShorthand = (match[2] || match[4] || '').trim();
+        if (symbol) {
+            extractedTokens.push({
+                symbol,
+                position: normalizePosition(posShorthand),
+                shorthand: posShorthand
+            });
+        }
+    }
+
+    if (extractedTokens.length > 0) {
+        simbolLogat.push(...extractedTokens);
+        // Bersihkan semua markup dari teks
+        text = text.replace(/\{[^}]+\}|\[[^\]]+\]/g, '').trim();
+    }
+
+    return { cleanArabic: text, simbolLogat };
+}
+
+/**
+ * Serializer: ubah objek kata kembali ke teks ber-tag inline.
+ * Format output: {simbol:shorthand}kata
+ *
+ * @param {Object} word - Objek kata dengan `berharakat` dan `simbol_logat`
+ * @returns {string} - Teks berformat inline markup
+ */
+export function formatInlineLogatToken(word) {
+    if (!word) return '';
+    const text = word.berharakat || word.gundul || '';
+    const simbolList = Array.isArray(word.simbol_logat) ? word.simbol_logat : [];
+
+    if (simbolList.length === 0) return text;
+
+    const tags = simbolList
+        .filter(s => s && s.symbol)
+        .map(s => {
+            const shorthand = POSITION_CANONICAL_MAP[s.position] || s.position || 'tr';
+            return `{${s.symbol}:${shorthand}}`;
+        })
+        .join('');
+
+    return `${tags}${text}`;
+}
+
+/**
+ * Serialize teks dari array kata (paragraph) ke format inline markup.
+ * @param {Array} words - Array objek kata
+ * @returns {string} - Teks dengan markup inline, dipisah spasi
+ */
+export function serializeParagraphToRaw(words) {
+    if (!Array.isArray(words)) return '';
+    return words
+        .filter(w => !w.isNewLine && !w.isShatrDivider && !w.isBaitDivider)
+        .map(w => formatInlineLogatToken(w))
+        .join(' ');
+}
+

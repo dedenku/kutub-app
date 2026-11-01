@@ -37,7 +37,7 @@ import TasykilMode from '../../components/learning/TasykilMode';
 import BottomSlider from '../../components/ui/BottomSlider';
 import { getChapterCompleteness, getReadinessChecklist } from '../../utils/studioMetrics';
 import { getParentCandidates } from '../../utils/chapterHierarchy';
-import { removeHarakat } from '../../utils/studioUtils';
+import { removeHarakat, parseInlineLogatToken } from '../../utils/studioUtils';
 
 const MAX_HISTORY = 40;
 
@@ -486,25 +486,28 @@ const StudioEditor = ({
         setSelectedWordLoc({ pIndex: pIndex - 1, wIndex: prevLen });
     };
 
-    // Process Raw Arabic Text into word tokens
+    // Process Raw Arabic Text into word tokens with inline logat markup support ({simbol:posisi}kata)
     const handleProcessRawText = () => {
         if (!rawArabicText.trim()) return;
         pushSnapshot(lessonData);
 
         const paragraphs = rawArabicText.split(/\n\s*\n/).filter(p => p.trim());
         const newTextData = paragraphs.map(p => {
-            return p.trim().split(/\s+/).map(word => ({
-                berharakat: word,
-                gundul: removeHarakat(word),
-                terjemahan: '',
-                irab: '',
-                kamus: '',
-                pegon: '',
-                pegon_id: '',
-                pegon_su: '',
-                pegon_jv: '',
-                simbol_logat: []
-            }));
+            return p.trim().split(/\s+/).filter(Boolean).map(rawToken => {
+                const { cleanArabic, simbolLogat } = parseInlineLogatToken(rawToken);
+                return {
+                    berharakat: cleanArabic,
+                    gundul: removeHarakat(cleanArabic),
+                    terjemahan: '',
+                    irab: '',
+                    kamus: '',
+                    pegon: '',
+                    pegon_id: '',
+                    pegon_su: '',
+                    pegon_jv: '',
+                    simbol_logat: simbolLogat
+                };
+            });
         });
 
         const nextData = JSON.parse(JSON.stringify(lessonData));

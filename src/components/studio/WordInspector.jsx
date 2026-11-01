@@ -2064,11 +2064,16 @@ const WordInspector = ({
                 onClose={() => setIsErabModalOpen(false)}
                 word={word}
                 availableTargetWords={surroundingWords}
-                onApply={(arabText, erabData) => {
-                    onUpdateWord({
+                onApply={(arabText, erabData, appliedLogat, taxonomy) => {
+                    const updatePayload = {
                         irab: arabText,
-                        erab_data: erabData
-                    });
+                        erab_data: erabData,
+                        ...(taxonomy || {})
+                    };
+                    if (appliedLogat && Array.isArray(appliedLogat) && appliedLogat.length > 0) {
+                        updatePayload.simbol_logat = appliedLogat;
+                    }
+                    onUpdateWord(updatePayload);
                 }}
             />
         </div>

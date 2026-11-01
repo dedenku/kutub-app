@@ -125,37 +125,37 @@ Dokumen ini merinci arsitektur, alur data, spesifikasi teknis, parser sintaks na
 ## 5. Daftar Ceklis Implementasi Bertahap
 
 ### Tahap 1: Parser & Serializer Naskah Mentah Inline
-- [ ] **1.1.** Buat fungsi helper `parseInlineLogatToken(rawWordString)` di `src/utils/studioUtils.js`:
+- [x] **1.1.** Buat fungsi helper `parseInlineLogatToken(rawWordString)` di `src/utils/studioUtils.js`:
   - Mendeteksi regex: `/^\{([^}:]+):([^}]+)\}(.+)$/` dan `/^(.+)\{([^}:]+):([^}]+)\}$/`
   - Mendukung fallback kurung siku: `/^\[([^\]:]+):([^\]]+)\](.+)$/`
   - Menghasilkan: `{ cleanArabic: string, symbol: string, position: string }`
-- [ ] **1.2.** Buat fungsi serializer `formatInlineLogatToken(word)`:
+- [x] **1.2.** Buat fungsi serializer `formatInlineLogatToken(word)`:
   - Mengubah objek kata kembali menjadi teks ber-tag: misal `{ج:br}أُمُورِ`
-- [ ] **1.3.** Perbarui fungsi `handleProcessRawText` di `src/pages/studio/StudioEditor.jsx`:
+- [x] **1.3.** Perbarui fungsi `handleProcessRawText` di `src/pages/studio/StudioEditor.jsx`:
   - Saat mengonversi teks Arab mentah, jalankan parser inline agar tag `{simbol:posisi}` otomatis masuk ke `simbol_logat` dan teks Arab bersih dari kurung kurawal.
 
 ### Tahap 2: Penyempurnaan Mesin Pemetaan & Taksonomi (`logatMapping.js`)
-- [ ] **2.1.** Perbarui `src/lib/erab/rules/logatMapping.js` agar mendukung pembacaan shorthand (`br` $\rightarrow$ `bottom-right`, `tr` $\rightarrow$ `top-right`).
-- [ ] **2.2.** Tambahkan dictionary `ERAB_TO_LOGAT_MAP` untuk memetakan `kedudukanId` ke `{ symbol, position, shorthand }`.
-- [ ] **2.3.** Tambahkan fungsi `extractGrammarTaxonomy(erabData)` yang mengembalikan `{ grammar_type, irab_status, irab_role }`.
-- [ ] **2.4.** Tambahkan fungsi `getLogatFromErab(erabData)`.
+- [x] **2.1.** Perbarui `src/lib/erab/rules/logatMapping.js` agar mendukung pembacaan shorthand (`br` $\rightarrow$ `bottom-right`, `tr` $\rightarrow$ `top-right`).
+- [x] **2.2.** Tambahkan dictionary `ERAB_TO_LOGAT_MAP` untuk memetakan `kedudukanId` ke `{ symbol, position, shorthand }`.
+- [x] **2.3.** Tambahkan fungsi `extractGrammarTaxonomy(erabData)` yang mengembalikan `{ grammar_type, irab_status, irab_role }`.
+- [x] **2.4.** Tambahkan fungsi `getLogatFromErab(erabData)`.
 
 ### Tahap 3: Integrasi Dialog Wizard I'rab (`ErabComposerModal.jsx`)
-- [ ] **3.1.** Tambahkan state `autoApplyLogat` (boolean, default: `true`).
-- [ ] **3.2.** Hitung simbol logat kandidat secara reaktif dari pilihan kedudukan aktif.
-- [ ] **3.3.** Tampilkan badge pratinjau simbol terdeteksi (lengkap dengan format internal `{simbol:posisi}`) dan checkbox toggle di footer modal.
-- [ ] **3.4.** Perbarui `handleApply()` untuk mengirimkan `appliedLogat` dan objek `taxonomy`.
+- [x] **3.1.** Tambahkan state `autoApplyLogat` (boolean, default: `true`).
+- [x] **3.2.** Hitung simbol logat kandidat secara reaktif dari pilihan kedudukan aktif.
+- [x] **3.3.** Tampilkan badge pratinjau simbol terdeteksi (lengkap dengan format internal `{simbol:posisi}`) dan checkbox toggle di footer modal.
+- [x] **3.4.** Perbarui `handleApply()` untuk mengirimkan `appliedLogat` dan objek `taxonomy`.
 
 ### Tahap 4: Integrasi Penanganan di Komponen Editor (`WordInspector.jsx` & `ZenWordDock.jsx`)
-- [ ] **4.1.** Perbarui callback `onApply` di `WordInspector.jsx` untuk menyimpan `irab`, `erab_data`, `simbol_logat`, dan properti taksonomi.
-- [ ] **4.2.** Terapkan hal serupa di `ZenWordDock.jsx`.
-- [ ] **4.3.** Pastikan simbol logat manual tidak terhapus jika wizard i'rab tidak memiliki padanan logat.
+- [x] **4.1.** Perbarui callback `onApply` di `WordInspector.jsx` untuk menyimpan `irab`, `erab_data`, `simbol_logat`, dan properti taksonomi.
+- [x] **4.2.** Terapkan hal serupa di `ZenWordDock.jsx`.
+- [x] **4.3.** Pastikan simbol logat manual tidak terhapus jika wizard i'rab tidak memiliki padanan logat.
 
 ### Tahap 5: Pengujian, Validasi & QA
-- [ ] **5.1.** Uji coba Impor Naskah Mentah:
+- [x] **5.1.** Uji coba Impor Naskah Mentah:
   - Masukkan teks mentah `عَلَى {ج:br}أُمُورِ` $\rightarrow$ pastikan kata `أُمُورِ` otomatis memiliki `simbol_logat: "bottom-right:ج"`.
-- [ ] **5.2.** Uji coba Wizard I'rab pada kata hasil impor tersebut:
+- [x] **5.2.** Uji coba Wizard I'rab pada kata hasil impor tersebut:
   - Buka Wizard I'rab pada kata `أُمُورِ` $\rightarrow$ pastikan wizard langsung merekomendasikan *Majrur bi Harf*.
-- [ ] **5.3.** Uji coba arah sebaliknya (Wizard I'rab $\rightarrow$ Simbol Logat):
+- [x] **5.3.** Uji coba arah sebaliknya (Wizard I'rab $\rightarrow$ Simbol Logat):
   - Buat kata baru tanpa logat $\rightarrow$ set I'rab menjadi *Fa'il* $\rightarrow$ pastikan `simbol_logat` otomatis terisi `{ف:tr}` / `top-right:ف`.
-- [ ] **5.4.** Jalankan verifikasi build produksi (`npx vite build`).
+- [x] **5.4.** Jalankan verifikasi build produksi (`npx vite build`).

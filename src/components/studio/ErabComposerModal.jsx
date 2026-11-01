@@ -19,7 +19,7 @@ import WujuhTabsHeader from '../erab/WujuhTabsHeader';
 import ProfileManagerModal from '../erab/ProfileManagerModal';
 import { resolveIrab, resolveSegmentedWord, formatMultiWujuhArab } from '../../lib/erab/engine';
 import { getActiveProfile, getErabProfiles, setActiveProfileId } from '../../lib/erab/profileManager';
-import { getSuggestionFromLogat } from '../../lib/erab/rules/logatMapping';
+import { getSuggestionFromLogat, getLogatFromErab, extractGrammarTaxonomy } from '../../lib/erab/rules/logatMapping';
 import { suggestSegmentation } from '../../lib/erab/segmenter';
 
 const ErabComposerModal = ({
@@ -54,6 +54,7 @@ const ErabComposerModal = ({
     const [activeWajhIndex, setActiveWajhIndex] = useState(0);
     const [includeAllWujuhInIrab, setIncludeAllWujuhInIrab] = useState(false);
     const [activeSegmentIndex, setActiveSegmentIndex] = useState(0);
+    const [autoApplyLogat, setAutoApplyLogat] = useState(true);
 
     const rawArab = (word?.berharakat || word?.gundul || '').trim();
     const suggestion = getSuggestionFromLogat(word?.simbol_logat || word?.simbolLogat);
@@ -67,6 +68,11 @@ const ErabComposerModal = ({
         status: 'rafa',
         kategori: 'mufrad'
     };
+
+    // Hitung simbol logat kandidat secara reaktif dari pilihan kedudukan aktif
+    const suggestedLogat = React.useMemo(() => {
+        return getLogatFromErab(currentWajh?.pilihan || pilihan);
+    }, [currentWajh?.pilihan, pilihan]);
 
     const suggestedSegs = (!isSegmented && rawArab) ? suggestSegmentation(rawArab) : null;
 
@@ -191,16 +197,31 @@ const ErabComposerModal = ({
         : activeResult.arabText;
 
     const handleApply = () => {
-        // PERMINTAAN USER: Simpan hanya teks Arab saja ke word.irab
+        // Ekstrak taksonomi gramatikal (grammar_type, irab_status, irab_role)
+        const taxonomy = extractGrammarTaxonomy({
+            wujuh,
+            activeWajhIndex,
+            pilihan,
+            ...pilihan
+        });
+
+        // Simpan data i'rab lengkap
         const dataToSave = {
             wujuh,
             activeWajhIndex,
             includeAllWujuhInIrab,
             isSegmented,
             segments: isSegmented ? segments : null,
+            taxonomy,
             ...pilihan
         };
-        onApply(finalArabText, dataToSave);
+
+        // Simbol logat yang diaplikasikan jika autoApplyLogat aktif
+        const appliedLogat = (autoApplyLogat && suggestedLogat)
+            ? [{ symbol: suggestedLogat.symbol, position: suggestedLogat.position }]
+            : null;
+
+        onApply(finalArabText, dataToSave, appliedLogat, taxonomy);
         onClose();
     };
 
@@ -732,14 +753,34 @@ const ErabComposerModal = ({
                 </div>
 
                 {/* Footer Actions */}
-                <div className="p-4 sm:p-5 border-t border-border bg-muted/20 shrink-0 flex items-center justify-between">
-                    <div className="text-[11px] text-muted-foreground">
-                        {isSegmented 
-                            ? `${segments.length} unit segmen akan disatukan ke dalam satu shighat i'rab Arab baku.`
-                            : 'Teks yang tersimpan hanya teks Arab baku sesuai format Kutub App.'}
+                <div className="p-4 sm:p-5 border-t border-border bg-muted/20 shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex flex-col gap-1.5 text-[11px] text-muted-foreground">
+                        <div>
+                            {isSegmented 
+                                ? `${segments.length} unit segmen akan disatukan ke dalam satu shighat i'rab Arab baku.`
+                                : 'Teks yang tersimpan hanya teks Arab baku sesuai format Kutub App.'}
+                        </div>
+                        {suggestedLogat && (
+                            <label className="inline-flex items-center gap-2 cursor-pointer text-foreground font-medium select-none pt-0.5">
+                                <input
+                                    type="checkbox"
+                                    checked={autoApplyLogat}
+                                    onChange={(e) => setAutoApplyLogat(e.target.checked)}
+                                    className="w-4 h-4 rounded text-primary focus:ring-primary/20 cursor-pointer"
+                                />
+                                <span>Simbol Logat Otomatis:</span>
+                                <span className="font-arabic font-bold text-primary px-2 py-0.5 bg-primary/10 rounded-lg border border-primary/20 text-xs inline-flex items-center gap-1">
+                                    <span>{suggestedLogat.symbol}</span>
+                                    <span className="text-[10px] font-sans font-normal text-muted-foreground">({suggestedLogat.position})</span>
+                                </span>
+                                <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">
+                                    &#123;{suggestedLogat.symbol}:{suggestedLogat.shorthand}&#125;
+                                </span>
+                            </label>
+                        )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-end gap-2 shrink-0">
                         <button
                             type="button"
                             onClick={onClose}
