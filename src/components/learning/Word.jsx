@@ -80,13 +80,21 @@ const getNgaLogatPositionStyle = (position, settings = {}) => {
 };
 
 // Mengikat simbol logat mikro ke kata / rumuz terkait dengan SATU Non-Breaking Space (\u00A0):
-// 1. Memisahkan simbol dengan satu spasi agar huruf Arab tetap berwujud huruf tunggal utuh (misal fa tetap ditulis ف bukan فـ atau ـف)
-// 2. Menggunakan Non-Breaking Space (\u00A0) agar simbol menempel erat dengan kata terkait dan TIDAK PERNAH terpisah ke baris baru
-// Mendukung {...}, ^...^, ~...~, <sup>...</sup>, <sub>...</sub>
+// 1. Mengunci spasi di dalam kurung siku [...] dengan Non-Breaking Space (\u00A0) agar rumuz multi-kata
+//    seperti [ادافون إيني إياله] tidak terbelah di tengah saat line-wrapping kalimat gandul miring
+// 2. Memisahkan simbol mikro dengan satu spasi agar huruf Arab tetap berwujud huruf tunggal utuh (misal fa tetap ditulis ف bukan فـ atau ـف)
+// 3. Menggunakan Non-Breaking Space (\u00A0) agar simbol menempel erat dengan kata terkait dan TIDAK PERNAH terpisah ke baris baru
+// Mendukung [...], {...}, ^...^, ~...~, <sup>...</sup>, <sub>...</sub>
 export const attachPegonSymbols = (text) => {
   if (!text) return '';
 
-  return text.replace(/([^\s\u00A0])\s*(\{[^}]+\}|\^[^\^\s]+?\^|~[^~\s]+?~|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>)/gi, (match, prefix, symbol) => {
+  // 1. Kunci spasi di dalam kurung siku [...] agar rumuz multi-kata tetap utuh
+  let result = text.replace(/\[([^\]]+)\]/g, (match, inner) => {
+    return `[${inner.replace(/\s+/g, '\u00A0')}]`;
+  });
+
+  // 2. Ikatkan simbol mikro ke kata terkait
+  return result.replace(/([^\s\u00A0])\s*(\{[^}]+\}|\^[^\^\s]+?\^|~[^~\s]+?~|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>)/gi, (match, prefix, symbol) => {
     return `${prefix}\u00A0${symbol}`;
   });
 };
@@ -269,7 +277,7 @@ const renderPegonFormattedText = (text, settings = {}) => {
     if (item.type === 'compound-word') {
       const isBracket = item.isBracket;
       const wordText = item.wordContent;
-      const displayWord = isBracket && hideBrackets ? wordText.slice(1, -1) : wordText;
+      const displayWord = isBracket && hideBrackets ? wordText.replace(/^\[|\]$/g, '') : wordText;
 
       return (
         <span
@@ -323,7 +331,7 @@ const renderPegonFormattedText = (text, settings = {}) => {
 
     // 2. Rumuz Kurung Siku Tanpa Simbol [...]
     if (item.type === 'bracket') {
-      const content = hideBrackets ? item.wordContent.slice(1, -1) : item.wordContent;
+      const content = hideBrackets ? item.wordContent.replace(/^\[|\]$/g, '') : item.wordContent;
       return (
         <span
           key={index}
