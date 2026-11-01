@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+﻿import React, { useState, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { 
     ScrollText, 
@@ -23,12 +23,13 @@ import {
     Scissors,
     GitMerge,
     SplitSquareHorizontal,
-    Layers2
+    Layers2,
+    BookOpen
 } from 'lucide-react';
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
-import paletSimbolLogatData from '../../data/palet-simbol-logat.json';
+import unifiedLogatData from '../../data/rumus-logat-unified.json';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -169,7 +170,13 @@ const WordInspector = ({
     onMergeWords,
     onSplitParagraph,
     onMergeParagraphs,
-    surroundingWords = []
+    surroundingWords = [],
+    onNavigatePrevChapter,
+    onNavigateNextChapter,
+    prevChapterTitle,
+    nextChapterTitle,
+    currentChapterIndex,
+    totalChapters
 }) => {
     // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format' | 'struktur' | 'catatan'
     const [inspectorTab, setInspectorTab] = useState('makna');
@@ -504,8 +511,8 @@ const WordInspector = ({
         }
     };
 
-    // Palet Logat Tematik Terstruktur dari Data JSON (src/data/palet-simbol-logat.json)
-    const logatGroups = paletSimbolLogatData?.groups || [];
+    // Palet Logat Tematik Terstruktur dari Data Terpadu (src/data/rumus-logat-unified.json)
+    const logatGroups = unifiedLogatData?.paletteGroups || unifiedLogatData?.groups || [];
 
     const handleAddLogatShortcut = (symbolCode) => {
         let currentArr = parseLogatSymbols(word.simbol_logat || word.simbolLogat);

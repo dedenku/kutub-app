@@ -330,6 +330,13 @@ const StudioPage = () => {
                                     allLessons={localMasterIndex}
                                     onBack={() => navigate(routeBookSlug ? `/studio/${routeBookSlug}` : '/studio')}
                                     onSave={handleSaveLesson}
+                                    onNavigateChapter={(target) => {
+                                        const bSlug = target?.bookSlug || routeBookSlug || 'matan-taqrib';
+                                        const cSlug = target?.chapterSlug || target?.id?.split('/').pop() || target?.id;
+                                        if (bSlug && cSlug) {
+                                            navigate(`/studio/${bSlug}/${cSlug}`);
+                                        }
+                                    }}
                                 />
                             )
                         ) : (

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
@@ -22,7 +22,8 @@ import {
     ExternalLink,
     Flag,
     StickyNote,
-    Trash2
+    Trash2,
+    BookOpen
 } from 'lucide-react';
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
@@ -77,7 +78,13 @@ const ZenWordDock = ({
     onApplyToAllSimilar,
     onToggleLayoutMode,
     onSave,
-    isSaving = false
+    isSaving = false,
+    onNavigatePrevChapter,
+    onNavigateNextChapter,
+    prevChapterTitle,
+    nextChapterTitle,
+    currentChapterIndex,
+    totalChapters
 }) => {
     // -------------------------------------------------------------
     // HOOKS (Dideklarasikan di paling atas untuk mematuhi React Rules of Hooks)
@@ -468,6 +475,34 @@ const ZenWordDock = ({
                     <button type="button" onClick={onJumpNextEmpty} className="px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl text-[10px] font-bold flex items-center gap-1 cursor-pointer shrink-0" title="Lompat ke kata kosong">
                         <Zap className="w-3 h-3" /><span className="hidden sm:inline">Kosong</span>
                     </button>
+
+                    {/* Navigasi Bab Sebelumnya / Berikutnya */}
+                    {(onNavigatePrevChapter || onNavigateNextChapter) && (
+                        <div className="flex items-center gap-0.5 p-0.5 bg-muted/60 rounded-xl border border-border shrink-0 ml-1" title="Navigasi Bab/Pasal">
+                            <button
+                                type="button"
+                                onClick={onNavigatePrevChapter}
+                                disabled={!onNavigatePrevChapter}
+                                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-25 transition cursor-pointer disabled:cursor-not-allowed"
+                                title={prevChapterTitle ? `Bab Sebelumnya: ${prevChapterTitle}` : 'Sudah di bab pertama'}
+                            >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="text-[9px] font-bold text-muted-foreground px-1 select-none flex items-center gap-1">
+                                <BookOpen className="w-3 h-3 text-primary" />
+                                {typeof currentChapterIndex === 'number' && typeof totalChapters === 'number' ? `${currentChapterIndex + 1}/${totalChapters}` : 'Bab'}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={onNavigateNextChapter}
+                                disabled={!onNavigateNextChapter}
+                                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-25 transition cursor-pointer disabled:cursor-not-allowed"
+                                title={nextChapterTitle ? `Bab Berikutnya: ${nextChapterTitle}` : 'Sudah di bab terakhir'}
+                            >
+                                <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Center: view toggles */}
@@ -1109,6 +1144,33 @@ const ZenWordDock = ({
                         </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                        {/* Navigasi Bab Sebelumnya / Berikutnya */}
+                        {(onNavigatePrevChapter || onNavigateNextChapter) && (
+                            <div className="flex items-center gap-0.5 p-0.5 bg-muted/60 rounded-xl border border-border" title="Navigasi Bab/Pasal">
+                                <button
+                                    type="button"
+                                    onClick={onNavigatePrevChapter}
+                                    disabled={!onNavigatePrevChapter}
+                                    className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-25 transition cursor-pointer disabled:cursor-not-allowed"
+                                    title={prevChapterTitle ? `Bab Sebelumnya: ${prevChapterTitle}` : 'Sudah di bab pertama'}
+                                >
+                                    <ChevronLeft className="w-3.5 h-3.5" />
+                                </button>
+                                <span className="text-[9px] font-bold text-muted-foreground px-1 select-none flex items-center gap-0.5">
+                                    <BookOpen className="w-3 h-3 text-primary" />
+                                    {typeof currentChapterIndex === 'number' && typeof totalChapters === 'number' ? `${currentChapterIndex + 1}/${totalChapters}` : 'Bab'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={onNavigateNextChapter}
+                                    disabled={!onNavigateNextChapter}
+                                    className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-25 transition cursor-pointer disabled:cursor-not-allowed"
+                                    title={nextChapterTitle ? `Bab Berikutnya: ${nextChapterTitle}` : 'Sudah di bab terakhir'}
+                                >
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        )}
                         <div className="flex items-center gap-0.5 p-0.5 bg-muted/60 rounded-xl border border-border">
                             <button type="button" onClick={onNavigatePrev} disabled={wordIndexInChapter === 0} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer"><ChevronLeft className="w-3.5 h-3.5" /></button>
                             <button type="button" onClick={onNavigateNext} disabled={wordIndexInChapter >= totalWords - 1} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-card disabled:opacity-30 transition cursor-pointer"><ChevronRight className="w-3.5 h-3.5" /></button>

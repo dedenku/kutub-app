@@ -22,7 +22,9 @@ import {
     FileText,
     Loader2,
     PanelBottom,
-    PanelRight
+    PanelRight,
+    ChevronLeft,
+    ChevronRight
 } from 'lucide-react';
 import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 import WordInspector from '../../components/studio/WordInspector';
@@ -79,12 +81,15 @@ const StudioEditor = ({
     availableBooks = [],
     allLessons = [],
     onBack,
-    onSave
+    onSave,
+    onNavigateChapter
 }) => {
     const [lessonData, setLessonData] = useState(() => normalizeLesson(initialData));
     const [activeTab, setActiveTab] = useState('editor');
     const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
     const [isUnsavedPromptOpen, setIsUnsavedPromptOpen] = useState(false);
+    // target navigasi bab: null (back) atau objek lesson (navigasi bab)
+    const [chapterNavTarget, setChapterNavTarget] = useState(null);
 
     // Layout Inspector Kata: 'bottom' (Luas Selebar Layar) | 'side' (Panel Samping)
     const [inspectorLayout, setInspectorLayout] = useState(() => {
@@ -101,6 +106,37 @@ const StudioEditor = ({
         return allLessons.filter(l => (l.bookSlug || '').trim().toLowerCase() === (lessonData.bookSlug || '').trim().toLowerCase());
     }, [allLessons, lessonData.bookSlug]);
 
+    // Bab-bab dalam buku ini, diurutkan berdasarkan order/chapterIndex
+    const sortedBookChapters = useMemo(() => {
+        return [...bookChaptersForReorder].sort((a, b) => {
+            const ao = a.order ?? a.chapterIndex ?? 0;
+            const bo = b.order ?? b.chapterIndex ?? 0;
+            return ao - bo;
+        });
+    }, [bookChaptersForReorder]);
+
+    const currentChapterIdx = useMemo(() => {
+        const currentId = lessonId || lessonData?.id || lessonData?.chapterSlug;
+        return sortedBookChapters.findIndex(c =>
+            (c.id || c.chapterSlug) === currentId || c.chapterSlug === lessonData?.chapterSlug
+        );
+    }, [sortedBookChapters, lessonId, lessonData?.id, lessonData?.chapterSlug]);
+
+    const prevChapter = currentChapterIdx > 0 ? sortedBookChapters[currentChapterIdx - 1] : null;
+    const nextChapter = currentChapterIdx >= 0 && currentChapterIdx < sortedBookChapters.length - 1
+        ? sortedBookChapters[currentChapterIdx + 1]
+        : null;
+
+    // Navigasi ke bab lain: cek unsaved dulu
+    const handleNavigateChapterRequest = (targetLesson) => {
+        if (saveStatus === 'unsaved') {
+            setChapterNavTarget(targetLesson);
+            setIsUnsavedPromptOpen(true);
+        } else {
+            onNavigateChapter?.(targetLesson);
+        }
+    };
+
     const parentCandidates = useMemo(() => {
         return getParentCandidates(allLessons, lessonId, lessonData.bookSlug);
     }, [allLessons, lessonId, lessonData.bookSlug]); // 'editor' | 'metadata' | 'quiz'
@@ -108,7 +144,7 @@ const StudioEditor = ({
     const [isSaving, setIsSaving] = useState(false);
     const [saveStatus, setSaveStatus] = useState('saved'); // 'saved' | 'unsaved' | 'saving'
     const [rawArabicText, setRawArabicText] = useState('');
-    
+
     // History Undo / Redo Stacks
     const [undoStack, setUndoStack] = useState([]);
     const [redoStack, setRedoStack] = useState([]);
@@ -508,7 +544,7 @@ const StudioEditor = ({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [lessonData, undoStack, redoStack, selectedWordLoc, handleUndo, handleRedo]);
 
-    
+
     // Peringatan jika pengguna menutup tab/browser saat ada perubahan belum disimpan
     useEffect(() => {
         const handleBeforeUnload = (e) => {
@@ -523,6 +559,7 @@ const StudioEditor = ({
 
     const handleBackClick = () => {
         if (saveStatus === 'unsaved') {
+            setChapterNavTarget(null); // null = kembali ke daftar
             setIsUnsavedPromptOpen(true);
         } else {
             onBack?.();
@@ -537,7 +574,12 @@ const StudioEditor = ({
                 await onSave(lessonId, lessonData);
                 setSaveStatus('saved');
                 setIsUnsavedPromptOpen(false);
-                onBack?.();
+                if (chapterNavTarget) {
+                    onNavigateChapter?.(chapterNavTarget);
+                } else {
+                    onBack?.();
+                }
+                setChapterNavTarget(null);
             } catch (err) {
                 console.error('Save failed:', err);
                 setSaveStatus('unsaved');
@@ -547,13 +589,23 @@ const StudioEditor = ({
             }
         } else {
             setIsUnsavedPromptOpen(false);
-            onBack?.();
+            if (chapterNavTarget) {
+                onNavigateChapter?.(chapterNavTarget);
+            } else {
+                onBack?.();
+            }
+            setChapterNavTarget(null);
         }
     };
 
     const handleDiscardAndBack = () => {
         setIsUnsavedPromptOpen(false);
-        onBack?.();
+        if (chapterNavTarget) {
+            onNavigateChapter?.(chapterNavTarget);
+        } else {
+            onBack?.();
+        }
+        setChapterNavTarget(null);
     };
 
     const handleManualSave = async () => {
@@ -664,18 +716,45 @@ const StudioEditor = ({
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
+                    {/* Navigasi Bab Cepat di Menu Bar Tab */}
+                    {sortedBookChapters.length > 1 && (
+                        <div className="flex items-center gap-0.5 p-0.5 bg-card border border-border rounded-xl shrink-0" title="Navigasi Bab/Pasal">
+                            <button
+                                type="button"
+                                onClick={() => prevChapter && handleNavigateChapterRequest(prevChapter)}
+                                disabled={!prevChapter}
+                                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 transition cursor-pointer disabled:cursor-not-allowed"
+                                title={prevChapter ? `Bab Sebelumnya: ${prevChapter.title || 'Bab Sebelumnya'}` : 'Sudah di bab pertama'}
+                            >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="text-[10px] font-bold text-muted-foreground px-1.5 select-none flex items-center gap-1">
+                                <BookOpen className="w-3 h-3 text-primary" />
+                                {currentChapterIdx >= 0 ? `${currentChapterIdx + 1}/${sortedBookChapters.length}` : 'Bab'}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => nextChapter && handleNavigateChapterRequest(nextChapter)}
+                                disabled={!nextChapter}
+                                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-25 transition cursor-pointer disabled:cursor-not-allowed"
+                                title={nextChapter ? `Bab Berikutnya: ${nextChapter.title || 'Bab Berikutnya'}` : 'Sudah di bab terakhir'}
+                            >
+                                <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    )}
+
                     <div>
                         <div className="flex items-center gap-2">
                             <h2 className="text-base sm:text-lg font-bold text-foreground truncate max-w-[240px] sm:max-w-md">
                                 {lessonData.title || 'Bab Tanpa Judul'}
                             </h2>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                saveStatus === 'saved'
-                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                    : saveStatus === 'saving'
-                                        ? 'bg-primary/10 text-primary animate-pulse'
-                                        : 'bg-amber-500/10 text-amber-600'
-                            }`}>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${saveStatus === 'saved'
+                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                : saveStatus === 'saving'
+                                    ? 'bg-primary/10 text-primary animate-pulse'
+                                    : 'bg-amber-500/10 text-amber-600'
+                                }`}>
                                 {saveStatus === 'saved' ? '✓ Tersimpan' : saveStatus === 'saving' ? 'Menyimpan...' : '● Belum Simpan'}
                             </span>
                         </div>
@@ -723,35 +802,33 @@ const StudioEditor = ({
                         title="Atur Urutan Seluruh Bab di Daftar Isi Kitab Ini"
                     >
                         <Layers className="w-4 h-4 text-primary" />
-                        <span className="hidden md:inline">Atur Urutan</span>
+                        {/* <span className="hidden md:inline">Atur Urutan</span> */}
                     </button>
 
                     {/* Split View Toggle */}
                     <button
                         onClick={() => setIsSplitView(!isSplitView)}
-                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${
-                            isSplitView
-                                ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                                : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-                        }`}
+                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${isSplitView
+                            ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                            : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                            }`}
                         title="Toggle Tampilan Berdampingan"
                     >
                         <Columns className="w-4 h-4" />
-                        <span className="hidden sm:inline">Split View</span>
+                        {/* <span className="hidden sm:inline">Split View</span> */}
                     </button>
 
                     {/* Toggle Tata Letak Inspector (Dock Bawah Luas vs Samping) */}
                     <button
                         onClick={handleToggleInspectorLayout}
-                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${
-                            inspectorLayout === 'bottom'
-                                ? 'bg-primary/10 text-primary border-primary/30'
-                                : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-                        }`}
+                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${inspectorLayout === 'bottom'
+                            ? 'bg-primary/10 text-primary border-primary/30'
+                            : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                            }`}
                         title={inspectorLayout === 'bottom' ? "Beralih ke Panel Samping Klasik" : "Beralih ke Dock Bawah (Luas Selebar Layar)"}
                     >
                         {inspectorLayout === 'bottom' ? <PanelBottom className="w-4 h-4" /> : <PanelRight className="w-4 h-4" />}
-                        <span className="hidden sm:inline">{inspectorLayout === 'bottom' ? 'Dock Bawah' : 'Dock Samping'}</span>
+                        {/* <span className="hidden sm:inline">{inspectorLayout === 'bottom' ? 'Dock Bawah' : 'Dock Samping'}</span> */}
                     </button>
 
                     {/* Pratinjau Modal Button */}
@@ -764,7 +841,7 @@ const StudioEditor = ({
                         title="Pratinjau Hasil Akhir Pembaca"
                     >
                         <Eye className="w-4 h-4" />
-                        <span className="hidden sm:inline">Preview</span>
+                        {/* <span className="hidden sm:inline">Preview</span> */}
                     </button>
 
                     {/* Tombol Simpan */}
@@ -774,8 +851,8 @@ const StudioEditor = ({
                         className="px-4 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl text-xs font-bold flex items-center gap-2 shadow-sm transition disabled:opacity-50 cursor-pointer"
                     >
                         <Save className="w-4 h-4" />
-                        <span>Simpan</span>
-                        <kbd className="hidden sm:inline-block text-[10px] px-1 py-0.2 bg-black/20 text-white rounded">Ctrl+S</kbd>
+                        {/* <span>Simpan</span> */}
+                        {/* <kbd className="hidden sm:inline-block text-[10px] px-1 py-0.2 bg-black/20 text-white rounded">Ctrl+S</kbd> */}
                     </button>
                 </div>
             </div>
@@ -783,50 +860,48 @@ const StudioEditor = ({
             {/* Layout Utama Editor */}
             <div className={`grid gap-6 ${isSplitView ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'} items-start`}>
                 {/* Panel Atas / Utama: Naskah Flowing / Syarah / Metadata */}
-                <div className={`${
-                    activeTab !== 'editor'
-                        ? 'lg:col-span-12 w-full'
-                        : inspectorLayout === 'bottom'
-                            ? (isSplitView ? 'lg:col-span-8' : 'lg:col-span-12 w-full')
-                            : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-8')
-                } space-y-6 transition-all duration-300`}>
+                <div className={`${activeTab !== 'editor'
+                    ? 'lg:col-span-12 w-full'
+                    : inspectorLayout === 'bottom'
+                        ? (isSplitView ? 'lg:col-span-8' : 'lg:col-span-12 w-full')
+                        : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-8')
+                    } space-y-6 transition-all duration-300`}>
                     {/* Tab Pilihan Konten */}
-                    <div className="flex items-center gap-2 p-1.5 bg-muted/60 rounded-2xl border border-border">
-                        <button
-                            onClick={() => setActiveTab('editor')}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                activeTab === 'editor'
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-muted/60 rounded-2xl border border-border">
+                        <div className="flex items-center gap-2 flex-1 min-w-[280px]">
+                            <button
+                                onClick={() => setActiveTab('editor')}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'editor'
                                     ? 'bg-card text-foreground shadow-xs'
                                     : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <span>Naskah Kata ({metrics.totalWords})</span>
-                        </button>
+                                    }`}
+                            >
+                                <span>Naskah Kata ({metrics.totalWords})</span>
+                            </button>
 
-                        <button
-                            onClick={() => setActiveTab('mdx')}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                activeTab === 'mdx'
+                            <button
+                                onClick={() => setActiveTab('mdx')}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'mdx'
                                     ? 'bg-card text-foreground shadow-xs'
                                     : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <span>Syarah & MDX</span>
-                            {(lessonData.rawMdxContent || lessonData.content_mdx) && (
-                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                            )}
-                        </button>
+                                    }`}
+                            >
+                                <span>Syarah & MDX</span>
+                                {(lessonData.rawMdxContent || lessonData.content_mdx) && (
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                                )}
+                            </button>
 
-                        <button
-                            onClick={() => setActiveTab('metadata')}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                activeTab === 'metadata'
+                            <button
+                                onClick={() => setActiveTab('metadata')}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'metadata'
                                     ? 'bg-card text-foreground shadow-xs'
                                     : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <span>Info Bab</span>
-                        </button>
+                                    }`}
+                            >
+                                <span>Info Bab</span>
+                            </button>
+                        </div>
                     </div>
 
                     {activeTab === 'editor' && (
@@ -862,6 +937,13 @@ const StudioEditor = ({
                                     chapterType: newType
                                 });
                             }}
+                            chapterTitle={lessonData.title || 'Naskah Syarah'}
+                            onNavigatePrevChapter={prevChapter ? () => handleNavigateChapterRequest(prevChapter) : null}
+                            onNavigateNextChapter={nextChapter ? () => handleNavigateChapterRequest(nextChapter) : null}
+                            prevChapterTitle={prevChapter?.title}
+                            nextChapterTitle={nextChapter?.title}
+                            currentChapterIndex={currentChapterIdx}
+                            totalChapters={sortedBookChapters.length}
                         />
                     )}
 
@@ -871,7 +953,7 @@ const StudioEditor = ({
                                 <Layers size={16} className="text-primary" />
                                 <span>Informasi Bab, Tingkat Akses & Hierarki</span>
                             </h3>
-                            
+
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs font-bold text-muted-foreground block mb-1">Judul Bab (Latin)</label>
@@ -917,19 +999,18 @@ const StudioEditor = ({
                                         type="button"
                                         onClick={() => {
                                             pushSnapshot(lessonData);
-                                            setLessonData({ 
-                                                ...lessonData, 
+                                            setLessonData({
+                                                ...lessonData,
                                                 accessLevel: 'public',
                                                 isPremium: false,
                                                 requiresLogin: false,
-                                                isFree: true 
+                                                isFree: true
                                             });
                                         }}
-                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                                            (lessonData.accessLevel === 'public' || (!lessonData.isPremium && !lessonData.requiresLogin))
-                                                ? 'bg-emerald-500/10 border-emerald-500 ring-2 ring-emerald-500/20'
-                                                : 'bg-background border-border hover:border-border/80'
-                                        }`}
+                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${(lessonData.accessLevel === 'public' || (!lessonData.isPremium && !lessonData.requiresLogin))
+                                            ? 'bg-emerald-500/10 border-emerald-500 ring-2 ring-emerald-500/20'
+                                            : 'bg-background border-border hover:border-border/80'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -949,19 +1030,18 @@ const StudioEditor = ({
                                         type="button"
                                         onClick={() => {
                                             pushSnapshot(lessonData);
-                                            setLessonData({ 
-                                                ...lessonData, 
+                                            setLessonData({
+                                                ...lessonData,
                                                 accessLevel: 'login',
                                                 isPremium: false,
                                                 requiresLogin: true,
-                                                isFree: true 
+                                                isFree: true
                                             });
                                         }}
-                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                                            lessonData.accessLevel === 'login' || (lessonData.requiresLogin && !lessonData.isPremium)
-                                                ? 'bg-blue-500/10 border-blue-500 ring-2 ring-blue-500/20'
-                                                : 'bg-background border-border hover:border-border/80'
-                                        }`}
+                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${lessonData.accessLevel === 'login' || (lessonData.requiresLogin && !lessonData.isPremium)
+                                            ? 'bg-blue-500/10 border-blue-500 ring-2 ring-blue-500/20'
+                                            : 'bg-background border-border hover:border-border/80'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
@@ -981,19 +1061,18 @@ const StudioEditor = ({
                                         type="button"
                                         onClick={() => {
                                             pushSnapshot(lessonData);
-                                            setLessonData({ 
-                                                ...lessonData, 
+                                            setLessonData({
+                                                ...lessonData,
                                                 accessLevel: 'pro',
                                                 isPremium: true,
                                                 requiresLogin: true,
-                                                isFree: false 
+                                                isFree: false
                                             });
                                         }}
-                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                                            lessonData.accessLevel === 'pro' || lessonData.isPremium
-                                                ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-500/20'
-                                                : 'bg-background border-border hover:border-border/80'
-                                        }`}
+                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${lessonData.accessLevel === 'pro' || lessonData.isPremium
+                                            ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-500/20'
+                                            : 'bg-background border-border hover:border-border/80'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -1035,18 +1114,17 @@ const StudioEditor = ({
                                         type="button"
                                         onClick={() => {
                                             pushSnapshot(lessonData);
-                                            setLessonData({ 
-                                                ...lessonData, 
-                                                isParent: false, 
-                                                isSubChapter: false, 
-                                                groupId: null 
+                                            setLessonData({
+                                                ...lessonData,
+                                                isParent: false,
+                                                isSubChapter: false,
+                                                groupId: null
                                             });
                                         }}
-                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                                            !lessonData.isParent && !lessonData.isSubChapter
-                                                ? 'bg-primary/10 border-primary ring-2 ring-primary/20'
-                                                : 'bg-background border-border hover:border-border/80'
-                                        }`}
+                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${!lessonData.isParent && !lessonData.isSubChapter
+                                            ? 'bg-primary/10 border-primary ring-2 ring-primary/20'
+                                            : 'bg-background border-border hover:border-border/80'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="p-1.5 rounded-lg bg-primary/10 text-primary">
@@ -1066,18 +1144,17 @@ const StudioEditor = ({
                                         type="button"
                                         onClick={() => {
                                             pushSnapshot(lessonData);
-                                            setLessonData({ 
-                                                ...lessonData, 
-                                                isParent: true, 
-                                                isSubChapter: false, 
-                                                groupId: lessonData.chapterSlug || lessonData.id || 'group-' + Date.now() 
+                                            setLessonData({
+                                                ...lessonData,
+                                                isParent: true,
+                                                isSubChapter: false,
+                                                groupId: lessonData.chapterSlug || lessonData.id || 'group-' + Date.now()
                                             });
                                         }}
-                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                                            lessonData.isParent
-                                                ? 'bg-indigo-500/10 border-indigo-500 ring-2 ring-indigo-500/20'
-                                                : 'bg-background border-border hover:border-border/80'
-                                        }`}
+                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${lessonData.isParent
+                                            ? 'bg-indigo-500/10 border-indigo-500 ring-2 ring-indigo-500/20'
+                                            : 'bg-background border-border hover:border-border/80'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -1098,18 +1175,17 @@ const StudioEditor = ({
                                         onClick={() => {
                                             pushSnapshot(lessonData);
                                             const defaultParent = parentCandidates[0]?.chapterSlug || parentCandidates[0]?.id || null;
-                                            setLessonData({ 
-                                                ...lessonData, 
-                                                isParent: false, 
-                                                isSubChapter: true, 
-                                                groupId: lessonData.groupId || defaultParent 
+                                            setLessonData({
+                                                ...lessonData,
+                                                isParent: false,
+                                                isSubChapter: true,
+                                                groupId: lessonData.groupId || defaultParent
                                             });
                                         }}
-                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
-                                            lessonData.isSubChapter
-                                                ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-500/20'
-                                                : 'bg-background border-border hover:border-border/80'
-                                        }`}
+                                        className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${lessonData.isSubChapter
+                                            ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-500/20'
+                                            : 'bg-background border-border hover:border-border/80'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -1204,11 +1280,10 @@ const StudioEditor = ({
 
                 {/* Panel Inspector Kata (Bawah Kompak atau Samping Klasik) */}
                 {activeTab === 'editor' && (
-                    <div className={`${
-                        inspectorLayout === 'bottom'
-                            ? 'col-span-12 w-full'
-                            : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-4') + ' sticky top-[84px] z-20 h-[calc(100vh-104px)] max-h-[calc(100vh-104px)]'
-                    } animate-in fade-in duration-200`}>
+                    <div className={`${inspectorLayout === 'bottom'
+                        ? 'col-span-12 w-full'
+                        : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-4') + ' sticky top-[84px] z-20 h-[calc(100vh-104px)] max-h-[calc(100vh-104px)]'
+                        } animate-in fade-in duration-200`}>
                         {inspectorLayout === 'bottom' ? (
                             <ZenWordDock
                                 word={selectedWord}
@@ -1226,6 +1301,12 @@ const StudioEditor = ({
                                 onSave={handleManualSave}
                                 isSaving={isSaving}
                                 surroundingWords={surroundingWords}
+                                onNavigatePrevChapter={prevChapter ? () => handleNavigateChapterRequest(prevChapter) : null}
+                                onNavigateNextChapter={nextChapter ? () => handleNavigateChapterRequest(nextChapter) : null}
+                                prevChapterTitle={prevChapter?.title}
+                                nextChapterTitle={nextChapter?.title}
+                                currentChapterIndex={currentChapterIdx}
+                                totalChapters={sortedBookChapters.length}
                             />
                         ) : (
                             <WordInspector
@@ -1248,6 +1329,12 @@ const StudioEditor = ({
                                 surroundingWords={surroundingWords}
                                 flatWordList={flatWordList}
                                 totalParagraphs={lessonData?.textData?.length || 0}
+                                onNavigatePrevChapter={prevChapter ? () => handleNavigateChapterRequest(prevChapter) : null}
+                                onNavigateNextChapter={nextChapter ? () => handleNavigateChapterRequest(nextChapter) : null}
+                                prevChapterTitle={prevChapter?.title}
+                                nextChapterTitle={nextChapter?.title}
+                                currentChapterIndex={currentChapterIdx}
+                                totalChapters={sortedBookChapters.length}
                             />
                         )}
                     </div>
@@ -1269,31 +1356,28 @@ const StudioEditor = ({
                             <div className="flex items-center gap-1 p-1 bg-muted/60 rounded-xl border border-border text-[11px]">
                                 <button
                                     onClick={() => setPreviewSubTab('text')}
-                                    className={`flex-1 py-1 rounded-lg font-bold transition ${
-                                        previewSubTab === 'text'
-                                            ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    className={`flex-1 py-1 rounded-lg font-bold transition ${previewSubTab === 'text'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                        }`}
                                 >
                                     Naskah
                                 </button>
                                 <button
                                     onClick={() => setPreviewSubTab('translation')}
-                                    className={`flex-1 py-1 rounded-lg font-bold transition ${
-                                        previewSubTab === 'translation'
-                                            ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    className={`flex-1 py-1 rounded-lg font-bold transition ${previewSubTab === 'translation'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                        }`}
                                 >
                                     Terjemah
                                 </button>
                                 <button
                                     onClick={() => setPreviewSubTab('tasykil')}
-                                    className={`flex-1 py-1 rounded-lg font-bold transition ${
-                                        previewSubTab === 'tasykil'
-                                            ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    className={`flex-1 py-1 rounded-lg font-bold transition ${previewSubTab === 'tasykil'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                        }`}
                                 >
                                     Tasykil
                                 </button>
@@ -1356,22 +1440,20 @@ const StudioEditor = ({
                         <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-xl border border-border">
                             <button
                                 onClick={() => setPreviewSubTab('text')}
-                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
-                                    previewSubTab === 'text'
-                                        ? 'bg-background text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
+                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${previewSubTab === 'text'
+                                    ? 'bg-background text-foreground shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                                    }`}
                             >
                                 Naskah Arab
                             </button>
                             {lessonData.fullTranslation && (
                                 <button
                                     onClick={() => setPreviewSubTab('translation')}
-                                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
-                                        previewSubTab === 'translation'
-                                            ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${previewSubTab === 'translation'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                        }`}
                                 >
                                     Terjemah
                                 </button>
@@ -1379,22 +1461,20 @@ const StudioEditor = ({
                             {Array.isArray(lessonData.quizData) && lessonData.quizData.length > 0 && (
                                 <button
                                     onClick={() => setPreviewSubTab('quiz')}
-                                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
-                                        previewSubTab === 'quiz'
-                                            ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${previewSubTab === 'quiz'
+                                        ? 'bg-background text-foreground shadow-xs'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                        }`}
                                 >
                                     Kuis ({lessonData.quizData.length})
                                 </button>
                             )}
                             <button
                                 onClick={() => setPreviewSubTab('tasykil')}
-                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${
-                                    previewSubTab === 'tasykil'
-                                        ? 'bg-background text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
+                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition ${previewSubTab === 'tasykil'
+                                    ? 'bg-background text-foreground shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                                    }`}
                             >
                                 Latihan Tasykil
                             </button>
@@ -1453,8 +1533,8 @@ const StudioEditor = ({
                 sliderState={previewSliderState}
                 setSliderState={setPreviewSliderState}
             />
-        
-            
+
+
             {/* Modal Konfirmasi Perubahan Belum Disimpan */}
             {isUnsavedPromptOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">

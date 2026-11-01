@@ -32,9 +32,11 @@ import {
     ChevronsDown,
     RotateCcw,
     Save,
-    Loader2
+    Loader2,
+    Palette
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { useAdminRole } from '../../hooks/useAdminRole';
 import ManifestEditorModal from '../../components/studio/ManifestEditorModal';
 import ImportExcelModal from '../../components/studio/ImportExcelModal';
 import ReorderChaptersModal from '../../components/studio/ReorderChaptersModal';
@@ -57,6 +59,8 @@ const StudioDashboard = ({
     onSaveManifest,
     onRefresh
 }) => {
+    const { isSuperAdmin, isAdminStudio } = useAdminRole();
+
     // Navigasi Level: null = Koleksi Kartu Kitab (Beranda), slug = Workspace Fokus Kitab
     const [localActiveBookSlug, setLocalActiveBookSlug] = useState(null);
     const activeBookSlug = activeBookSlugProp !== undefined ? activeBookSlugProp : localActiveBookSlug;
@@ -468,6 +472,18 @@ const StudioDashboard = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                            {/* Tombol Editor Rumus Logat (Khusus Super Admin & Admin Studio) */}
+                            {(isSuperAdmin || isAdminStudio) && (
+                                <Link
+                                    to="/studio/rumus"
+                                    className="px-3.5 py-2 rounded-xl bg-card border border-primary/30 hover:bg-primary/10 text-primary text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                                    title="Kelola Master Rumus Logat & Palet Simbol (Khusus Super Admin & Admin Studio)"
+                                >
+                                    <Palette className="w-3.5 h-3.5" />
+                                    <span>Editor Rumus Logat</span>
+                                </Link>
+                            )}
+
                             {/* Tombol Alat I'rab */}
                             <Link
                                 to="/erab"

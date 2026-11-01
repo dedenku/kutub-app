@@ -30,6 +30,7 @@ import RequireRole from './components/admin/RequireRole';
 import AdminLayout from './components/admin/AdminLayout';
 
 const StudioPage = React.lazy(() => import('./pages/studio/StudioPage'));
+const StudioRumuzPage = React.lazy(() => import('./pages/studio/StudioRumuzPage'));
 const ErabPage = React.lazy(() => import('./pages/erab/ErabPage'));
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminOrdersPage = React.lazy(() => import('./pages/admin/AdminOrdersPage'));
@@ -96,6 +97,7 @@ function App() {
 
                 {/* Rute Studio Redaksi Kitab */}
                 <Route path="/studio" element={<AdminRoute><StudioPage /></AdminRoute>} />
+                <Route path="/studio/rumus" element={<AdminRoute><StudioRumuzPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
@@ -144,6 +146,9 @@ function App() {
                 <Route path="/karier" element={<CareersPage />} />
                 <Route path="/terbitkan-kitab" element={<CareersPage />} />
                 <Route path="/dukung-kami" element={<Navigate to="/" replace />} />
+
+                {/* Catch-all: Arahkan URL yang tidak tersedia kembali ke Beranda */}
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </ScrollToTop>
           </Suspense>
