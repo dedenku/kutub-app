@@ -25,7 +25,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
   const [hairlinePositions, setHairlinePositions] = useState([]);
 
   const borderColor = useMemo(() => {
-    if (dividerColorKey === 'primary')    return 'hsl(var(--primary) / 0.55)';
+    if (dividerColorKey === 'primary') return 'hsl(var(--primary) / 0.55)';
     if (dividerColorKey === 'foreground') return 'hsl(var(--foreground) / 0.25)';
     return 'hsl(var(--border))';
   }, [dividerColorKey]);
@@ -38,14 +38,14 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
     const walk = (node) => {
       const r = node.getBoundingClientRect();
       if (r.width > 0 || r.height > 0) {
-        minTop    = Math.min(minTop,    r.top);
+        minTop = Math.min(minTop, r.top);
         maxBottom = Math.max(maxBottom, r.bottom);
       }
       for (const child of node.children) walk(child);
     };
     walk(el);
     return {
-      top:    minTop    === Infinity  ? el.getBoundingClientRect().top    : minTop,
+      top: minTop === Infinity ? el.getBoundingClientRect().top : minTop,
       bottom: maxBottom === -Infinity ? el.getBoundingClientRect().bottom : maxBottom,
     };
   }, []);
@@ -62,7 +62,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
     // Abaikan: elemen hairline itu sendiri + spacer isNewLine (data-is-newline)
     const children = Array.from(container.children).filter(
       (el) =>
-        el.getAttribute('data-hairline')   !== 'true' &&
+        el.getAttribute('data-hairline') !== 'true' &&
         el.getAttribute('data-is-newline') !== 'true'
     );
     if (children.length < 1) {
@@ -75,7 +75,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
     const TOLERANCE = 4;
     const lines = [];
     let currentLine = [];
-    let currentTop  = null;
+    let currentTop = null;
 
     for (const el of children) {
       const rect = el.getBoundingClientRect();
@@ -84,7 +84,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
       if (currentTop === null || Math.abs(top - currentTop) > TOLERANCE) {
         if (currentLine.length > 0) lines.push(currentLine);
         currentLine = [el];
-        currentTop  = top;
+        currentTop = top;
       } else {
         currentLine.push(el);
       }
@@ -136,7 +136,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
     const ro = new ResizeObserver(measureLines);
     ro.observe(container);
     return () => ro.disconnect();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measureLines, blockKey, showDivider, rowGap]);
 
   return (
@@ -184,12 +184,12 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
   );
 });
 
-const LessonContent = ({ 
-  lessonData, 
+const LessonContent = ({
+  lessonData,
   bookData,
-  setSliderState, 
-  fullTranslationContent, 
-  globalFocusId, 
+  setSliderState,
+  fullTranslationContent,
+  globalFocusId,
   setGlobalFocusId,
   showFullTranslation = false,
   isTutorialTarget = false
@@ -230,7 +230,7 @@ const LessonContent = ({
     setPegonStates({});
   }, [settings.showAllPegon, settings.isPegonMode]);
 
-    const handleWordClick = (pIndex, wIndex, wordData) => {
+  const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;
 
     let hasModeToggle = false;
@@ -251,12 +251,12 @@ const LessonContent = ({
       hasModeToggle = true;
     }
 
-        // Hanya buka bottom slider jika kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
+    // Hanya buka bottom slider jika kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
     if (!hasModeToggle && wordData) {
       const rawText = (wordData.berharakat || wordData.gundul || '').trim();
       const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
       const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
-      
+
       if (!isPunctuationOrSymbol && hasIrab) {
         handleWordDoubleClick(wordData);
       }
@@ -293,7 +293,7 @@ const LessonContent = ({
   };
 
   // Pemrosesan teks paragraf menjadi prosa & kelompok syair
-    const processParagraphItems = (paragraph) => {
+  const processParagraphItems = (paragraph) => {
     if (!paragraph || !Array.isArray(paragraph)) return [];
 
     const items = [];
@@ -419,29 +419,29 @@ const LessonContent = ({
     if (wordData.isTitle) {
       const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
       const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
-      
+
       return (
-        <div 
-          key={wIndex} 
+        <div
+          key={wIndex}
           className={`w-full text-center my-8 ${wordData.isDecoratedTitle ? 'py-6 relative flex flex-col justify-center items-center' : 'flex flex-col justify-center items-center'} ${settings.isHarakatMode || settings.isTranslationMode ? 'cursor-pointer' : ''}`}
           onClick={() => handleWordClick(pIndex, wIndex, wordData)}
         >
-           {wordData.isDecoratedTitle && (
-             <>
-               <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] top-0 border-t-2 border-primary/20"></div>
-               <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] bottom-0 border-b-2 border-primary/20"></div>
-             </>
-           )}
-           <div className="flex items-center gap-4 justify-center">
-              {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
-              <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
-                {formatArabicNumerals((isHarakatVisible ? wordData.berharakat : wordData.gundul)?.replace(/(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/g, ''), settings?.arabicNumeralPreference || 'arabic')}
-              </span>
-              {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
-           </div>
-           {isTranslationVisible && wordData.terjemahan && (
-              <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{formatArabicNumerals(wordData.terjemahan, 'latin')}</span>
-           )}
+          {wordData.isDecoratedTitle && (
+            <>
+              <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] top-0 border-t-2 border-primary/20"></div>
+              <div className="absolute left-[10%] right-[10%] md:left-[25%] md:right-[25%] bottom-0 border-b-2 border-primary/20"></div>
+            </>
+          )}
+          <div className="flex items-center gap-4 justify-center">
+            {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
+            <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
+              {formatArabicNumerals((isHarakatVisible ? wordData.berharakat : wordData.gundul)?.replace(/(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/g, ''), settings?.arabicNumeralPreference || 'arabic')}
+            </span>
+            {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
+          </div>
+          {isTranslationVisible && wordData.terjemahan && (
+            <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{formatArabicNumerals(wordData.terjemahan, 'latin')}</span>
+          )}
         </div>
       );
     }
@@ -466,7 +466,7 @@ const LessonContent = ({
     );
   };
 
-      // Cari kata bacaan pertama non-judul untuk target tutorial
+  // Cari kata bacaan pertama non-judul untuk target tutorial
   const isTargetTutorialChapter = Boolean(
     isTutorialTarget ||
     (lessonData?._filename && lessonData._filename === (appConfig.tutorial?.chapterFile || '1-mukadimah.json')) ||
@@ -493,10 +493,10 @@ const LessonContent = ({
   const ornamentScale = syairConfig.ornamentScale || 0.65;
   const showMobileBorder = syairConfig.showMobileLeftBorder !== false;
   const isStandaloneMdx = Boolean(
-    lessonData.isArticle || 
-    lessonData.chapterType === 'article' || 
+    lessonData.isArticle ||
+    lessonData.chapterType === 'article' ||
     lessonData.chapter_type === 'article' ||
-    lessonData.chapterType === 'mdx' || 
+    lessonData.chapterType === 'mdx' ||
     lessonData.chapter_type === 'mdx' ||
     (lessonData.MdxComponent && (!lessonData.textData || lessonData.textData.length === 0)) ||
     ((lessonData.rawMdxContent || lessonData.content_mdx) && (!lessonData.textData || lessonData.textData.length === 0 || (Array.isArray(lessonData.textData) && lessonData.textData.length === 1 && (!lessonData.textData[0] || lessonData.textData[0].length === 0))))
@@ -579,8 +579,8 @@ const LessonContent = ({
                         );
                       } else if (item.type === 'syair') {
                         return (
-                          <div 
-                            key={iIdx} 
+                          <div
+                            key={iIdx}
                             className="w-full max-w-4xl mx-auto my-6 md:my-8 px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-4 md:gap-5 rounded-2xl bg-primary/[0.03] dark:bg-primary/[0.06] border border-primary/20 shadow-xs"
                           >
                             {item.stanzas.map((stanza, sIdx) => (
@@ -622,12 +622,12 @@ const LessonContent = ({
         </>
       )}
 
-            {/* Rendering Konten MDX / Markdown (Baik Komponen Statis maupun rawMdxContent dari Supabase) */}
+      {/* Rendering Konten MDX / Markdown (Baik Komponen Statis maupun rawMdxContent dari Supabase) */}
       {(lessonData.MdxComponent || lessonData.rawMdxContent || lessonData.content_mdx) && (
         <div className={`transition-all duration-300 mb-8 ${!isStandaloneMdx ? 'mt-8 border border-border rounded-2xl bg-muted/30 overflow-hidden' : ''}`}>
           {!isStandaloneMdx ? (
             <div className="flex flex-col">
-              <button 
+              <button
                 onClick={() => setIsMdxExpanded(!isMdxExpanded)}
                 className="flex items-center justify-between w-full p-4 text-left font-bold bg-muted/50 hover:bg-muted transition-colors group cursor-pointer"
                 style={{ fontSize: 'var(--accordion-title-size, 14px)' }}
@@ -638,13 +638,13 @@ const LessonContent = ({
                   </div>
                   <span>Penjelasan Tambahan / Syarah</span>
                 </div>
-                <ChevronDown 
-                  className={`text-muted-foreground transition-transform duration-300 ${isMdxExpanded ? 'rotate-180' : ''}`} 
-                  size={20} 
+                <ChevronDown
+                  className={`text-muted-foreground transition-transform duration-300 ${isMdxExpanded ? 'rotate-180' : ''}`}
+                  size={20}
                 />
               </button>
-              
-              <div 
+
+              <div
                 className={`grid transition-all duration-300 ease-in-out ${isMdxExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
               >
                 <div className="overflow-hidden">

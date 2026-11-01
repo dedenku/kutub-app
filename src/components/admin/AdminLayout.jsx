@@ -19,7 +19,8 @@ import {
     Home, 
     LogOut, 
     Sparkles,
-    Newspaper 
+    Newspaper,
+    Palette
 } from 'lucide-react';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { useAuth } from '../../contexts/AuthContext';
@@ -72,6 +73,7 @@ const AdminLayout = () => {
         { path: '/admin/vouchers', label: 'Voucher Promo', icon: Ticket },
         { path: '/admin/books', label: 'Katalog Kitab', icon: BookOpen },
         ...(canManageBlog ? [{ path: '/admin/blog', label: 'Artikel Blog', icon: Newspaper }] : []),
+        ...((isSuperAdmin || isAdminStudio) ? [{ path: '/studio/rumus', label: 'Editor Rumus Logat', icon: Palette }] : []),
         ...(canViewFinance ? [{ path: '/admin/reports', label: 'Laporan Keuangan', icon: BarChart3 }] : []),
         ...(isSuperAdmin ? [{ path: '/admin/settings', label: 'Pengaturan Sistem', icon: Settings }] : []),
         { path: '/admin/guides', label: 'Panduan Sistem', icon: ShieldCheck },

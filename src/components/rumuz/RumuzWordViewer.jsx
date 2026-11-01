@@ -2,6 +2,27 @@ import React from 'react';
 import { toArabicIndicDigits } from '../../lib/utils';
 import { appConfig } from '../../config/app-config';
 
+// Normalisasi posisi simbol logat agar selaras dengan Word.jsx
+export const normalizeLogatPosition = (rawPos) => {
+  const p = (rawPos || 'top-right').trim().toLowerCase();
+  switch (p) {
+    case 'tr': return 'top-right';
+    case 'tl': return 'top-left';
+    case 'br': return 'bottom-right';
+    case 'bl': return 'bottom-left';
+    case 't': return 'top';
+    case 'b': return 'bottom';
+    case 'fawqaha': return 'top-right';
+    case 'tahtaha': return 'bottom-right';
+    case 'hidzaaha': return 'samping';
+    case 'atas': return 'top-right';
+    case 'bawah': return 'bottom-right';
+    case 'sup': return 'top-right';
+    case 'sub': return 'bottom-right';
+    default: return p;
+  }
+};
+
 // Helper to get merged typography & layout settings from app-config.js specifically for Guide Table
 const getTextSettings = (custom = {}) => {
   return {
@@ -12,23 +33,27 @@ const getTextSettings = (custom = {}) => {
   };
 };
 
-// Coordinate positioning for floating simbol logat dynamically tied to app-config.js
-const getSimbolPositionStyle = (position = 'top-right', settings = {}) => {
+// Coordinate positioning for floating simbol logat dynamically tied to app-config.js & Word.jsx
+const getSimbolPositionStyle = (rawPosition = 'top-right', settings = {}) => {
   const merged = getTextSettings(settings);
   const offsetYTop = merged.simbolLogatOffsetYTop || merged.simbolLogatOffsetY || '1.3em';
-  const offsetYBottom = merged.simbolLogatOffsetYBottom || merged.simbolLogatOffsetY || '0.5em';
-  const offsetXTop = merged.simbolLogatOffsetXTop || merged.simbolLogatOffsetX || '-0.5em';
-  const offsetXBottom = merged.simbolLogatOffsetXBottom || merged.simbolLogatOffsetX || '-0.5em';
+  const offsetYBottom = merged.simbolLogatOffsetYBottom || merged.simbolLogatOffsetY || '0.65em';
+  const offsetXTopRight = merged.simbolLogatOffsetXTopRight || merged.simbolLogatOffsetXTop || merged.simbolLogatOffsetX || '-0.5em';
+  const offsetXTopLeft = merged.simbolLogatOffsetXTopLeft || merged.simbolLogatOffsetXTop || merged.simbolLogatOffsetX || '-0.5em';
+  const offsetXBottomRight = merged.simbolLogatOffsetXBottomRight || merged.simbolLogatOffsetXBottom || merged.simbolLogatOffsetX || '-0.25em';
+  const offsetXBottomLeft = merged.simbolLogatOffsetXBottomLeft || merged.simbolLogatOffsetXBottom || merged.simbolLogatOffsetX || '-0.25em';
   const transformX = 'translateX(-50%)';
+
+  const position = normalizeLogatPosition(rawPosition);
 
   switch (position) {
     case 'top': return { top: `-${offsetYTop}`, left: '50%', transform: transformX };
     case 'bottom': return { bottom: `-${offsetYBottom}`, left: '50%', transform: transformX };
-    case 'top-left': return { top: `-${offsetYTop}`, left: offsetXTop };
-    case 'top-right': return { top: `-${offsetYTop}`, right: offsetXTop };
-    case 'bottom-left': return { bottom: `-${offsetYBottom}`, left: offsetXBottom };
-    case 'bottom-right': return { bottom: `-${offsetYBottom}`, right: offsetXBottom };
-    default: return { top: `-${offsetYTop}`, right: offsetXTop };
+    case 'top-left': return { top: `-${offsetYTop}`, left: offsetXTopLeft };
+    case 'top-right': return { top: `-${offsetYTop}`, right: offsetXTopRight };
+    case 'bottom-left': return { bottom: `-${offsetYBottom}`, left: offsetXBottomLeft };
+    case 'bottom-right': return { bottom: `-${offsetYBottom}`, right: offsetXBottomRight };
+    default: return { top: `-${offsetYTop}`, right: offsetXTopRight };
   }
 };
 
@@ -37,7 +62,7 @@ const getSimbolPositionStyle = (position = 'top-right', settings = {}) => {
  * Renders an Arabic word unit with relative floating Simbol Logat badges,
  * dynamically formatted according to app-config.js defaultTextSettings.
  */
-export const RumuzWordUnit = ({ word }) => {
+export const RumuzWordUnit = ({ word, showSimbolLogat = true }) => {
   const settings = getTextSettings();
   const arabicFontSize = typeof settings.arabicSize === 'number' ? `${settings.arabicSize}rem` : (settings.arabicSize || '1.35rem');
   const wordSpacingValue = typeof settings.wordSpacing === 'number' ? `${settings.wordSpacing}rem` : (settings.wordSpacing || '0.25rem');
@@ -46,10 +71,12 @@ export const RumuzWordUnit = ({ word }) => {
 
   // Normalize symbols list (array of { symbol, position })
   let simbolList = [];
-  if (Array.isArray(word.simbol_logat) && word.simbol_logat.length > 0) {
-    simbolList = word.simbol_logat;
-  } else if (word.simbol) {
-    simbolList = [{ symbol: word.simbol, position: word.position || 'top-right' }];
+  if (showSimbolLogat) {
+    if (Array.isArray(word.simbol_logat) && word.simbol_logat.length > 0) {
+      simbolList = word.simbol_logat;
+    } else if (word.simbol) {
+      simbolList = [{ symbol: word.simbol, position: word.position || 'top-right' }];
+    }
   }
 
   let text = word.text || '';
@@ -65,7 +92,7 @@ export const RumuzWordUnit = ({ word }) => {
     const content = toArabicIndicDigits(rawContent);
     return (
       <span
-        className="relative inline-flex items-center justify-center select-text my-2.5"
+        className="relative inline-flex items-center justify-center select-text my-2"
         style={{
           marginLeft: wordSpacingValue
         }}
@@ -84,12 +111,18 @@ export const RumuzWordUnit = ({ word }) => {
   }
 
   // Separate floating symbols from inline (hidzaaha / samping) symbols
-  const inlineSymbols = simbolList.filter(s => s.position === 'hidzaaha' || s.position === 'samping');
-  const floatingSymbols = simbolList.filter(s => s.position !== 'hidzaaha' && s.position !== 'samping');
+  const inlineSymbols = simbolList.filter(s => {
+    const norm = normalizeLogatPosition(s.position);
+    return norm === 'hidzaaha' || norm === 'samping';
+  });
+  const floatingSymbols = simbolList.filter(s => {
+    const norm = normalizeLogatPosition(s.position);
+    return norm !== 'hidzaaha' && norm !== 'samping';
+  });
 
   return (
     <span
-      className="relative inline-flex items-center justify-center select-text my-2.5"
+      className="relative inline-flex items-center justify-center select-text my-2"
       style={{
         marginLeft: wordSpacingValue
       }}
@@ -182,6 +215,52 @@ export const RumuzWordUnit = ({ word }) => {
   );
 };
 
+// Helper parser token contoh kalimat jika berupa string biasa dengan kurung siku/simbol
+const parseContohStringToWords = (contohStr, defaultSymbol = '', defaultPos = 'top-right') => {
+  if (!contohStr) return [];
+  const tokens = contohStr.trim().split(/\s+/);
+  const words = [];
+  const defPos = normalizeLogatPosition(defaultPos);
+
+  for (let token of tokens) {
+    const textMatch = token.match(/^([^\[\(]+)/);
+    const text = textMatch ? textMatch[1] : token;
+
+    const bracketsMatch = token.match(/\[(.*?)\]|\((.*?)\)/g);
+    if (bracketsMatch && bracketsMatch.length > 0) {
+      const simbol_logat = [];
+      for (let b of bracketsMatch) {
+        const rawContent = b.replace(/^[\[\(]|[\]\)]$/g, '');
+        const parts = rawContent.split(';');
+        for (let p of parts) {
+          if (!p.trim()) continue;
+          let sym = p.trim();
+          let pos = defPos;
+          if (sym.includes(':')) {
+            const pair = sym.split(':');
+            sym = pair[0].trim();
+            pos = normalizeLogatPosition(pair[1].trim() || defPos);
+          }
+          simbol_logat.push({ symbol: sym, position: pos });
+        }
+      }
+      words.push({
+        text: text,
+        simbol_logat: simbol_logat
+      });
+    } else {
+      words.push({ text: token });
+    }
+  }
+
+  const hasSymbol = words.some(w => Array.isArray(w.simbol_logat) && w.simbol_logat.length > 0);
+  if (!hasSymbol && defaultSymbol && words.length > 0) {
+    words[0].simbol_logat = [{ symbol: defaultSymbol, position: defPos }];
+  }
+
+  return words;
+};
+
 /**
  * RumuzWordViewer
  * Renders a full sentence composed of RumuzWordUnits with true right-alignment (RTL).
@@ -191,25 +270,16 @@ const RumuzWordViewer = ({
   fallbackText = '',
   defaultSymbol = '',
   defaultPosition = 'top-right',
+  showSimbolLogat = true,
   className = ''
 }) => {
-  let wordList = words;
+  let wordList = Array.isArray(words) && words.length > 0 ? words : null;
+  if (!wordList && fallbackText) {
+    wordList = parseContohStringToWords(fallbackText, defaultSymbol, defaultPosition);
+  }
+
   if (!wordList || wordList.length === 0) {
-    if (fallbackText) {
-      const cleaned = fallbackText.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
-      const parts = cleaned.split(/\s+/);
-      wordList = parts.map((w, i) => {
-        if (i === 0 && defaultSymbol) {
-          return {
-            text: w,
-            simbol_logat: [{ symbol: defaultSymbol, position: defaultPosition }]
-          };
-        }
-        return { text: w };
-      });
-    } else {
-      return null;
-    }
+    return null;
   }
 
   return (
@@ -225,6 +295,7 @@ const RumuzWordViewer = ({
         <RumuzWordUnit
           key={index}
           word={word}
+          showSimbolLogat={showSimbolLogat}
         />
       ))}
     </div>

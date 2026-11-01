@@ -89,8 +89,8 @@ export const useBookData = (bookSlug) => {
                 isSubChapter: false,
                 isParent: false,
                 groupId: null,
-                _path: 'data/rumus-logat.json',
-                _filename: 'rumus-logat.json',
+                _path: 'data/rumus-logat-unified.json',
+                _filename: 'rumus-logat-unified.json',
             });
         }
         return result;

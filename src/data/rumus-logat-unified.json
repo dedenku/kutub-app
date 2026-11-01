@@ -65,354 +65,7 @@
       }
     ]
   },
-  "paletteGroups": [
-    {
-      "id": "marfuat",
-      "category": "Marfu'at (Rafa')",
-      "color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "items": [
-        {
-          "label": "م (مُبْتَدَأ)",
-          "symbol": "م",
-          "position": "top-right",
-          "val": "top-right:م",
-          "name": "Mubtada'",
-          "maknaPegon": "أَدَفُوْن / أَرِي"
-        },
-        {
-          "label": "خ (خَبَر)",
-          "symbol": "خ",
-          "position": "top-right",
-          "val": "top-right:خ",
-          "name": "Khabar",
-          "maknaPegon": "إِيْكُو / نِيَااِيتَا"
-        },
-        {
-          "label": "ف (فَاعِل)",
-          "symbol": "ف",
-          "position": "top-right",
-          "val": "top-right:ف",
-          "name": "Fa'il",
-          "maknaPegon": "سَافَا / سَاهَا"
-        },
-        {
-          "label": "نف (نَائِب الْفَاعِل)",
-          "symbol": "نف",
-          "position": "top-right",
-          "val": "top-right:نف",
-          "name": "Na'ibul Fa'il",
-          "maknaPegon": "أَفَانَا / نَاوْن"
-        },
-        {
-          "label": "فا (اِسْم كَانَ)",
-          "symbol": "فا",
-          "position": "top-right",
-          "val": "top-right:فا",
-          "name": "Isim Kaana",
-          "maknaPegon": "أَدَفُوْن / أَرِي"
-        },
-        {
-          "label": "خإ (خَبَر إِنَّ)",
-          "symbol": "خإ",
-          "position": "top-right",
-          "val": "top-right:خإ",
-          "name": "Khabar Inna",
-          "maknaPegon": "إِيْكُو / نِيَااِيتَا"
-        }
-      ]
-    },
-    {
-      "id": "manshubat",
-      "category": "Manshubat (Nashab)",
-      "color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "items": [
-        {
-          "label": "مف (مَفْعُول بِهِ)",
-          "symbol": "مف",
-          "position": "top-right",
-          "val": "top-right:مف",
-          "name": "Maf'ul Bih",
-          "maknaPegon": "إِيْڠْكَا / كَانَا"
-        },
-        {
-          "label": "حا (حَال)",
-          "symbol": "حا",
-          "position": "top-right",
-          "val": "top-right:حا",
-          "name": "Hal",
-          "maknaPegon": "حَالَانْ / حَالَانَا"
-        },
-        {
-          "label": "تم (تَمْيِيز)",
-          "symbol": "تم",
-          "position": "top-right",
-          "val": "top-right:تم",
-          "name": "Tamyiz",
-          "maknaPegon": "أَفَانَا / أَبَانَا"
-        },
-        {
-          "label": "ظ (ظَرْف)",
-          "symbol": "ظ",
-          "position": "top-right",
-          "val": "top-right:ظ",
-          "name": "Zharf / Maf'ul Fih",
-          "maknaPegon": "إِنْدَالَمْ / دِيْنَا"
-        },
-        {
-          "label": "مط (مَفْعُول مُطْلَق)",
-          "symbol": "مط",
-          "position": "top-right",
-          "val": "top-right:مط",
-          "name": "Maf'ul Muthlaq",
-          "maknaPegon": "كَلَاوَانْ / كَلَاوَان"
-        },
-        {
-          "label": "مل (مَفْعُول لِأَجْلِهِ)",
-          "symbol": "مل",
-          "position": "top-right",
-          "val": "top-right:مل",
-          "name": "Maf'ul Li Ajlih",
-          "maknaPegon": "كَرَانَا / كَرَانَا"
-        },
-        {
-          "label": "مع (مَفْعُول مَعَهُ)",
-          "symbol": "مع",
-          "position": "top-right",
-          "val": "top-right:مع",
-          "name": "Maf'ul Ma'ah",
-          "maknaPegon": "سَرْتَا / سَرْتَا"
-        },
-        {
-          "label": "خا (خَبَر كَانَ)",
-          "symbol": "خا",
-          "position": "top-right",
-          "val": "top-right:خا",
-          "name": "Khabar Kaana",
-          "maknaPegon": "إِيْكُو / نِيَااِيتَا"
-        },
-        {
-          "label": "فإ (اِسْم إِنَّ)",
-          "symbol": "فإ",
-          "position": "top-right",
-          "val": "top-right:فإ",
-          "name": "Isim Inna",
-          "maknaPegon": "سَتَمَنَّهُوْ / سَتَمَانَّا"
-        }
-      ]
-    },
-    {
-      "id": "majrurat",
-      "category": "Majrurat & Majzumat (Khafadh & Jazm)",
-      "color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
-      "items": [
-        {
-          "label": "إ (مُضَاف إِلَيْهِ)",
-          "symbol": "إ",
-          "position": "top-right",
-          "val": "top-right:إ",
-          "name": "Mudhaf Ilaih",
-          "maknaPegon": "سِيْڠْ / نُو"
-        },
-        {
-          "label": "جر (مَجْرُور بِالْحَرْف)",
-          "symbol": "جر",
-          "position": "top-right",
-          "val": "top-right:جر",
-          "name": "Majrur bil Harf",
-          "maknaPegon": "مَجْرُوْر"
-        },
-        {
-          "label": "جز (فِعْل مَجْزُوم)",
-          "symbol": "جز",
-          "position": "top-right",
-          "val": "top-right:جز",
-          "name": "Fi'il Majzum",
-          "maknaPegon": "مَجْزُوْم"
-        },
-        {
-          "label": "ل (لِلْمِلْكِ)",
-          "symbol": "ل",
-          "position": "top-right",
-          "val": "top-right:ل",
-          "name": "Lil Milki",
-          "maknaPegon": "كَاكُوْڠَانْ / كَاݢُوْڠَان"
-        }
-      ]
-    },
-    {
-      "id": "tawabi",
-      "category": "Tawabi' (Pengikut)",
-      "color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "items": [
-        {
-          "label": "ن (نَعْت/صِفَة)",
-          "symbol": "ن",
-          "position": "top-right",
-          "val": "top-right:ن",
-          "name": "Na'at / Sifat",
-          "maknaPegon": "كَانْ / أَنُو"
-        },
-        {
-          "label": "ع (عَطْف نَسَق)",
-          "symbol": "ع",
-          "position": "top-right",
-          "val": "top-right:ع",
-          "name": "'Athaf",
-          "maknaPegon": "لَانْ / جَوْڠ"
-        },
-        {
-          "label": "با (عَطْف بَيَان)",
-          "symbol": "با",
-          "position": "top-right",
-          "val": "top-right:با",
-          "name": "'Athaf Bayan",
-          "maknaPegon": "تَيْفِسْ / تَاݢَاسْنَا"
-        },
-        {
-          "label": "تك (تَأْكِيد)",
-          "symbol": "تك",
-          "position": "top-right",
-          "val": "top-right:تك",
-          "name": "Taukid",
-          "maknaPegon": "سَكَبِيْهْنَا / سَاكَبِيْهْنَا"
-        },
-        {
-          "label": "بد (بَدَل)",
-          "symbol": "بد",
-          "position": "top-right",
-          "val": "top-right:بد",
-          "name": "Badal",
-          "maknaPegon": "رُوْفَا / رُوْفَا"
-        }
-      ]
-    },
-    {
-      "id": "mutalliq_syarat",
-      "category": "Muta'alliq, Shilah & Syarat",
-      "color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "items": [
-        {
-          "label": "مت (مُتَعَلِّق)",
-          "symbol": "مت",
-          "position": "bottom",
-          "val": "bottom:مت",
-          "name": "Muta'alliq",
-          "maknaPegon": "تُمَانْكِيْ / تُمَالِي"
-        },
-        {
-          "label": "ص (صِلَة الْمَوْصُول)",
-          "symbol": "ص",
-          "position": "top-right",
-          "val": "top-right:ص",
-          "name": "Shilah Maushul",
-          "maknaPegon": "صِلَة"
-        },
-        {
-          "label": "ش (شَرْط)",
-          "symbol": "ش",
-          "position": "top-right",
-          "val": "top-right:ش",
-          "name": "Syarat",
-          "maknaPegon": "لَمُوْنْ / لَامُوْن"
-        },
-        {
-          "label": "ج (جَوَاب الشَّرْط)",
-          "symbol": "ج",
-          "position": "top-right",
-          "val": "top-right:ج",
-          "name": "Jawab Syarat",
-          "maknaPegon": "مَڠْكَا / مَاکَا"
-        }
-      ]
-    },
-    {
-      "id": "marji_ruju",
-      "category": "Simbol Ruju' Lingkar Atas (عَلَامَات الرُّجُوْع)",
-      "color": "text-teal-600 dark:text-teal-400 bg-teal-500/10 hover:bg-teal-500/20 border-teal-500/30",
-      "items": [
-        {
-          "label": "[φ] (رُجُوْع ١)",
-          "symbol": "[φ]",
-          "position": "top",
-          "val": "top:[φ]",
-          "name": "Ruju' 1 (Phi Lingkar Atas)",
-          "maknaPegon": "عَلَامَة الرُّجُوْع"
-        },
-        {
-          "label": "[ψ] (رُجُوْع ٢)",
-          "symbol": "[ψ]",
-          "position": "top",
-          "val": "top:[ψ]",
-          "name": "Ruju' 2 (Psi Lingkar Atas)",
-          "maknaPegon": "عَلَامَة الرُّجُوْع"
-        },
-        {
-          "label": "[λ] (رُجُوْع ٣)",
-          "symbol": "[λ]",
-          "position": "top",
-          "val": "top:[λ]",
-          "name": "Ruju' 3 (Lambda Lingkar Atas)",
-          "maknaPegon": "عَلَامَة الرُّجُوْع"
-        },
-        {
-          "label": "[γ] (رُجُوْع ٤)",
-          "symbol": "[γ]",
-          "position": "top",
-          "val": "top:[γ]",
-          "name": "Ruju' 4 (Gamma Lingkar Atas)",
-          "maknaPegon": "عَلَامَة الرُّجُوْع"
-        },
-        {
-          "label": "[θ] (رُجُوْع ٥)",
-          "symbol": "[θ]",
-          "position": "top",
-          "val": "top:[θ]",
-          "name": "Ruju' 5 (Theta Lingkar Atas)",
-          "maknaPegon": "عَلَامَة الرُّجُوْع"
-        },
-        {
-          "label": "φ (رُجُوْع ١ - تَحْت)",
-          "symbol": "φ",
-          "position": "bottom-left",
-          "val": "bottom-left:φ",
-          "name": "Ruju' 1 (Phi Dhamir Bawah)",
-          "maknaPegon": "رُجُوْع (Dhamir Bawah)"
-        },
-        {
-          "label": "ψ (رُجُوْع ٢ - تَحْت)",
-          "symbol": "ψ",
-          "position": "bottom-left",
-          "val": "bottom-left:ψ",
-          "name": "Ruju' 2 (Psi Dhamir Bawah)",
-          "maknaPegon": "رُجُوْع (Dhamir Bawah)"
-        },
-        {
-          "label": "λ (رُجُوْع ٣ - تَحْت)",
-          "symbol": "λ",
-          "position": "bottom-left",
-          "val": "bottom-left:λ",
-          "name": "Ruju' 3 (Lambda Dhamir Bawah)",
-          "maknaPegon": "رُجُوْع (Dhamir Bawah)"
-        },
-        {
-          "label": "γ (رُجُوْع ٤ - تَحْت)",
-          "symbol": "γ",
-          "position": "bottom-left",
-          "val": "bottom-left:γ",
-          "name": "Ruju' 4 (Gamma Dhamir Bawah)",
-          "maknaPegon": "رُجُوْع (Dhamir Bawah)"
-        },
-        {
-          "label": "θ (رُجُوْع ٥ - تَحْت)",
-          "symbol": "θ",
-          "position": "bottom-left",
-          "val": "bottom-left:θ",
-          "name": "Ruju' 5 (Theta Dhamir Bawah)",
-          "maknaPegon": "رُجُوْع (Dhamir Bawah)"
-        }
-      ]
-    }
-  ],
+  "paletteGroups": [],
   "rumuzList": [
     {
       "id": "rumuz-1",
@@ -423,10 +76,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "مُبْتَدَأٌ",
-      "al_musyar_ilaih_latin": "Mubtada'",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "mubtada",
+      "show_in_table": true,
       "makna_pegon_indo": "أدفون",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أري",
@@ -450,8 +105,8 @@
       ],
       "keterangan": "اَلْمُبْتَدَأُ : هُوَ الِاسْمُ الْمَرْفُوعُ الْعَارِي عَنِ الْعَوَامِلِ اللَّفْظِيَّةِ.;Mubtada' adalah isim marfu' yang sunyi dari amil-amil lafzhiyyah.",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "م (مُبْتَدَأ)",
+      "palette_color": "",
+      "palette_label": "م (مُبْتَدَأٌ)",
       "order_index": 0
     },
     {
@@ -463,10 +118,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "خَبَرٌ",
-      "al_musyar_ilaih_latin": "Khabar",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "khabar",
+      "show_in_table": true,
       "makna_pegon_indo": "إيتو/ إياله/ أدله",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أيت",
@@ -492,8 +149,8 @@
       ],
       "keterangan": "اَلْخَبَرُ : هُوَ الِاسْمُ الْمَرْفُوعُ الْمُسْنَدُ إِلَى الْمُبْتَدَإِ.;Khabar adalah isim marfu' yang disandarkan kepada mubtada'.",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "خ (خَبَر)",
+      "palette_color": "",
+      "palette_label": "خ (خَبَرٌ)",
       "order_index": 1
     },
     {
@@ -505,10 +162,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "فَاعِلٌ",
-      "al_musyar_ilaih_latin": "Fa'il",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "fail",
+      "show_in_table": true,
       "makna_pegon_indo": "سيافا/ أفا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سها/ ناون",
@@ -534,8 +193,8 @@
       ],
       "keterangan": "اَلْفَاعِلُ : هُوَ الِاسْمُ الْمَرْفُوعُ الْمَذْكُورُ قَبْلَهُ فِعْلُهُ.;Fa'il adalah isim marfu' yang kata kerjanya (fi'il) disebutkan sebelumnya.",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "ف (فَاعِل)",
+      "palette_color": "",
+      "palette_label": "ف (فَاعِلٌ)",
       "order_index": 2
     },
     {
@@ -547,10 +206,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "نَائِبُ الْفَاعِلِ",
-      "al_musyar_ilaih_latin": "Na'ibul Fa'il",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "naibul_fail",
+      "show_in_table": true,
       "makna_pegon_indo": "سيافا/ أفا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سها/ ناون",
@@ -576,8 +237,8 @@
       ],
       "keterangan": "نَائِبُ الْفَاعِلِ : هُوَ الِاسْمُ الْمَرْفُوعُ الَّذِي لَمْ يُذْكَرْ مَعَهُ فَاعِلُهُ.;Naibul Fa'il adalah isim marfu' yang tidak disebutkan pelaku (fa'il) bersamanya.",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "نف (نَائِب الْفَاعِل)",
+      "palette_color": "",
+      "palette_label": "نف (نَائِبُ الْفَاعِلِ)",
       "order_index": 3
     },
     {
@@ -589,10 +250,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "اِسْمُ كَانَ",
-      "al_musyar_ilaih_latin": "Isim Kaana",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "ismu_kana",
+      "show_in_table": true,
       "makna_pegon_indo": "سيافا/ أفا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سها/ ناون",
@@ -621,8 +284,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "فا (اِسْم كَانَ)",
+      "palette_color": "",
+      "palette_label": "فا (اِسْمُ كَانَ)",
       "order_index": 4
     },
     {
@@ -634,10 +297,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "خَبَرُ كَانَ",
-      "al_musyar_ilaih_latin": "Khabar Kaana",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "khabaru_kana",
+      "show_in_table": true,
       "makna_pegon_indo": "إيتو/ إياله/ أدله",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أيت",
@@ -674,8 +339,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "خا (خَبَر كَانَ)",
+      "palette_color": "",
+      "palette_label": "خا (خَبَرُ كَانَ)",
       "order_index": 5
     },
     {
@@ -687,10 +352,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "اِسْمُ إِنَّ",
-      "al_musyar_ilaih_latin": "Isim Inna",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "ismu_inna",
+      "show_in_table": true,
       "makna_pegon_indo": "سيافا/ أفا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سها/ ناون",
@@ -719,8 +386,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "فإ (اِسْم إِنَّ)",
+      "palette_color": "",
+      "palette_label": "فإ (اِسْمُ إِنَّ)",
       "order_index": 6
     },
     {
@@ -732,10 +399,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "خَبَرُ إِنَّ",
-      "al_musyar_ilaih_latin": "Khabar Inna",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "khabaru_inna",
+      "show_in_table": true,
       "makna_pegon_indo": "إيتو/ إياله/ أدله",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أيت",
@@ -768,8 +437,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "خإ (خَبَر إِنَّ)",
+      "palette_color": "",
+      "palette_label": "خإ (خَبَرُ إِنَّ)",
       "order_index": 7
     },
     {
@@ -781,10 +450,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "مَفْعُولٌ بِهِ",
-      "al_musyar_ilaih_latin": "Maf'ul Bih",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "maful_bih",
+      "show_in_table": true,
       "makna_pegon_indo": "فادا/ كفادا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "كا/ كان",
@@ -813,8 +484,8 @@
       ],
       "keterangan": "اَلْمَفْعُولُ بِهِ : هُوَ الِاسْمُ الْمَنْصُوبُ الَّذِي يَقَعُ عَلَيْهِ الْفِعْلُ.;Maf'ul Bih adalah isim manshub yang menjadi objek dari suatu perbuatan.",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "مف (مَفْعُول بِهِ)",
+      "palette_color": "",
+      "palette_label": "مف (مَفْعُولٌ بِهِ)",
       "order_index": 8
     },
     {
@@ -826,10 +497,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "مَفْعُولٌ مَعَهُ",
-      "al_musyar_ilaih_latin": "Maf'ul Ma'ah",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "maful_maah",
+      "show_in_table": true,
       "makna_pegon_indo": "بسرتا/ برسماأن",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سرتا/ مارڠان",
@@ -861,8 +534,8 @@
       ],
       "keterangan": "اَلْمَفْعُولُ مَعَهُ : هُوَ الِاسْمُ، الْمَنْصُوبُ، الَّذِي يُذْكَرُ؛ لِبَيَانِ مَنْ فُعِلَ مَعَهُ الْفِعْلُ.;Maf'ul Ma'ah adalah isim manshub yang disebutkan untuk menerangkan pihak yang menyertai terjadinya perbuatan.",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "مع (مَفْعُول مَعَهُ)",
+      "palette_color": "",
+      "palette_label": "مع (مَفْعُولٌ مَعَهُ)",
       "order_index": 9
     },
     {
@@ -874,10 +547,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "مَفْعُولٌ لِأَجْلِهِ",
-      "al_musyar_ilaih_latin": "Maf'ul Li Ajlih",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "maful_liahlih",
+      "show_in_table": true,
       "makna_pegon_indo": "كرنا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "كرنا",
@@ -909,8 +584,8 @@
       ],
       "keterangan": "اَلْمَفْعُولُ لِأَجْلِهِ : هُوَ الِاسْمُ الْمَنْصُوبُ الَّذِي يُذْكَرُ بَيَانًا لِسَبَبِ وُقُوعِ الْفِعْلِ.;Maf'ul li Ajlih adalah isim manshub yang disebutkan untuk menerangkan alasan terjadinya perbuatan.",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "مل (مَفْعُول لِأَجْلِهِ)",
+      "palette_color": "",
+      "palette_label": "مل (مَفْعُولٌ لِأَجْلِهِ)",
       "order_index": 10
     },
     {
@@ -922,10 +597,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "مَفْعُولٌ مُطْلَقٌ",
-      "al_musyar_ilaih_latin": "Maf'ul Muthlaq",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "maful_muthlaq",
+      "show_in_table": true,
       "makna_pegon_indo": "دڠن",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "كالايان",
@@ -954,8 +631,8 @@
       ],
       "keterangan": "اَلْمَفْعُولُ الْمُطْلَقُ : هُوَ الْمَصْدَرُ الْمَنْصُوبُ الْمُوَافِقُ لِعَامِلِهِ فِي لَفْظِهِ أَوْ مَعْنَاهُ.;Maf'ul Muthlaq adalah mashdar manshub yang bersesuaian dengan amilnya secara lafal atau maknanya.",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "مط (مَفْعُول مُطْلَق)",
+      "palette_color": "",
+      "palette_label": "مط (مَفْعُولٌ مُطْلَقٌ)",
       "order_index": 11
     },
     {
@@ -967,10 +644,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "ظَرْفٌ/ مَفْعُوْلٌ فِيْهِ",
-      "al_musyar_ilaih_latin": "Zharf / Maf'ul Fih",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "zharf_zaman",
+      "show_in_table": true,
       "makna_pegon_indo": "فادا/ دي",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "دي/ دينا",
@@ -997,8 +676,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "ظ (ظَرْف)",
+      "palette_color": "",
+      "palette_label": "ظ (ظَرْفٌ/ مَفْعُوْلٌ فِيْهِ)",
       "order_index": 12
     },
     {
@@ -1010,10 +689,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "نَعْتٌ",
-      "al_musyar_ilaih_latin": "Na'at / Sifat",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "تَابِعٌ",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "tawabi",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "tabi_marfu_naat",
+      "show_in_table": true,
       "makna_pegon_indo": "ياڠ",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "نو/ أَنو",
@@ -1040,8 +721,8 @@
       ],
       "keterangan": "اَلنَّعْتُ : هُوَ التَّابِعُ الْمُكَمِّلُ مَتْبُوعَهُ بِبَيَانِ صِفَةٍ مِنْ صِفَاتِهِ.;Na'at adalah kata pengikut yang menyempurnakan kata yang diikutinya dengan menerangkan salah satu dari sifat-sifatnya.",
       "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "ن (نَعْت/صِفَة)",
+      "palette_color": "",
+      "palette_label": "ن (نَعْتٌ)",
       "order_index": 13
     },
     {
@@ -1053,10 +734,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "صِلَةُ الْمَوْصُولِ",
-      "al_musyar_ilaih_latin": "Shilah Maushul",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "لَا مَحَلَّ لَهَا",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "mutalliq_syarat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "ياڠ",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "نو/ أَنو",
@@ -1085,8 +768,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "palette_label": "ص (صِلَة الْمَوْصُول)",
+      "palette_color": "",
+      "palette_label": "ص (صِلَةُ الْمَوْصُولِ)",
       "order_index": 14
     },
     {
@@ -1098,10 +781,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "بَدَلٌ",
-      "al_musyar_ilaih_latin": "Badal",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "تَابِعٌ",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "tawabi",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "tabi_marfu_badal",
+      "show_in_table": true,
       "makna_pegon_indo": "روفاۑا/ يإيتو",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "تࣤࢴࣤسنا",
@@ -1128,8 +813,8 @@
       ],
       "keterangan": "اَلْبَدَلُ : هُوَ التَّابِعُ الْمَقْصُودُ بِالْحُكْمِ بِلَا وَاسِطَةٍ.",
       "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "بد (بَدَل)",
+      "palette_color": "",
+      "palette_label": "بد (بَدَلٌ)",
       "order_index": 15
     },
     {
@@ -1141,10 +826,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "عَطْفُ بَيَان",
-      "al_musyar_ilaih_latin": "'Athaf Bayan",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "تَابِعٌ",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "tawabi",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "يعني",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "تࣤࢴࣤسنا",
@@ -1179,8 +866,8 @@
       ],
       "keterangan": "عطف البيان في اصطلاح النحاة هو اسم جامد (غير مشتق) تابع يوضح الاسم المتبوع ويبين ما يقصده المتكلم به;\n[Pelajari lebih lanjut](https://learning.aljazeera.net/en/AskTheTeacher/%D8%A7%D9%84%D9%81%D8%B1%D9%82-%D8%A8%D9%8A%D9%86-%D8%A7%D9%84%D8%A8%D8%AF%D9%84-%D9%88%D8%B9%D8%B7%D9%81-%D8%A7%D9%84%D8%A8%D9%8A%D8%A7%D9%86)",
       "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "با (عَطْف بَيَان)",
+      "palette_color": "",
+      "palette_label": "با (عَطْفُ بَيَان)",
       "order_index": 16
     },
     {
@@ -1192,10 +879,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "حَالٌ",
-      "al_musyar_ilaih_latin": "Hal",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "hal",
+      "show_in_table": true,
       "makna_pegon_indo": "دَالَمْ كِيَادَاءَانْ/ دڠن/ حالۑا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "بَارِي",
@@ -1222,8 +911,8 @@
       ],
       "keterangan": "اَلْحَالُ : هُوَ الِاسْمُ، الْمَنْصُوبُ، الْمُفَسِّرُ لِمَا اسْتَبْهَمَ مِنَ الْهَيْئَاتِ.;Hal adalah isim manshub yang berfungsi menjelaskan keadaan yang masih samar.",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "حا (حَال)",
+      "palette_color": "",
+      "palette_label": "حا (حَالٌ)",
       "order_index": 17
     },
     {
@@ -1235,10 +924,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "شَرْطٌ",
-      "al_musyar_ilaih_latin": "Syarat",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
-      "kategori_id": "mutalliq_syarat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "جيكا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "لامون",
@@ -1271,8 +962,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "palette_label": "ش (شَرْط)",
+      "palette_color": "",
+      "palette_label": "ش (شَرْطٌ)",
       "order_index": 18
     },
     {
@@ -1284,10 +975,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "جَوَابُ الشَّرْطِ",
-      "al_musyar_ilaih_latin": "Jawab Syarat",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
-      "kategori_id": "mutalliq_syarat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "ماكا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "مڠكا",
@@ -1326,8 +1019,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "palette_label": "ج (جَوَاب الشَّرْط)",
+      "palette_color": "",
+      "palette_label": "ج (جَوَابُ الشَّرْطِ)",
       "order_index": 19
     },
     {
@@ -1343,6 +1036,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سباب",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سباب",
@@ -1368,7 +1063,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "س (سَبَبِيَّةٌ)",
       "order_index": 20
@@ -1382,10 +1077,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "تَعْلِيلٌ",
-      "al_musyar_ilaih_latin": "'Athaf",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
-      "kategori_id": "tawabi",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "tabi_marfu_athaf",
+      "show_in_table": true,
       "makna_pegon_indo": "كرنا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "كرنا",
@@ -1409,8 +1106,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "ع (عَطْف نَسَق)",
+      "palette_color": "",
+      "palette_label": "ع (تَعْلِيلٌ)",
       "order_index": 21
     },
     {
@@ -1426,6 +1123,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "والوفون",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "ساناجان",
@@ -1454,7 +1153,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "غ (غَايَةٌ)",
       "order_index": 22
@@ -1468,10 +1167,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "لِلْمِلْكِ",
-      "al_musyar_ilaih_latin": "Lil Milki",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "-",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "majrurat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "ميليك",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "كاࢴوڠان/ ميليك",
@@ -1495,7 +1196,7 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
+      "palette_color": "",
       "palette_label": "ل (لِلْمِلْكِ)",
       "order_index": 23
     },
@@ -1508,10 +1209,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "اِخْتِصَاصٌ",
-      "al_musyar_ilaih_latin": "Khabar Kaana",
+      "al_musyar_ilaih_latin": "Ikhtishash",
       "al_irab": "-",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "كفادا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "كا/ فيكࣤن",
@@ -1538,8 +1241,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "خا (خَبَر كَانَ)",
+      "palette_color": "",
+      "palette_label": "خا (اِخْتِصَاصٌ)",
       "order_index": 24
     },
     {
@@ -1555,6 +1258,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سࣤلاما",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سالاࢴي/ ساليلا",
@@ -1586,7 +1291,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "مظ (مَصْدَرِيَّةٌ ظَرْفِيَّةٌ)",
       "order_index": 25
@@ -1600,10 +1305,12 @@
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "تَمْيِيزٌ",
-      "al_musyar_ilaih_latin": "Tamyiz",
+      "al_musyar_ilaih_latin": "",
       "al_irab": "مَنْصُوبٌ",
       "kategori": "Manshubat",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "tamyiz",
+      "show_in_table": true,
       "makna_pegon_indo": "أفاۑا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "ناوننا/ افانى",
@@ -1630,8 +1337,8 @@
       ],
       "keterangan": "اَلتَّمْيِيزُ : هُوَ الِاسْمُ الْمَنْصُوبُ الْمُفَسِّرُ لِمَا اسْتَبْهَمَ مِنَ الذَّوَاتِ أَوِ النِّسَبِ.;Tamyiz adalah isim manshub yang berfungsi menjelaskan zat atau penisbatan yang masih samar.",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "تم (تَمْيِيز)",
+      "palette_color": "",
+      "palette_label": "تم (تَمْيِيزٌ)",
       "order_index": 26
     },
     {
@@ -1643,10 +1350,12 @@
       "position_label": "Bawah (تحتها)",
       "makan_arab": "تَحْتَهَا",
       "al_musyar_ilaih": "مُفَضَّلٌ عَلَيْهِ",
-      "al_musyar_ilaih_latin": "Maf'ul Ma'ah",
+      "al_musyar_ilaih_latin": "Mufadhdhal 'Alaih",
       "al_irab": "مَجْرُورٌ",
       "kategori": "Majrurat & Tawabi'",
-      "kategori_id": "manshubat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "داري فادا/ كيتيمباڠ",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "تي باتان/ تينيمباڠ",
@@ -1676,8 +1385,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
-      "palette_label": "مع (مَفْعُول مَعَهُ)",
+      "palette_color": "",
+      "palette_label": "مع (مُفَضَّلٌ عَلَيْهِ)",
       "order_index": 27
     },
     {
@@ -1689,10 +1398,12 @@
       "position_label": "Bawah (تحتها)",
       "makan_arab": "تَحْتَهَا",
       "al_musyar_ilaih": "جَمْعٌ",
-      "al_musyar_ilaih_latin": "Jawab Syarat",
+      "al_musyar_ilaih_latin": "Jamak",
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
-      "kategori_id": "mutalliq_syarat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "ببرافا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "فيراڠ-فيراڠ",
@@ -1716,8 +1427,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "palette_label": "ج (جَوَاب الشَّرْط)",
+      "palette_color": "",
+      "palette_label": "ج (جَمْعٌ)",
       "order_index": 28
     },
     {
@@ -1729,10 +1440,12 @@
       "position_label": "Bawah (تحتها)",
       "makan_arab": "تَحْتَهَا",
       "al_musyar_ilaih": "نَفْيٌ",
-      "al_musyar_ilaih_latin": "Na'ibul Fa'il",
+      "al_musyar_ilaih_latin": "Nafi",
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
-      "kategori_id": "marfuat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "تيداك",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "هࣤنتࣤ",
@@ -1759,8 +1472,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "نف (نَائِب الْفَاعِل)",
+      "palette_color": "",
+      "palette_label": "نف (نَفْيٌ)",
       "order_index": 29
     },
     {
@@ -1776,6 +1489,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "جاڠان",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "اولاه",
@@ -1798,7 +1513,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "نهـ (نَهْيٌ)",
       "order_index": 30
@@ -1816,6 +1531,8 @@
       "al_irab": "مَرْفُوعٌ",
       "kategori": "Marfu'at",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "أدله موجود",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أيت موجود",
@@ -1846,7 +1563,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "خم (خَبَرٌ مُطْلَقٌ)",
       "order_index": 31
@@ -1864,6 +1581,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سيسواتو",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "فركارا",
@@ -1892,7 +1611,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "ما (غَيْرُ عَاقِلٍ)",
       "order_index": 32
@@ -1910,6 +1629,8 @@
       "al_irab": "مَبْنِيٌّ",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سِيسُوغْڮُوهْنْيَا كِيَادَاءَانْ",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سَآسْتُونَا كَالَاقْوَانْ",
@@ -1946,7 +1667,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "شأ (ضَمِيرُ الشَّأْنِ)",
       "order_index": 33
@@ -1964,6 +1685,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "فاستي/ نيسچايا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "ياكتي",
@@ -1989,7 +1712,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "ى (لَامُ الِابْتِدَاءِ / مُزَحْلَقَة)",
       "order_index": 34
@@ -2007,6 +1730,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سوفايا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "سوفادوس",
@@ -2032,7 +1757,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "سف (تَأْكِيدٌ / تَرَجٍّ)",
       "order_index": 35
@@ -2050,6 +1775,8 @@
       "al_irab": "-",
       "kategori": "Huruf, Amil & Syarat",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "فادا ساعات/ كتيكا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "دينا واكتونا/ ناليكا",
@@ -2083,7 +1810,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "نل (شَرْطِيَّةٌ وَقْتَنَا)",
       "order_index": 36
@@ -2097,10 +1824,12 @@
       "position_label": "Bawah (تحتها)",
       "makan_arab": "تَحْتَهَا",
       "al_musyar_ilaih": "مُصَنِّفٌ",
-      "al_musyar_ilaih_latin": "Shilah Maushul",
+      "al_musyar_ilaih_latin": "Mushannif",
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
-      "kategori_id": "mutalliq_syarat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "فيڠاراڠ كتاب",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أنو ڠاراڠ كتاب",
@@ -2127,8 +1856,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "palette_label": "ص (صِلَة الْمَوْصُول)",
+      "palette_color": "",
+      "palette_label": "ص (مُصَنِّفٌ)",
       "order_index": 37
     },
     {
@@ -2144,6 +1873,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "فࣤن شاعر",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أنو ڠادامل شعر",
@@ -2171,7 +1902,7 @@
         }
       ],
       "keterangan": "Singkatan untuk merujuk pada tokoh penyair bait puisi.",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "شا (شَاعِرٌ)",
       "order_index": 38
@@ -2185,10 +1916,12 @@
       "position_label": "Bawah (تحتها)",
       "makan_arab": "تَحْتَهَا",
       "al_musyar_ilaih": "شَارِحٌ",
-      "al_musyar_ilaih_latin": "Syarat",
+      "al_musyar_ilaih_latin": "Syarih",
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
-      "kategori_id": "mutalliq_syarat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "فينجيلاس",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أنو ڠاجلسكن",
@@ -2217,8 +1950,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
-      "palette_label": "ش (شَرْط)",
+      "palette_color": "",
+      "palette_label": "ش (شَارِحٌ)",
       "order_index": 39
     },
     {
@@ -2234,6 +1967,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "فڠࢴوباه نظم",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "أنو ڠادامل نظم",
@@ -2262,7 +1997,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "نا (نَاظِمٌ)",
       "order_index": 40
@@ -2280,6 +2015,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سموࢴا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "موࢴا",
@@ -2316,7 +2053,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "د (دُعَاءٌ)",
       "order_index": 41
@@ -2334,6 +2071,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "اللّٰه",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "قُوسْتِي اللّٰه",
@@ -2367,7 +2106,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "ْا (لَفْظُ الْجَلَالَةِ)",
       "order_index": 42
@@ -2385,6 +2124,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "أوراڠ/ سسيؤُوراڠ",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "هيجي جلما",
@@ -2415,7 +2156,7 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "من (ضَمِيْرُ غَائِبٍ/ غَائِبَةٍ)",
       "order_index": 43
@@ -2429,10 +2170,12 @@
       "position_label": "Bawah (تحتها)",
       "makan_arab": "تَحْتَهَا",
       "al_musyar_ilaih": "نِسْبَةٌ",
-      "al_musyar_ilaih_latin": "'Athaf Bayan",
+      "al_musyar_ilaih_latin": "Nisbah",
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
-      "kategori_id": "tawabi",
+      "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "باڠسا/ ࢴولوڠان",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "باڠسا",
@@ -2462,8 +2205,8 @@
       ],
       "keterangan": "",
       "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "با (عَطْف بَيَان)",
+      "palette_color": "",
+      "palette_label": "با (نِسْبَةٌ)",
       "order_index": 44
     },
     {
@@ -2479,6 +2222,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "سيليساي",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "ريڠسي/ تامت",
@@ -2501,10 +2246,12 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "اهـ (اِنْتَهَى)",
-      "order_index": 45
+      "order_index": 45,
+      "makanArab": "حِذَاءَهَا",
+      "positionLabel": "Samping (حذاءها)"
     },
     {
       "id": "rumuz-51",
@@ -2519,6 +2266,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "دان سيتيروسۑا",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "جڠ ساتروسنا",
@@ -2538,10 +2287,12 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "الخ (إِلَى آخِرِهِ)",
-      "order_index": 46
+      "order_index": 46,
+      "makanArab": "حِذَاءَهَا",
+      "positionLabel": "Samping (حذاءها)"
     },
     {
       "id": "rumuz-52",
@@ -2556,6 +2307,8 @@
       "al_irab": "-",
       "kategori": "Istilah Kitab & Singkatan",
       "kategori_id": "lainnya",
+      "kedudukan_id": null,
+      "show_in_table": true,
       "makna_pegon_indo": "صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ",
       "makna_indo_latin": "",
       "makna_pegon_sunda": "صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ",
@@ -2575,13 +2328,382 @@
         }
       ],
       "keterangan": "",
-      "is_in_palette": false,
+      "is_in_palette": true,
       "palette_color": "",
       "palette_label": "صلعم (صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ)",
-      "order_index": 47
+      "order_index": 47,
+      "makanArab": "حِذَاءَهَا",
+      "positionLabel": "Samping (حذاءها)"
+    },
+    {
+      "id": "rumuz-majrur-bil-harf",
+      "no": 49,
+      "no_arabic": "٤٩",
+      "symbol": "ج",
+      "position": "tahtaha",
+      "position_label": "Bawah (تحتها)",
+      "makan_arab": "تَحْتَهَا",
+      "al_musyar_ilaih": "اسْمٌ مَجْرُورٌ بِحَرْفِ الْجَرِّ",
+      "al_musyar_ilaih_latin": "Isim Majrur oleh Huruf Jar",
+      "al_irab": "مَجْرُورٌ",
+      "kategori": "Majrurat",
+      "kategori_id": "majrurat",
+      "kedudukan_id": "majrur_bil_harf",
+      "show_in_table": true,
+      "makna_pegon_indo": "إِيڠْ / دَالَمْ",
+      "makna_indo_latin": "ing / dalem",
+      "makna_pegon_sunda": "kana / di / dina",
+      "makna_sunda_latin": "kana / di / dina",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "عَلَى أُمُورِ[ج] الدُّنْيَا",
+      "contoh_words": [
+        {
+          "text": "عَلَى"
+        },
+        {
+          "text": "أُمُورِ",
+          "simbol_logat": [
+            {
+              "symbol": "ج",
+              "position": "bottom-right"
+            }
+          ],
+          "simbol": "ج",
+          "position": "bottom-right"
+        },
+        {
+          "text": "الدُّنْيَا"
+        }
+      ],
+      "keterangan": "اَلِاسْمُ الْمَجْرُورُ بِحَرْفِ الْجَرِّ : هُوَ الِاسْمُ الَّذِي دَخَلَ عَلَيْهِ حَرْفٌ مِنْ حُرُوفِ الْجَرِّ.;Isim yang dijarkan karena kemasukan salah satu huruf jar.",
+      "is_in_palette": true,
+      "palette_color": "text-green-600 dark:text-green-400 bg-green-500/10 hover:bg-green-500/20 border-green-500/30",
+      "palette_label": "ج (مَجْرُور)",
+      "order_index": 48
+    },
+    {
+      "id": "rumuz-mudhaf-ilaih",
+      "no": 50,
+      "no_arabic": "٥٠",
+      "symbol": "مض",
+      "position": "tahtaha",
+      "position_label": "Bawah (تحتها)",
+      "makan_arab": "تَحْتَهَا",
+      "al_musyar_ilaih": "مُضَافٌ إِلَيْهِ",
+      "al_musyar_ilaih_latin": "Mudhaf Ilaih",
+      "al_irab": "مَجْرُورٌ",
+      "kategori": "Majrurat",
+      "kategori_id": "majrurat",
+      "kedudukan_id": "mudhaf_ilaih",
+      "show_in_table": true,
+      "makna_pegon_indo": "سِيڠْ / نْيَا",
+      "makna_indo_latin": "sing / nya",
+      "makna_pegon_sunda": "anu",
+      "makna_sunda_latin": "anu",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "كِتَابُ زَيْدٍ[مض]",
+      "contoh_words": [
+        {
+          "text": "كِتَابُ"
+        },
+        {
+          "text": "زَيْدٍ",
+          "simbol_logat": [
+            {
+              "symbol": "مض",
+              "position": "bottom-right"
+            }
+          ],
+          "simbol": "مض",
+          "position": "bottom-right"
+        }
+      ],
+      "keterangan": "اَلْمُضَافُ إِلَيْهِ : هُوَ كُلُّ اسْمٍ نُسِبَ إِلَيْهِ اسْمٌ قَبْلَهُ.;Isim yang disandari oleh isim sebelumnya.",
+      "is_in_palette": true,
+      "palette_color": "text-green-600 dark:text-green-400 bg-green-500/10 hover:bg-green-500/20 border-green-500/30",
+      "palette_label": "مض (مُضَاف إِلَيْه)",
+      "order_index": 49
+    },
+    {
+      "id": "rumuz-mustatsna",
+      "no": 51,
+      "no_arabic": "٥١",
+      "symbol": "است",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
+      "al_musyar_ilaih": "مُسْتَثْنَى",
+      "al_musyar_ilaih_latin": "Mustatsna",
+      "al_irab": "مَنْصُوبٌ",
+      "kategori": "Manshubat",
+      "kategori_id": "manshubat",
+      "kedudukan_id": "mustatsna",
+      "show_in_table": true,
+      "makna_pegon_indo": "أَنْجَابِي / كِجُوَالِي",
+      "makna_indo_latin": "angjaba / kejawali",
+      "makna_pegon_sunda": "anging / lian ti",
+      "makna_sunda_latin": "anging / lian ti",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "قَامَ الْقَوْمُ إِلَّا زَيْدًا[است]",
+      "contoh_words": [
+        {
+          "text": "قَامَ"
+        },
+        {
+          "text": "الْقَوْمُ"
+        },
+        {
+          "text": "إِلَّا"
+        },
+        {
+          "text": "زَيْدًا",
+          "simbol_logat": [
+            {
+              "symbol": "است",
+              "position": "top-right"
+            }
+          ],
+          "simbol": "است",
+          "position": "top-right"
+        }
+      ],
+      "keterangan": "اَلْمُسْتَثْنَى : هُوَ الِاسْمُ الْمَنْصُوبُ الْوَاقِعُ بَعْدَ أَدَاةِ الِاسْتِثْنَاءِ.;Isim yang dikecualikan dengan menggunakan huruf istitsna'.",
+      "is_in_palette": true,
+      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
+      "palette_label": "است (مُسْتَثْنَى)",
+      "order_index": 50
+    },
+    {
+      "id": "rumuz-munada",
+      "no": 52,
+      "no_arabic": "٥٢",
+      "symbol": "ندا",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
+      "al_musyar_ilaih": "مُنَادَى",
+      "al_musyar_ilaih_latin": "Munada",
+      "al_irab": "مَنْصُوبٌ",
+      "kategori": "Manshubat",
+      "kategori_id": "manshubat",
+      "kedudukan_id": "munada",
+      "show_in_table": true,
+      "makna_pegon_indo": "هَيْ / وَهَايْ",
+      "makna_indo_latin": "hey / wahai",
+      "makna_pegon_sunda": "hé / yeuh",
+      "makna_sunda_latin": "he / yeuh",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "يَا عَبْدَ[ندا] اللهِ",
+      "contoh_words": [
+        {
+          "text": "يَا"
+        },
+        {
+          "text": "عَبْدَ",
+          "simbol_logat": [
+            {
+              "symbol": "ندا",
+              "position": "top-right"
+            }
+          ],
+          "simbol": "ندا",
+          "position": "top-right"
+        },
+        {
+          "text": "اللهِ"
+        }
+      ],
+      "keterangan": "اَلْمُنَادَى : هُوَ الِاسْمُ الْمَطْلُوبُ إِقْبَالُهُ بِحَرْفٍ مِنْ حُرُوفِ النِّدَاءِ.;Isim yang dipanggil dengan huruf nida'.",
+      "is_in_palette": true,
+      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
+      "palette_label": "ندا (مُنَادَى)",
+      "order_index": 51
+    },
+    {
+      "id": "rumuz-taukid",
+      "no": 53,
+      "no_arabic": "٥٣",
+      "symbol": "كد",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
+      "al_musyar_ilaih": "تَوْكِيدٌ",
+      "al_musyar_ilaih_latin": "Taukid",
+      "al_irab": "تَابِعٌ",
+      "kategori": "Majrurat & Tawabi'",
+      "kategori_id": "tawabi",
+      "kedudukan_id": "tabi_marfu_taukid",
+      "show_in_table": true,
+      "makna_pegon_indo": "بِيبِينَا / سَتَمَنَّهُوْ",
+      "makna_indo_latin": "pancen / satemenna",
+      "makna_pegon_sunda": "bener-bener / tegesna",
+      "makna_sunda_latin": "bener-bener / tegesna",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "جَاءَ زَيْدٌ نَفْسُهُ[كد]",
+      "contoh_words": [
+        {
+          "text": "جَاءَ"
+        },
+        {
+          "text": "زَيْدٌ"
+        },
+        {
+          "text": "نَفْسُهُ",
+          "simbol_logat": [
+            {
+              "symbol": "كد",
+              "position": "top-right"
+            }
+          ],
+          "simbol": "كد",
+          "position": "top-right"
+        }
+      ],
+      "keterangan": "اَلتَّوْكِيدُ : تَابِعٌ لِلْمُؤَكَّدِ فِي رَفْعِهِ وَنَصْبِهِ وَخَفْضِهِ وَتَعْرِيفِهِ.;Taukid adalah kata penguat yang mengikuti kata yang dikuatkan.",
+      "is_in_palette": true,
+      "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
+      "palette_label": "كد (تَوْكِيد)",
+      "order_index": 52
+    },
+    {
+      "id": "rumuz-mudhari-tajarrud",
+      "no": 54,
+      "no_arabic": "٥٤",
+      "symbol": "فع",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
+      "al_musyar_ilaih": "فِعْلٌ مُضَارِعٌ مَرْفُوعٌ",
+      "al_musyar_ilaih_latin": "Fi'il Mudhari' Marfu'",
+      "al_irab": "مَرْفُوعٌ",
+      "kategori": "Fi'il",
+      "kategori_id": "fiil_mudhari",
+      "kedudukan_id": "mudhari_tajarrud",
+      "show_in_table": true,
+      "makna_pegon_indo": "لاَكِي / سِدَڠْ",
+      "makna_indo_latin": "lagi / sedang",
+      "makna_pegon_sunda": "keur / baris",
+      "makna_sunda_latin": "keur / baris",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "يَضْرِبُ[فع] زَيْدٌ",
+      "contoh_words": [
+        {
+          "text": "يَضْرِبُ",
+          "simbol_logat": [
+            {
+              "symbol": "فع",
+              "position": "top-right"
+            }
+          ],
+          "simbol": "فع",
+          "position": "top-right"
+        },
+        {
+          "text": "زَيْدٌ"
+        }
+      ],
+      "keterangan": "اَلْفِعْلُ الْمُضَارِعُ الْمَرْفُوعُ : هُوَ كُلُّ فِعْلٍ مُضَارِعٍ تَجَرَّدَ عَنِ النَّاصِبِ وَالْجَازِمِ.;Fi'il mudhari' yang dihukumi rafa' karena sunyi dari amil nashab dan jazm.",
+      "is_in_palette": true,
+      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
+      "palette_label": "فع (مُضَارِع)",
+      "order_index": 53
+    },
+    {
+      "id": "rumuz-mudhari-manshub",
+      "no": 55,
+      "no_arabic": "٥٥",
+      "symbol": "فص",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
+      "al_musyar_ilaih": "فِعْلٌ مُضَارِعٌ مَنْصُوبٌ",
+      "al_musyar_ilaih_latin": "Fi'il Mudhari' Manshub",
+      "al_irab": "مَنْصُوبٌ",
+      "kategori": "Fi'il",
+      "kategori_id": "fiil_mudhari",
+      "kedudukan_id": "mudhari_manshub",
+      "show_in_table": true,
+      "makna_pegon_indo": "يَنْ / أَنْ",
+      "makna_indo_latin": "yen / an",
+      "makna_pegon_sunda": "yén / panceg",
+      "makna_sunda_latin": "yen / panceg",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "لَنْ يَضْرِبَ[فص]",
+      "contoh_words": [
+        {
+          "text": "لَنْ"
+        },
+        {
+          "text": "يَضْرِبَ",
+          "simbol_logat": [
+            {
+              "symbol": "فص",
+              "position": "top-right"
+            }
+          ],
+          "simbol": "فص",
+          "position": "top-right"
+        }
+      ],
+      "keterangan": "اَلْفِعْلُ الْمُضَارِعُ الْمَنْصُوبُ : هُوَ كُلُّ فِعْلٍ مُضَارِعٍ دَخَلَ عَلَيْهِ حَرْفٌ مِنْ حُرُوفِ النَّصْبِ.;Fi'il mudhari' yang dinashabkan oleh amil nashab.",
+      "is_in_palette": true,
+      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
+      "palette_label": "فص (مُضَارِع مَنْصُوب)",
+      "order_index": 54
+    },
+    {
+      "id": "rumuz-mudhari-majzum",
+      "no": 56,
+      "no_arabic": "٥٦",
+      "symbol": "فز",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
+      "al_musyar_ilaih": "فِعْلٌ مُضَارِعٌ مَجْزُومٌ",
+      "al_musyar_ilaih_latin": "Fi'il Mudhari' Majzum",
+      "al_irab": "مَجْزُومٌ",
+      "kategori": "Fi'il",
+      "kategori_id": "fiil_mudhari",
+      "kedudukan_id": "mudhari_majzum",
+      "show_in_table": true,
+      "makna_pegon_indo": "أُورَ / هِنْتَى",
+      "makna_indo_latin": "ora / henteu",
+      "makna_pegon_sunda": "henteu / can",
+      "makna_sunda_latin": "henteu / can",
+      "makna_pegon_jawa": "",
+      "makna_jawa_latin": "",
+      "contoh": "لَمْ يَضْرِبْ[فز]",
+      "contoh_words": [
+        {
+          "text": "لَمْ"
+        },
+        {
+          "text": "يَضْرِبْ",
+          "simbol_logat": [
+            {
+              "symbol": "فز",
+              "position": "top-right"
+            }
+          ],
+          "simbol": "فز",
+          "position": "top-right"
+        }
+      ],
+      "keterangan": "اَلْفِعْلُ الْمُضَارِعُ الْمَجْزُومُ : هُوَ كُلُّ فِعْلٍ مُضَارِعٍ دَخَلَ عَلَيْهِ حَرْفٌ مِنْ حُرُوفِ الْجَزْمِ.;Fi'il mudhari' yang dijazmkan oleh amil jazm.",
+      "is_in_palette": true,
+      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
+      "palette_label": "فز (مُضَارِع مَجْزُوم)",
+      "order_index": 55
     }
   ],
-  "totalCount": 48,
-  "paletteCount": 30,
-  "generatedAt": "2026-10-27T04:23:47.083Z"
+  "totalCount": 56,
+  "paletteCount": 56,
+  "generatedAt": "2026-11-01T04:16:20.424Z"
 }

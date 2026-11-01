@@ -1,0 +1,581 @@
+{
+  "version": "1.0",
+  "last_updated": "2026-11-01T02:53:05.088Z",
+  "sources": [
+    "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+    "docs\\plans\\pembaruan-data-simbol-logat.md"
+  ],
+  "entities": [
+    {
+      "id": "sec_rencana_implementasi_sinkronisasi_simbol_logat_tool_penyusun_i_rab_erab_wizard_",
+      "name": "Rencana Implementasi: Sinkronisasi Simbol Logat & Tool Penyusun I'rab (Erab Wizard)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 1,
+      "evidence": "# Rencana Implementasi: Sinkronisasi Simbol Logat & Tool Penyusun I'rab (Erab Wizard)"
+    },
+    {
+      "id": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "name": "1. Prinsip Desain & Batasan Ruang Lingkup",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 7,
+      "evidence": "## 1. Prinsip Desain & Batasan Ruang Lingkup"
+    },
+    {
+      "id": "ent_arah_1_i_rab_wizard_rightarrow_simbol_logat_",
+      "name": "Arah 1 (I'rab Wizard $\\rightarrow$ Simbol Logat)",
+      "type": "Component/Requirement",
+      "description": "Saat editor menyusun i'rab di wizard dan menekan *Terapkan*, simbol logat otomatis terisi/terbarui (dapat dinonaktifkan via toggle jika ingin pertahankan logat manual).",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 13,
+      "evidence": "- **Arah 1 (I'rab Wizard $\\rightarrow$ Simbol Logat)**: Saat editor menyusun i'rab di wizard dan menekan *Terapkan*, simbol logat otomatis terisi/terbarui (dapa"
+    },
+    {
+      "id": "ent_arah_2_simbol_logat_rightarrow_i_rab_wizard_",
+      "name": "Arah 2 (Simbol Logat $\\rightarrow$ I'rab Wizard)",
+      "type": "Component/Requirement",
+      "description": "Jika suatu kata sudah memiliki simbol logat (misal `top-right:ف`), saat wizard i'rab dibuka, form wizard otomatis terisi awal (*pre-filled*) mengarah ke *Fa'il*.",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 14,
+      "evidence": "- **Arah 2 (Simbol Logat $\\rightarrow$ I'rab Wizard)**: Jika suatu kata sudah memiliki simbol logat (misal `top-right:ف`), saat wizard i'rab dibuka, form wizard"
+    },
+    {
+      "id": "sec_2_arsitektur_komponen_alur_data",
+      "name": "2. Arsitektur Komponen & Alur Data",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 22,
+      "evidence": "## 2. Arsitektur Komponen & Alur Data"
+    },
+    {
+      "id": "sec_3_spesifikasi_pemetaan_kedudukan_nahwu_leftrightarrow_simbol_logat",
+      "name": "3. Spesifikasi Pemetaan Kedudukan Nahwu $\\leftrightarrow$ Simbol Logat",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 50,
+      "evidence": "## 3. Spesifikasi Pemetaan Kedudukan Nahwu $\\leftrightarrow$ Simbol Logat"
+    },
+    {
+      "id": "sec_4_daftar_ceklis_implementasi_bertahap",
+      "name": "4. Daftar Ceklis Implementasi Bertahap",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 78,
+      "evidence": "## 4. Daftar Ceklis Implementasi Bertahap"
+    },
+    {
+      "id": "sec_tahap_1_penyempurnaan_mesin_pemetaan_mapping_engine_",
+      "name": "Tahap 1: Penyempurnaan Mesin Pemetaan (Mapping Engine)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 80,
+      "evidence": "### Tahap 1: Penyempurnaan Mesin Pemetaan (*Mapping Engine*)"
+    },
+    {
+      "id": "sec_tahap_2_integrasi_pada_dialog_wizard_i_rab_erabcomposermodal_jsx_",
+      "name": "Tahap 2: Integrasi pada Dialog Wizard I'rab (ErabComposerModal.jsx)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 88,
+      "evidence": "### Tahap 2: Integrasi pada Dialog Wizard I'rab (`ErabComposerModal.jsx`)"
+    },
+    {
+      "id": "sec_tahap_3_penanganan_di_komponen_induk_wordinspector_jsx_zenworddock_jsx_",
+      "name": "Tahap 3: Penanganan di Komponen Induk (WordInspector.jsx & ZenWordDock.jsx)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 100,
+      "evidence": "### Tahap 3: Penanganan di Komponen Induk (`WordInspector.jsx` & `ZenWordDock.jsx`)"
+    },
+    {
+      "id": "sec_tahap_4_penanganan_kasus_segmentasi_kata_wujuh_i_rab",
+      "name": "Tahap 4: Penanganan Kasus Segmentasi Kata & Wujuh I'rab",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 119,
+      "evidence": "### Tahap 4: Penanganan Kasus Segmentasi Kata & Wujuh I'rab"
+    },
+    {
+      "id": "sec_tahap_5_pengujian_validasi_qa",
+      "name": "Tahap 5: Pengujian, Validasi & QA",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 125,
+      "evidence": "### Tahap 5: Pengujian, Validasi & QA"
+    },
+    {
+      "id": "sec_5_estimasi_dampak_manfaat",
+      "name": "5. Estimasi Dampak & Manfaat",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 137,
+      "evidence": "## 5. Estimasi Dampak & Manfaat"
+    },
+    {
+      "id": "ent_efisiensi_kerja",
+      "name": "Efisiensi Kerja",
+      "type": "Component/Requirement",
+      "description": "Mengurangi separuh klik editor saat mentahqiq naskah kitab.",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 138,
+      "evidence": "- **Efisiensi Kerja**: Mengurangi separuh klik editor saat mentahqiq naskah kitab."
+    },
+    {
+      "id": "ent_integritas_data",
+      "name": "Integritas Data",
+      "type": "Component/Requirement",
+      "description": "Mengeliminasi ketidakcocokan antara teks i'rab nahwu dan tanda gandul pesantren.",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 139,
+      "evidence": "- **Integritas Data**: Mengeliminasi ketidakcocokan antara teks i'rab nahwu dan tanda gandul pesantren."
+    },
+    {
+      "id": "ent_keamanan_data",
+      "name": "Keamanan Data",
+      "type": "Component/Requirement",
+      "description": "Teks terjemahan bahasa Indonesia, Sunda, dan Jawa Pegon tetap aman 100% dari perubahan otomatis.",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 140,
+      "evidence": "- **Keamanan Data**: Teks terjemahan bahasa Indonesia, Sunda, dan Jawa Pegon tetap aman 100% dari perubahan otomatis."
+    },
+    {
+      "id": "ent_arah_1_i_rab_wizard_rightarrow_simbol_logat_taksonomi_",
+      "name": "Arah 1 (I'rab Wizard $\\rightarrow$ Simbol Logat & Taksonomi)",
+      "type": "Component/Requirement",
+      "description": "Saat editor menyusun i'rab di wizard dan menekan *Terapkan*, simbol logat dan tag taksonomi gramatika otomatis terisi/terbarui (dapat dinonaktifkan via toggle jika ingin pertahankan logat manual).",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 14,
+      "evidence": "- **Arah 1 (I'rab Wizard $\\rightarrow$ Simbol Logat & Taksonomi)**: Saat editor menyusun i'rab di wizard dan menekan *Terapkan*, simbol logat dan tag taksonomi "
+    },
+    {
+      "id": "ent__pondasi_color_coding_",
+      "name": "[Pondasi Color Coding]",
+      "type": "Component/Requirement",
+      "description": "Tag Taksonomi Datar pada Kata:",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 20,
+      "evidence": "- **[Pondasi Color Coding]** Tag Taksonomi Datar pada Kata:"
+    },
+    {
+      "id": "sec_3_spesifikasi_pemetaan_palet_warna_nahwu_baku",
+      "name": "3. Spesifikasi Pemetaan & Palet Warna Nahwu Baku",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 58,
+      "evidence": "## 3. Spesifikasi Pemetaan & Palet Warna Nahwu Baku"
+    },
+    {
+      "id": "sec_tahap_1_penyempurnaan_mesin_pemetaan_helper_taksonomi",
+      "name": "Tahap 1: Penyempurnaan Mesin Pemetaan & Helper Taksonomi",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 87,
+      "evidence": "### Tahap 1: Penyempurnaan Mesin Pemetaan & Helper Taksonomi"
+    },
+    {
+      "id": "sec_tahap_3_penanganan_di_editor_utama_wordinspector_jsx_zenworddock_jsx_",
+      "name": "Tahap 3: Penanganan di Editor Utama (WordInspector.jsx & ZenWordDock.jsx)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 111,
+      "evidence": "### Tahap 3: Penanganan di Editor Utama (`WordInspector.jsx` & `ZenWordDock.jsx`)"
+    },
+    {
+      "id": "sec_tahap_4_penanganan_segmentasi_multi_wujuh",
+      "name": "Tahap 4: Penanganan Segmentasi & Multi-Wujuh",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 131,
+      "evidence": "### Tahap 4: Penanganan Segmentasi & Multi-Wujuh"
+    },
+    {
+      "id": "sec_5_rencana_lanjutan_integrasi_fitur_color_coding_future_roadmap_",
+      "name": "5. Rencana Lanjutan: Integrasi Fitur Color Coding (Future Roadmap)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 145,
+      "evidence": "## 5. Rencana Lanjutan: Integrasi Fitur Color Coding (Future Roadmap)"
+    },
+    {
+      "id": "sec_rencana_implementasi_sinkronisasi_simbol_logat_tool_penyusun_i_rab_format_naskah_mentah",
+      "name": "Rencana Implementasi: Sinkronisasi Simbol Logat, Tool Penyusun I'rab & Format Naskah Mentah",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 1,
+      "evidence": "# Rencana Implementasi: Sinkronisasi Simbol Logat, Tool Penyusun I'rab & Format Naskah Mentah"
+    },
+    {
+      "id": "ent_wujud_1_teks_mentah_inline_",
+      "name": "Wujud 1 (Teks Mentah Inline)",
+      "type": "Component/Requirement",
+      "description": "Tag melekat pada teks naskah, misal `عَلَى {ج:br}أُمُورِ`.",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 14,
+      "evidence": "- **Wujud 1 (Teks Mentah Inline)**: Tag melekat pada teks naskah, misal `عَلَى {ج:br}أُمُورِ`."
+    },
+    {
+      "id": "ent_wujud_2_objek_atomik_kata_",
+      "name": "Wujud 2 (Objek Atomik Kata)",
+      "type": "Component/Requirement",
+      "description": "Objek JavaScript di memori/database:",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 15,
+      "evidence": "- **Wujud 2 (Objek Atomik Kata)**: Objek JavaScript di memori/database:"
+    },
+    {
+      "id": "ent_wujud_3_wizard_i_rab_visual_",
+      "name": "Wujud 3 (Wizard I'rab Visual)",
+      "type": "Component/Requirement",
+      "description": "Form pilihan interaktif di `ErabComposerModal.jsx`.",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 28,
+      "evidence": "- **Wujud 3 (Wizard I'rab Visual)**: Form pilihan interaktif di `ErabComposerModal.jsx`."
+    },
+    {
+      "id": "ent_arah_2_simbol_logat_tag_mentah_rightarrow_i_rab_wizard_",
+      "name": "Arah 2 (Simbol Logat / Tag Mentah $\\rightarrow$ I'rab Wizard)",
+      "type": "Component/Requirement",
+      "description": "Jika suatu kata memiliki simbol logat (baik dari impor teks mentah `{ج:br}أُمُورِ` atau input manual), saat wizard i'rab dibuka, form wizard otomatis terisi awal (*pre-filled*) mengarah ke kedudukan y",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 31,
+      "evidence": "- **Arah 2 (Simbol Logat / Tag Mentah $\\rightarrow$ I'rab Wizard)**: Jika suatu kata memiliki simbol logat (baik dari impor teks mentah `{ج:br}أُمُورِ` atau inp"
+    },
+    {
+      "id": "sec_2_spesifikasi_format_naskah_mentah_inline_markup_syntax_",
+      "name": "2. Spesifikasi Format Naskah Mentah (Inline Markup Syntax)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 35,
+      "evidence": "## 2. Spesifikasi Format Naskah Mentah (*Inline Markup Syntax*)"
+    },
+    {
+      "id": "sec_format_standar_simbol_posisi_kata_atau_kata_simbol_posisi_",
+      "name": "Format Standar: {simbol:posisi}kata atau kata{simbol:posisi}",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 37,
+      "evidence": "### Format Standar: `{simbol:posisi}kata` atau `kata{simbol:posisi}`"
+    },
+    {
+      "id": "sec_tabel_konversi_posisi_ringkas_shorthand_leftrightarrow_canonical_",
+      "name": "Tabel Konversi Posisi Ringkas (Shorthand $\\leftrightarrow$ Canonical)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 44,
+      "evidence": "### Tabel Konversi Posisi Ringkas (Shorthand $\\leftrightarrow$ Canonical)"
+    },
+    {
+      "id": "sec_3_arsitektur_alur_data_lengkap",
+      "name": "3. Arsitektur Alur Data Lengkap",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 56,
+      "evidence": "## 3. Arsitektur Alur Data Lengkap"
+    },
+    {
+      "id": "sec_4_spesifikasi_pemetaan_kedudukan_nahwu_leftrightarrow_simbol_logat_warna",
+      "name": "4. Spesifikasi Pemetaan Kedudukan Nahwu $\\leftrightarrow$ Simbol Logat & Warna",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 98,
+      "evidence": "## 4. Spesifikasi Pemetaan Kedudukan Nahwu $\\leftrightarrow$ Simbol Logat & Warna"
+    },
+    {
+      "id": "sec_5_daftar_ceklis_implementasi_bertahap",
+      "name": "5. Daftar Ceklis Implementasi Bertahap",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 125,
+      "evidence": "## 5. Daftar Ceklis Implementasi Bertahap"
+    },
+    {
+      "id": "sec_tahap_1_parser_serializer_naskah_mentah_inline",
+      "name": "Tahap 1: Parser & Serializer Naskah Mentah Inline",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 127,
+      "evidence": "### Tahap 1: Parser & Serializer Naskah Mentah Inline"
+    },
+    {
+      "id": "sec_tahap_2_penyempurnaan_mesin_pemetaan_taksonomi_logatmapping_js_",
+      "name": "Tahap 2: Penyempurnaan Mesin Pemetaan & Taksonomi (logatMapping.js)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 137,
+      "evidence": "### Tahap 2: Penyempurnaan Mesin Pemetaan & Taksonomi (`logatMapping.js`)"
+    },
+    {
+      "id": "sec_tahap_3_integrasi_dialog_wizard_i_rab_erabcomposermodal_jsx_",
+      "name": "Tahap 3: Integrasi Dialog Wizard I'rab (ErabComposerModal.jsx)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 143,
+      "evidence": "### Tahap 3: Integrasi Dialog Wizard I'rab (`ErabComposerModal.jsx`)"
+    },
+    {
+      "id": "sec_tahap_4_integrasi_penanganan_di_komponen_editor_wordinspector_jsx_zenworddock_jsx_",
+      "name": "Tahap 4: Integrasi Penanganan di Komponen Editor (WordInspector.jsx & ZenWordDock.jsx)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "source": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 149,
+      "evidence": "### Tahap 4: Integrasi Penanganan di Komponen Editor (`WordInspector.jsx` & `ZenWordDock.jsx`)"
+    },
+    {
+      "id": "sec_rencana_implementasi_pembaruan_penyelarasan_data_simbol_logat",
+      "name": "Rencana Implementasi: Pembaruan & Penyelarasan Data Simbol Logat",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 1,
+      "evidence": "# Rencana Implementasi: Pembaruan & Penyelarasan Data Simbol Logat"
+    },
+    {
+      "id": "sec_1_analisis_kesenjangan_data_audit_kedudukan_",
+      "name": "1. Analisis Kesenjangan Data (Audit Kedudukan)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 8,
+      "evidence": "## 1. Analisis Kesenjangan Data (Audit Kedudukan)"
+    },
+    {
+      "id": "ent_18_kedudukan_utama",
+      "name": "18 Kedudukan Utama",
+      "type": "Component/Requirement",
+      "description": "sudah memiliki simbol logat baku (Mubtada', Khabar, Fa'il, Na'ibul Fa'il, Isim/Khabar Kana & Inna, Maf'ul Bih, Maf'ul Muthlaq, Zharf, Hal, Tamyiz, Maf'ul Li Ajlih, Badal, Na'at, Athaf).",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 12,
+      "evidence": "- **18 Kedudukan Utama** sudah memiliki simbol logat baku (Mubtada', Khabar, Fa'il, Na'ibul Fa'il, Isim/Khabar Kana & Inna, Maf'ul Bih, Maf'ul Muthlaq, Zharf, H"
+    },
+    {
+      "id": "ent_16_kedudukan",
+      "name": "16 Kedudukan",
+      "type": "Component/Requirement",
+      "description": "belum memiliki entri logat dasar khusus di master simbol logat.",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 13,
+      "evidence": "- **16 Kedudukan** belum memiliki entri logat dasar khusus di master simbol logat."
+    },
+    {
+      "id": "sec_rincian_16_kedudukan_yang_perlu_dilengkapi_simbol_dasarnya_",
+      "name": "Rincian 16 Kedudukan yang Perlu Dilengkapi Simbol Dasarnya:",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 15,
+      "evidence": "### Rincian 16 Kedudukan yang Perlu Dilengkapi Simbol Dasarnya:"
+    },
+    {
+      "id": "sec_2_struktur_data_entri_simbol_logat_baru",
+      "name": "2. Struktur Data Entri Simbol Logat Baru",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 42,
+      "evidence": "## 2. Struktur Data Entri Simbol Logat Baru"
+    },
+    {
+      "id": "sec_3_langkah_langkah_sinkronisasi_dua_tempat_penyimpanan",
+      "name": "3. Langkah-Langkah Sinkronisasi Dua Tempat Penyimpanan",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 73,
+      "evidence": "## 3. Langkah-Langkah Sinkronisasi Dua Tempat Penyimpanan"
+    },
+    {
+      "id": "sec_4_daftar_ceklis_implementasi",
+      "name": "4. Daftar Ceklis Implementasi",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 85,
+      "evidence": "## 4. Daftar Ceklis Implementasi"
+    },
+    {
+      "id": "sec_tahap_a_penambahan_properti_kedudukanid_pada_simbol_yang_sudah_ada",
+      "name": "Tahap A: Penambahan Properti kedudukanid pada Simbol yang Sudah Ada",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 87,
+      "evidence": "### Tahap A: Penambahan Properti `kedudukan_id` pada Simbol yang Sudah Ada"
+    },
+    {
+      "id": "sec_tahap_b_penambahan_data_dasar_16_kedudukan_yang_belum_tercantum",
+      "name": "Tahap B: Penambahan Data Dasar 16 Kedudukan yang Belum Tercantum",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 107,
+      "evidence": "### Tahap B: Penambahan Data Dasar 16 Kedudukan yang Belum Tercantum"
+    },
+    {
+      "id": "sec_tahap_c_pembaruan_skrip_seeder_supabase",
+      "name": "Tahap C: Pembaruan Skrip Seeder Supabase",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 116,
+      "evidence": "### Tahap C: Pembaruan Skrip Seeder Supabase"
+    },
+    {
+      "id": "sec_tahap_d_verifikasi_uji_di_studio_rumus_editor",
+      "name": "Tahap D: Verifikasi & Uji di Studio Rumus Editor",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 120,
+      "evidence": "### Tahap D: Verifikasi & Uji di Studio Rumus Editor"
+    },
+    {
+      "id": "sec_tahap_c_pembaruan_skrip_seeder_supabase_service",
+      "name": "Tahap C: Pembaruan Skrip Seeder Supabase & Service",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\pembaruan-data-simbol-logat.md",
+      "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 117,
+      "evidence": "### Tahap C: Pembaruan Skrip Seeder Supabase & Service"
+    }
+  ],
+  "relations": [
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_arah_1_i_rab_wizard_rightarrow_simbol_logat_",
+      "evidence": "- **Arah 1 (I'rab Wizard $\\rightarrow$ Simbol Logat)**: Saat editor menyusun i'rab di wizard dan menekan *Terapkan*, simbol logat otomatis terisi/terbarui (dapa",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 13
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_arah_2_simbol_logat_rightarrow_i_rab_wizard_",
+      "evidence": "- **Arah 2 (Simbol Logat $\\rightarrow$ I'rab Wizard)**: Jika suatu kata sudah memiliki simbol logat (misal `top-right:ف`), saat wizard i'rab dibuka, form wizard",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 14
+    },
+    {
+      "source": "sec_5_estimasi_dampak_manfaat",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_efisiensi_kerja",
+      "evidence": "- **Efisiensi Kerja**: Mengurangi separuh klik editor saat mentahqiq naskah kitab.",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 138
+    },
+    {
+      "source": "sec_5_estimasi_dampak_manfaat",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_integritas_data",
+      "evidence": "- **Integritas Data**: Mengeliminasi ketidakcocokan antara teks i'rab nahwu dan tanda gandul pesantren.",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 139
+    },
+    {
+      "source": "sec_5_estimasi_dampak_manfaat",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_keamanan_data",
+      "evidence": "- **Keamanan Data**: Teks terjemahan bahasa Indonesia, Sunda, dan Jawa Pegon tetap aman 100% dari perubahan otomatis.",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 140
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_arah_1_i_rab_wizard_rightarrow_simbol_logat_taksonomi_",
+      "evidence": "- **Arah 1 (I'rab Wizard $\\rightarrow$ Simbol Logat & Taksonomi)**: Saat editor menyusun i'rab di wizard dan menekan *Terapkan*, simbol logat dan tag taksonomi ",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 14
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent__pondasi_color_coding_",
+      "evidence": "- **[Pondasi Color Coding]** Tag Taksonomi Datar pada Kata:",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 20
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_wujud_1_teks_mentah_inline_",
+      "evidence": "- **Wujud 1 (Teks Mentah Inline)**: Tag melekat pada teks naskah, misal `عَلَى {ج:br}أُمُورِ`.",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 14
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_wujud_2_objek_atomik_kata_",
+      "evidence": "- **Wujud 2 (Objek Atomik Kata)**: Objek JavaScript di memori/database:",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 15
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_wujud_3_wizard_i_rab_visual_",
+      "evidence": "- **Wujud 3 (Wizard I'rab Visual)**: Form pilihan interaktif di `ErabComposerModal.jsx`.",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 28
+    },
+    {
+      "source": "sec_1_prinsip_desain_batasan_ruang_lingkup",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_arah_2_simbol_logat_tag_mentah_rightarrow_i_rab_wizard_",
+      "evidence": "- **Arah 2 (Simbol Logat / Tag Mentah $\\rightarrow$ I'rab Wizard)**: Jika suatu kata memiliki simbol logat (baik dari impor teks mentah `{ج:br}أُمُورِ` atau inp",
+      "source_file": "docs\\plans\\sinkronisasi-logat-dan-irab.md",
+      "line": 31
+    },
+    {
+      "source": "sec_1_analisis_kesenjangan_data_audit_kedudukan_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_18_kedudukan_utama",
+      "evidence": "- **18 Kedudukan Utama** sudah memiliki simbol logat baku (Mubtada', Khabar, Fa'il, Na'ibul Fa'il, Isim/Khabar Kana & Inna, Maf'ul Bih, Maf'ul Muthlaq, Zharf, H",
+      "source_file": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 12
+    },
+    {
+      "source": "sec_1_analisis_kesenjangan_data_audit_kedudukan_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_16_kedudukan",
+      "evidence": "- **16 Kedudukan** belum memiliki entri logat dasar khusus di master simbol logat.",
+      "source_file": "docs\\plans\\pembaruan-data-simbol-logat.md",
+      "line": 13
+    }
+  ],
+  "stats": {
+    "total_sources": 2,
+    "total_entities": 51,
+    "total_relations": 13,
+    "token_savings_estimate": "85-95%"
+  }
+}
