@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { 
     FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, 
-    X, Download, Eye, Sparkles, BookOpen, Check, Info, Scan
+    X, Download, Eye, Sparkles, BookOpen, Check, Info, Scan,
+    Trash2, Plus, RefreshCw, Lock, Globe, UserCheck, ShieldCheck
 } from 'lucide-react';
 import { removeHarakat, HARAKAT_OPTIONS } from '../../utils/studioUtils';
 import { saveChapterToSupabase } from '../../utils/supabaseBookService';
@@ -11,113 +12,24 @@ import ImportPreviewModal from './ImportPreviewModal';
 // Default keepOptions: tasydid true, sisanya false
 const DEFAULT_KEEP = Object.fromEntries(HARAKAT_OPTIONS.map(h => [h.id, h.defaultKeep]));
 
-export const ImportExcelModal = ({
-    isOpen,
-    onClose,
-    availableBooks = [],
-    selectedBookSlug = 'matan-taqrib',
-    onImportSuccess,
-    onOpenInEditor
-}) => {
-    const [file, setFile] = useState(null);
-    const targetBook = (selectedBookSlug && selectedBookSlug !== 'all') 
-        ? selectedBookSlug 
-        : (availableBooks[0]?.slug || 'matan-taqrib');
-    
-    const activeBookObj = availableBooks.find(b => b.slug === targetBook) || {
-        title: targetBook.replace(/-/g, ' ').toUpperCase(),
-        slug: targetBook
-    };
-
-    const [parsedData, setParsedData] = useState(null);
-    const [isProcessing, setIsProcessing] = useState(false);
-    const [errorMsg, setErrorMsg] = useState('');
-    const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | success
-    const [keepHarakat, setKeepHarakat] = useState(DEFAULT_KEEP);
-    const [showPreview, setShowPreview] = useState(false);
-
-    useEffect(() => {
-        if (isOpen) {
-            setFile(null);
-            setParsedData(null);
-            setErrorMsg('');
-            setSaveStatus('idle');
-            setKeepHarakat(DEFAULT_KEEP);
-        }
-    }, [isOpen, targetBook]);
-
-    const toggleKeep = (id) => {
-        setKeepHarakat(prev => ({ ...prev, [id]: !prev[id] }));
-    };
-
-    if (!isOpen) return null;
-
-    // 1. Unduh Templat Excel Contoh (.xlsx)
-    const handleDownloadTemplate = () => {
-        try {
-            const wb = XLSX.utils.book_new();
-
-            // Sheet 1: Info Bab
-            const metaRows = [
-                ['Key', 'Value'],
-                ['Judul Latin', 'Fardhu-Fardhu Wudhu'],
-                ['Judul Arab', 'فَصْلٌ فِي فُرُوْضِ الْوُضُوْءِ'],
-                ['Nomor Urut Bab (Opsional)', ''],
-                ['Status Berbayar (Pro)', 'Gratis'],
-                ['Terjemahan Lengkap', 'Fardhu wudhu ada enam perkara: pertama niat saat membasuh wajah...'],
-                ['Referensi', activeBookObj.title || 'Matan Al-Ghayah wat-Taqrib']
-            ];
-            const wsMeta = XLSX.utils.aoa_to_sheet(metaRows);
-            XLSX.utils.book_append_sheet(wb, wsMeta, 'Info Bab');
-
-            // Sheet 2: Materi Kata
-            const materiRows = [
-                ['Teks Arab (Harakat)', 'Terjemahan Kata', 'Rumus Logat', 'Makna Pegon', "I'rab & Nahwu", 'Tasykil', 'Kamus', 'Pegon Sunda', 'Pegon Jawa'],
-                ['فَصْلٌ', 'bermula ini satu pasal', 'top-right:U.', 'utawi iki iku sak fasal', "Khabar dari mubtada mahdzuf", '', '', 'ari ieu eta sahiji fasal', 'utawi iki iku sak fasal'],
-                ['فُرُوْضُ', 'adapun fardhu-fardhu', 'top-right:U.', 'utawi piro-piro fardhune', 'Mubtada marfu bil dhammah', '', '', 'piro-piro fardhuna', 'piro-piro fardhune'],
-                ['الْوُضُوْءِ', 'wudhu', 'bottom:U.O O U? OU,USU', 'wudhu', 'Mudhaf ilaih majrur bil kasrah', '', '', 'wudhu', 'wudhu'],
-                ['سِتَّةُ', 'itu ada enam', 'bottom:Or', 'iku enem piro-piro', 'Khabar mubtada', '', '', 'eta aya genep', 'iku enem piro-piro'],
-                ['أَشْيَاءَ', 'perkara', 'bottom:U.O O U? OU,USU', 'perkoro', 'Tamyiz / Mudhaf ilaih majrur bil fathah', '', '', 'pirang-pirang perkawis', 'perkoro']
-            ];
-            const wsMateri = XLSX.utils.aoa_to_sheet(materiRows);
-            XLSX.utils.book_append_sheet(wb, wsMateri, 'Materi');
-
-            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-            const blob = new Blob([wbout], { type: 'application/octet-stream' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `templat-materi-${targetBook}.xlsx`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch (err) {
-            alert('Gagal mengunduh templat: ' + err.message);
-        }
-    };
-
-    // 2. Parse Berkas Excel yang diunggah
-    const handleFileChange = (e) => {
-        const uploadedFile = e.target.files?.[0];
-        if (!uploadedFile) return;
-
-        setFile(uploadedFile);
-        setErrorMsg('');
-        setIsProcessing(true);
-
+/**
+ * Helper Parser satu berkas Excel
+ * Mengembalikan objek parsedData lengkap atau melempar error
+ */
+const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defaultAccessLevel = 'pro') => {
+    return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (evt) => {
             try {
                 const bstr = evt.target.result;
                 const wb = XLSX.read(bstr, { type: 'binary' });
 
-                let title = uploadedFile.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+                let title = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
                 let titleArabic = '';
-                let isPremium = false;
                 let fullTranslation = '';
                 let reference = '';
                 let chapterIndex = null;
+                let detectedAccessLevel = defaultAccessLevel;
 
                 // A. Baca Sheet "Info Bab" jika tersedia
                 const infoSheetName = wb.SheetNames.find(n => /info|meta|bab/i.test(n));
@@ -131,7 +43,9 @@ export const ImportExcelModal = ({
                         if (k.includes('judul latin') || k === 'judul' || k === 'title') title = v || title;
                         if (k.includes('judul arab') || k.includes('arabic') || k === 'title_ar') titleArabic = v;
                         if (k.includes('status') || k.includes('berbayar') || k.includes('premium') || k.includes('akses')) {
-                            isPremium = /pro|berbayar|premium|locked|kunci/i.test(v);
+                            if (/pro|berbayar|premium|locked|kunci/i.test(v)) detectedAccessLevel = 'pro';
+                            else if (/login|daftar|member/i.test(v)) detectedAccessLevel = 'login';
+                            else if (/gratis|free|publik|public|bebas/i.test(v)) detectedAccessLevel = 'public';
                         }
                         if (k.includes('terjemahan') || k.includes('arti') || k.includes('translation')) fullTranslation = v;
                         if (k.includes('referensi') || k.includes('kitab') || k.includes('sumber')) reference = v;
@@ -148,10 +62,9 @@ export const ImportExcelModal = ({
                 const materiRows = XLSX.utils.sheet_to_json(materiSheet, { header: 1 });
 
                 if (!materiRows || materiRows.length === 0) {
-                    throw new Error('Sheet materi tidak memiliki baris data.');
+                    throw new Error(`Sheet '${materiSheetName}' tidak memiliki baris data.`);
                 }
 
-                // Temukan baris header
                 // Temukan baris header
                 let headerRowIndex = 0;
                 let colArab = 0, colTrans = 1, colLogat = 2, colPegon = 3, colIrab = 4, colTasykil = 5, colKamus = 6;
@@ -167,7 +80,6 @@ export const ImportExcelModal = ({
                             const c = String(col || '').toLowerCase().trim();
                             if (!c) return;
 
-                            // Prioritaskan tasykil sebelum teks arab agar kolom seperti opsi_harakat atau harakat_options tidak tertukar
                             if (c.includes('tasykil') || c.includes('tashkil') || c.includes('opsi_harakat') || c.includes('pilihan_harakat') || c.includes('harakat_opsi') || c.includes('harakat_option')) {
                                 colTasykil = cIdx;
                             } else if (c.includes('arab') || c.includes('teks') || c.includes('berharakat') || (c.includes('harakat') && !c.includes('opsi') && !c.includes('pilihan') && !c.includes('option'))) {
@@ -192,7 +104,7 @@ export const ImportExcelModal = ({
                     }
                 }
 
-                // Fallback jika tidak terdeteksi via nama header tetapi kolom ke-5, ke-7 dan ke-8 ada
+                // Fallback deteksi kolom
                 if (colTasykil === -1 && materiRows[headerRowIndex] && materiRows[headerRowIndex].length > 5) {
                     colTasykil = 5;
                 }
@@ -220,7 +132,6 @@ export const ImportExcelModal = ({
                 for (let r = headerRowIndex + 1; r < materiRows.length; r++) {
                     const row = materiRows[r];
                     if (!row || row.length === 0 || row.every(c => c === undefined || c === '')) {
-                        // Baris kosong = Pemisah Paragraf
                         if (textData[textData.length - 1].length > 0) {
                             textData.push([]);
                         }
@@ -292,13 +203,9 @@ export const ImportExcelModal = ({
                     const tasykilRaw = colTasykil !== -1 ? String(row[colTasykil] || '').trim() : '';
                     const kamus = colKamus !== -1 ? String(row[colKamus] || '').trim() : '';
 
-                    // Normalisasi opsi tasykil menjadi array string (dipisahkan koma latin, koma arab ،, atau titik koma ;)
                     let tasykilOptions = [];
                     if (tasykilRaw) {
-                        tasykilOptions = tasykilRaw
-                            .split(/[,،;]/)
-                            .map(s => s.trim())
-                            .filter(Boolean);
+                        tasykilOptions = tasykilRaw.split(/[,،;]/).map(s => s.trim()).filter(Boolean);
                     }
 
                     totalWords++;
@@ -323,18 +230,18 @@ export const ImportExcelModal = ({
                     });
                 }
 
-                // Hapus paragraf kosong di akhir
                 const cleanTextData = textData.filter(p => p.length > 0);
-
                 if (totalWords === 0) {
-                    throw new Error('Tidak ditemukan kata Arab yang valid pada file Excel.');
+                    throw new Error('Tidak ditemukan kata Arab yang valid pada berkas Excel ini.');
                 }
 
-                setParsedData({
+                resolve({
                     title,
                     titleArabic,
                     bookSlug: targetBook,
-                    isPremium,
+                    accessLevel: detectedAccessLevel,
+                    isPremium: detectedAccessLevel === 'pro',
+                    requiresLogin: detectedAccessLevel === 'pro' || detectedAccessLevel === 'login',
                     fullTranslation,
                     reference: reference || activeBookObj.title,
                     chapterIndex: chapterIndex,
@@ -349,354 +256,763 @@ export const ImportExcelModal = ({
                     totalTasykilWords
                 });
             } catch (err) {
-                console.error('Excel parse error:', err);
-                setErrorMsg(err.message || 'Format file Excel tidak dapat diparse.');
-            } finally {
-                setIsProcessing(false);
+                reject(err);
             }
         };
+        reader.onerror = (err) => reject(err);
+        reader.readAsBinaryString(file);
+    });
+};
 
-        reader.readAsBinaryString(uploadedFile);
+export const ImportExcelModal = ({
+    isOpen,
+    onClose,
+    availableBooks = [],
+    selectedBookSlug = 'matan-taqrib',
+    onImportSuccess,
+    onOpenInEditor
+}) => {
+    const targetBook = (selectedBookSlug && selectedBookSlug !== 'all') 
+        ? selectedBookSlug 
+        : (availableBooks[0]?.slug || 'matan-taqrib');
+    
+    const activeBookObj = availableBooks.find(b => b.slug === targetBook) || {
+        title: targetBook.replace(/-/g, ' ').toUpperCase(),
+        slug: targetBook
     };
 
-    // 3. Aksi Simpan Langsung ke Supabase
-    const handleSaveDirectly = async () => {
-        if (!parsedData) return;
+    // State Antrean Berkas Massal (File Queue)
+    const [fileQueue, setFileQueue] = useState([]);
+    const [isParsingBatch, setIsParsingBatch] = useState(false);
+    const [globalAccessLevel, setGlobalAccessLevel] = useState('pro'); // 'pro' | 'login' | 'public'
+    const [keepHarakat, setKeepHarakat] = useState(DEFAULT_KEEP);
 
+    // State Simpan Massal & Progress Bar
+    const [isBatchSaving, setIsBatchSaving] = useState(false);
+    const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0, currentTitle: '' });
+    const [saveSummary, setSaveSummary] = useState(null); // { total, successCount, errorCount, errors }
+
+    // State Pratinjau Individual
+    const [previewItem, setPreviewItem] = useState(null);
+
+    // Reset state saat modal dibuka
+    useEffect(() => {
+        if (isOpen) {
+            setFileQueue([]);
+            setIsParsingBatch(false);
+            setGlobalAccessLevel('pro');
+            setKeepHarakat(DEFAULT_KEEP);
+            setIsBatchSaving(false);
+            setSaveProgress({ current: 0, total: 0, currentTitle: '' });
+            setSaveSummary(null);
+            setPreviewItem(null);
+        }
+    }, [isOpen, targetBook]);
+
+    const toggleKeep = (id) => {
+        setKeepHarakat(prev => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    if (!isOpen) return null;
+
+    // 1. Unduh Templat Excel Contoh (.xlsx)
+    const handleDownloadTemplate = () => {
         try {
-            setSaveStatus('saving');
-            const chapterSlug = parsedData.title.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || `bab-${Date.now()}`;
-            
-            await saveChapterToSupabase({
-                ...parsedData,
-                chapterSlug,
-                bookSlug: targetBook
-            });
+            const wb = XLSX.utils.book_new();
 
-            setSaveStatus('success');
-            if (onImportSuccess) onImportSuccess(targetBook, parsedData);
+            const metaRows = [
+                ['Key', 'Value'],
+                ['Judul Latin', 'Fardhu-Fardhu Wudhu'],
+                ['Judul Arab', 'فَصْلٌ فِي فُرُوْضِ الْوُضُوْءِ'],
+                ['Nomor Urut Bab (Opsional)', ''],
+                ['Tingkat Akses (Pilihan: PRO / Login / Publik)', 'PRO'],
+                ['Terjemahan Lengkap', 'Fardhu wudhu ada enam perkara: pertama niat saat membasuh wajah...'],
+                ['Referensi', activeBookObj.title || 'Matan Al-Ghayah wat-Taqrib']
+            ];
+            const wsMeta = XLSX.utils.aoa_to_sheet(metaRows);
+            XLSX.utils.book_append_sheet(wb, wsMeta, 'Info Bab');
+
+            const materiRows = [
+                ['Teks Arab (Harakat)', 'Terjemahan Kata', 'Rumus Logat', 'Makna Pegon', "I'rab & Nahwu", 'Tasykil', 'Kamus', 'Pegon Sunda', 'Pegon Jawa'],
+                ['فَصْلٌ', 'bermula ini satu pasal', 'top-right:U.', 'utawi iki iku sak fasal', "Khabar dari mubtada mahdzuf", '', '', 'ari ieu eta sahiji fasal', 'utawi iki iku sak fasal'],
+                ['فُرُوْضُ', 'adapun fardhu-fardhu', 'top-right:U.', 'utawi piro-piro fardhune', 'Mubtada marfu bil dhammah', '', '', 'piro-piro fardhuna', 'piro-piro fardhune'],
+                ['الْوُضُوْءِ', 'wudhu', 'bottom:U.O O U? OU,USU', 'wudhu', 'Mudhaf ilaih majrur bil kasrah', '', '', 'wudhu', 'wudhu'],
+                ['سِتَّةُ', 'itu ada enam', 'bottom:Or', 'iku enem piro-piro', 'Khabar mubtada', '', '', 'eta aya genep', 'iku enem piro-piro'],
+                ['أَشْيَاءَ', 'perkara', 'bottom:U.O O U? OU,USU', 'perkoro', 'Tamyiz / Mudhaf ilaih majrur bil fathah', '', '', 'pirang-pirang perkawis', 'perkoro']
+            ];
+            const wsMateri = XLSX.utils.aoa_to_sheet(materiRows);
+            XLSX.utils.book_append_sheet(wb, wsMateri, 'Materi');
+
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `templat-materi-${targetBook}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         } catch (err) {
-            setSaveStatus('idle');
-            setErrorMsg('Gagal menyimpan ke Supabase: ' + err.message);
+            alert('Gagal mengunduh templat: ' + err.message);
         }
     };
 
-    // 4. Aksi Buka di Studio Editor untuk ditinjau
-    const handleOpenInEditor = () => {
-        if (!parsedData) return;
-        onClose();
-        if (onOpenInEditor) {
-            onOpenInEditor({
-                ...parsedData,
-                bookSlug: targetBook
-            });
+    // 2. Pemrosesan Berkas Excel Massal (Batch Files Upload)
+    const handleFilesSelected = async (e) => {
+        const selectedFiles = Array.from(e.target.files || []);
+        if (selectedFiles.length === 0) return;
+
+        setIsParsingBatch(true);
+
+        const newItems = [];
+        for (let idx = 0; idx < selectedFiles.length; idx++) {
+            const file = selectedFiles[idx];
+            const queueId = `file_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`;
+
+            try {
+                const parsed = await parseSingleExcelFile(file, keepHarakat, targetBook, activeBookObj, globalAccessLevel);
+                newItems.push({
+                    id: queueId,
+                    file,
+                    fileName: file.name,
+                    title: parsed.title,
+                    titleArabic: parsed.titleArabic,
+                    accessLevel: parsed.accessLevel || globalAccessLevel,
+                    parsedData: parsed,
+                    status: 'ready',
+                    errorMessage: ''
+                });
+            } catch (err) {
+                newItems.push({
+                    id: queueId,
+                    file,
+                    fileName: file.name,
+                    title: file.name.replace(/\.[^/.]+$/, ''),
+                    titleArabic: '',
+                    accessLevel: globalAccessLevel,
+                    parsedData: null,
+                    status: 'error',
+                    errorMessage: err.message || 'Gagal memproses berkas Excel'
+                });
+            }
+        }
+
+        setFileQueue(prev => [...prev, ...newItems]);
+        setIsParsingBatch(false);
+        e.target.value = ''; // Reset input agar bisa pilih file yang sama jika perlu
+    };
+
+    // Hapus satu item dari antrean
+    const handleRemoveQueueItem = (id) => {
+        setFileQueue(prev => prev.filter(item => item.id !== id));
+    };
+
+    // Kosongkan seluruh antrean
+    const handleClearQueue = () => {
+        if (window.confirm('Kosongkan seluruh antrean berkas?')) {
+            setFileQueue([]);
+            setSaveSummary(null);
         }
     };
+
+    // Terapkan tingkat akses ke SEMUA berkas di antrean
+    const handleApplyGlobalAccessLevel = (level) => {
+        setGlobalAccessLevel(level);
+        setFileQueue(prev => prev.map(item => ({
+            ...item,
+            accessLevel: level,
+            parsedData: item.parsedData ? {
+                ...item.parsedData,
+                accessLevel: level,
+                isPremium: level === 'pro',
+                requiresLogin: level === 'pro' || level === 'login'
+            } : null
+        })));
+    };
+
+    // Ubah tingkat akses untuk SATU baris tertentu
+    const handleUpdateItemAccessLevel = (id, newLevel) => {
+        setFileQueue(prev => prev.map(item => {
+            if (item.id !== id) return item;
+            return {
+                ...item,
+                accessLevel: newLevel,
+                parsedData: item.parsedData ? {
+                    ...item.parsedData,
+                    accessLevel: newLevel,
+                    isPremium: newLevel === 'pro',
+                    requiresLogin: newLevel === 'pro' || newLevel === 'login'
+                } : null
+            };
+        }));
+    };
+
+    // Smart Preset: Set Bab Pertama Publik, Sisanya PRO
+    const handleApplyPresetFirstFree = () => {
+        setFileQueue(prev => prev.map((item, idx) => {
+            const level = idx === 0 ? 'public' : 'pro';
+            return {
+                ...item,
+                accessLevel: level,
+                parsedData: item.parsedData ? {
+                    ...item.parsedData,
+                    accessLevel: level,
+                    isPremium: level === 'pro',
+                    requiresLogin: level === 'pro' || level === 'login'
+                } : null
+            };
+        }));
+    };
+
+    // 3. Eksekusi Simpan Massal ke Supabase Cloud (Batch Saver)
+    const handleExecuteBatchSave = async () => {
+        const readyItems = fileQueue.filter(item => item.status === 'ready' || item.status === 'error');
+        if (readyItems.length === 0) return;
+
+        setIsBatchSaving(true);
+        setSaveSummary(null);
+        let successCount = 0;
+        let errorCount = 0;
+        const errorsList = [];
+
+        for (let i = 0; i < readyItems.length; i++) {
+            const item = readyItems[i];
+            setSaveProgress({
+                current: i + 1,
+                total: readyItems.length,
+                currentTitle: item.title
+            });
+
+            // Tandai status baris sedang menyimpan
+            setFileQueue(prev => prev.map(f => f.id === item.id ? { ...f, status: 'saving' } : f));
+
+            try {
+                const chapterSlug = item.parsedData.title.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || `bab-${Date.now()}`;
+                const payload = {
+                    ...item.parsedData,
+                    accessLevel: item.accessLevel,
+                    isPremium: item.accessLevel === 'pro',
+                    requiresLogin: item.accessLevel === 'pro' || item.accessLevel === 'login',
+                    isFree: item.accessLevel === 'public',
+                    chapterSlug,
+                    bookSlug: targetBook
+                };
+
+                await saveChapterToSupabase(payload);
+                successCount++;
+
+                setFileQueue(prev => prev.map(f => f.id === item.id ? { ...f, status: 'success' } : f));
+            } catch (err) {
+                errorCount++;
+                errorsList.push({ title: item.title, error: err.message || 'Gagal menyimpan ke database' });
+                setFileQueue(prev => prev.map(f => f.id === item.id ? { ...f, status: 'error', errorMessage: err.message } : f));
+            }
+        }
+
+        setIsBatchSaving(false);
+        setSaveSummary({
+            total: readyItems.length,
+            successCount,
+            errorCount,
+            errors: errorsList
+        });
+
+        if (successCount > 0 && onImportSuccess) {
+            onImportSuccess(targetBook, { count: successCount });
+        }
+    };
+
+    const validCount = fileQueue.filter(f => f.status === 'ready').length;
+    const errorCount = fileQueue.filter(f => f.status === 'error').length;
+    const progressPercent = saveProgress.total > 0 ? Math.round((saveProgress.current / saveProgress.total) * 100) : 0;
 
     return (
         <>
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
-            <div className="bg-card text-card-foreground border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl shadow-2xl space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
+            <div className="bg-card text-card-foreground border border-border max-w-4xl w-full max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden">
                 {/* Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-border">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold">
+                <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border shrink-0">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold shrink-0">
                             <FileSpreadsheet className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-foreground">Import Naskah dari Excel (.xlsx)</h3>
-                            <p className="text-xs text-muted-foreground">Parsing otomatis kata, makna gandul, dan nahwu</p>
+                            <div className="flex items-center gap-2">
+                                <h3 className="text-base font-bold text-foreground">Batch Import Excel (.xlsx)</h3>
+                                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                                    Multi-File
+                                </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground">Unggah banyak bab sekaligus dengan kontrol tingkat akses pembaca</p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl transition cursor-pointer"
+                        disabled={isBatchSaving}
+                        className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl transition cursor-pointer disabled:opacity-50"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                {saveStatus === 'success' ? (
-                    <div className="py-6 text-center space-y-4">
-                        <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-600 mx-auto flex items-center justify-center">
-                            <CheckCircle2 className="w-8 h-8" />
+                {/* Body Scrollable */}
+                <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 [scrollbar-width:thin]">
+                    {/* Ringkasan Selesai Simpan (Summary Card) */}
+                    {saveSummary && (
+                        <div className={`p-4 rounded-2xl border animate-in fade-in space-y-2 ${
+                            saveSummary.errorCount === 0 
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-100'
+                                : 'bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-100'
+                        }`}>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    {saveSummary.errorCount === 0 ? (
+                                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                                    ) : (
+                                        <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                                    )}
+                                    <h4 className="text-sm font-bold">
+                                        Batch Simpan Selesai: {saveSummary.successCount} Berhasil, {saveSummary.errorCount} Gagal
+                                    </h4>
+                                </div>
+                                <span className="text-xs font-mono font-bold">Total {saveSummary.total} Berkas</span>
+                            </div>
+                            {saveSummary.errors.length > 0 && (
+                                <div className="text-xs space-y-1 pt-1 text-red-600 dark:text-red-400">
+                                    {saveSummary.errors.map((e, idx) => (
+                                        <p key={idx}>• Bab "{e.title}": {e.error}</p>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                        <div className="space-y-1">
-                            <h4 className="text-base font-bold text-foreground">Bab Berhasil Di-import ke Supabase!</h4>
-                            <p className="text-xs text-muted-foreground">
-                                Sebanyak <strong>{parsedData.totalWords} kata</strong> dalam <strong>{parsedData.totalParagraphs} paragraf</strong> telah tersimpan langsung di database pada kitab <strong>{activeBookObj.title}</strong>.
-                            </p>
+                    )}
+
+                    {/* Progress Bar Saat Menyimpan */}
+                    {isBatchSaving && (
+                        <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 space-y-2 animate-in fade-in">
+                            <div className="flex items-center justify-between text-xs font-bold text-foreground">
+                                <span className="flex items-center gap-2">
+                                    <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                    <span>Menyimpan Bab {saveProgress.current} dari {saveProgress.total}: {saveProgress.currentTitle}...</span>
+                                </span>
+                                <span className="text-primary font-mono">{progressPercent}%</span>
+                            </div>
+                            <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+                                <div 
+                                    className="h-full bg-primary transition-all duration-300 rounded-full"
+                                    style={{ width: `${progressPercent}%` }}
+                                />
+                            </div>
                         </div>
+                    )}
+
+                    {/* Baris Target Kitab & Unduh Templat */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <div className="bg-primary/5 border border-primary/20 rounded-2xl p-3 flex items-center justify-between">
+                            <div className="flex items-center gap-2.5 overflow-hidden">
+                                <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                    <BookOpen className="w-4 h-4" />
+                                </div>
+                                <div className="overflow-hidden">
+                                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Target Kitab Terpilih</span>
+                                    <h4 className="text-xs font-bold text-foreground truncate" title={activeBookObj.title}>
+                                        {activeBookObj.title}
+                                    </h4>
+                                </div>
+                            </div>
+                            <span className="text-[10px] font-mono px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-lg shrink-0">
+                                {targetBook}
+                            </span>
+                        </div>
+
                         <button
-                            onClick={onClose}
-                            className="w-full py-2.5 bg-primary text-primary-foreground font-bold text-xs rounded-xl hover:bg-primary/90 transition cursor-pointer"
+                            type="button"
+                            onClick={handleDownloadTemplate}
+                            className="w-full py-2.5 px-3 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                         >
-                            Tutup
+                            <Download className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                            <span>Unduh Templat Excel (.xlsx)</span>
                         </button>
                     </div>
-                ) : (
-                    <div className="space-y-5">
-                        {/* Target Kitab Aktif (Otomatis Sesuai Kitab yang Dibuka) & Unduh Templat */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-3 flex items-center justify-between">
-                                <div className="flex items-center gap-2.5 overflow-hidden">
-                                    <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                        <BookOpen className="w-4 h-4" />
-                                    </div>
-                                    <div className="overflow-hidden">
-                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Target Kitab Terpilih</span>
-                                        <h4 className="text-xs font-bold text-foreground truncate" title={activeBookObj.title}>
-                                            {activeBookObj.title}
-                                        </h4>
-                                    </div>
-                                </div>
-                                <span className="text-[10px] font-mono px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-lg shrink-0">
-                                    {targetBook}
-                                </span>
-                            </div>
 
-                            <button
-                                type="button"
-                                onClick={handleDownloadTemplate}
-                                className="w-full py-2.5 px-3 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-                            >
-                                <Download className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                                <span>Unduh Format Excel (.xlsx)</span>
-                            </button>
-                        </div>
-
-                        {/* Panel Opsi Harakat yang Dipertahankan di Teks Gundul */}
-                        <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-3.5 space-y-2.5">
-                            <div className="flex items-start gap-2">
-                                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    {/* PANEL TINGKAT AKSES PEMBACA (DEFAULT: PRO / PREMIUM) */}
+                    <div className="bg-gradient-to-r from-amber-500/10 via-primary/5 to-transparent border border-amber-500/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                                 <div>
-                                    <p className="text-xs font-bold text-foreground">Harakat yang dipertahankan di teks gundul</p>
-                                    <p className="text-[11px] text-muted-foreground">Pilih tanda harakat yang tetap muncul di teks Arab gundul hasil impor. Tasydid selalu dipertahankan.</p>
+                                    <h4 className="text-xs font-bold text-foreground">Tingkat Akses Pembaca (Batch Default: PRO)</h4>
+                                    <p className="text-[11px] text-muted-foreground">Tentukan siapa yang dapat membuka isi bab ini setelah tersimpan di cloud</p>
                                 </div>
                             </div>
-                            <div className="flex flex-wrap gap-2">
-                                {HARAKAT_OPTIONS.map(h => (
-                                    <button
-                                        key={h.id}
-                                        type="button"
-                                        onClick={() => toggleKeep(h.id)}
-                                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
-                                            keepHarakat[h.id]
-                                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                                                : 'bg-muted/50 border-border text-muted-foreground hover:border-amber-500/30'
-                                        }`}
-                                    >
-                                        <span className={`w-3 h-3 rounded-sm border flex items-center justify-center shrink-0 ${
-                                            keepHarakat[h.id] ? 'bg-amber-500 border-amber-500' : 'border-border bg-background'
-                                        }`}>
-                                            {keepHarakat[h.id] && <Check className="w-2 h-2 text-white" />}
-                                        </span>
-                                        <span className="font-arabic text-base leading-none">{h.label.match(/\(([^)]+)\)/)?.[1] || ''}</span>
-                                        <span>{h.label.replace(/\s*\([^)]*\)/, '')}</span>
-                                    </button>
-                                ))}
-                            </div>
+                            {fileQueue.length > 1 && (
+                                <button
+                                    type="button"
+                                    onClick={handleApplyPresetFirstFree}
+                                    className="px-2.5 py-1 text-[11px] font-bold bg-card border border-border text-foreground hover:bg-muted rounded-xl transition cursor-pointer self-start sm:self-auto shadow-2xs"
+                                    title="Bab 1 dijadikan sampel bacaan bebas (Publik), selebihnya terkunci PRO"
+                                >
+                                    ✨ Set Bab 1 Publik, Sisanya PRO
+                                </button>
+                            )}
                         </div>
 
-                        {/* Drag & Drop Upload Zone */}
-                        {!parsedData && (
-                            <div className="border-2 border-dashed border-border hover:border-primary/50 transition-colors rounded-3xl p-8 text-center bg-muted/20">
+                        {/* Pilihan Radio / Pill Tingkat Akses Massal */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {/* Opsi 1: PRO / Premium (Default) */}
+                            <label className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition select-none ${
+                                globalAccessLevel === 'pro'
+                                    ? 'bg-amber-500/15 border-amber-500/50 text-foreground ring-1 ring-amber-500/30'
+                                    : 'bg-card border-border text-muted-foreground hover:bg-muted/50'
+                            }`}>
                                 <input
-                                    type="file"
-                                    id="excel-file-upload"
-                                    accept=".xlsx, .xls"
-                                    onChange={handleFileChange}
-                                    disabled={isProcessing}
-                                    className="hidden"
+                                    type="radio"
+                                    name="globalAccessLevel"
+                                    value="pro"
+                                    checked={globalAccessLevel === 'pro'}
+                                    onChange={() => handleApplyGlobalAccessLevel('pro')}
+                                    className="mt-0.5 text-amber-600 focus:ring-amber-500"
                                 />
-                                <label
-                                    htmlFor="excel-file-upload"
-                                    className="cursor-pointer flex flex-col items-center justify-center space-y-2.5"
-                                >
-                                    <div className="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-                                        {isProcessing ? (
-                                            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                        ) : (
-                                            <Upload className="w-6 h-6" />
-                                        )}
-                                    </div>
-                                    <h4 className="text-sm font-bold text-foreground">
-                                        {isProcessing ? 'Memproses berkas Excel...' : (file ? file.name : 'Pilih Berkas Excel')}
-                                    </h4>
-                                    <p className="text-xs text-muted-foreground">
-                                        Klik di sini untuk mengunggah berkas materi bab Excel Anda
+                                <div className="space-y-0.5">
+                                    <span className="text-xs font-bold flex items-center gap-1.5 text-foreground">
+                                        <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                                        <span>PRO / Premium</span>
+                                        <span className="px-1.5 py-0.2 bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold rounded">Baku</span>
+                                    </span>
+                                    <p className="text-[10px] text-muted-foreground leading-tight">
+                                        Perlu beli kitab / langganan aktif
                                     </p>
-                                </label>
-                            </div>
-                        )}
-
-                        {errorMsg && (
-                            <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
-                                <AlertTriangle className="w-4 h-4 shrink-0" />
-                                <span>{errorMsg}</span>
-                            </div>
-                        )}
-
-                        {/* PRATINJAU CERDAS HASIL PARSING */}
-                        {parsedData && (
-                            <div className="space-y-4 animate-in fade-in">
-                                <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                            <Sparkles className="w-4 h-4 text-primary" />
-                                            <span>Hasil Pratinjau Cerdas</span>
-                                        </span>
-                                        <button
-                                            onClick={() => { setParsedData(null); setFile(null); }}
-                                            className="text-[11px] text-primary hover:underline font-bold cursor-pointer"
-                                        >
-                                            Ganti File
-                                        </button>
-                                    </div>
-
-                                    {/* Stats Grid */}
-                                    <div className="grid grid-cols-3 gap-2">
-                                        <div className="p-2.5 rounded-xl bg-card border border-border text-center">
-                                            <span className="text-[10px] text-muted-foreground block">Total Naskah</span>
-                                            <strong className="text-xs text-foreground block">{parsedData.totalWords} Kata</strong>
-                                        </div>
-                                        <div className="p-2.5 rounded-xl bg-card border border-border text-center">
-                                            <span className="text-[10px] text-muted-foreground block">Paragraf</span>
-                                            <strong className="text-xs text-foreground block">{parsedData.totalParagraphs} Alinea</strong>
-                                        </div>
-                                        <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-                                            <span className="text-[10px] text-emerald-700 dark:text-emerald-300 block">Terjemahan</span>
-                                            <strong className="text-xs font-black text-emerald-600 dark:text-emerald-400 block">
-                                                {parsedData.translationPercent}% Terisi
-                                            </strong>
-                                        </div>
-                                    </div>
-
-                                    {/* Info Pokok & Bahasa Terdeteksi */}
-                                    <div className="space-y-1 text-xs text-muted-foreground">
-                                        <p>Judul Bab: <strong className="text-foreground">{parsedData.title}</strong></p>
-                                        {parsedData.titleArabic && (
-                                            <p>Judul Arab: <strong className="font-arabic text-primary">{parsedData.titleArabic}</strong></p>
-                                        )}
-                                        <div className="flex items-center gap-1.5 pt-1 flex-wrap">
-                                            <span className="text-[10px] text-muted-foreground font-semibold">Bahasa Pegon Terdeteksi:</span>
-                                            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-muted text-foreground border border-border">
-                                                Indonesia (ID)
-                                            </span>
-                                            {parsedData.hasPegonSu ? (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">
-                                                    ✓ Sunda (SU)
-                                                </span>
-                                            ) : (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-normal bg-muted/40 text-muted-foreground line-through">
-                                                    Sunda
-                                                </span>
-                                            )}
-                                            {parsedData.hasPegonJv ? (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
-                                                    ✓ Jawa (JV)
-                                                </span>
-                                            ) : (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-normal bg-muted/40 text-muted-foreground line-through">
-                                                    Jawa
-                                                </span>
-                                            )}
-                                            {parsedData.hasTasykil ? (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-                                                    ✓ Kuis Tasykil ({parsedData.totalTasykilWords} kata)
-                                                </span>
-                                            ) : (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-normal bg-muted/40 text-muted-foreground line-through">
-                                                    Kuis Tasykil
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
                                 </div>
+                            </label>
 
-                                {/* Tabel Cuplikan Kata (6 Kata Pertama) */}
-                                <div className="space-y-1.5">
-                                    <span className="text-[11px] font-bold text-muted-foreground">Cuplikan 6 Kata Pertama:</span>
-                                    <div className="border border-border rounded-2xl overflow-x-auto text-xs">
-                                        <table className="w-full text-left whitespace-nowrap">
-                                            <thead className="bg-muted/60 text-muted-foreground font-bold text-[11px]">
-                                                <tr>
-                                                    <th className="p-2.5 text-right">Teks Arab</th>
-                                                    <th className="p-2.5">Terjemahan</th>
-                                                    <th className="p-2.5">Rumus Logat</th>
-                                                    <th className="p-2.5">Pegon (ID)</th>
-                                                    {parsedData.hasPegonSu && <th className="p-2.5 text-purple-600 dark:text-purple-400">Pegon Sunda</th>}
-                                                    {parsedData.hasPegonJv && <th className="p-2.5 text-blue-600 dark:text-blue-400">Pegon Jawa</th>}
-                                                    {parsedData.hasTasykil && <th className="p-2.5 text-amber-600 dark:text-amber-400">Opsi Tasykil</th>}
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-border/60 font-medium">
-                                                {parsedData.textData.flat().slice(0, 6).map((w, idx) => (
-                                                    <tr key={idx} className="hover:bg-muted/30">
-                                                        <td className="p-2.5 text-right font-arabic font-bold text-primary">{w.berharakat || w.gundul}</td>
-                                                        <td className="p-2.5 text-foreground">{w.terjemahan || '-'}</td>
-                                                        <td className="p-2.5 font-mono text-emerald-600 text-[11px]">{w.simbol_logat || '-'}</td>
-                                                        <td className="p-2.5 text-muted-foreground font-arabic text-sm">{w.pegon_id || w.pegon || '-'}</td>
-                                                        {parsedData.hasPegonSu && (
-                                                            <td className="p-2.5 text-purple-700 dark:text-purple-300 font-arabic text-sm">{w.pegon_su || '-'}</td>
-                                                        )}
-                                                        {parsedData.hasPegonJv && (
-                                                            <td className="p-2.5 text-blue-700 dark:text-blue-300 font-arabic text-sm">{w.pegon_jv || '-'}</td>
-                                                        )}
-                                                        {parsedData.hasTasykil && (
-                                                            <td className="p-2.5 text-amber-700 dark:text-amber-300 font-arabic text-sm">
-                                                                {Array.isArray(w.tasykil_options) && w.tasykil_options.length > 0 
-                                                                    ? w.tasykil_options.join(' ، ') 
-                                                                    : (w.tasykil || '-')}
-                                                            </td>
-                                                        )}
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                            {/* Opsi 2: Login Required */}
+                            <label className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition select-none ${
+                                globalAccessLevel === 'login'
+                                    ? 'bg-primary/15 border-primary/50 text-foreground ring-1 ring-primary/30'
+                                    : 'bg-card border-border text-muted-foreground hover:bg-muted/50'
+                            }`}>
+                                <input
+                                    type="radio"
+                                    name="globalAccessLevel"
+                                    value="login"
+                                    checked={globalAccessLevel === 'login'}
+                                    onChange={() => handleApplyGlobalAccessLevel('login')}
+                                    className="mt-0.5 text-primary focus:ring-primary"
+                                />
+                                <div className="space-y-0.5">
+                                    <span className="text-xs font-bold flex items-center gap-1.5 text-foreground">
+                                        <UserCheck className="w-3.5 h-3.5 text-primary" />
+                                        <span>Perlu Login</span>
+                                    </span>
+                                    <p className="text-[10px] text-muted-foreground leading-tight">
+                                        Gratis bagi pengguna terdaftar
+                                    </p>
                                 </div>
+                            </label>
 
-                                {/* Aksi Simpan */}
-                                <div className="grid grid-cols-3 gap-2 pt-2">
-                                    <button
-                                        onClick={() => setShowPreview(true)}
-                                        className="py-3 px-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs rounded-2xl transition border border-indigo-500/30 flex items-center justify-center gap-1.5 cursor-pointer"
-                                        title="Lihat tampilan persis seperti di aplikasi"
-                                    >
-                                        <Scan className="w-4 h-4" />
-                                        <span>Pratinjau</span>
-                                    </button>
-
-                                    <button
-                                        onClick={handleOpenInEditor}
-                                        className="py-3 px-3 bg-muted hover:bg-muted/80 text-foreground font-bold text-xs rounded-2xl transition border border-border flex items-center justify-center gap-1.5 cursor-pointer"
-                                    >
-                                        <Eye className="w-4 h-4 text-primary" />
-                                        <span>Buka Editor</span>
-                                    </button>
-
-                                    <button
-                                        onClick={handleSaveDirectly}
-                                        disabled={saveStatus === 'saving'}
-                                        className="py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                                    >
-                                        <Check className="w-4 h-4" />
-                                        <span>{saveStatus === 'saving' ? 'Menyimpan...' : 'Simpan ke Cloud'}</span>
-                                    </button>
+                            {/* Opsi 3: Publik / Bebas */}
+                            <label className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition select-none ${
+                                globalAccessLevel === 'public'
+                                    ? 'bg-emerald-500/15 border-emerald-500/50 text-foreground ring-1 ring-emerald-500/30'
+                                    : 'bg-card border-border text-muted-foreground hover:bg-muted/50'
+                            }`}>
+                                <input
+                                    type="radio"
+                                    name="globalAccessLevel"
+                                    value="public"
+                                    checked={globalAccessLevel === 'public'}
+                                    onChange={() => handleApplyGlobalAccessLevel('public')}
+                                    className="mt-0.5 text-emerald-600 focus:ring-emerald-500"
+                                />
+                                <div className="space-y-0.5">
+                                    <span className="text-xs font-bold flex items-center gap-1.5 text-foreground">
+                                        <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Publik / Bebas</span>
+                                    </span>
+                                    <p className="text-[10px] text-muted-foreground leading-tight">
+                                        Sampel gratis tanpa perlu login
+                                    </p>
                                 </div>
-                            </div>
-                        )}
+                            </label>
+                        </div>
                     </div>
-                )}
+
+                    {/* Panel Opsi Harakat */}
+                    <div className="bg-muted/30 border border-border rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-foreground">Harakat yang dipertahankan di teks gundul:</span>
+                            <span className="text-[10px] text-muted-foreground">Tasydid selalu dipertahankan</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {HARAKAT_OPTIONS.map(h => (
+                                <button
+                                    key={h.id}
+                                    type="button"
+                                    onClick={() => toggleKeep(h.id)}
+                                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                                        keepHarakat[h.id]
+                                            ? 'bg-primary/10 border-primary/30 text-primary'
+                                            : 'bg-card border-border text-muted-foreground hover:border-primary/20'
+                                    }`}
+                                >
+                                    <span className={`w-2.5 h-2.5 rounded-xs border flex items-center justify-center shrink-0 ${
+                                        keepHarakat[h.id] ? 'bg-primary border-primary text-primary-foreground' : 'border-border'
+                                    }`}>
+                                        {keepHarakat[h.id] && <Check className="w-2 h-2" />}
+                                    </span>
+                                    <span>{h.label.replace(/\s*\([^)]*\)/, '')}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* ZONA UNGGAH BANYAK FILE (DROPZONE MULTIPLE) */}
+                    <div className="border-2 border-dashed border-border hover:border-primary/50 transition-colors rounded-3xl p-6 text-center bg-muted/10">
+                        <input
+                            type="file"
+                            id="batch-excel-upload"
+                            accept=".xlsx, .xls"
+                            multiple
+                            onChange={handleFilesSelected}
+                            disabled={isParsingBatch || isBatchSaving}
+                            className="hidden"
+                        />
+                        <label
+                            htmlFor="batch-excel-upload"
+                            className="cursor-pointer flex flex-col items-center justify-center space-y-2"
+                        >
+                            <div className="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                                {isParsingBatch ? (
+                                    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                    <Upload className="w-6 h-6" />
+                                )}
+                            </div>
+                            <div className="space-y-0.5">
+                                <h4 className="text-sm font-bold text-foreground">
+                                    {isParsingBatch ? 'Sedang mengekstrak berkas-berkas Excel...' : 'Pilih Berkas-Berkas Excel (Bisa Banyak Sekaligus)'}
+                                </h4>
+                                <p className="text-xs text-muted-foreground">
+                                    Tarik & lepas banyak file `.xlsx` ke sini, atau klik untuk memilih file bab-bab kitab Anda
+                                </p>
+                            </div>
+                        </label>
+                    </div>
+
+                    {/* TABEL ANTREAN BERKAS (FILE QUEUE) */}
+                    {fileQueue.length > 0 && (
+                        <div className="space-y-2.5 animate-in fade-in">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-foreground">
+                                        Antrean Berkas ({fileQueue.length} Bab)
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                        {validCount} Siap
+                                    </span>
+                                    {errorCount > 0 && (
+                                        <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-600 text-[10px] font-bold">
+                                            {errorCount} Error
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <label
+                                        htmlFor="batch-excel-upload"
+                                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                                    >
+                                        <Plus className="w-3.5 h-3.5" />
+                                        <span>Tambah File Lain</span>
+                                    </label>
+                                    <span className="text-muted-foreground/40">|</span>
+                                    <button
+                                        type="button"
+                                        onClick={handleClearQueue}
+                                        disabled={isBatchSaving}
+                                        className="text-xs text-destructive hover:underline font-bold cursor-pointer disabled:opacity-50"
+                                    >
+                                        Kosongkan
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Daftar Tabel */}
+                            <div className="border border-border rounded-2xl overflow-hidden bg-card text-xs">
+                                <div className="max-h-64 overflow-y-auto [scrollbar-width:thin]">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead className="bg-muted/70 text-muted-foreground font-bold text-[11px] sticky top-0 z-10 border-b border-border">
+                                            <tr>
+                                                <th className="p-2.5 w-10 text-center">#</th>
+                                                <th className="p-2.5">Judul & Nama Berkas</th>
+                                                <th className="p-2.5 text-center">Statistik</th>
+                                                <th className="p-2.5 w-32">Akses Pembaca</th>
+                                                <th className="p-2.5 w-24 text-center">Status</th>
+                                                <th className="p-2.5 w-20 text-center">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border/60">
+                                            {fileQueue.map((item, idx) => {
+                                                const isErr = item.status === 'error';
+                                                const isSav = item.status === 'saving';
+                                                const isSuc = item.status === 'success';
+
+                                                return (
+                                                    <tr key={item.id} className="hover:bg-muted/30 transition">
+                                                        <td className="p-2.5 text-center font-mono text-muted-foreground">{idx + 1}</td>
+                                                        <td className="p-2.5">
+                                                            <div className="space-y-0.5">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <span className="font-bold text-foreground text-xs">{item.title}</span>
+                                                                    {item.titleArabic && (
+                                                                        <span className="font-arabic text-primary text-xs font-bold" dir="rtl">
+                                                                            ({item.titleArabic})
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <span className="text-[10px] text-muted-foreground font-mono block">
+                                                                    {item.fileName}
+                                                                </span>
+                                                                {isErr && (
+                                                                    <span className="text-[10px] text-red-600 block">
+                                                                        {item.errorMessage}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-2.5 text-center">
+                                                            {item.parsedData ? (
+                                                                <div className="space-y-0.5">
+                                                                    <span className="font-bold text-foreground block">
+                                                                        {item.parsedData.totalWords} kata
+                                                                    </span>
+                                                                    <span className="text-[10px] text-emerald-600 font-semibold block">
+                                                                        {item.parsedData.translationPercent}% terjemah
+                                                                    </span>
+                                                                </div>
+                                                            ) : (
+                                                                <span className="text-muted-foreground">-</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="p-2.5">
+                                                            <select
+                                                                value={item.accessLevel}
+                                                                onChange={(e) => handleUpdateItemAccessLevel(item.id, e.target.value)}
+                                                                disabled={isBatchSaving || isSuc}
+                                                                className={`w-full px-2 py-1 rounded-lg border text-xs font-bold transition focus:outline-none ${
+                                                                    item.accessLevel === 'pro'
+                                                                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                                                                        : item.accessLevel === 'login'
+                                                                        ? 'bg-primary/10 border-primary/30 text-primary'
+                                                                        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                                                                }`}
+                                                            >
+                                                                <option value="pro">🔒 PRO</option>
+                                                                <option value="login">👤 Login</option>
+                                                                <option value="public">🌐 Publik</option>
+                                                            </select>
+                                                        </td>
+                                                        <td className="p-2.5 text-center font-bold text-[11px]">
+                                                            {isSav ? (
+                                                                <span className="inline-flex items-center gap-1 text-primary animate-pulse">
+                                                                    <RefreshCw className="w-3 h-3 animate-spin" />
+                                                                    <span>Simpan</span>
+                                                                </span>
+                                                            ) : isSuc ? (
+                                                                <span className="inline-flex items-center gap-1 text-emerald-600">
+                                                                    <Check className="w-3.5 h-3.5" />
+                                                                    <span>Sukses</span>
+                                                                </span>
+                                                            ) : isErr ? (
+                                                                <span className="text-red-500">Gagal</span>
+                                                            ) : (
+                                                                <span className="text-muted-foreground">Siap</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="p-2.5 text-center">
+                                                            <div className="flex items-center justify-center gap-1">
+                                                                {item.parsedData && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setPreviewItem(item.parsedData)}
+                                                                        className="p-1 rounded-lg text-muted-foreground hover:text-primary hover:bg-muted transition cursor-pointer"
+                                                                        title="Lihat Pratinjau Naskah"
+                                                                    >
+                                                                        <Eye className="w-3.5 h-3.5" />
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleRemoveQueueItem(item.id)}
+                                                                    disabled={isBatchSaving}
+                                                                    className="p-1 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer disabled:opacity-50"
+                                                                    title="Hapus dari antrean"
+                                                                >
+                                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Footer Actions */}
+                <div className="p-4 sm:p-5 border-t border-border bg-muted/20 shrink-0 flex items-center justify-between gap-3">
+                    <div className="text-xs text-muted-foreground">
+                        {fileQueue.length > 0 
+                            ? `${fileQueue.length} bab dalam antrean (${validCount} siap disimpan).`
+                            : 'Pilih satu atau banyak berkas Excel untuk memulai.'}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            disabled={isBatchSaving}
+                            className="px-4 py-2.5 border border-border rounded-xl text-xs font-bold text-muted-foreground hover:bg-muted transition cursor-pointer disabled:opacity-50"
+                        >
+                            {saveSummary && saveSummary.successCount > 0 ? 'Selesai' : 'Batal'}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleExecuteBatchSave}
+                            disabled={isBatchSaving || validCount === 0}
+                            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {isBatchSaving ? (
+                                <>
+                                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    <span>Menyimpan ke Cloud ({saveProgress.current}/{saveProgress.total})...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Check className="w-4 h-4" />
+                                    <span>Simpan Semua ({validCount} Bab) ke Cloud</span>
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
-        {/* Preview Modal — tampilan 100% identik aplikasi */}
-        <ImportPreviewModal
-            isOpen={showPreview}
-            onClose={() => setShowPreview(false)}
-            parsedData={parsedData}
-        />
+
+        {/* Modal Pratinjau Naskah Bab Terpilih */}
+        {previewItem && (
+            <ImportPreviewModal
+                isOpen={Boolean(previewItem)}
+                onClose={() => setPreviewItem(null)}
+                parsedData={previewItem}
+            />
+        )}
         </>
     );
 };

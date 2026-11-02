@@ -1,9 +1,10 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-01T13:41:05.194Z",
+  "last_updated": "2026-11-02T01:53:51.285Z",
   "sources": [
     "docs\\plans\\sinkronisasi-logat-dan-irab.md",
-    "docs\\plans\\pembaruan-data-simbol-logat.md"
+    "docs\\plans\\pembaruan-data-simbol-logat.md",
+    "docs\\plans\\rencana-batch-impor-excel.md"
   ],
   "entities": [
     {
@@ -464,6 +465,159 @@
       "source": "docs\\plans\\pembaruan-data-simbol-logat.md",
       "line": 117,
       "evidence": "### Tahap C: Pembaruan Skrip Seeder Supabase & Service"
+    },
+    {
+      "id": "sec_rencana_implementasi_fitur_batch_impor_excel_kontrol_tingkat_akses_pembaca",
+      "name": "Rencana Implementasi: Fitur Batch Impor Excel & Kontrol Tingkat Akses Pembaca",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 1,
+      "evidence": "# Rencana Implementasi: Fitur Batch Impor Excel & Kontrol Tingkat Akses Pembaca"
+    },
+    {
+      "id": "sec_1_latar_belakang_tujuan",
+      "name": "1. Latar Belakang & Tujuan",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 7,
+      "evidence": "## 1. Latar Belakang & Tujuan"
+    },
+    {
+      "id": "sec_2_spesifikasi_tingkat_akses_pembaca_reader_access_level_",
+      "name": "2. Spesifikasi Tingkat Akses Pembaca (Reader Access Level)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 19,
+      "evidence": "## 2. Spesifikasi Tingkat Akses Pembaca (*Reader Access Level*)"
+    },
+    {
+      "id": "sec_3_alur_kerja_sistem_user_workflow_",
+      "name": "3. Alur Kerja Sistem (User Workflow)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 31,
+      "evidence": "## 3. Alur Kerja Sistem (*User Workflow*)"
+    },
+    {
+      "id": "sec_4_rincian_antarmuka_pengguna_ui_ux_design_",
+      "name": "4. Rincian Antarmuka Pengguna (UI/UX Design)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 74,
+      "evidence": "## 4. Rincian Antarmuka Pengguna (UI/UX Design)"
+    },
+    {
+      "id": "sec_4_1_zona_unggah_antrean_berkas_upload_dropzone_queue_list_",
+      "name": "4.1. Zona Unggah & Antrean Berkas (Upload Dropzone & Queue List)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 76,
+      "evidence": "### 4.1. Zona Unggah & Antrean Berkas (*Upload Dropzone & Queue List*)"
+    },
+    {
+      "id": "sec_4_2_bilah_pengaturan_massal_batch_toolbar_",
+      "name": "4.2. Bilah Pengaturan Massal (Batch Toolbar)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 88,
+      "evidence": "### 4.2. Bilah Pengaturan Massal (*Batch Toolbar*)"
+    },
+    {
+      "id": "ent_pengaturan_harakat_global",
+      "name": "Pengaturan Harakat Global",
+      "type": "Component/Requirement",
+      "description": "Checkbox mempertahankan Tasydid, Sukun, dll.",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 93,
+      "evidence": "- **Pengaturan Harakat Global**: Checkbox mempertahankan Tasydid, Sukun, dll."
+    },
+    {
+      "id": "sec_4_3_progress_bar_indikator_simpan_massal",
+      "name": "4.3. Progress Bar & Indikator Simpan Massal",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 95,
+      "evidence": "### 4.3. Progress Bar & Indikator Simpan Massal"
+    },
+    {
+      "id": "sec_5_rincian_teknis_arsitektur_kode",
+      "name": "5. Rincian Teknis & Arsitektur Kode",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 103,
+      "evidence": "## 5. Rincian Teknis & Arsitektur Kode"
+    },
+    {
+      "id": "sec_5_1_komponen_yang_dimodifikasi_dibuat",
+      "name": "5.1. Komponen yang Dimodifikasi / Dibuat",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 105,
+      "evidence": "### 5.1. Komponen yang Dimodifikasi / Dibuat"
+    },
+    {
+      "id": "sec_6_daftar_ceklis_implementasi_bertahap",
+      "name": "6. Daftar Ceklis Implementasi Bertahap",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 118,
+      "evidence": "## 6. Daftar Ceklis Implementasi Bertahap"
+    },
+    {
+      "id": "sec_tahap_1_parser_multi_file_antrean_state",
+      "name": "Tahap 1: Parser Multi-File & Antrean State",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 120,
+      "evidence": "### Tahap 1: Parser Multi-File & Antrean State"
+    },
+    {
+      "id": "sec_tahap_2_komponen_ui_kontrol_akses_preset_massal",
+      "name": "Tahap 2: Komponen UI Kontrol Akses & Preset Massal",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 137,
+      "evidence": "### Tahap 2: Komponen UI Kontrol Akses & Preset Massal"
+    },
+    {
+      "id": "sec_tahap_3_tabel_antrean_interaktif_pratinjau",
+      "name": "Tahap 3: Tabel Antrean Interaktif & Pratinjau",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 145,
+      "evidence": "### Tahap 3: Tabel Antrean Interaktif & Pratinjau"
+    },
+    {
+      "id": "sec_tahap_4_mesin_eksekusi_simpan_massal_batch_saver_",
+      "name": "Tahap 4: Mesin Eksekusi Simpan Massal (Batch Saver)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 151,
+      "evidence": "### Tahap 4: Mesin Eksekusi Simpan Massal (*Batch Saver*)"
+    },
+    {
+      "id": "sec_tahap_5_ringkasan_hasil_pengujian_qa",
+      "name": "Tahap 5: Ringkasan Hasil, Pengujian & QA",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-batch-impor-excel.md",
+      "source": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 159,
+      "evidence": "### Tahap 5: Ringkasan Hasil, Pengujian & QA"
     }
   ],
   "relations": [
@@ -570,12 +724,20 @@
       "evidence": "- **16 Kedudukan** belum memiliki entri logat dasar khusus di master simbol logat.",
       "source_file": "docs\\plans\\pembaruan-data-simbol-logat.md",
       "line": 13
+    },
+    {
+      "source": "sec_4_2_bilah_pengaturan_massal_batch_toolbar_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_pengaturan_harakat_global",
+      "evidence": "- **Pengaturan Harakat Global**: Checkbox mempertahankan Tasydid, Sukun, dll.",
+      "source_file": "docs\\plans\\rencana-batch-impor-excel.md",
+      "line": 93
     }
   ],
   "stats": {
-    "total_sources": 2,
-    "total_entities": 51,
-    "total_relations": 13,
+    "total_sources": 3,
+    "total_entities": 68,
+    "total_relations": 14,
     "token_savings_estimate": "85-95%"
   }
 }
