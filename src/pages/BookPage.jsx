@@ -297,11 +297,10 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                                     key={chapter.id || chapter.title || index}
                                     ref={isActive ? activeItemRef : null}
                                     dir={languageMode === 'arabic' ? 'rtl' : 'ltr'}
-                                    className={`w-full flex items-center rounded-xl transition-all duration-150 ${
-                                        isActive
+                                    className={`w-full flex items-center rounded-xl transition-all duration-150 ${isActive
                                             ? 'bg-primary text-primary-foreground shadow-sm'
                                             : 'hover:bg-accent/80 text-foreground/85'
-                                    } ${subChapterStyles}`}
+                                        } ${subChapterStyles}`}
                                 >
                                     <button
                                         onClick={() => onChapterSelect(chapter)}
@@ -327,11 +326,10 @@ const TableOfContents = ({ chapters, currentBook, onChapterSelect, activeChapter
                                     {isParent && (
                                         <button
                                             onClick={(e) => toggleGroup(groupId, e)}
-                                            className={`p-2 mx-1 rounded-lg transition-colors flex items-center justify-center flex-shrink-0 ${
-                                                isActive
+                                            className={`p-2 mx-1 rounded-lg transition-colors flex items-center justify-center flex-shrink-0 ${isActive
                                                     ? 'text-primary-foreground/90 hover:text-primary-foreground hover:bg-black/15'
                                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                                            }`}
+                                                }`}
                                             title={isExpanded ? 'Tutup Bab' : 'Buka Bab'}
                                             aria-label={isExpanded ? 'Tutup Bab' : 'Buka Bab'}
                                         >
@@ -386,6 +384,7 @@ const BookPage = ({ setSliderState }) => {
     const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
 
     const [activeChapter, setActiveChapter] = useState(null);
+    const [isRestoringScroll, setIsRestoringScroll] = useState(false);
 
     // Pembaruan Judul Tab & Meta Title Dinamis
     useEffect(() => {
@@ -548,6 +547,9 @@ const BookPage = ({ setSliderState }) => {
             }
         }
 
+        // Jangan reset ke bab pertama jika sudah ada bab yang aktif (misal: baru keluar dari TasykilMode)
+        if (activeChapter) return;
+
         if (allChapters.length > 0) {
             setActiveChapter(allChapters[0]);
         }
@@ -658,7 +660,15 @@ const BookPage = ({ setSliderState }) => {
             <TasykilMode
                 lessonData={chapterToUse}
                 setSliderState={setSliderState}
-                onExit={() => updateSettings({ isTasykilMode: false })}
+                onExit={() => {
+                    setIsRestoringScroll(true);
+                    updateSettings({ isTasykilMode: false });
+                    // Scroll ke bab aktif setelah DOM BookPage selesai render, lalu tampilkan
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        scrollToChapter(chapterToUse, { smooth: false });
+                        setTimeout(() => setIsRestoringScroll(false), 120);
+                    }));
+                }}
             />
         );
     }
@@ -691,7 +701,7 @@ const BookPage = ({ setSliderState }) => {
         : (currentBook?.title || '');
 
     return (
-        <div className="flex flex-col md:flex-row min-h-screen w-full max-w-full overflow-x-clip !pt-0">
+        <div className="flex flex-col md:flex-row min-h-screen w-full max-w-full overflow-x-clip !pt-0" style={isRestoringScroll ? { visibility: 'hidden' } : undefined}>
 
             {/* KIRI: Daftar Isi Sidebar (Desktop - Resizable & Collapsible) */}
             <div
@@ -703,8 +713,8 @@ const BookPage = ({ setSliderState }) => {
                 <button
                     onClick={() => setIsLeftSidebarCollapsed(!isLeftSidebarCollapsed)}
                     className={`absolute top-1/2 -translate-y-1/2 z-50 transition-all duration-200 flex items-center justify-center shadow-md group ${isLeftSidebarCollapsed
-                            ? 'left-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-r-xl rounded-l-none py-3 px-1.5 border border-l-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
-                            : 'right-0 translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
+                        ? 'left-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-r-xl rounded-l-none py-3 px-1.5 border border-l-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
+                        : 'right-0 translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
                         }`}
                     title={isLeftSidebarCollapsed ? "Buka Daftar Isi" : "Sembunyikan Daftar Isi"}
                     aria-label={isLeftSidebarCollapsed ? "Buka Daftar Isi" : "Sembunyikan Daftar Isi"}
@@ -731,8 +741,8 @@ const BookPage = ({ setSliderState }) => {
                         <div
                             style={{ cursor: 'col-resize' }}
                             className={`w-[2px] h-full transition-all duration-150 group-hover:w-[3px] ${isDraggingLeft
-                                    ? 'bg-primary w-[3px] shadow-sm'
-                                    : 'bg-transparent group-hover:bg-primary/60'
+                                ? 'bg-primary w-[3px] shadow-sm'
+                                : 'bg-transparent group-hover:bg-primary/60'
                                 }`}
                         />
                     </div>
@@ -954,15 +964,15 @@ const BookPage = ({ setSliderState }) => {
 
             {/* KANAN: Bilah Toolbar Pengaturan Baca (Desktop) */}
             <div className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] top-4 relative overflow-visible z-20 transition-all duration-300 ease-in-out ${isRightSidebarCollapsed
-                    ? 'w-0 border-transparent px-0'
-                    : 'w-80 px-4 border-l border-border'
+                ? 'w-0 border-transparent px-0'
+                : 'w-80 px-4 border-l border-border'
                 }`}>
                 {/* Collapse / Expand Toggle Button (Highly Visible) */}
                 <button
                     onClick={() => setIsRightSidebarCollapsed(!isRightSidebarCollapsed)}
                     className={`absolute top-1/2 -translate-y-1/2 z-50 transition-all duration-200 flex items-center justify-center shadow-md group ${isRightSidebarCollapsed
-                            ? 'right-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-l-xl rounded-r-none py-3 px-1.5 border border-r-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
-                            : 'left-0 -translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
+                        ? 'right-0 translate-x-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-l-xl rounded-r-none py-3 px-1.5 border border-r-0 border-primary/30 hover:px-2 shadow-lg ring-2 ring-primary/20'
+                        : 'left-0 -translate-x-1/2 bg-background text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-full p-2 hover:scale-110'
                         }`}
                     title={isRightSidebarCollapsed ? "Buka Pengaturan Baca" : "Sembunyikan Pengaturan Baca"}
                     aria-label={isRightSidebarCollapsed ? "Buka Pengaturan Baca" : "Sembunyikan Pengaturan Baca"}
@@ -978,8 +988,8 @@ const BookPage = ({ setSliderState }) => {
                 </button>
 
                 <div className={`w-full h-full transition-opacity duration-200 ${isRightSidebarCollapsed
-                        ? 'opacity-0 invisible overflow-hidden pointer-events-none hidden'
-                        : 'opacity-100 visible'
+                    ? 'opacity-0 invisible overflow-hidden pointer-events-none hidden'
+                    : 'opacity-100 visible'
                     } ${isAdvancedOpen ? 'overflow-y-auto sleek-scrollbar pr-1' : 'overflow-y-auto no-scrollbar'
                     }`}>
                     <div className="flex items-center justify-between mb-4 border-b pb-2 border-border">
