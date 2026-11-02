@@ -59,8 +59,8 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
 
     const containerRect = container.getBoundingClientRect();
 
-    // Abaikan: elemen hairline itu sendiri + spacer isNewLine (data-is-newline)
-    const children = Array.from(container.children).filter(
+    // Dapatkan semua elemen kata di dalam container
+    const children = Array.from(container.querySelectorAll('.group')).filter(
       (el) =>
         el.getAttribute('data-hairline') !== 'true' &&
         el.getAttribute('data-is-newline') !== 'true'
@@ -139,28 +139,42 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measureLines, blockKey, showDivider, rowGap]);
 
+  // Kelompokkan kata menjadi baris-baris editorial berdasarkan tanda isNewLine
+  const editorialLines = useMemo(() => {
+    const lines = [];
+    let currentLine = [];
+    words.forEach((w) => {
+      currentLine.push(w);
+      if (w.isNewLine) {
+        lines.push(currentLine);
+        currentLine = [];
+      }
+    });
+    if (currentLine.length > 0) {
+      lines.push(currentLine);
+    }
+    return lines;
+  }, [words]);
+
   return (
     <div
       ref={containerRef}
-      className="relative w-full flex flex-wrap"
+      className="relative w-full flex flex-col"
       dir="rtl"
-      style={{
-        rowGap: rowGap,
-      }}
     >
-      {words.map((w, i) => {
-        if (w.isNewLine) {
-          // spacer editorial — ditandai agar tidak dihitung saat pengukuran
-          return (
-            <div
-              key={`nl-${i}`}
-              data-is-newline="true"
-              className={`w-full${showDivider ? '' : ' h-3 md:h-5'}`}
-            />
-          );
-        }
-        return renderWord(w, pIndex, w._originalIndex);
-      })}
+      {editorialLines.map((lineWords, lineIdx) => (
+        <div
+          key={`line-${lineIdx}`}
+          className="w-full flex flex-wrap"
+          dir="rtl"
+          style={{
+            rowGap: rowGap,
+            marginBottom: lineIdx < editorialLines.length - 1 ? rowGap : undefined,
+          }}
+        >
+          {lineWords.map((w) => renderWord(w, pIndex, w._originalIndex))}
+        </div>
+      ))}
 
       {/* Hairline dividers — posisi absolut berdasarkan pengukuran layout nyata */}
       {showDivider && hairlinePositions.map((y, i) => (
@@ -407,12 +421,6 @@ const LessonContent = ({
     const wordId = `${pIndex}-${wIndex}`;
 
     if (wordData.isTasykilBreak || (typeof wordData.gundul === 'string' && wordData.gundul.startsWith('[TASYKIL_BREAK')) || (typeof wordData.berharakat === 'string' && wordData.berharakat.startsWith('[TASYKIL_BREAK'))) {
-      return null;
-    }
-
-    if (wordData.isNewLine) {
-      // isNewLine kini ditangani oleh row-wrapper di renderProse
-      // tidak dirender secara individual
       return null;
     }
 

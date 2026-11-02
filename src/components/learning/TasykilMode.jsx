@@ -910,7 +910,13 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
                                         }
 
                                     if (wordData.isNewLine) {
-                                        return <span key={wIndex} className="block w-full h-3 md:h-5"></span>;
+                                        const nlText = (wordData.berharakat || wordData.gundul || '').trim();
+                                        return (
+                                            <React.Fragment key={wIndex}>
+                                                {nlText ? <span className="inline">{nlText}</span> : null}
+                                                <span className="block w-full h-0 pointer-events-none select-none"></span>
+                                            </React.Fragment>
+                                        );
                                     }
 
                                     const wordId = `${pIndex}-${wIndex}`;

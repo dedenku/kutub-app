@@ -128,18 +128,51 @@ const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defa
                 let totalTasykilWords = 0;
                 let hasPegonSuData = false;
                 let hasPegonJvData = false;
+                let consecutiveEmptyRows = 0;
 
                 for (let r = headerRowIndex + 1; r < materiRows.length; r++) {
                     const row = materiRows[r];
-                    if (!row || row.length === 0 || row.every(c => c === undefined || c === '')) {
+                    const isEmptyRow = !row || row.length === 0 || row.every(c => c === undefined || String(c).trim() === '');
+
+                    if (isEmptyRow) {
+                        consecutiveEmptyRows++;
+                        continue;
+                    }
+
+                    // Evaluasi rentetan baris kosong sebelumnya:
+                    // 1 Baris Kosong = Garis Baru (Line Break) dalam paragraf yang sama
+                    // >= 2 Baris Kosong = Paragraf Baru
+                    if (consecutiveEmptyRows > 0) {
+                        const currentP = textData[textData.length - 1];
+                        if (currentP && currentP.length > 0) {
+                            if (consecutiveEmptyRows === 1) {
+                                currentP[currentP.length - 1].isNewLine = true;
+                            } else {
+                                textData.push([]);
+                            }
+                        }
+                        consecutiveEmptyRows = 0;
+                    }
+
+                    const rawArab = String(row[colArab] || '').trim();
+                    if (!rawArab) continue;
+
+                    // Dukungan Token Eksplisit Garis Baru: [BR], [NEWLINE], [BARIS], [ENTER], ↵
+                    if (/^\[(BR|NEWLINE|ENTER|BARIS|BARIS_BARU)\]$/i.test(rawArab) || rawArab === '↵') {
+                        const currentP = textData[textData.length - 1];
+                        if (currentP && currentP.length > 0) {
+                            currentP[currentP.length - 1].isNewLine = true;
+                        }
+                        continue;
+                    }
+
+                    // Dukungan Token Eksplisit Paragraf Baru: [PARAGRAF], [PARAGRAPH], [P]
+                    if (/^\[(PARAGRAF|PARAGRAPH|P)\]$/i.test(rawArab)) {
                         if (textData[textData.length - 1].length > 0) {
                             textData.push([]);
                         }
                         continue;
                     }
-
-                    const rawArab = String(row[colArab] || '').trim();
-                    if (!rawArab) continue;
 
                     if (rawArab === '||' || rawArab === '[shatr]' || rawArab === '❖' || rawArab === '|*|') {
                         textData[textData.length - 1].push({ 

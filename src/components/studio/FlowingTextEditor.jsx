@@ -9,7 +9,9 @@ const FlowingTextEditor = ({
     onAddParagraph,
     onDeleteParagraph,
     onAddWord,
-    onDeleteWord
+    onDeleteWord,
+    searchMatches = [],
+    activeMatchLoc = null
 }) => {
     // Standardize paragraphs from textData or legacy flowingText
     const paragraphs = Array.isArray(textData) && textData.length > 0
@@ -142,6 +144,9 @@ const FlowingTextEditor = ({
                                 const isFilled = Boolean((tr && tr.trim()) || (word.pegon && word.pegon.trim()) || (word.pegon_id && word.pegon_id.trim()) || (word.pegon_jv && word.pegon_jv.trim()) || (word.pegon_su && word.pegon_su.trim()));
                                 const displayTrans = tr || word.pegon_id || word.pegon || '';
 
+                                const isMatchedInSearch = searchMatches.some(m => m.pIndex === pIndex && m.wIndex === wIndex);
+                                const isActiveMatchInSearch = activeMatchLoc?.pIndex === pIndex && activeMatchLoc?.wIndex === wIndex;
+
                                 return (
                                     <React.Fragment key={wIndex}>
                                         <div className="relative group">
@@ -150,11 +155,16 @@ const FlowingTextEditor = ({
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
                                                     className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-emerald-500/20 border-emerald-500 shadow-sm ring-2 ring-emerald-500/40 text-emerald-950 dark:text-emerald-100'
-                                                            : 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-emerald-500/20 border-emerald-500 shadow-sm ring-2 ring-emerald-500/40 text-emerald-950 dark:text-emerald-100'
+                                                                    : 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
                                                     }`}
                                                     title="Penanda Awal Blok Syair [SYAIR]"
                                                 >
@@ -166,11 +176,16 @@ const FlowingTextEditor = ({
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
                                                     className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-rose-500/20 border-rose-500 shadow-sm ring-2 ring-rose-500/40 text-rose-950 dark:text-rose-100'
-                                                            : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-500/60 text-rose-700 dark:text-rose-300'
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-rose-500/20 border-rose-500 shadow-sm ring-2 ring-rose-500/40 text-rose-950 dark:text-rose-100'
+                                                                    : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-500/60 text-rose-700 dark:text-rose-300'
                                                     }`}
                                                     title="Penanda Akhir Blok Syair [/SYAIR]"
                                                 >
@@ -182,11 +197,16 @@ const FlowingTextEditor = ({
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
                                                     className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[68px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
-                                                            : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
+                                                                    : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
                                                     }`}
                                                     title="Pemisah Tengah Bait (Syathir ❖)"
                                                 >
@@ -198,48 +218,63 @@ const FlowingTextEditor = ({
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[60px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
-                                                            : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[64px] cursor-pointer ${
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-indigo-500/20 border-indigo-500 shadow-sm ring-2 ring-indigo-500/40 text-indigo-950 dark:text-indigo-100'
+                                                                    : 'bg-indigo-500/10 border-indigo-500/30 hover:border-indigo-500/60 text-indigo-700 dark:text-indigo-300'
                                                     }`}
-                                                    title="Pemisah Tengah Bait (Syathir Polos ||)"
+                                                    title="Pemisah Tengah Bait (Syathir ||)"
                                                 >
-                                                    <span className="text-base font-bold font-mono tracking-widest leading-none">||</span>
-                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-amber-700 dark:text-amber-400">Syathir</span>
+                                                    <span className="text-sm font-bold font-mono tracking-widest text-indigo-700 dark:text-indigo-400">||</span>
+                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-indigo-800 dark:text-indigo-300">Syathir</span>
                                                 </button>
                                             ) : isBaitDivider ? (
-                                                /* 5. BADGE |||| - AKHIR BAIT / BAIT BARU */
+                                                /* 5. BADGE |||| - AKHIR BAIT LENGKAP */
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
                                                     className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[70px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-purple-600/20 border-purple-600 shadow-sm ring-2 ring-purple-600/40 text-purple-950 dark:text-purple-100'
-                                                            : 'bg-purple-600/10 border-purple-600/40 hover:border-purple-600 text-purple-800 dark:text-purple-200'
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-violet-500/20 border-violet-500 shadow-sm ring-2 ring-violet-500/40 text-violet-950 dark:text-violet-100'
+                                                                    : 'bg-violet-500/10 border-violet-500/30 hover:border-violet-500/60 text-violet-700 dark:text-violet-300'
                                                     }`}
-                                                    title="Penanda Akhir Bait / Bait Baru (||||)"
+                                                    title="Pemisah Akhir Bait (||||)"
                                                 >
-                                                    <span className="text-sm font-bold font-mono tracking-widest leading-none">||||</span>
-                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-purple-800 dark:text-purple-300">Bait Baru</span>
+                                                    <span className="text-sm font-bold font-mono tracking-widest text-violet-700 dark:text-violet-400">||||</span>
+                                                    <span className="text-[9px] font-bold mt-1 uppercase tracking-wider text-violet-800 dark:text-violet-300">Bait</span>
                                                 </button>
                                             ) : isTasykilBreak ? (
-                                                /* 6. BADGE ✂️ [TASYKIL_BREAK] - PEMBATAS SESI TASYKIL */
+                                                /* 6. BADGE BATAS SESI [TASYKIL_BREAK] */
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[85px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-cyan-500/20 border-cyan-500 shadow-sm ring-2 ring-cyan-500/40 text-cyan-950 dark:text-cyan-100'
-                                                            : 'bg-cyan-500/10 border-cyan-500/30 hover:border-cyan-500/60 text-cyan-700 dark:text-cyan-300'
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[76px] cursor-pointer ${
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-sky-500/20 border-sky-500 shadow-sm ring-2 ring-sky-500/40 text-sky-950 dark:text-sky-100'
+                                                                    : 'bg-sky-500/10 border-sky-500/30 hover:border-sky-500/60 text-sky-700 dark:text-sky-300'
                                                     }`}
-                                                    title={`Batas Sesi Kuis Tasykil${tasykilBreakTitle ? `: ${tasykilBreakTitle}` : ''}`}
+                                                    title={`Pemisah Sesi: ${tasykilBreakTitle || 'Batas Sesi'}`}
                                                 >
-                                                    <span className="text-xs font-bold font-mono text-cyan-700 dark:text-cyan-400">✂️ [SESI TASYKIL]</span>
-                                                    <span className="text-[9px] font-bold mt-0.5 uppercase tracking-wider text-cyan-800 dark:text-cyan-300 truncate max-w-[120px]">
+                                                    <span className="text-xs font-bold font-mono text-sky-700 dark:text-sky-400">✂️ Batas</span>
+                                                    <span className="text-[9px] font-bold mt-0.5 max-w-[80px] truncate text-sky-800 dark:text-sky-300">
                                                         {tasykilBreakTitle || 'Batas Sesi'}
                                                     </span>
                                                 </button>
@@ -248,17 +283,29 @@ const FlowingTextEditor = ({
                                                 <button
                                                     dir="rtl"
                                                     type="button"
+                                                    data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
                                                     className={`relative p-2.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] cursor-pointer ${
-                                                        isSelected
-                                                            ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/30'
-                                                            : isWordInsideSyair
-                                                                ? 'bg-indigo-500/5 border-indigo-500/30 hover:border-indigo-500/60'
-                                                                : isTitle
-                                                                    ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
-                                                                    : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
+                                                        isActiveMatchInSearch
+                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500 font-bold'
+                                                            : isMatchedInSearch
+                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                                : isSelected
+                                                                    ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/30'
+                                                                    : isWordInsideSyair
+                                                                        ? 'bg-indigo-500/5 border-indigo-500/30 hover:border-indigo-500/60'
+                                                                        : isTitle
+                                                                            ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
+                                                                            : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
                                                     }`}
                                                 >
+                                                    {/* Indikator Match Badge */}
+                                                    {isActiveMatchInSearch && (
+                                                        <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 bg-amber-500 text-amber-950 font-bold text-[9px] rounded-full shadow-xs tracking-wider z-20">
+                                                            MATCH
+                                                        </span>
+                                                    )}
+
                                                     {/* Indikator Flag */}
                                                     {word._flag && (
                                                         <span
@@ -369,8 +416,8 @@ const FlowingTextEditor = ({
 
                                         {/* Jika ada ganti baris atau pemisah bait lengkap, beri pembatas visual di editor */}
                                         {isNewLine && (
-                                            <div className="w-full flex items-center justify-center my-1.5 py-1 text-muted-foreground/50 text-[10px] font-sans border-t border-dashed border-border select-none">
-                                                <CornerDownLeft className="w-3 h-3 mr-1 inline" /> Baris Baru
+                                            <div className="w-full flex items-center justify-center my-1 py-0.5 text-muted-foreground/50 text-[9px] font-sans border-t border-dashed border-border/80 select-none">
+                                                <CornerDownLeft className="w-2.5 h-2.5 mr-1 inline opacity-70" /> Baris Baru
                                             </div>
                                         )}
                                         {isBaitDivider && (

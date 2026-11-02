@@ -1,10 +1,11 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-02T01:53:51.285Z",
+  "last_updated": "2026-11-02T07:20:04.297Z",
   "sources": [
     "docs\\plans\\sinkronisasi-logat-dan-irab.md",
     "docs\\plans\\pembaruan-data-simbol-logat.md",
-    "docs\\plans\\rencana-batch-impor-excel.md"
+    "docs\\plans\\rencana-batch-impor-excel.md",
+    "docs\\plans\\rencana-find-and-replace-studio.md"
   ],
   "entities": [
     {
@@ -618,6 +619,249 @@
       "source": "docs\\plans\\rencana-batch-impor-excel.md",
       "line": 159,
       "evidence": "### Tahap 5: Ringkasan Hasil, Pengujian & QA"
+    },
+    {
+      "id": "sec_rencana_implementasi_fitur_find_replace_cerdas_di_sorogan_studio_editor",
+      "name": "Rencana Implementasi: Fitur Find & Replace Cerdas di Sorogan Studio Editor",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 1,
+      "evidence": "# Rencana Implementasi: Fitur Find & Replace Cerdas di Sorogan Studio Editor"
+    },
+    {
+      "id": "sec_1_latar_belakang_masalah_pengguna",
+      "name": "1. Latar Belakang & Masalah Pengguna",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 7,
+      "evidence": "## 1. Latar Belakang & Masalah Pengguna"
+    },
+    {
+      "id": "sec_2_karakteristik_unik_naskah_kitab_vs_spreadsheet_konvensional",
+      "name": "2. Karakteristik Unik Naskah Kitab vs Spreadsheet Konvensional",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 17,
+      "evidence": "## 2. Karakteristik Unik Naskah Kitab vs Spreadsheet Konvensional"
+    },
+    {
+      "id": "sec_tantangan_pencarian_khusus_",
+      "name": "Tantangan Pencarian Khusus:",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 35,
+      "evidence": "### Tantangan Pencarian Khusus:"
+    },
+    {
+      "id": "sec_3_desain_antarmuka_pengguna_ui_ux_",
+      "name": "3. Desain Antarmuka Pengguna (UI/UX)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 48,
+      "evidence": "## 3. Desain Antarmuka Pengguna (UI/UX)"
+    },
+    {
+      "id": "sec_3_1_layout_mockup_mode_cepat_floating_bar_ctrl_f_",
+      "name": "3.1. Layout Mockup Mode Cepat (Floating Bar — Ctrl + F)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 54,
+      "evidence": "### 3.1. Layout Mockup Mode Cepat (Floating Bar — `Ctrl + F`)"
+    },
+    {
+      "id": "sec_3_2_layout_mockup_mode_lengkap_expanded_panel_ctrl_h_",
+      "name": "3.2. Layout Mockup Mode Lengkap (Expanded Panel — Ctrl + H)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 62,
+      "evidence": "### 3.2. Layout Mockup Mode Lengkap (Expanded Panel — `Ctrl + H`)"
+    },
+    {
+      "id": "sec_3_3_indikator_visual_pada_teks_naskah_flowingtexteditor_",
+      "name": "3.3. Indikator Visual Pada Teks Naskah (FlowingTextEditor)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 84,
+      "evidence": "### 3.3. Indikator Visual Pada Teks Naskah (`FlowingTextEditor`)"
+    },
+    {
+      "id": "sec_4_alur_kerja_sistem_user_workflow_",
+      "name": "4. Alur Kerja Sistem (User Workflow)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 94,
+      "evidence": "## 4. Alur Kerja Sistem (*User Workflow*)"
+    },
+    {
+      "id": "sec_5_spesifikasi_teknis_aturan_penggantian_data",
+      "name": "5. Spesifikasi Teknis & Aturan Penggantian Data",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 140,
+      "evidence": "## 5. Spesifikasi Teknis & Aturan Penggantian Data"
+    },
+    {
+      "id": "sec_5_1_struktur_data_match_result",
+      "name": "5.1. Struktur Data Match Result",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 142,
+      "evidence": "### 5.1. Struktur Data Match Result"
+    },
+    {
+      "id": "sec_5_2_logika_normalisasi_dan_pencocokan_teks_arab",
+      "name": "5.2. Logika Normalisasi dan Pencocokan Teks Arab",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 154,
+      "evidence": "### 5.2. Logika Normalisasi dan Pencocokan Teks Arab"
+    },
+    {
+      "id": "sec_5_3_keamanan_data_undo_redo_zero_data_loss_guarantee_",
+      "name": "5.3. Keamanan Data & Undo/Redo (Zero Data Loss Guarantee)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 179,
+      "evidence": "### 5.3. Keamanan Data & Undo/Redo (*Zero Data Loss Guarantee*)"
+    },
+    {
+      "id": "sec_6_rencana_pembagian_berkas_modul",
+      "name": "6. Rencana Pembagian Berkas & Modul",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 186,
+      "evidence": "## 6. Rencana Pembagian Berkas & Modul"
+    },
+    {
+      "id": "sec_7_daftar_ceklis_implementasi_bertahap",
+      "name": "7. Daftar Ceklis Implementasi Bertahap",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 202,
+      "evidence": "## 7. Daftar Ceklis Implementasi Bertahap"
+    },
+    {
+      "id": "sec_tahap_1_utilitas_mesin_pencarian_normalisasi_dwibahasa_findreplaceutils_js_",
+      "name": "Tahap 1: Utilitas Mesin Pencarian & Normalisasi Dwibahasa (findReplaceUtils.js)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 204,
+      "evidence": "### Tahap 1: Utilitas Mesin Pencarian & Normalisasi Dwibahasa (`findReplaceUtils.js`)"
+    },
+    {
+      "id": "sec_tahap_2_komponen_antarmuka_find_replace_findreplacebar_jsx_",
+      "name": "Tahap 2: Komponen Antarmuka Find & Replace (FindReplaceBar.jsx)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 218,
+      "evidence": "### Tahap 2: Komponen Antarmuka Find & Replace (`FindReplaceBar.jsx`)"
+    },
+    {
+      "id": "sec_tahap_3_integrasi_shortcut_keyboard_navigasi_di_studioeditor_jsx",
+      "name": "Tahap 3: Integrasi Shortcut Keyboard & Navigasi di StudioEditor.jsx",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 236,
+      "evidence": "### Tahap 3: Integrasi Shortcut Keyboard & Navigasi di `StudioEditor.jsx`"
+    },
+    {
+      "id": "sec_tahap_4_mesin_eksekusi_ganti_kata_integrasi_undo_stack",
+      "name": "Tahap 4: Mesin Eksekusi Ganti Kata & Integrasi Undo Stack",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 246,
+      "evidence": "### Tahap 4: Mesin Eksekusi Ganti Kata & Integrasi Undo Stack"
+    },
+    {
+      "id": "sec_tahap_5_highlight_visual_pengujian_qa_produksi",
+      "name": "Tahap 5: Highlight Visual, Pengujian & QA Produksi",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 259,
+      "evidence": "### Tahap 5: Highlight Visual, Pengujian & QA Produksi"
+    },
+    {
+      "id": "ent_semua_all_",
+      "name": "Semua (`all`)",
+      "type": "Component/Requirement",
+      "description": "Memindai seluruh field teks kata sekaligus.",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 48,
+      "evidence": "- **Semua (`all`)**: Memindai seluruh field teks kata sekaligus."
+    },
+    {
+      "id": "ent_arab_arab_",
+      "name": "Arab (`arab`)",
+      "type": "Component/Requirement",
+      "description": "Memindai teks Arab (`berharakat` dan `gundul`).",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 49,
+      "evidence": "- **Arab (`arab`)**: Memindai teks Arab (`berharakat` dan `gundul`)."
+    },
+    {
+      "id": "ent_id_latin_id_latin_",
+      "name": "Id Latin (`id_latin`)",
+      "type": "Component/Requirement",
+      "description": "Memindai terjemahan bahasa Indonesia teks Latin (`word.terjemahan` string maupun `word.terjemahan.indonesia`).",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 50,
+      "evidence": "- **Id Latin (`id_latin`)**: Memindai terjemahan bahasa Indonesia teks Latin (`word.terjemahan` string maupun `word.terjemahan.indonesia`)."
+    },
+    {
+      "id": "ent_pegon_id_pegon_id_",
+      "name": "Pegon Id (`pegon_id`)",
+      "type": "Component/Requirement",
+      "description": "Memindai transliterasi Pegon Bahasa Indonesia (`word.pegon_id` atau fallback `word.pegon`).",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 51,
+      "evidence": "- **Pegon Id (`pegon_id`)**: Memindai transliterasi Pegon Bahasa Indonesia (`word.pegon_id` atau fallback `word.pegon`)."
+    },
+    {
+      "id": "ent_pegon_su_pegon_su_",
+      "name": "Pegon Su (`pegon_su`)",
+      "type": "Component/Requirement",
+      "description": "Memindai transliterasi Pegon Bahasa Sunda (`word.pegon_su`).",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 52,
+      "evidence": "- **Pegon Su (`pegon_su`)**: Memindai transliterasi Pegon Bahasa Sunda (`word.pegon_su`)."
+    },
+    {
+      "id": "ent_pegon_jv_pegon_jv_",
+      "name": "Pegon Jv (`pegon_jv`)",
+      "type": "Component/Requirement",
+      "description": "Memindai transliterasi Pegon Bahasa Jawa (`word.pegon_jv`).",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 53,
+      "evidence": "- **Pegon Jv (`pegon_jv`)**: Memindai transliterasi Pegon Bahasa Jawa (`word.pegon_jv`)."
+    },
+    {
+      "id": "sec_5_1_struktur_data_match_result_definisi_target_kolom",
+      "name": "5.1. Struktur Data Match Result & Definisi Target Kolom",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-find-and-replace-studio.md",
+      "source": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 151,
+      "evidence": "### 5.1. Struktur Data Match Result & Definisi Target Kolom"
     }
   ],
   "relations": [
@@ -732,12 +976,60 @@
       "evidence": "- **Pengaturan Harakat Global**: Checkbox mempertahankan Tasydid, Sukun, dll.",
       "source_file": "docs\\plans\\rencana-batch-impor-excel.md",
       "line": 93
+    },
+    {
+      "source": "sec_tantangan_pencarian_khusus_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_semua_all_",
+      "evidence": "- **Semua (`all`)**: Memindai seluruh field teks kata sekaligus.",
+      "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 48
+    },
+    {
+      "source": "sec_tantangan_pencarian_khusus_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_arab_arab_",
+      "evidence": "- **Arab (`arab`)**: Memindai teks Arab (`berharakat` dan `gundul`).",
+      "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 49
+    },
+    {
+      "source": "sec_tantangan_pencarian_khusus_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_id_latin_id_latin_",
+      "evidence": "- **Id Latin (`id_latin`)**: Memindai terjemahan bahasa Indonesia teks Latin (`word.terjemahan` string maupun `word.terjemahan.indonesia`).",
+      "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 50
+    },
+    {
+      "source": "sec_tantangan_pencarian_khusus_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_pegon_id_pegon_id_",
+      "evidence": "- **Pegon Id (`pegon_id`)**: Memindai transliterasi Pegon Bahasa Indonesia (`word.pegon_id` atau fallback `word.pegon`).",
+      "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 51
+    },
+    {
+      "source": "sec_tantangan_pencarian_khusus_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_pegon_su_pegon_su_",
+      "evidence": "- **Pegon Su (`pegon_su`)**: Memindai transliterasi Pegon Bahasa Sunda (`word.pegon_su`).",
+      "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 52
+    },
+    {
+      "source": "sec_tantangan_pencarian_khusus_",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_pegon_jv_pegon_jv_",
+      "evidence": "- **Pegon Jv (`pegon_jv`)**: Memindai transliterasi Pegon Bahasa Jawa (`word.pegon_jv`).",
+      "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
+      "line": 53
     }
   ],
   "stats": {
-    "total_sources": 3,
-    "total_entities": 68,
-    "total_relations": 14,
+    "total_sources": 4,
+    "total_entities": 95,
+    "total_relations": 20,
     "token_savings_estimate": "85-95%"
   }
 }

@@ -24,11 +24,14 @@ import {
     PanelBottom,
     PanelRight,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    Search
 } from 'lucide-react';
 import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 import WordInspector from '../../components/studio/WordInspector';
 import ZenWordDock from '../../components/studio/ZenWordDock';
+import FindReplaceBar from '../../components/studio/FindReplaceBar';
+import { findMatchesInChapter, applyReplacementToWord } from '../../utils/findReplaceUtils';
 import LessonContent from '../../components/learning/LessonContent';
 import Quiz from '../../components/learning/Quiz';
 import FullTranslation from '../../components/learning/FullTranslation';
@@ -213,6 +216,118 @@ const StudioEditor = ({
             return newRedo;
         });
     }, [redoStack, lessonData]);
+
+    // State & Handlers Find & Replace
+    const [isFindBarOpen, setIsFindBarOpen] = useState(false);
+    const [findMode, setFindMode] = useState('find'); // 'find' | 'replace'
+    const [searchQuery, setSearchQuery] = useState('');
+    const [replaceQuery, setReplaceQuery] = useState('');
+    const [findOptions, setFindOptions] = useState({
+        targetField: 'all',
+        matchCase: false,
+        wholeWord: false,
+        ignoreHarakat: true
+    });
+    const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+
+    // Hitung seluruh kecocokan dalam bab aktif
+    const searchMatches = useMemo(() => {
+        if (!isFindBarOpen || !searchQuery || !searchQuery.trim()) return [];
+        return findMatchesInChapter(lessonData?.textData, searchQuery, findOptions);
+    }, [isFindBarOpen, lessonData?.textData, searchQuery, findOptions]);
+
+    // Sesuaikan activeMatchIndex jika hasil pencarian berubah
+    useEffect(() => {
+        if (activeMatchIndex >= searchMatches.length) {
+            setActiveMatchIndex(searchMatches.length > 0 ? 0 : 0);
+        }
+    }, [searchMatches.length, activeMatchIndex]);
+
+    // Sinkronisasi kata aktif dan auto-scroll ke layar
+    useEffect(() => {
+        if (isFindBarOpen && searchMatches.length > 0 && activeMatchIndex >= 0 && activeMatchIndex < searchMatches.length) {
+            const activeMatch = searchMatches[activeMatchIndex];
+            if (activeMatch) {
+                setSelectedWordLoc({ pIndex: activeMatch.pIndex, wIndex: activeMatch.wIndex });
+                const timer = setTimeout(() => {
+                    const el = document.querySelector(`[data-word-loc="${activeMatch.pIndex}-${activeMatch.wIndex}"]`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 60);
+                return () => clearTimeout(timer);
+            }
+        }
+    }, [isFindBarOpen, activeMatchIndex, searchMatches]);
+
+    const handleNavigateMatch = useCallback((direction) => {
+        if (searchMatches.length === 0) return;
+        setActiveMatchIndex(prev => {
+            if (direction === 'next') {
+                return (prev + 1) % searchMatches.length;
+            } else {
+                return (prev - 1 + searchMatches.length) % searchMatches.length;
+            }
+        });
+    }, [searchMatches.length]);
+
+    const handleJumpToMatch = useCallback((idx) => {
+        if (idx >= 0 && idx < searchMatches.length) {
+            setActiveMatchIndex(idx);
+        }
+    }, [searchMatches.length]);
+
+    // Eksekusi Ganti Kata Aktif
+    const handleReplaceCurrent = useCallback(() => {
+        if (searchMatches.length === 0 || activeMatchIndex < 0 || activeMatchIndex >= searchMatches.length) return;
+        const match = searchMatches[activeMatchIndex];
+        if (!match) return;
+
+        pushSnapshot(lessonData);
+        setLessonData(prev => {
+            const nextData = JSON.parse(JSON.stringify(prev));
+            const word = nextData.textData?.[match.pIndex]?.[match.wIndex];
+            if (word) {
+                nextData.textData[match.pIndex][match.wIndex] = applyReplacementToWord(
+                    word,
+                    match.field,
+                    searchQuery,
+                    replaceQuery,
+                    findOptions
+                );
+            }
+            return nextData;
+        });
+    }, [searchMatches, activeMatchIndex, lessonData, pushSnapshot, searchQuery, replaceQuery, findOptions]);
+
+    // Eksekusi Ganti Semua Kata yang Cocok di Bab Ini
+    const handleReplaceAll = useCallback(() => {
+        if (searchMatches.length === 0) return;
+        const count = searchMatches.length;
+        if (!window.confirm(`Ganti seluruh ${count} kemunculan "${searchQuery}" dengan "${replaceQuery}" di bab ini?`)) {
+            return;
+        }
+
+        pushSnapshot(lessonData);
+        setLessonData(prev => {
+            const nextData = JSON.parse(JSON.stringify(prev));
+            searchMatches.forEach(match => {
+                const word = nextData.textData?.[match.pIndex]?.[match.wIndex];
+                if (word) {
+                    nextData.textData[match.pIndex][match.wIndex] = applyReplacementToWord(
+                        word,
+                        match.field,
+                        searchQuery,
+                        replaceQuery,
+                        findOptions
+                    );
+                }
+            });
+            return nextData;
+        });
+
+        alert(`✓ Berhasil mengganti ${count} kata di bab ini. Tekan Ctrl+Z untuk membatalkan jika diperlukan.`);
+    }, [searchMatches, searchQuery, replaceQuery, findOptions, lessonData, pushSnapshot]);
 
     // Update word property
     const handleUpdateWord = (fieldOrObj, value) => {
@@ -523,6 +638,19 @@ const StudioEditor = ({
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
                 handleManualSave();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+                e.preventDefault();
+                setIsFindBarOpen(true);
+                setFindMode('find');
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
+                e.preventDefault();
+                setIsFindBarOpen(true);
+                setFindMode('replace');
+            }
+            if (e.key === 'Escape') {
+                setIsFindBarOpen(false);
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
                 e.preventDefault();
@@ -847,6 +975,26 @@ const StudioEditor = ({
                         {/* <span className="hidden sm:inline">Preview</span> */}
                     </button>
 
+                    {/* Tombol Find & Replace (Ctrl + F / Ctrl + H) */}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsFindBarOpen(prev => {
+                                const next = !prev;
+                                if (next) setFindMode('find');
+                                return next;
+                            });
+                        }}
+                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${
+                            isFindBarOpen
+                                ? 'bg-primary text-primary-foreground border-primary shadow-xs ring-2 ring-primary/20'
+                                : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                        }`}
+                        title="Cari & Ganti Teks (Ctrl + F / Ctrl + H)"
+                    >
+                        <Search className="w-4 h-4" />
+                    </button>
+
                     {/* Tombol Simpan */}
                     <button
                         onClick={handleManualSave}
@@ -917,6 +1065,8 @@ const StudioEditor = ({
                                 onDeleteParagraph={handleDeleteParagraph}
                                 onAddWord={handleAddWord}
                                 onDeleteWord={handleDeleteWord}
+                                searchMatches={isFindBarOpen ? searchMatches : []}
+                                activeMatchLoc={isFindBarOpen && searchMatches[activeMatchIndex] ? { pIndex: searchMatches[activeMatchIndex].pIndex, wIndex: searchMatches[activeMatchIndex].wIndex } : null}
                             />
                         </div>
                     )}
@@ -1606,6 +1756,25 @@ const StudioEditor = ({
                     }
                     alert('Urutan daftar isi kitab berhasil diperbarui di cloud!');
                 }}
+            />
+            {/* Floating Find & Replace Toolbar (Ctrl + F / Ctrl + H) */}
+            <FindReplaceBar
+                isOpen={isFindBarOpen}
+                onClose={() => setIsFindBarOpen(false)}
+                mode={findMode}
+                onToggleMode={() => setFindMode(prev => prev === 'find' ? 'replace' : 'find')}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                replaceQuery={replaceQuery}
+                onReplaceQueryChange={setReplaceQuery}
+                matches={searchMatches}
+                activeMatchIndex={activeMatchIndex}
+                onNavigateMatch={handleNavigateMatch}
+                onJumpToMatch={handleJumpToMatch}
+                options={findOptions}
+                onOptionsChange={setFindOptions}
+                onReplaceCurrent={handleReplaceCurrent}
+                onReplaceAll={handleReplaceAll}
             />
         </div>
     );
