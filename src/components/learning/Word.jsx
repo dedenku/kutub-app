@@ -277,7 +277,8 @@ const renderPegonFormattedText = (text, settings = {}) => {
     if (item.type === 'compound-word') {
       const isBracket = item.isBracket;
       const wordText = item.wordContent;
-      const displayWord = isBracket && hideBrackets ? wordText.replace(/^\[|\]$/g, '') : wordText;
+      const rawDisplayWord = isBracket && hideBrackets ? wordText.replace(/^\[|\]$/g, '') : wordText;
+      const displayWord = isBracket ? rawDisplayWord.replace(/\u00A0/g, ' ') : rawDisplayWord;
 
       return (
         <span
@@ -331,7 +332,9 @@ const renderPegonFormattedText = (text, settings = {}) => {
 
     // 2. Rumuz Kurung Siku Tanpa Simbol [...]
     if (item.type === 'bracket') {
-      const content = hideBrackets ? item.wordContent.replace(/^\[|\]$/g, '') : item.wordContent;
+      const rawContent = hideBrackets ? item.wordContent.replace(/^\[|\]$/g, '') : item.wordContent;
+      // Kembalikan non-breaking space (\u00A0) menjadi spasi normal agar pemotongan baris terjadi di batas kata, bukan di tengah huruf
+      const content = rawContent.replace(/\u00A0/g, ' ');
       return (
         <span
           key={index}
@@ -753,8 +756,11 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       document.body.appendChild(tempMeasurer);
 
       let longestWordWidth = 0;
-      wordData.terjemahan.split(' ').forEach(word => {
-        tempMeasurer.textContent = word;
+      // Pecah berdasarkan whitespace dan bersihkan tanda kurung rumuz agar mengukur kata nyata
+      wordData.terjemahan.split(/\s+/).forEach(rawWord => {
+        const cleanWord = rawWord.replace(/[\[\]]/g, '').trim();
+        if (!cleanWord) return;
+        tempMeasurer.textContent = cleanWord;
         if (tempMeasurer.offsetWidth > longestWordWidth) {
           longestWordWidth = tempMeasurer.offsetWidth;
         }
@@ -1044,7 +1050,8 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
                     width: tooltipStyle.width ? tooltipStyle.width : 'max-content',
                     maxWidth: '240px',
                     whiteSpace: 'normal',
-                    wordBreak: 'break-word',
+                    wordBreak: 'normal',
+                    overflowWrap: 'break-word',
                     margin: '0 auto',
                     textAlign: 'center',
                     textAlignLast: 'center'
@@ -1098,7 +1105,8 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
                     width: tooltipStyle.width ? tooltipStyle.width : 'max-content',
                     maxWidth: '240px',
                     whiteSpace: 'normal',
-                    wordBreak: 'break-word',
+                    wordBreak: 'normal',
+                    overflowWrap: 'break-word',
                     margin: '0 auto',
                     textAlign: 'center',
                     textAlignLast: 'center'
