@@ -1,11 +1,12 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-02T07:20:04.297Z",
+  "last_updated": "2026-11-03T14:31:18.124Z",
   "sources": [
     "docs\\plans\\sinkronisasi-logat-dan-irab.md",
     "docs\\plans\\pembaruan-data-simbol-logat.md",
     "docs\\plans\\rencana-batch-impor-excel.md",
-    "docs\\plans\\rencana-find-and-replace-studio.md"
+    "docs\\plans\\rencana-find-and-replace-studio.md",
+    "docs\\plans\\rencana-fitur-pengelola-konten-studio.md"
   ],
   "entities": [
     {
@@ -862,6 +863,303 @@
       "source": "docs\\plans\\rencana-find-and-replace-studio.md",
       "line": 151,
       "evidence": "### 5.1. Struktur Data Match Result & Definisi Target Kolom"
+    },
+    {
+      "id": "sec_rencana_implementasi_fitur_produktivitas_pengelola_konten_sorogan_studio",
+      "name": "Rencana Implementasi: Fitur Produktivitas Pengelola Konten Sorogan Studio",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 1,
+      "evidence": "# Rencana Implementasi: Fitur Produktivitas Pengelola Konten Sorogan Studio"
+    },
+    {
+      "id": "sec_1_analisis_kebutuhan_nilai_tambah",
+      "name": "1. Analisis Kebutuhan & Nilai Tambah",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 10,
+      "evidence": "## 1. Analisis Kebutuhan & Nilai Tambah"
+    },
+    {
+      "id": "sec_1_1_latar_belakang_masalah",
+      "name": "1.1. Latar Belakang Masalah",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 12,
+      "evidence": "### 1.1. Latar Belakang Masalah"
+    },
+    {
+      "id": "ent_kendala_akses_massal",
+      "name": "Kendala Akses Massal",
+      "type": "Component/Requirement",
+      "description": "Saat ini pengubahan tingkat akses bab setelah diimpor harus dilakukan satu demi satu via editor atau impor ulang. Mengelola kitab dengan 20–50 bab memakan waktu dan rentan kelalaian akses.",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 13,
+      "evidence": "* **Kendala Akses Massal**: Saat ini pengubahan tingkat akses bab setelah diimpor harus dilakukan satu demi satu via editor atau impor ulang. Mengelola kitab de"
+    },
+    {
+      "id": "ent_kebutuhan_varian_edisi_kitab",
+      "name": "Kebutuhan Varian Edisi Kitab",
+      "type": "Component/Requirement",
+      "description": "Kitab yang sama sering kali dibutuhkan dalam format berbeda:",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 14,
+      "evidence": "* **Kebutuhan Varian Edisi Kitab**: Kitab yang sama sering kali dibutuhkan dalam format berbeda:"
+    },
+    {
+      "id": "ent_efisiensi_data",
+      "name": "Efisiensi Data",
+      "type": "Component/Requirement",
+      "description": "Pengelola tidak seharusnya mengunggah atau menulis ulang 50 bab dari awal hanya untuk membuat edisi varian yang berbeda fitur. Cukup buat 1 kitab master lengkap, lalu salin (*clone*) dan sesuaikan cek",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 18,
+      "evidence": "* **Efisiensi Data**: Pengelola tidak seharusnya mengunggah atau menulis ulang 50 bab dari awal hanya untuk membuat edisi varian yang berbeda fitur. Cukup buat "
+    },
+    {
+      "id": "sec_2_fitur_1_batch_mengubah_tingkat_akses_pembaca_bab",
+      "name": "2. Fitur 1: Batch Mengubah Tingkat Akses Pembaca Bab",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 22,
+      "evidence": "## 2. Fitur 1: Batch Mengubah Tingkat Akses Pembaca Bab"
+    },
+    {
+      "id": "sec_2_1_desain_antarmuka_ui_ux_",
+      "name": "2.1. Desain Antarmuka (UI/UX)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 24,
+      "evidence": "### 2.1. Desain Antarmuka (UI/UX)"
+    },
+    {
+      "id": "sec_2_2_spesifikasi_tingkat_akses",
+      "name": "2.2. Spesifikasi Tingkat Akses",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 44,
+      "evidence": "### 2.2. Spesifikasi Tingkat Akses"
+    },
+    {
+      "id": "sec_2_3_alur_eksekusi_database",
+      "name": "2.3. Alur Eksekusi Database",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 51,
+      "evidence": "### 2.3. Alur Eksekusi Database"
+    },
+    {
+      "id": "sec_3_fitur_2_ceklis_metadata_penonaktifan_fitur_kitab",
+      "name": "3. Fitur 2: Ceklis Metadata Penonaktifan Fitur Kitab",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 70,
+      "evidence": "## 3. Fitur 2: Ceklis Metadata Penonaktifan Fitur Kitab"
+    },
+    {
+      "id": "sec_3_1_struktur_data_metadata_kitab_featuresconfig_",
+      "name": "3.1. Struktur Data Metadata Kitab (featuresconfig)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 72,
+      "evidence": "### 3.1. Struktur Data Metadata Kitab (`features_config`)"
+    },
+    {
+      "id": "sec_3_2_form_pengaturan_di_manifesteditormodal_jsx",
+      "name": "3.2. Form Pengaturan di ManifestEditorModal.jsx",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 89,
+      "evidence": "### 3.2. Form Pengaturan di `ManifestEditorModal.jsx`"
+    },
+    {
+      "id": "sec_3_3_penegakan_enforcement_di_sisi_pembaca",
+      "name": "3.3. Penegakan (Enforcement) di Sisi Pembaca",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 114,
+      "evidence": "### 3.3. Penegakan (*Enforcement*) di Sisi Pembaca"
+    },
+    {
+      "id": "sec_4_fitur_3_buat_salinan_kitab_duplicate_clone_book_",
+      "name": "4. Fitur 3: Buat Salinan Kitab (Duplicate / Clone Book)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 126,
+      "evidence": "## 4. Fitur 3: Buat Salinan Kitab (Duplicate / Clone Book)"
+    },
+    {
+      "id": "sec_4_1_alur_interaksi_pengguna",
+      "name": "4.1. Alur Interaksi Pengguna",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 128,
+      "evidence": "### 4.1. Alur Interaksi Pengguna"
+    },
+    {
+      "id": "ent_judul_asal",
+      "name": "Judul Asal",
+      "type": "Component/Requirement",
+      "description": "*Matan Taqrib (Ghayah wa al-Taqrib)*",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 131,
+      "evidence": "* **Judul Asal**: *Matan Taqrib (Ghayah wa al-Taqrib)*"
+    },
+    {
+      "id": "ent_judul_kitab_baru",
+      "name": "Judul Kitab Baru",
+      "type": "Component/Requirement",
+      "description": "`Matan Taqrib - Edisi Hafalan` *(default: [Judul Asal] (Salinan))*",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 132,
+      "evidence": "* **Judul Kitab Baru**: `Matan Taqrib - Edisi Hafalan` *(default: [Judul Asal] (Salinan))*"
+    },
+    {
+      "id": "ent_slug_baru",
+      "name": "Slug Baru",
+      "type": "Component/Requirement",
+      "description": "`matan-taqrib-hafalan` *(auto-slug, validasi unik real-time)*",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 133,
+      "evidence": "* **Slug Baru**: `matan-taqrib-hafalan` *(auto-slug, validasi unik real-time)*"
+    },
+    {
+      "id": "ent_kategori_fan",
+      "name": "Kategori / Fan",
+      "type": "Component/Requirement",
+      "description": "Otomatis mengikuti kitab asal.",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 134,
+      "evidence": "* **Kategori / Fan**: Otomatis mengikuti kitab asal."
+    },
+    {
+      "id": "ent_pengaturan_fitur_salinan",
+      "name": "Pengaturan Fitur Salinan",
+      "type": "Component/Requirement",
+      "description": "Centang cepat fitur yang aktif di salinan ini.",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 135,
+      "evidence": "* **Pengaturan Fitur Salinan**: Centang cepat fitur yang aktif di salinan ini."
+    },
+    {
+      "id": "ent_visibilitas",
+      "name": "Visibilitas",
+      "type": "Component/Requirement",
+      "description": "Default `hidden` (tersembunyi/draft) agar pengelola bisa memeriksa dulu sebelum mempublikasikannya.",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 136,
+      "evidence": "* **Visibilitas**: Default `hidden` (tersembunyi/draft) agar pengelola bisa memeriksa dulu sebelum mempublikasikannya."
+    },
+    {
+      "id": "sec_4_2_logika_pemrosesan_data_clonebookinsupabase_",
+      "name": "4.2. Logika Pemrosesan Data (cloneBookInSupabase)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 166,
+      "evidence": "### 4.2. Logika Pemrosesan Data (`cloneBookInSupabase`)"
+    },
+    {
+      "id": "sec_5_rencana_tahapan_implementasi_checklist_",
+      "name": "5. Rencana Tahapan Implementasi (Checklist)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 216,
+      "evidence": "## 5. Rencana Tahapan Implementasi (Checklist)"
+    },
+    {
+      "id": "sec_tahap_1_batch_mengubah_akses_pembaca_di_studio",
+      "name": "Tahap 1: Batch Mengubah Akses Pembaca di Studio",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 218,
+      "evidence": "### Tahap 1: Batch Mengubah Akses Pembaca di Studio"
+    },
+    {
+      "id": "sec_tahap_2_feature_toggles_di_metadata_kitab",
+      "name": "Tahap 2: Feature Toggles di Metadata Kitab",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 226,
+      "evidence": "### Tahap 2: Feature Toggles di Metadata Kitab"
+    },
+    {
+      "id": "sec_tahap_3_fitur_salin_duplikasi_kitab_clone_book_",
+      "name": "Tahap 3: Fitur Salin / Duplikasi Kitab (Clone Book)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 233,
+      "evidence": "### Tahap 3: Fitur Salin / Duplikasi Kitab (Clone Book)"
+    },
+    {
+      "id": "sec_tahap_4_verifikasi_uji_kualitas",
+      "name": "Tahap 4: Verifikasi & Uji Kualitas",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 239,
+      "evidence": "### Tahap 4: Verifikasi & Uji Kualitas"
+    },
+    {
+      "id": "sec_6_pertimbangan_teknis_keamanan",
+      "name": "6. Pertimbangan Teknis & Keamanan",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 247,
+      "evidence": "## 6. Pertimbangan Teknis & Keamanan"
+    },
+    {
+      "id": "ent_kebutuhan_varian_edisi_bahasa_pegon_mandiri",
+      "name": "Kebutuhan Varian Edisi Bahasa & Pegon Mandiri",
+      "type": "Component/Requirement",
+      "description": "Tradisi pesantren di Nusantara memiliki kekhasan bahasa daerah masing-masing:",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 21,
+      "evidence": "* **Kebutuhan Varian Edisi Bahasa & Pegon Mandiri**: Tradisi pesantren di Nusantara memiliki kekhasan bahasa daerah masing-masing:"
+    },
+    {
+      "id": "sec_3_fitur_2_ceklis_metadata_penonaktifan_fitur_kitab_pegon_terpisah_",
+      "name": "3. Fitur 2: Ceklis Metadata Penonaktifan Fitur Kitab (Pegon Terpisah)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 78,
+      "evidence": "## 3. Fitur 2: Ceklis Metadata Penonaktifan Fitur Kitab (Pegon Terpisah)"
+    },
+    {
+      "id": "ent_pilihan_fitur_salinan",
+      "name": "Pilihan Fitur Salinan",
+      "type": "Component/Requirement",
+      "description": "Centang cepat fitur yang aktif di salinan ini (misal: hanya centang Arab + Pegon Jawa).",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 156,
+      "evidence": "* **Pilihan Fitur Salinan**: Centang cepat fitur yang aktif di salinan ini (misal: hanya centang Arab + Pegon Jawa)."
+    },
+    {
+      "id": "sec_tahap_2_feature_toggles_di_metadata_kitab_pegon_id_su_jv_terpisah_",
+      "name": "Tahap 2: Feature Toggles di Metadata Kitab (Pegon ID, SU, JV Terpisah)",
+      "type": "Section/Module",
+      "description": "Specification section from docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "source": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 248,
+      "evidence": "### Tahap 2: Feature Toggles di Metadata Kitab (Pegon ID, SU, JV Terpisah)"
     }
   ],
   "relations": [
@@ -1024,12 +1322,100 @@
       "evidence": "- **Pegon Jv (`pegon_jv`)**: Memindai transliterasi Pegon Bahasa Jawa (`word.pegon_jv`).",
       "source_file": "docs\\plans\\rencana-find-and-replace-studio.md",
       "line": 53
+    },
+    {
+      "source": "sec_1_1_latar_belakang_masalah",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_kendala_akses_massal",
+      "evidence": "* **Kendala Akses Massal**: Saat ini pengubahan tingkat akses bab setelah diimpor harus dilakukan satu demi satu via editor atau impor ulang. Mengelola kitab de",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 13
+    },
+    {
+      "source": "sec_1_1_latar_belakang_masalah",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_kebutuhan_varian_edisi_kitab",
+      "evidence": "* **Kebutuhan Varian Edisi Kitab**: Kitab yang sama sering kali dibutuhkan dalam format berbeda:",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 14
+    },
+    {
+      "source": "sec_1_1_latar_belakang_masalah",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_efisiensi_data",
+      "evidence": "* **Efisiensi Data**: Pengelola tidak seharusnya mengunggah atau menulis ulang 50 bab dari awal hanya untuk membuat edisi varian yang berbeda fitur. Cukup buat ",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 18
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_judul_asal",
+      "evidence": "* **Judul Asal**: *Matan Taqrib (Ghayah wa al-Taqrib)*",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 131
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_judul_kitab_baru",
+      "evidence": "* **Judul Kitab Baru**: `Matan Taqrib - Edisi Hafalan` *(default: [Judul Asal] (Salinan))*",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 132
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_slug_baru",
+      "evidence": "* **Slug Baru**: `matan-taqrib-hafalan` *(auto-slug, validasi unik real-time)*",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 133
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_kategori_fan",
+      "evidence": "* **Kategori / Fan**: Otomatis mengikuti kitab asal.",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 134
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_pengaturan_fitur_salinan",
+      "evidence": "* **Pengaturan Fitur Salinan**: Centang cepat fitur yang aktif di salinan ini.",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 135
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_visibilitas",
+      "evidence": "* **Visibilitas**: Default `hidden` (tersembunyi/draft) agar pengelola bisa memeriksa dulu sebelum mempublikasikannya.",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 136
+    },
+    {
+      "source": "sec_1_1_latar_belakang_masalah",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_kebutuhan_varian_edisi_bahasa_pegon_mandiri",
+      "evidence": "* **Kebutuhan Varian Edisi Bahasa & Pegon Mandiri**: Tradisi pesantren di Nusantara memiliki kekhasan bahasa daerah masing-masing:",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 21
+    },
+    {
+      "source": "sec_4_1_alur_interaksi_pengguna",
+      "relation": "DEFINES_REQUIREMENT",
+      "target": "ent_pilihan_fitur_salinan",
+      "evidence": "* **Pilihan Fitur Salinan**: Centang cepat fitur yang aktif di salinan ini (misal: hanya centang Arab + Pegon Jawa).",
+      "source_file": "docs\\plans\\rencana-fitur-pengelola-konten-studio.md",
+      "line": 156
     }
   ],
   "stats": {
-    "total_sources": 4,
-    "total_entities": 95,
-    "total_relations": 20,
+    "total_sources": 5,
+    "total_entities": 128,
+    "total_relations": 31,
     "token_savings_estimate": "85-95%"
   }
 }

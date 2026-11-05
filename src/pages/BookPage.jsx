@@ -839,6 +839,7 @@ const BookPage = ({ setSliderState }) => {
                                         onReset={handleResetAllSettings}
                                         lessonData={activeChapter || allChapters[0]}
                                         allChapters={allChapters}
+                                        bookData={currentBook}
                                         showFullTranslation={showFullTranslation}
                                         setShowFullTranslation={setShowFullTranslation}
                                         onStartTasykil={() => {
@@ -1004,6 +1005,7 @@ const BookPage = ({ setSliderState }) => {
                             onReset={handleResetAllSettings}
                             lessonData={activeChapter || allChapters[0]}
                             allChapters={allChapters}
+                            bookData={currentBook}
                             showFullTranslation={showFullTranslation}
                             setShowFullTranslation={setShowFullTranslation}
                             onStartTasykil={() => updateSettings({ isTasykilMode: true })}

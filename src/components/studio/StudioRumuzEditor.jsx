@@ -38,7 +38,7 @@ import {
   reorderRumusLogat,
   deleteRumusLogatItem
 } from '../../services/rumusLogatService';
-import { KEDUDUKAN_LIST } from '../../lib/erab/rules/grammaticalData';
+import { KEDUDUKAN_LIST, KEDUDUKAN_GROUPS } from '../../lib/erab/rules/grammaticalData';
 import { Printer } from 'lucide-react';
 
 // Helper membuat set simbol yang aktif di palet cepat studio bawaan
@@ -621,7 +621,14 @@ const StudioRumuzEditor = ({ onBack }) => {
             {item.alMusyarIlaih || item.al_musyar_ilaih || item.kedudukan || '–'}
           </div>
           <div className="text-[11px] font-bold text-primary" dir="ltr">{item.kedudukanLatin || item.al_musyar_ilaih_latin || item.name || ''}</div>
-          <div className="text-[10px] text-muted-foreground">{item.kategori}</div>
+          <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
+            <span>{item.kategori}</span>
+            {item.kedudukan_id?.startsWith('group_') && (
+              <span className="px-1.5 py-0.2 rounded-sm bg-amber-500/10 text-amber-600 dark:text-amber-400 font-sans text-[9px] font-bold border border-amber-500/20" dir="ltr">
+                ★ Multi-I'rab
+              </span>
+            )}
+          </div>
         </td>
 
         {/* Kolom Makna Gandul Pegon */}
@@ -1286,6 +1293,16 @@ const StudioRumuzEditor = ({ onBack }) => {
                   value={editingItem.kedudukan_id || ''}
                   onChange={(e) => {
                     const selId = e.target.value;
+                    const groupMatched = KEDUDUKAN_GROUPS.find(g => g.id === selId);
+                    if (groupMatched) {
+                      setEditingItem({
+                        ...editingItem,
+                        kedudukan_id: selId,
+                        alMusyarIlaih: editingItem.alMusyarIlaih || groupMatched.namaAr,
+                        kedudukanLatin: editingItem.kedudukanLatin || groupMatched.namaId
+                      });
+                      return;
+                    }
                     const matched = KEDUDUKAN_LIST.find(k => k.id === selId);
                     if (matched) {
                       setEditingItem({
@@ -1304,11 +1321,46 @@ const StudioRumuzEditor = ({ onBack }) => {
                   className="w-full px-3 py-2 border border-border rounded-xl bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="">-- Tidak Terhubung / Entri Kustom --</option>
-                  {KEDUDUKAN_LIST.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.namaId} ({k.namaAr}) — [{k.kategori}]
-                    </option>
-                  ))}
+
+                  <optgroup label="🌟 Grup Multi-I'rab (1 Simbol untuk Semua Keadaan)">
+                    {KEDUDUKAN_GROUPS.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        ★ {g.namaId} ({g.namaAr})
+                      </option>
+                    ))}
+                  </optgroup>
+
+                  <optgroup label="Marfu'at (Rafa')">
+                    {KEDUDUKAN_LIST.filter(k => k.kategori === 'marfuat').map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.namaId} ({k.namaAr})
+                      </option>
+                    ))}
+                  </optgroup>
+
+                  <optgroup label="Manshubat (Nashab)">
+                    {KEDUDUKAN_LIST.filter(k => k.kategori === 'manshubat').map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.namaId} ({k.namaAr})
+                      </option>
+                    ))}
+                  </optgroup>
+
+                  <optgroup label="Majrurat (Jar)">
+                    {KEDUDUKAN_LIST.filter(k => k.kategori === 'majrurat').map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.namaId} ({k.namaAr})
+                      </option>
+                    ))}
+                  </optgroup>
+
+                  <optgroup label="Fi'il Mudhari'">
+                    {KEDUDUKAN_LIST.filter(k => k.kategori === 'fiil_mudhari').map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.namaId} ({k.namaAr})
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
                 <p className="text-[10px] text-muted-foreground mt-1">
                   Hubungkan dengan aturan wizard i'rab agar sistem dapat menyinkronkan simbol logat secara otomatis saat mengurai naskah.

@@ -25,6 +25,7 @@ const LearningToolbar = ({
   onReset,
   lessonData,
   allChapters = [],
+  bookData,
   showFullTranslation,
   setShowFullTranslation,
   onStartTasykil,
@@ -37,6 +38,43 @@ const LearningToolbar = ({
 
   const isAdvancedOpen = controlledAdvancedOpen !== undefined ? controlledAdvancedOpen : internalAdvancedOpen;
   const setIsAdvancedOpen = setControlledAdvancedOpen !== undefined ? setControlledAdvancedOpen : setInternalAdvancedOpen;
+
+  // Metadata fitur kitab (default true jika belum diset)
+  const features = bookData?.features || {};
+  const isLatinEnabled = features.latin_translation !== false;
+  const isPegonIdEnabled = features.pegon_id !== false;
+  const isPegonSuEnabled = features.pegon_su !== false;
+  const isPegonJvEnabled = features.pegon_jv !== false;
+  const isTasykilEnabled = features.tasykil !== false;
+  const isQuizEnabled = features.quiz !== false;
+
+  // Bahasa terjemahan yang diaktifkan di tingkat kitab
+  const availableLanguages = useMemo(() => {
+    return TRANSLATION_LANGUAGES.filter(lang => {
+      if (lang.id === 'indonesia') return isLatinEnabled;
+      if (lang.id === 'pegon_id') return isPegonIdEnabled;
+      if (lang.id === 'pegon_su') return isPegonSuEnabled;
+      if (lang.id === 'pegon_jv') return isPegonJvEnabled;
+      return true;
+    });
+  }, [isLatinEnabled, isPegonIdEnabled, isPegonSuEnabled, isPegonJvEnabled]);
+
+  // Jika bahasa yang sedang aktif dinonaktifkan di metadata kitab, alihkan otomatis ke bahasa pertama yang tersedia
+  useEffect(() => {
+    if (availableLanguages.length > 0) {
+      const currentLang = settings.translationLang || 'indonesia';
+      const isCurrentAvailable = availableLanguages.some(l => l.id === currentLang);
+      if (!isCurrentAvailable) {
+        const nextLang = availableLanguages[0].id;
+        const isPegon = nextLang.startsWith('pegon_');
+        updateSettings({
+          translationLang: nextLang,
+          isPegonMode: isPegon ? settings.isTranslationMode : false,
+          showAllPegon: isPegon ? settings.showAllTranslations : false
+        });
+      }
+    }
+  }, [availableLanguages, settings.translationLang, settings.isTranslationMode, settings.showAllTranslations, updateSettings]);
 
   // Check data availability
   const hasNgaLogatData = useMemo(() => {
@@ -52,6 +90,7 @@ const LearningToolbar = ({
   }, [lessonData]);
 
   const hasTasykilData = useMemo(() => {
+    if (!isTasykilEnabled) return false;
     return lessonData?.textData?.some(paragraph =>
       paragraph.some(wordData => {
         if (!wordData?.tasykil_options) return false;
@@ -60,17 +99,23 @@ const LearningToolbar = ({
         return false;
       })
     );
-  }, [lessonData]);
+  }, [lessonData, isTasykilEnabled]);
 
   const hasQuizData = useMemo(() => {
+    if (!isQuizEnabled) return false;
     return lessonData?.quizData && lessonData.quizData.length > 0;
-  }, [lessonData]);
+  }, [lessonData, isQuizEnabled]);
 
-  const hasFullTranslation = Boolean(lessonData?.fullTranslation) || allChapters?.some(c => Boolean(c.fullTranslation));
+  const hasFullTranslation = isLatinEnabled && (Boolean(lessonData?.fullTranslation) || allChapters?.some(c => Boolean(c.fullTranslation)));
 
   const translationAvailability = useMemo(() => {
     if (!lessonData?.textData) {
-      return { indonesia: true, pegon_id: true, pegon_su: false, pegon_jv: false };
+      return {
+        indonesia: isLatinEnabled,
+        pegon_id: isPegonIdEnabled,
+        pegon_su: false,
+        pegon_jv: false
+      };
     }
     let hasLatin = false;
     let hasPegonId = false;
@@ -87,12 +132,12 @@ const LearningToolbar = ({
     }
 
     return {
-      indonesia: hasLatin,
-      pegon_id: hasPegonId,
-      pegon_su: hasPegonSu,
-      pegon_jv: hasPegonJv
+      indonesia: isLatinEnabled && hasLatin,
+      pegon_id: isPegonIdEnabled && hasPegonId,
+      pegon_su: isPegonSuEnabled && hasPegonSu,
+      pegon_jv: isPegonJvEnabled && hasPegonJv
     };
-  }, [lessonData]);
+  }, [lessonData, isLatinEnabled, isPegonIdEnabled, isPegonSuEnabled, isPegonJvEnabled]);
 
   // Font size stepper helpers (independen untuk Mode Arab & Mode Terjemahan Lengkap)
   const arabicSize = settings.arabicSize || (appConfig.defaultTextSettings?.arabicSize || 1.35);
@@ -190,32 +235,34 @@ const LearningToolbar = ({
                 {settings.isHarakatMode && <Check className="w-3.5 h-3.5" />}
               </button>
 
-              {/* Terjemah */}
-              <button
-                type="button"
-                onClick={() => {
-                  const newIsTrans = !settings.isTranslationMode;
-                  const isPegon = (settings.translationLang || 'indonesia').startsWith('pegon_');
-                  updateSettings({
-                    isTranslationMode: newIsTrans,
-                    showAllTranslations: newIsTrans ? settings.showAllTranslations : false,
-                    isPegonMode: isPegon ? newIsTrans : false,
-                    showAllPegon: isPegon ? (newIsTrans ? settings.showAllTranslations : false) : false
-                  });
-                }}
-                className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${settings.isTranslationMode
-                    ? 'bg-primary/10 border-primary text-primary shadow-xs'
-                    : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
-                  }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs">
-                    T
-                  </span>
-                  <span>Terjemah</span>
-                </div>
-                {settings.isTranslationMode && <Check className="w-3.5 h-3.5" />}
-              </button>
+              {/* Terjemah (Hanya jika setidaknya salah satu bahasa terjemahan / pegon aktif di metadata) */}
+              {availableLanguages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newIsTrans = !settings.isTranslationMode;
+                    const isPegon = (settings.translationLang || 'indonesia').startsWith('pegon_');
+                    updateSettings({
+                      isTranslationMode: newIsTrans,
+                      showAllTranslations: newIsTrans ? settings.showAllTranslations : false,
+                      isPegonMode: isPegon ? newIsTrans : false,
+                      showAllPegon: isPegon ? (newIsTrans ? settings.showAllTranslations : false) : false
+                    });
+                  }}
+                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${settings.isTranslationMode
+                      ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                      : 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                    }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-background border border-border flex items-center justify-center font-bold text-xs">
+                      T
+                    </span>
+                    <span>Terjemah</span>
+                  </div>
+                  {settings.isTranslationMode && <Check className="w-3.5 h-3.5" />}
+                </button>
+              )}
 
               {/* Simbol Logat (Jika ada data) */}
               {hasNgaLogatData && (
@@ -460,42 +507,44 @@ const LearningToolbar = ({
           )}
 
           {/* Bahasa Terjemahan Per Kata */}
-          <div>
-            <span id="tour-translation-lang" className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
-              Bahasa Terjemahan Kata
-            </span>
-            <div className="grid grid-cols-2 gap-1.5">
-              {TRANSLATION_LANGUAGES.map((lang) => {
-                const isAvailable = translationAvailability[lang.id];
-                const isSelected = (settings.translationLang || 'indonesia') === lang.id;
-                return (
-                  <button
-                    key={lang.id}
-                    type="button"
-                    onClick={() => {
-                      const isPegon = lang.id.startsWith('pegon_');
-                      updateSettings({
-                        translationLang: lang.id,
-                        isPegonMode: isPegon ? settings.isTranslationMode : false,
-                        showAllPegon: isPegon ? settings.showAllTranslations : false
-                      });
-                    }}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 cursor-pointer ${isSelected
-                        ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
-                        : isAvailable
-                          ? 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium'
-                          : 'bg-muted/20 border-border/40 text-muted-foreground/60 hover:bg-muted/30 font-medium'
-                      }`}
-                  >
-                    <span className="truncate">{lang.name}</span>
-                    <span className="text-[10px] opacity-70 font-mono">
-                      {isAvailable ? lang.label : 'Belum'}
-                    </span>
-                  </button>
-                );
-              })}
+          {availableLanguages.length > 0 && (
+            <div>
+              <span id="tour-translation-lang" className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                Bahasa Terjemahan Kata
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {availableLanguages.map((lang) => {
+                  const isAvailable = translationAvailability[lang.id];
+                  const isSelected = (settings.translationLang || 'indonesia') === lang.id;
+                  return (
+                    <button
+                      key={lang.id}
+                      type="button"
+                      onClick={() => {
+                        const isPegon = lang.id.startsWith('pegon_');
+                        updateSettings({
+                          translationLang: lang.id,
+                          isPegonMode: isPegon ? settings.isTranslationMode : false,
+                          showAllPegon: isPegon ? settings.showAllTranslations : false
+                        });
+                      }}
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all duration-200 cursor-pointer ${isSelected
+                          ? 'bg-primary/10 border-primary text-primary font-bold shadow-xs'
+                          : isAvailable
+                            ? 'bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium'
+                            : 'bg-muted/20 border-border/40 text-muted-foreground/60 hover:bg-muted/30 font-medium'
+                        }`}
+                    >
+                      <span className="truncate">{lang.name}</span>
+                      <span className="text-[10px] opacity-70 font-mono">
+                        {isAvailable ? lang.label : 'Belum'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 3. Accordion Pengaturan Lanjutan */}
           <div className="border-t border-border/80 pt-3">
@@ -685,8 +734,14 @@ const LearningToolbar = ({
           {!hasPractice && (
             <div className="p-6 text-center rounded-2xl border border-dashed border-border/80 bg-muted/20">
               <Sparkles className="w-8 h-8 text-muted-foreground/50 mx-auto mb-2" />
-              <h4 className="font-bold text-xs text-foreground mb-1">Belum Ada Latihan</h4>
-              <p className="text-[11px] text-muted-foreground">Materi latihan tasykil dan kuis untuk bab ini akan segera ditambahkan.</p>
+              <h4 className="font-bold text-xs text-foreground mb-1">
+                {!isTasykilEnabled && !isQuizEnabled ? 'Fitur Latihan Dinonaktifkan' : 'Belum Ada Latihan'}
+              </h4>
+              <p className="text-[11px] text-muted-foreground">
+                {!isTasykilEnabled && !isQuizEnabled
+                  ? 'Mode Latihan Tasykil dan Kuis dinonaktifkan dalam pengaturan fitur kitab ini.'
+                  : 'Materi latihan tasykil dan kuis untuk bab ini akan segera ditambahkan.'}
+              </p>
             </div>
           )}
         </div>

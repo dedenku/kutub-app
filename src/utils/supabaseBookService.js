@@ -40,6 +40,15 @@ export const fetchBooksFromSupabase = async () => {
             accentColor: b.accent_color || '#10b981',
             price: b.price || 0,
             pricing: b.pricing_data || null,
+            features: b.features_config || b.pricing_data?.features || {
+                irab: true,
+                latin_translation: true,
+                pegon_id: true,
+                pegon_su: true,
+                pegon_jv: true,
+                tasykil: true,
+                quiz: true
+            },
             storage: 'supabase',
             isRemote: true
         }));
@@ -72,7 +81,18 @@ export const saveBookToSupabase = async (bookData) => {
         is_visible: bookData.isVisible !== undefined ? Boolean(bookData.isVisible) : (bookData.visibility ? bookData.visibility !== 'hidden' : true),
         visibility: bookData.visibility || (bookData.isVisible === false ? 'hidden' : 'public'),
         cover_url: bookData.coverUrl || null,
-        pricing_data: bookData.pricing || null,
+        pricing_data: {
+            ...(typeof bookData.pricing === 'object' && bookData.pricing !== null ? bookData.pricing : {}),
+            features: bookData.features || bookData.pricing?.features || {
+                irab: true,
+                latin_translation: true,
+                pegon_id: true,
+                pegon_su: true,
+                pegon_jv: true,
+                tasykil: true,
+                quiz: true
+            }
+        },
         updated_at: new Date().toISOString()
     };
 
@@ -455,4 +475,258 @@ export const updateBookPricingAndVisibility = async (bookSlug, {
 
     if (error) throw error;
     return data;
+};
+
+/**
+ * Memperbarui Tingkat Akses Pembaca Banyak Bab Sekaligus (Batch)
+ * @param {string} bookSlug - Slug kitab target
+ * @param {string[]} chapterSlugs - Daftar slug bab yang akan diperbarui
+ * @param {'public' | 'login' | 'pro'} newAccessLevel - Tingkat akses baru
+ */
+export const batchUpdateChapterAccessInSupabase = async (bookSlug, chapterSlugs, newAccessLevel) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!bookSlug || !chapterSlugs || chapterSlugs.length === 0) return true;
+
+    const isFreePreview = newAccessLevel !== 'pro';
+    const requiresLogin = newAccessLevel === 'pro' || newAccessLevel === 'login';
+
+    const { error } = await supabase
+        .from('book_chapters')
+        .update({
+            is_free_preview: isFreePreview,
+            requires_login: requiresLogin,
+            updated_at: new Date().toISOString()
+        })
+        .eq('book_slug', bookSlug)
+        .in('chapter_slug', chapterSlugs);
+
+    if (error) {
+        console.error('Gagal memperbarui akses batch bab:', error.message);
+        throw error;
+    }
+
+    return true;
+};
+
+/**
+ * Menduplikasi (Kloning) Kitab Beserta Seluruh Babnya di Supabase
+ * @param {string} sourceBookSlug - Slug kitab sumber yang akan disalin
+ * @param {Object} cloneConfig - Opsi salinan { newTitle, newSlug, copyChapters, customFeatures, isDraft }
+ */
+export const cloneBookInSupabase = async (sourceBookSlug, cloneConfig = {}) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!sourceBookSlug) throw new Error('Slug kitab sumber harus ditentukan');
+
+    const {
+        newTitle,
+        newSlug,
+        copyChapters = true,
+        customFeatures = null,
+        isDraft = false,
+        stripDisabledFeatures = true
+    } = cloneConfig;
+
+    if (!newTitle || !newSlug) {
+        throw new Error('Judul dan slug kitab baru wajib diisi');
+    }
+
+    // 1. Cek apakah slug baru sudah digunakan
+    const { data: existingBook, error: checkErr } = await supabase
+        .from('books')
+        .select('slug')
+        .eq('slug', newSlug)
+        .maybeSingle();
+
+    if (checkErr) throw checkErr;
+    if (existingBook) {
+        throw new Error(`Slug "${newSlug}" sudah digunakan oleh kitab lain. Silakan pilih slug lain.`);
+    }
+
+    // 2. Ambil data kitab sumber
+    const { data: sourceBook, error: srcErr } = await supabase
+        .from('books')
+        .select('*')
+        .eq('slug', sourceBookSlug)
+        .single();
+
+    if (srcErr) throw new Error(`Gagal mengambil data kitab sumber: ${srcErr.message}`);
+
+    // Hitung order index baru
+    const { data: maxBook } = await supabase
+        .from('books')
+        .select('display_order')
+        .order('display_order', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+    const nextOrder = (maxBook && typeof maxBook.display_order === 'number') ? maxBook.display_order + 1 : 99;
+
+    const sourcePricing = (typeof sourceBook.pricing_data === 'object' && sourceBook.pricing_data !== null)
+        ? sourceBook.pricing_data
+        : {};
+
+    const featuresToUse = customFeatures || sourcePricing.features || {
+        irab: true,
+        latin_translation: true,
+        pegon_id: true,
+        pegon_su: true,
+        pegon_jv: true,
+        tasykil: true,
+        quiz: true
+    };
+
+    const newBookPayload = {
+        slug: newSlug,
+        title: newTitle,
+        title_arabic: sourceBook.title_arabic || '',
+        author: sourceBook.author || '',
+        fan: sourceBook.fan || 'Turats',
+        description: sourceBook.description || '',
+        display_order: nextOrder,
+        is_free: Boolean(sourceBook.is_free),
+        is_rental_only: Boolean(sourceBook.is_rental_only),
+        is_coming_soon: isDraft ? true : Boolean(sourceBook.is_coming_soon),
+        release_info: isDraft ? 'Salinan Draf' : (sourceBook.release_info || ''),
+        release_date: new Date().toISOString().slice(0, 10),
+        total_chapters: 0,
+        is_visible: !isDraft,
+        visibility: isDraft ? 'hidden' : (sourceBook.visibility || 'public'),
+        cover_url: sourceBook.cover_url || null,
+        pricing_data: {
+            ...sourcePricing,
+            features: featuresToUse
+        },
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+    };
+
+    // 3. Simpan buku baru ke tabel books
+    const { data: createdBook, error: insertBookErr } = await supabase
+        .from('books')
+        .insert(newBookPayload)
+        .select()
+        .single();
+
+    if (insertBookErr) throw new Error(`Gagal membuat salinan kitab: ${insertBookErr.message}`);
+
+    let duplicatedChaptersCount = 0;
+
+    // 4. Salin seluruh bab jika copyChapters = true
+    if (copyChapters) {
+        const { data: sourceChapters, error: srcChapErr } = await supabase
+            .from('book_chapters')
+            .select('*')
+            .eq('book_slug', sourceBookSlug)
+            .order('chapter_index', { ascending: true });
+
+        if (srcChapErr) throw new Error(`Kitab berhasil disalin namun gagal mengambil bab sumber: ${srcChapErr.message}`);
+
+        if (sourceChapters && sourceChapters.length > 0) {
+            const newChapters = sourceChapters.map(chap => {
+                let cleanContentData = chap.content_data;
+
+                // Jika opsi pembersihan aktif, pangkas data yang fiturnya dinonaktifkan secara permanen
+                if (stripDisabledFeatures && cleanContentData) {
+                    cleanContentData = JSON.parse(JSON.stringify(cleanContentData)); // deep clone
+
+                    // 1. Bersihkan per-kata di textData
+                    if (Array.isArray(cleanContentData.textData)) {
+                        cleanContentData.textData = cleanContentData.textData.map(paragraph => {
+                            if (!Array.isArray(paragraph)) return paragraph;
+                            return paragraph.map(word => {
+                                if (!word || typeof word !== 'object') return word;
+                                const w = { ...word };
+
+                                // Jika i'rab dinonaktifkan
+                                if (featuresToUse.irab === false) {
+                                    delete w.irab;
+                                    delete w.kamus;
+                                }
+                                // Jika terjemah latin dinonaktifkan
+                                if (featuresToUse.latin_translation === false) {
+                                    delete w.terjemahan;
+                                }
+                                // Jika pegon ID dinonaktifkan
+                                if (featuresToUse.pegon_id === false) {
+                                    delete w.pegon_id;
+                                    delete w.pegon;
+                                }
+                                // Jika pegon SU dinonaktifkan
+                                if (featuresToUse.pegon_su === false) {
+                                    delete w.pegon_su;
+                                }
+                                // Jika pegon JV dinonaktifkan
+                                if (featuresToUse.pegon_jv === false) {
+                                    delete w.pegon_jv;
+                                }
+                                // Jika tasykil dinonaktifkan
+                                if (featuresToUse.tasykil === false) {
+                                    delete w.tasykil_options;
+                                    delete w.tasykil;
+                                }
+
+                                return w;
+                            });
+                        });
+                    }
+
+                    // 2. Bersihkan fullTranslation jika terjemah latin dinonaktifkan
+                    if (featuresToUse.latin_translation === false) {
+                        delete cleanContentData.fullTranslation;
+                        delete cleanContentData.full_translation;
+                    }
+
+                    // 3. Bersihkan quizData jika kuis dinonaktifkan
+                    if (featuresToUse.quiz === false) {
+                        cleanContentData.quizData = [];
+                        cleanContentData.quiz = [];
+                    }
+                }
+
+                return {
+                    book_slug: newSlug,
+                    chapter_slug: chap.chapter_slug,
+                    chapter_index: chap.chapter_index,
+                    title: chap.title,
+                    title_arabic: chap.title_arabic || '',
+                    chapter_type: chap.chapter_type || 'json',
+                    is_free_preview: chap.is_free_preview,
+                    requires_login: chap.requires_login,
+                    is_sub_chapter: chap.is_sub_chapter,
+                    is_parent: chap.is_parent,
+                    group_id: chap.group_id,
+                    content_data: cleanContentData,
+                    content_mdx: chap.content_mdx,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+            });
+
+            // Batch insert in chunks of 50
+            const CHUNK_SIZE = 50;
+            for (let i = 0; i < newChapters.length; i += CHUNK_SIZE) {
+                const chunk = newChapters.slice(i, i + CHUNK_SIZE);
+                const { error: batchErr } = await supabase
+                    .from('book_chapters')
+                    .insert(chunk);
+
+                if (batchErr) {
+                    console.error('Gagal batch copy chapters:', batchErr.message);
+                    throw new Error(`Gagal menyalin bab ${i + 1}-${i + chunk.length}: ${batchErr.message}`);
+                }
+            }
+
+            duplicatedChaptersCount = newChapters.length;
+
+            // Perbarui total_chapters di tabel books
+            await supabase
+                .from('books')
+                .update({ total_chapters: duplicatedChaptersCount })
+                .eq('slug', newSlug);
+        }
+    }
+
+    return {
+        book: createdBook,
+        duplicatedChaptersCount
+    };
 };

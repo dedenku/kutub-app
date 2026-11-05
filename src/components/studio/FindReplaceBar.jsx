@@ -39,7 +39,7 @@ const FindReplaceBar = ({
     onNavigateMatch,
     onJumpToMatch,
     options = {
-        targetField: 'all',
+        targetField: ['all'],
         matchCase: false,
         wholeWord: false,
         ignoreHarakat: true
@@ -48,6 +48,33 @@ const FindReplaceBar = ({
     onReplaceCurrent,
     onReplaceAll
 }) => {
+
+    // Normalisasi targetField: selalu array
+    const targetFields = Array.isArray(options.targetField)
+        ? options.targetField
+        : [options.targetField || 'all'];
+
+    const isFieldActive = (fieldId) => targetFields.includes(fieldId);
+
+    const handleToggleField = (fieldId) => {
+        if (fieldId === 'all') {
+            // Klik "Semua" → reset ke ['all']
+            onOptionsChange({ ...options, targetField: ['all'] });
+            return;
+        }
+        // Hapus 'all' dari seleksi jika ada field spesifik dipilih
+        let next = targetFields.filter(f => f !== 'all');
+        if (next.includes(fieldId)) {
+            // Sudah aktif → hapus dari seleksi
+            next = next.filter(f => f !== fieldId);
+            // Jika tidak ada yang tersisa, kembali ke 'all'
+            if (next.length === 0) next = ['all'];
+        } else {
+            // Belum aktif → tambahkan
+            next = [...next, fieldId];
+        }
+        onOptionsChange({ ...options, targetField: next });
+    };
     const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
     const [isResultListOpen, setIsResultListOpen] = useState(false);
     const searchInputRef = useRef(null);
@@ -281,10 +308,18 @@ const FindReplaceBar = ({
                 {/* Baris 3: Target Kolom & Opsi Filter Lanjutan (Jika Terbuka) */}
                 {isOptionsExpanded && (
                     <div className="pt-2 border-t border-border/60 space-y-2 animate-in fade-in duration-150 text-xs">
-                        {/* Selektor Target Kolom (Pill Buttons) */}
+                        {/* Selektor Target Kolom (Pill Buttons — Multi-Select) */}
                         <div>
                             <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mb-1.5">
-                                <span>Target Kolom:</span>
+                                <span className="flex items-center gap-1.5">
+                                    Target Kolom:
+                                    {/* Badge jumlah seleksi jika bukan 'all' */}
+                                    {!(targetFields.length === 1 && targetFields[0] === 'all') && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[9px] font-bold leading-none">
+                                            {targetFields.length}
+                                        </span>
+                                    )}
+                                </span>
                                 {totalMatches > 0 && (
                                     <button
                                         type="button"
@@ -298,24 +333,36 @@ const FindReplaceBar = ({
                             </div>
                             <div className="flex flex-wrap gap-1">
                                 {TARGET_FIELDS.map((f) => {
-                                    const isSelected = options.targetField === f.id;
+                                    const isSelected = isFieldActive(f.id);
+                                    const isAll = f.id === 'all';
                                     return (
                                         <button
                                             key={f.id}
                                             type="button"
-                                            onClick={() => onOptionsChange({ ...options, targetField: f.id })}
-                                            className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+                                            onClick={() => handleToggleField(f.id)}
+                                            className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer flex items-center gap-1 ${
                                                 isSelected
-                                                    ? 'bg-primary text-primary-foreground border-primary shadow-2xs'
+                                                    ? isAll
+                                                        ? 'bg-primary text-primary-foreground border-primary shadow-2xs'
+                                                        : 'bg-primary/15 text-primary border-primary/50 shadow-2xs'
                                                     : 'bg-background hover:bg-muted border-border text-muted-foreground hover:text-foreground'
                                             }`}
-                                            title={f.tooltip}
+                                            title={f.tooltip + (!isAll ? ' (klik untuk pilih/batalkan)' : '')}
                                         >
+                                            {isSelected && !isAll && (
+                                                <Check className="w-2.5 h-2.5 shrink-0" />
+                                            )}
                                             {f.label}
                                         </button>
                                     );
                                 })}
                             </div>
+                            {/* Hint multi-select */}
+                            {!(targetFields.length === 1 && targetFields[0] === 'all') && (
+                                <p className="text-[10px] text-muted-foreground mt-1">
+                                    Mencari di: <span className="font-medium text-foreground">{targetFields.join(', ')}</span> — klik lagi untuk batalkan pilihan
+                                </p>
+                            )}
                         </div>
 
                         {/* Checkbox Pencocokan */}

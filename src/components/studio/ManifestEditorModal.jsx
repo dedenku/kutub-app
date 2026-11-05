@@ -40,6 +40,15 @@ const DEFAULT_MANIFEST = {
     oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30 },
     oneWeek: { price: 10000, originalPrice: 15000, durationDays: 7 },
     oneDay: { price: 3000, originalPrice: 5000, durationDays: 1 }
+  },
+  features: {
+    irab: true,
+    latin_translation: true,
+    pegon_id: true,
+    pegon_su: true,
+    pegon_jv: true,
+    tasykil: true,
+    quiz: true
   }
 };
 
@@ -91,6 +100,15 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
           oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30 },
           oneWeek: { price: 10000, originalPrice: 15000, durationDays: 7 },
           oneDay: { price: 3000, originalPrice: 5000, durationDays: 1 }
+        },
+        features: {
+          irab: (found.features?.irab ?? found.pricing?.features?.irab ?? found.pricing_data?.features?.irab) !== false,
+          latin_translation: (found.features?.latin_translation ?? found.pricing?.features?.latin_translation ?? found.pricing_data?.features?.latin_translation) !== false,
+          pegon_id: (found.features?.pegon_id ?? found.pricing?.features?.pegon_id ?? found.pricing_data?.features?.pegon_id) !== false,
+          pegon_su: (found.features?.pegon_su ?? found.pricing?.features?.pegon_su ?? found.pricing_data?.features?.pegon_su) !== false,
+          pegon_jv: (found.features?.pegon_jv ?? found.pricing?.features?.pegon_jv ?? found.pricing_data?.features?.pegon_jv) !== false,
+          tasykil: (found.features?.tasykil ?? found.pricing?.features?.tasykil ?? found.pricing_data?.features?.tasykil) !== false,
+          quiz: (found.features?.quiz ?? found.pricing?.features?.quiz ?? found.pricing_data?.features?.quiz) !== false
         }
       });
     } else {
@@ -162,6 +180,16 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
 
       return updated;
     });
+  };
+
+  const handleFeatureToggle = (featureKey) => {
+    setFormData(prev => ({
+      ...prev,
+      features: {
+        ...(prev.features || {}),
+        [featureKey]: !prev.features?.[featureKey]
+      }
+    }));
   };
 
   const showToast = (msg) => {
@@ -619,6 +647,144 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
 
                   </>
                 )}
+              </div>
+            </div>
+
+            {/* Section 4: Kelengkapan Fitur Kitab */}
+            <div className="bg-card rounded-2xl p-5 border border-border shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                    4
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">Kelengkapan Fitur Kitab</h3>
+                    <p className="text-[11px] text-muted-foreground">Aktifkan atau nonaktifkan fitur interaktif khusus untuk edisi kitab ini</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* 1. I'rab & Kamus */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.irab ?? true}
+                    onChange={() => handleFeatureToggle('irab')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <span className="text-xs font-bold text-foreground block">I'rab & Kamus Nahwu</span>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Analisis gramatikal & kamus saat kata Arab diklik pembaca.
+                    </span>
+                  </div>
+                </label>
+
+                {/* 2. Terjemah Latin */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.latin_translation ?? true}
+                    onChange={() => handleFeatureToggle('latin_translation')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <span className="text-xs font-bold text-foreground block">Terjemah Latin Indonesia</span>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Terjemah kata perkata latin & terjemahan naratif utuh.
+                    </span>
+                  </div>
+                </label>
+
+                {/* 3. Pegon Indonesia */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.pegon_id ?? true}
+                    onChange={() => handleFeatureToggle('pegon_id')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-foreground">Pegon Indonesia</span>
+                      <span className="text-[9px] px-1.5 py-0.2 rounded-sm bg-blue-500/10 text-blue-600 font-semibold">ID</span>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Makna gandul aksara Pegon Bahasa Indonesia.
+                    </span>
+                  </div>
+                </label>
+
+                {/* 4. Pegon Sunda */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.pegon_su ?? true}
+                    onChange={() => handleFeatureToggle('pegon_su')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-foreground">Pegon Sunda</span>
+                      <span className="text-[9px] px-1.5 py-0.2 rounded-sm bg-emerald-500/10 text-emerald-600 font-semibold">SU</span>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Makna gandul aksara Pegon Basa Sunda.
+                    </span>
+                  </div>
+                </label>
+
+                {/* 5. Pegon Jawa */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.pegon_jv ?? true}
+                    onChange={() => handleFeatureToggle('pegon_jv')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-foreground">Pegon Jawa</span>
+                      <span className="text-[9px] px-1.5 py-0.2 rounded-sm bg-amber-500/10 text-amber-600 font-semibold">JV</span>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Makna gandul aksara Pegon Basa Jawi (Utawi-Iku).
+                    </span>
+                  </div>
+                </label>
+
+                {/* 6. Mode Tasykil */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.tasykil ?? true}
+                    onChange={() => handleFeatureToggle('tasykil')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <span className="text-xs font-bold text-foreground block">Mode Latihan Tasykil</span>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Latihan harakat mandiri tanpa syakal untuk santri.
+                    </span>
+                  </div>
+                </label>
+
+                {/* 7. Mode Kuis */}
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border/80 bg-background hover:bg-muted/40 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.features?.quiz ?? true}
+                    onChange={() => handleFeatureToggle('quiz')}
+                    className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <span className="text-xs font-bold text-foreground block">Mode Kuis Bab</span>
+                    <span className="text-[10px] text-muted-foreground block mt-0.5">
+                      Kuis evaluasi pemahaman santri di setiap akhir bab.
+                    </span>
+                  </div>
+                </label>
               </div>
             </div>
 

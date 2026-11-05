@@ -1,5 +1,6 @@
 // Pemetaan Simbol Logat Pesantren (Kutub App) ke Pilihan Kedudukan I'rab Otomatis
-// Mendukung pemetaan berbasis posisi spesifik (position:symbol) dan fallback simbol umum
+// Mendukung pemetaan berbasis posisi spesifik (position:symbol), grup multi-i'rab, dan fallback simbol umum
+import { findKedudukanGroup, resolveKedudukanFromGroup } from './grammaticalData';
 
 // Tabel konversi shorthand <-> kanonik (untuk kompatibilitas format inline {simbol:posisi})
 const POS_SHORTHAND = {
@@ -273,59 +274,103 @@ export const LOGAT_TO_ERAB_MAP = {
     },
 
     // Tawabi' (Latin & Arab)
+    'ص': {
+        kedudukanId: 'tabi_marfu_naat',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        baseRole: 'naat',
+        label: 'Na\'at / Sifat (Tawabi\')'
+    },
+    'S': {
+        kedudukanId: 'tabi_marfu_naat',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        baseRole: 'naat',
+        label: 'Na\'at / Sifat (Tawabi\')'
+    },
     'N': {
         kedudukanId: 'tabi_marfu_naat',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'naat',
         label: 'Na\'at / Sifat'
     },
     'ن': {
         kedudukanId: 'tabi_marfu_naat',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'naat',
         label: 'Na\'at / Sifat'
     },
     'A': {
         kedudukanId: 'tabi_marfu_athaf',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'athaf',
         label: 'Ma\'thuf / \'Athaf'
     },
     'ع': {
         kedudukanId: 'tabi_marfu_athaf',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'athaf',
         label: 'Ma\'thuf / \'Athaf'
     },
     'با': {
         kedudukanId: 'tabi_marfu_athaf',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'athaf',
         label: '\'Athaf Bayan'
     },
     'Tk': {
         kedudukanId: 'tabi_marfu_taukid',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'taukid',
         label: 'Taukid'
     },
     'تك': {
         kedudukanId: 'tabi_marfu_taukid',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'taukid',
+        label: 'Taukid'
+    },
+    'كد': {
+        kedudukanId: 'tabi_marfu_taukid',
+        jenisId: 'isim_murab',
+        statusId: 'rafa',
+        baseRole: 'taukid',
         label: 'Taukid'
     },
     'B': {
         kedudukanId: 'tabi_marfu_badal',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'badal',
         label: 'Badal'
     },
     'بد': {
         kedudukanId: 'tabi_marfu_badal',
         jenisId: 'isim_murab',
         statusId: 'rafa',
+        baseRole: 'badal',
         label: 'Badal'
+    },
+
+    // Maf'ul Ma'ah
+    'مم': {
+        kedudukanId: 'maful_maah',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: "Maf'ul Ma'ah (Objek Kebersamaan)"
+    },
+    'MM': {
+        kedudukanId: 'maful_maah',
+        jenisId: 'isim_murab',
+        statusId: 'nashab',
+        label: "Maf'ul Ma'ah (Objek Kebersamaan)"
     }
 };
 
@@ -375,13 +420,53 @@ export function parseLogatTokens(rawSimbolLogat) {
 }
 
 /**
- * Mencari rekomendasi i'rab berdasarkan simbol logat yang tersimpan di kata
- * Sadar posisi: membedakan 'bottom:M' (muta'alliq) dan 'top-right:M' (maf'ul muthlaq)
+ * Mendeteksi perkiraan status i'rab dari harakat/karakter di akhir kata Arab.
+ * @param {string} wordText - Teks kata Arab berharakat
+ * @returns {'rafa' | 'nashab' | 'jar' | 'jazm' | null}
  */
-export function getSuggestionFromLogat(rawSimbolLogat) {
+export function detectCaseFromWordText(wordText) {
+    if (!wordText || typeof wordText !== 'string') return null;
+    const clean = wordText.trim();
+    if (!clean) return null;
+
+    // Cek huruf paling akhir berharakat
+    let lastHarakat = null;
+    for (let i = clean.length - 1; i >= 0; i--) {
+        const code = clean.charCodeAt(i);
+        // Dhammah / Dhammatain (0x064F / 0x064C)
+        if (code === 0x064F || code === 0x064C) { lastHarakat = 'rafa'; break; }
+        // Fathah / Fathatain (0x064E / 0x064B)
+        if (code === 0x064E || code === 0x064B) { lastHarakat = 'nashab'; break; }
+        // Kasrah / Kasratain (0x0650 / 0x064D)
+        if (code === 0x0650 || code === 0x064D) { lastHarakat = 'jar'; break; }
+        // Sukun (0x0652)
+        if (code === 0x0652) { lastHarakat = 'jazm'; break; }
+    }
+
+    if (lastHarakat) return lastHarakat;
+
+    // Deteksi tanda huruf akhir jamak/mutsanna tanpa harakat lengkap
+    if (clean.endsWith('ين') || clean.endsWith('ي')) return 'jar';
+    if (clean.endsWith('ون') || clean.endsWith('ان')) return 'rafa';
+    if (clean.endsWith('ا') || clean.endsWith('ى')) return 'nashab';
+
+    return null;
+}
+
+/**
+ * Mencari rekomendasi i'rab berdasarkan simbol logat yang tersimpan di kata
+ * Sadar posisi & cerdas konteks harakat untuk simbol multi-i'rab (Tawabi' & Mudhari')
+ * @param {any} rawSimbolLogat - Simbol logat mentah
+ * @param {string|Object} wordContext - Kata Arab (string atau objek kata) untuk resolusi kasus
+ */
+export function getSuggestionFromLogat(rawSimbolLogat, wordContext = '') {
     if (!rawSimbolLogat) return null;
     const tokens = parseLogatTokens(rawSimbolLogat);
     if (!tokens || tokens.length === 0) return null;
+
+    const wordStr = typeof wordContext === 'object' && wordContext !== null
+        ? (wordContext.berharakat || wordContext.gundul || '')
+        : String(wordContext || '');
 
     for (const token of tokens) {
         const cleanSymbol = (token.symbol || '').replace(/^\[|\]$/g, '').trim();
@@ -410,10 +495,25 @@ export function getSuggestionFromLogat(rawSimbolLogat) {
         // 2. Fallback kecocokan simbol umum
         const matchedGeneral = LOGAT_TO_ERAB_MAP[token.symbol] || LOGAT_TO_ERAB_MAP[cleanSymbol];
         if (matchedGeneral) {
+            let kedudukanId = matchedGeneral.kedudukanId;
+            let statusId = matchedGeneral.statusId;
+
+            // Jika simbol ini mewakili grup Tabi' / Multi-I'rab, sesuaikan status berdasarkan konteks kata!
+            if (matchedGeneral.baseRole) {
+                const detectedStatus = detectCaseFromWordText(wordStr) || 
+                    (token.position === 'bottom-right' || token.position === 'bottom' || token.shorthand === 'br' ? 'jar' : 'rafa');
+                kedudukanId = resolveKedudukanFromGroup(`group_${matchedGeneral.baseRole}`, detectedStatus);
+                statusId = detectedStatus;
+            }
+
             return {
                 simbol: token.symbol,
                 position: token.position,
-                ...matchedGeneral
+                ...matchedGeneral,
+                kedudukanId,
+                statusId,
+                isMultiIrab: Boolean(matchedGeneral.baseRole),
+                baseRole: matchedGeneral.baseRole || null
             };
         }
     }
@@ -448,6 +548,7 @@ export const ERAB_TO_LOGAT_MAP = {
     'khabaru_kana':      { symbol: 'خا',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
     'khabar_kana':       { symbol: 'خا',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
     'maful_liahlih':     { symbol: 'مل',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
+    'maful_maah':        { symbol: 'مم',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
 
     // Majrurat
     'mudhaf_ilaih':      { symbol: 'مض',     position: 'bottom-right', shorthand: 'br', irabStatus: 'jar' },
@@ -477,6 +578,13 @@ export const ERAB_TO_LOGAT_MAP = {
     // Mustatsna & Munada
     'mustatsna':         { symbol: 'مس',     position: 'bottom-right', shorthand: 'br', irabStatus: 'nashab' },
     'munada':            { symbol: 'من',     position: 'top-right',    shorthand: 'tr', irabStatus: 'nashab' },
+
+    // Grup Multi-I'rab (Menghubungkan 1 Simbol ke Seluruh Status I'rab Terkait)
+    'group_naat':        { symbol: 'ص',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'group_athaf':       { symbol: 'ع',      position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'group_taukid':      { symbol: 'كد',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'group_badal':       { symbol: 'بد',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
+    'group_mudhari':     { symbol: 'مض',     position: 'top-right',    shorthand: 'tr', irabStatus: 'rafa' },
 };
 
 /**
@@ -509,6 +617,7 @@ export function extractGrammarTaxonomy(erabData) {
 
 /**
  * Dapatkan rekomendasi simbol logat berdasarkan data i'rab dari wizard.
+ * Mendukung pencarian ke grup multi-i'rab (Tawabi' & Mudhari').
  * @param {Object} erabData - Objek pilihan i'rab (hasil wizard)
  * @returns {{ symbol: string, position: string, shorthand: string } | null}
  */
@@ -526,7 +635,20 @@ export function getLogatFromErab(erabData) {
     const mapped = ERAB_TO_LOGAT_MAP[kedudukanId];
     if (mapped) return mapped;
 
-    // 2. Fallback: kombinasi kedudukan + status (misal untuk tawabi' jika id-nya naat dan statusnya nashab/jar)
+    // 2. Cek apakah kedudukan ini anggota dari grup multi-i'rab (Tawabi' / Mudhari')
+    const group = findKedudukanGroup(kedudukanId);
+    if (group && ERAB_TO_LOGAT_MAP[group.id]) {
+        const groupMapped = ERAB_TO_LOGAT_MAP[group.id];
+        const isLower = statusId === 'nashab' || statusId === 'jar';
+        return {
+            ...groupMapped,
+            position: isLower ? 'bottom-right' : groupMapped.position,
+            shorthand: isLower ? 'br' : groupMapped.shorthand,
+            irabStatus: statusId || groupMapped.irabStatus
+        };
+    }
+
+    // 3. Fallback: kombinasi kedudukan + status (misal untuk tawabi' jika id-nya naat dan statusnya nashab/jar)
     if (kedudukanId && statusId) {
         const compositeKey = `${kedudukanId}_${statusId}`;
         if (ERAB_TO_LOGAT_MAP[compositeKey]) return ERAB_TO_LOGAT_MAP[compositeKey];

@@ -57,7 +57,7 @@ const ErabComposerModal = ({
     const [autoApplyLogat, setAutoApplyLogat] = useState(true);
 
     const rawArab = (word?.berharakat || word?.gundul || '').trim();
-    const suggestion = getSuggestionFromLogat(word?.simbol_logat || word?.simbolLogat);
+    const suggestion = getSuggestionFromLogat(word?.simbol_logat || word?.simbolLogat, word);
 
     const currentWajh = wujuh[activeWajhIndex] || wujuh[0] || {};
     const isSegmented = Boolean(currentWajh.isSegmented);

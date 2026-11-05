@@ -265,8 +265,9 @@ const LessonContent = ({
       hasModeToggle = true;
     }
 
-    // Hanya buka bottom slider jika kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
-    if (!hasModeToggle && wordData) {
+    // Hanya buka bottom slider jika fitur irab aktif, kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
+    const isIrabEnabled = bookData?.features?.irab !== false;
+    if (!hasModeToggle && wordData && isIrabEnabled) {
       const rawText = (wordData.berharakat || wordData.gundul || '').trim();
       const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
       const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
@@ -279,6 +280,9 @@ const LessonContent = ({
 
   const handleWordDoubleClick = (wordData) => {
     if (!wordData) return;
+    const isIrabEnabled = bookData?.features?.irab !== false;
+    if (!isIrabEnabled) return;
+
     const rawText = (wordData.berharakat || wordData.gundul || '').trim();
     const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
     const hasIrab = Boolean(wordData.irab && wordData.irab.trim());

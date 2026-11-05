@@ -223,7 +223,7 @@ const StudioEditor = ({
     const [searchQuery, setSearchQuery] = useState('');
     const [replaceQuery, setReplaceQuery] = useState('');
     const [findOptions, setFindOptions] = useState({
-        targetField: 'all',
+        targetField: ['all'],
         matchCase: false,
         wholeWord: false,
         ignoreHarakat: true

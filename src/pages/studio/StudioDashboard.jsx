@@ -33,16 +33,30 @@ import {
     RotateCcw,
     Save,
     Loader2,
-    Palette
+    Palette,
+    CheckSquare,
+    Square,
+    Globe,
+    UserCheck,
+    Check,
+    X,
+    Copy
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import ManifestEditorModal from '../../components/studio/ManifestEditorModal';
+import CloneBookModal from '../../components/studio/CloneBookModal';
 import ImportExcelModal from '../../components/studio/ImportExcelModal';
 import ReorderChaptersModal from '../../components/studio/ReorderChaptersModal';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import StudioGuideModal from '../../components/studio/StudioGuideModal';
-import { exportAllBooksBackup, exportSingleBookBackup, deleteBookFromSupabase, updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
+import { 
+    exportAllBooksBackup, 
+    exportSingleBookBackup, 
+    deleteBookFromSupabase, 
+    updateChapterOrdersInSupabase,
+    batchUpdateChapterAccessInSupabase
+} from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
 import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical, moveItemToOrder } from '../../utils/chapterHierarchy';
 
@@ -69,6 +83,7 @@ const StudioDashboard = ({
     const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, type: 'lesson', id: null, title: '', bookSlug: null });
     const [manifestModal, setManifestModal] = useState({ isOpen: false, bookSlug: null, isNew: false });
+    const [cloneModal, setCloneModal] = useState({ isOpen: false, book: null });
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
     const [guideModalTab, setGuideModalTab] = useState('content');
@@ -83,6 +98,15 @@ const StudioDashboard = ({
     const [contentTypeFilter, setContentTypeFilter] = useState('all');
     const [titleLanguageMode, setTitleLanguageMode] = useState('both'); // 'both' | 'arabic' | 'latin'
     const [collapsedParents, setCollapsedParents] = useState(new Set());
+
+    // Batch Selection State untuk Pengubahan Akses Bab Massal
+    const [selectedChapterSlugs, setSelectedChapterSlugs] = useState(new Set());
+    const [isUpdatingBatchAccess, setIsUpdatingBatchAccess] = useState(false);
+
+    // Reset pilihan saat berganti buku
+    useEffect(() => {
+        setSelectedChapterSlugs(new Set());
+    }, [activeBookSlug]);
 
     const toggleParentCollapse = (parentGid, e) => {
         if (e) e.stopPropagation();
@@ -326,6 +350,56 @@ const StudioDashboard = ({
         });
     };
 
+    // Selection Handlers untuk Batch Ubah Akses
+    const toggleSelectChapter = (slug, e) => {
+        if (e) e.stopPropagation();
+        setSelectedChapterSlugs(prev => {
+            const next = new Set(prev);
+            if (next.has(slug)) {
+                next.delete(slug);
+            } else {
+                next.add(slug);
+            }
+            return next;
+        });
+    };
+
+    const toggleSelectAllFiltered = () => {
+        const visibleSlugs = filteredActiveLessons.map(l => l.chapterSlug || l.id);
+        const allSelected = visibleSlugs.length > 0 && visibleSlugs.every(slug => selectedChapterSlugs.has(slug));
+
+        setSelectedChapterSlugs(prev => {
+            const next = new Set(prev);
+            if (allSelected) {
+                visibleSlugs.forEach(slug => next.delete(slug));
+            } else {
+                visibleSlugs.forEach(slug => next.add(slug));
+            }
+            return next;
+        });
+    };
+
+    const handleBatchUpdateAccess = async (newLevel) => {
+        if (selectedChapterSlugs.size === 0 || !activeBookSlug) return;
+        setIsUpdatingBatchAccess(true);
+        const slugsArray = Array.from(selectedChapterSlugs);
+        try {
+            await batchUpdateChapterAccessInSupabase(activeBookSlug, slugsArray, newLevel);
+            const levelLabels = {
+                public: '🟢 Bebas (Publik)',
+                login: '👤 Perlu Login',
+                pro: '🔒 Santri Pro'
+            };
+            showToast(`Berhasil mengubah akses ${slugsArray.length} bab menjadi "${levelLabels[newLevel] || newLevel}"!`, 'success');
+            setSelectedChapterSlugs(new Set());
+            if (onRefresh) onRefresh();
+        } catch (err) {
+            showToast('Gagal mengubah tingkat akses: ' + err.message, 'error');
+        } finally {
+            setIsUpdatingBatchAccess(false);
+        }
+    };
+
     const handleConfirmDelete = async () => {
         if (deleteModal.type === 'lesson' && deleteModal.id) {
             onDelete(deleteModal.id);
@@ -557,6 +631,13 @@ const StudioDashboard = ({
                                                 )}
                                             </button>
                                             <button
+                                                onClick={() => setCloneModal({ isOpen: true, book })}
+                                                className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-primary/10 transition cursor-pointer"
+                                                title={`Duplikasi Kitab "${book.title}" (Buat Salinan)`}
+                                            >
+                                                <Copy className="w-4 h-4" />
+                                            </button>
+                                            <button
                                                 onClick={() => setManifestModal({ isOpen: true, bookSlug: book.slug })}
                                                 className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition cursor-pointer"
                                                 title="Edit Metadata Kitab"
@@ -752,6 +833,16 @@ const StudioDashboard = ({
                                 >
                                     <Settings2 className="w-4 h-4 text-muted-foreground" />
                                     <span>Metadata Kitab</span>
+                                </button>
+
+                                {/* Duplikasi Kitab */}
+                                <button
+                                    onClick={() => setCloneModal({ isOpen: true, book: activeBook })}
+                                    className="flex items-center gap-1.5 bg-card border border-border hover:bg-muted text-foreground px-3.5 py-2.5 rounded-2xl font-bold text-xs transition cursor-pointer"
+                                    title="Buat salinan kitab ini beserta seluruh babnya"
+                                >
+                                    <Copy className="w-4 h-4 text-primary" />
+                                    <span>Duplikasi Kitab</span>
                                 </button>
 
                                 {/* Download Backup Kitab Ini */}
@@ -978,6 +1069,51 @@ const StudioDashboard = ({
 
                     {/* Daftar Bab Kitab Ini (Normal View vs Reorder View) */}
                     <div className="bg-card rounded-3xl border border-border shadow-xs divide-y divide-border/60 overflow-hidden">
+                        {/* Baris Kontrol Batch Selection */}
+                        {!isReorderMode && filteredActiveLessons.length > 0 && (() => {
+                            const visibleSlugs = filteredActiveLessons.map(l => l.chapterSlug || l.id);
+                            const selectedCount = visibleSlugs.filter(s => selectedChapterSlugs.has(s)).length;
+                            const isAllSelected = visibleSlugs.length > 0 && selectedCount === visibleSlugs.length;
+                            const isSomeSelected = selectedCount > 0 && !isAllSelected;
+
+                            return (
+                                <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-b border-border/60 text-xs">
+                                    <button
+                                        type="button"
+                                        onClick={toggleSelectAllFiltered}
+                                        className="flex items-center gap-2 font-bold text-foreground hover:text-primary transition cursor-pointer"
+                                    >
+                                        {isAllSelected ? (
+                                            <CheckSquare className="w-4 h-4 text-primary" />
+                                        ) : isSomeSelected ? (
+                                            <div className="w-4 h-4 rounded border border-primary bg-primary/20 flex items-center justify-center">
+                                                <div className="w-2 h-0.5 bg-primary" />
+                                            </div>
+                                        ) : (
+                                            <Square className="w-4 h-4 text-muted-foreground/60" />
+                                        )}
+                                        <span>
+                                            {isAllSelected
+                                                ? `Batal Pilih Semua (${selectedCount} Bab Terpilih)`
+                                                : selectedCount > 0
+                                                ? `${selectedCount} dari ${visibleSlugs.length} Bab Terpilih (Klik untuk Pilih Semua)`
+                                                : `Pilih Semua (${visibleSlugs.length} Bab)`}
+                                        </span>
+                                    </button>
+
+                                    {selectedChapterSlugs.size > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedChapterSlugs(new Set())}
+                                            className="text-[11px] font-semibold text-muted-foreground hover:text-red-500 transition cursor-pointer"
+                                        >
+                                            Bersihkan Pilihan
+                                        </button>
+                                    )}
+                                </div>
+                            );
+                        })()}
+
                         {isReorderMode ? (
                             dynamicReorderedNumbered.map((lesson, idx) => {
                                 const isSelected = selectedReorderIdx === idx;
@@ -1149,6 +1285,7 @@ const StudioDashboard = ({
                                 const isParent = Boolean(lesson.isParent);
                                 const parentGid = lesson.groupId || lesson.chapterSlug || lesson.id;
                                 const isCollapsed = isSub && collapsedParents.has(lesson.groupId);
+                                const isSelected = selectedChapterSlugs.has(lesson.chapterSlug || lesson.id);
 
                                 // Hitung jumlah sub-bab di bawah bab induk ini
                                 const subChapterCount = isParent
@@ -1161,12 +1298,28 @@ const StudioDashboard = ({
                                     <div
                                         key={lesson.id}
                                         onClick={() => onEdit(lesson.id)}
-                                        className={`group flex items-center justify-between p-4 transition-colors cursor-pointer ${lesson.isSubChapter
-                                            ? 'bg-muted/15 pl-8 sm:pl-10 border-l-2 border-l-primary/40 hover:bg-muted/30'
-                                            : 'hover:bg-muted/40'
+                                        className={`group flex items-center justify-between p-4 transition-colors cursor-pointer ${
+                                            isSelected
+                                                ? 'bg-primary/10 border-l-4 border-l-primary'
+                                                : lesson.isSubChapter
+                                                    ? 'bg-muted/15 pl-8 sm:pl-10 border-l-2 border-l-primary/40 hover:bg-muted/30'
+                                                    : 'hover:bg-muted/40'
                                             }`}
                                     >
-                                        <div className="flex items-center space-x-3.5 flex-1 min-w-0">
+                                        <div className="flex items-center space-x-3 flex-1 min-w-0">
+                                            {/* Checkbox Batch Seleksi */}
+                                            <div
+                                                onClick={(e) => toggleSelectChapter(lesson.chapterSlug || lesson.id, e)}
+                                                className="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-primary transition cursor-pointer shrink-0"
+                                                title={isSelected ? "Batalkan centang bab ini" : "Centang bab ini untuk ubah akses serentak"}
+                                            >
+                                                {isSelected ? (
+                                                    <CheckSquare className="w-4 h-4 text-primary" />
+                                                ) : (
+                                                    <Square className="w-4 h-4 text-muted-foreground/60 group-hover:text-muted-foreground" />
+                                                )}
+                                            </div>
+
                                             <div className={`flex shrink-0 items-center justify-center min-w-8 h-8 px-2 rounded-xl font-bold text-xs border ${lesson.isSubChapter
                                                 ? 'bg-muted text-muted-foreground border-border shadow-2xs'
                                                 : lesson.isParent
@@ -1231,12 +1384,16 @@ const StudioDashboard = ({
                                                     )}
 
                                                     {lesson.isPremium ? (
-                                                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold border border-amber-500/20">
-                                                            PRO
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold border border-amber-500/30" title="Akses Khusus Santri Pro / Berbayar">
+                                                            <Lock className="w-2.5 h-2.5" /> PRO
+                                                        </span>
+                                                    ) : lesson.requiresLogin ? (
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 text-[10px] font-bold border border-sky-500/30" title="Gratis setelah Login Santri">
+                                                            <UserCheck className="w-2.5 h-2.5" /> LOGIN
                                                         </span>
                                                     ) : (
-                                                        <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
-                                                            GRATIS
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/30" title="Bebas Akses (Publik)">
+                                                            <Globe className="w-2.5 h-2.5" /> PUBLIK
                                                         </span>
                                                     )}
                                                 </div>
@@ -1345,12 +1502,88 @@ const StudioDashboard = ({
                 onSaveManifest={onSaveManifest}
             />
 
+            {/* Modal Duplikasi Kitab */}
+            <CloneBookModal
+                isOpen={cloneModal.isOpen}
+                sourceBook={cloneModal.book}
+                onClose={() => setCloneModal({ isOpen: false, book: null })}
+                onSuccess={(newBook, duplicatedChaptersCount) => {
+                    showToast(`Kitab "${newBook.title}" berhasil diduplikasi dengan ${duplicatedChaptersCount} bab!`, 'success');
+                    if (onRefresh) onRefresh();
+                    setActiveBookSlug(newBook.slug);
+                }}
+            />
+
             {/* Modal Buku Panduan Studio */}
             <StudioGuideModal
                 isOpen={isGuideModalOpen}
                 onClose={() => setIsGuideModalOpen(false)}
                 initialTab={guideModalTab}
             />
+
+            {/* Floating Action Bar untuk Batch Ubah Akses Pembaca */}
+            {selectedChapterSlugs.size > 0 && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-5 duration-200">
+                    <div className="bg-slate-900 text-white dark:bg-card dark:text-foreground border border-border shadow-2xl rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3 max-w-[94vw] sm:max-w-2xl ring-1 ring-black/10">
+                        <div className="flex items-center gap-2 pr-3 border-r border-slate-700 dark:border-border shrink-0">
+                            <span className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">
+                                {selectedChapterSlugs.size}
+                            </span>
+                            <span className="text-xs font-bold hidden sm:inline">Bab Terpilih</span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] text-slate-400 dark:text-muted-foreground mr-1 hidden md:inline">Ubah Akses:</span>
+                            
+                            <button
+                                type="button"
+                                disabled={isUpdatingBatchAccess}
+                                onClick={() => handleBatchUpdateAccess('public')}
+                                className="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white border border-emerald-500/30 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                title="Ubah bab terpilih menjadi bebas akses (publik)"
+                            >
+                                <Globe className="w-3.5 h-3.5" />
+                                <span>🟢 Publik</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                disabled={isUpdatingBatchAccess}
+                                onClick={() => handleBatchUpdateAccess('login')}
+                                className="px-3 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600 text-sky-400 hover:text-white border border-sky-500/30 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                title="Ubah bab terpilih menjadi gratis setelah login akun"
+                            >
+                                <UserCheck className="w-3.5 h-3.5" />
+                                <span>👤 Login</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                disabled={isUpdatingBatchAccess}
+                                onClick={() => handleBatchUpdateAccess('pro')}
+                                className="px-3 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600 text-amber-400 hover:text-white border border-amber-500/30 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                title="Ubah bab terpilih menjadi khusus santri pro / berbayar"
+                            >
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>🔒 Santri Pro</span>
+                            </button>
+                        </div>
+
+                        {isUpdatingBatchAccess && (
+                            <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => setSelectedChapterSlugs(new Set())}
+                            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 dark:hover:bg-muted transition cursor-pointer ml-auto shrink-0"
+                            title="Batal pilih semua"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

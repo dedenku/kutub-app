@@ -231,7 +231,7 @@ export const KEDUDUKAN_LIST = [
     {
         id: 'zharf_zaman',
         namaAr: 'مَفْعُولٌ فِيهِ (ظَرْفُ زَمَانٍ)',
-        namaId: 'Zharf Zaman (Keterangan Waktu)',
+        namaId: "Maf'ul Fih / Zharf Zaman (Keterangan Waktu)",
         defaultStatus: 'nashab',
         bolehJenis: ['isim_murab', 'isim_mabni'],
         kategori: 'manshubat'
@@ -239,7 +239,7 @@ export const KEDUDUKAN_LIST = [
     {
         id: 'zharf_makan',
         namaAr: 'مَفْعُولٌ فِيهِ (ظَرْفُ مَكَانٍ)',
-        namaId: 'Zharf Makan (Keterangan Tempat)',
+        namaId: "Maf'ul Fih / Zharf Makan (Keterangan Tempat)",
         defaultStatus: 'nashab',
         bolehJenis: ['isim_murab', 'isim_mabni'],
         kategori: 'manshubat'
@@ -263,9 +263,17 @@ export const KEDUDUKAN_LIST = [
     {
         id: 'maful_liahlih',
         namaAr: 'مَفْعُولٌ لِأَجْلِهِ',
-        namaId: 'Maf\'ul Li Ajlih (Keterangan Sebab/Alasan)',
+        namaId: "Maf'ul Li Ajlih (Keterangan Sebab/Alasan)",
         defaultStatus: 'nashab',
         bolehJenis: ['isim_murab'],
+        kategori: 'manshubat'
+    },
+    {
+        id: 'maful_maah',
+        namaAr: 'مَفْعُولٌ مَعَهُ',
+        namaId: "Maf'ul Ma'ah (Objek Kebersamaan, setelah واو المعية)",
+        defaultStatus: 'nashab',
+        bolehJenis: ['isim_murab', 'isim_mabni'],
         kategori: 'manshubat'
     },
     {
@@ -409,6 +417,87 @@ export const KEDUDUKAN_LIST = [
         kategori: 'fiil_mudhari'
     }
 ];
+
+// Grup Kedudukan Sintaksis Multi-I'rab (Menghubungkan 1 Simbol Logat ke Seluruh Keadaan I'rab Terkait)
+export const KEDUDUKAN_GROUPS = [
+    {
+        id: 'group_naat',
+        namaId: "Na'at / Sifat (Semua Keadaan: Rafa', Nashab, Jar)",
+        namaAr: "نَعْتٌ / صِفَةٌ (مَرْفُوعٌ، مَنْصُوبٌ، مَجْرُورٌ)",
+        baseRole: 'naat',
+        kategori: 'tabi',
+        roles: ['tabi_marfu_naat', 'tabi_manshub_naat', 'tabi_majrur_naat']
+    },
+    {
+        id: 'group_athaf',
+        namaId: "Ma'thuf / 'Athaf (Semua Keadaan: Rafa', Nashab, Jar)",
+        namaAr: "عَطْفٌ / مَعْطُوفٌ (مَرْفُوعٌ، مَنْصُوبٌ، مَجْرُورٌ)",
+        baseRole: 'athaf',
+        kategori: 'tabi',
+        roles: ['tabi_marfu_athaf', 'tabi_manshub_athaf', 'tabi_majrur_athaf']
+    },
+    {
+        id: 'group_badal',
+        namaId: "Badal (Semua Keadaan: Rafa', Nashab, Jar)",
+        namaAr: "بَدَلٌ (مَرْفُوعٌ، مَنْصُوبٌ، مَجْرُورٌ)",
+        baseRole: 'badal',
+        kategori: 'tabi',
+        roles: ['tabi_marfu_badal', 'tabi_manshub_badal', 'tabi_majrur_badal']
+    },
+    {
+        id: 'group_taukid',
+        namaId: "Taukid (Semua Keadaan: Rafa', Nashab, Jar)",
+        namaAr: "تَوْكِيدٌ (مَرْفُوعٌ، مَنْصُوبٌ، مَجْرُورٌ)",
+        baseRole: 'taukid',
+        kategori: 'tabi',
+        roles: ['tabi_marfu_taukid', 'tabi_manshub_taukid', 'tabi_majrur_taukid']
+    },
+    {
+        id: 'group_mudhari',
+        namaId: "Fi'il Mudhari' (Semua Keadaan: Rafa', Nashab, Jazm)",
+        namaAr: "فِعْلٌ مُضَارِعٌ (مَرْفُوعٌ، مَنْصُوبٌ، مَجْزُومٌ)",
+        baseRole: 'mudhari',
+        kategori: 'fiil_mudhari',
+        roles: ['mudhari_tajarrud', 'mudhari_manshub', 'mudhari_majzum']
+    }
+];
+
+export const TABI_FAMILIES = {
+    naat:   ['tabi_marfu_naat', 'tabi_manshub_naat', 'tabi_majrur_naat'],
+    athaf:  ['tabi_marfu_athaf', 'tabi_manshub_athaf', 'tabi_majrur_athaf'],
+    badal:  ['tabi_marfu_badal', 'tabi_manshub_badal', 'tabi_majrur_badal'],
+    taukid: ['tabi_marfu_taukid', 'tabi_manshub_taukid', 'tabi_majrur_taukid'],
+};
+
+/**
+ * Mencari grup kedudukan berdasarkan ID grup atau kedudukan anak
+ */
+export function findKedudukanGroup(identifier) {
+    if (!identifier) return null;
+    return KEDUDUKAN_GROUPS.find(g => g.id === identifier || g.baseRole === identifier || g.roles.includes(identifier)) || null;
+}
+
+/**
+ * Menyelesaikan kedudukan spesifik dari sebuah grup berdasarkan status i'rab yang diinginkan
+ */
+export function resolveKedudukanFromGroup(groupIdOrRole, preferredStatus = 'rafa') {
+    const group = findKedudukanGroup(groupIdOrRole);
+    if (!group) return groupIdOrRole;
+
+    const statusRoleMap = {
+        group_naat: { rafa: 'tabi_marfu_naat', nashab: 'tabi_manshub_naat', jar: 'tabi_majrur_naat' },
+        group_athaf: { rafa: 'tabi_marfu_athaf', nashab: 'tabi_manshub_athaf', jar: 'tabi_majrur_athaf' },
+        group_badal: { rafa: 'tabi_marfu_badal', nashab: 'tabi_manshub_badal', jar: 'tabi_majrur_badal' },
+        group_taukid: { rafa: 'tabi_marfu_taukid', nashab: 'tabi_manshub_taukid', jar: 'tabi_majrur_taukid' },
+        group_mudhari: { rafa: 'mudhari_tajarrud', nashab: 'mudhari_manshub', jazm: 'mudhari_majzum' }
+    };
+
+    const map = statusRoleMap[group.id];
+    if (map && map[preferredStatus]) {
+        return map[preferredStatus];
+    }
+    return group.roles[0];
+}
 
 export const KATEGORI_BENTUK = [
     // Isim

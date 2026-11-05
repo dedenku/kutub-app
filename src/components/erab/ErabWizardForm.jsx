@@ -113,6 +113,21 @@ const ErabWizardForm = ({
             }
         }
 
+        // Otomatis sinkronisasi kedudukan jika status berubah pada Tabi' atau Fi'il Mudhari'
+        if (key === 'status') {
+            const currentKed = pilihan.kedudukan || '';
+            if (currentKed.startsWith('tabi_')) {
+                const subType = currentKed.includes('naat') ? 'naat' : 
+                               currentKed.includes('athaf') ? 'athaf' : 
+                               currentKed.includes('taukid') ? 'taukid' : 'badal';
+                next.kedudukan = `tabi_${val}_${subType}`;
+            } else if (currentKed.startsWith('mudhari_')) {
+                if (val === 'rafa') next.kedudukan = 'mudhari_tajarrud';
+                else if (val === 'nashab') next.kedudukan = 'mudhari_manshub';
+                else if (val === 'jazm') next.kedudukan = 'mudhari_majzum';
+            }
+        }
+
         // Default subJenis jika ganti ke isim_mabni atau harf
         if (key === 'jenis') {
             if (val === 'isim_mabni' && !next.subJenis) {
@@ -136,6 +151,20 @@ const ErabWizardForm = ({
             kedudukan: suggestion.kedudukanId || 'mubtada',
             status: suggestion.statusId || 'rafa'
         };
+
+        if (suggestion.kedudukanId?.startsWith('tabi_')) {
+            const subType = suggestion.baseRole || (
+                suggestion.kedudukanId.includes('naat') ? 'naat' :
+                suggestion.kedudukanId.includes('athaf') ? 'athaf' :
+                suggestion.kedudukanId.includes('taukid') ? 'taukid' : 'badal'
+            );
+            next.tabi = {
+                ada: true,
+                tipe: subType,
+                targetText: next.tabi?.targetText || (availableTargetWords[0]?.text || '')
+            };
+        }
+
         onChangePilihan(next);
     };
 
@@ -180,11 +209,18 @@ const ErabWizardForm = ({
                     <div className="flex items-center gap-2">
                         <Sparkles className="w-4 h-4 text-primary shrink-0" />
                         <div>
-                            <span className="text-xs font-bold text-foreground">
-                                Terdeteksi Simbol Logat "{suggestion.simbol}":
-                            </span>
-                            <span className="text-xs text-muted-foreground ml-1.5 font-medium">
-                                Rekomendasi {suggestion.label}
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs font-bold text-foreground">
+                                    Terdeteksi Simbol Logat "{suggestion.simbol}":
+                                </span>
+                                {suggestion.isMultiIrab && (
+                                    <span className="text-[9px] px-1.5 py-0.2 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20">
+                                        Multi-I'rab
+                                    </span>
+                                )}
+                            </div>
+                            <span className="text-xs text-muted-foreground font-medium">
+                                Rekomendasi {suggestion.label} {suggestion.statusId ? `(${suggestion.statusId.toUpperCase()})` : ''}
                             </span>
                         </div>
                     </div>

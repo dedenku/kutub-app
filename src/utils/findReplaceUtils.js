@@ -163,6 +163,7 @@ export function buildContextSnippet(paragraph = [], targetWIndex, maxLength = 60
  * @param {Array} textData - array of paragraph arrays
  * @param {string} query - kata yang dicari
  * @param {Object} options - { targetField, matchCase, wholeWord, ignoreHarakat }
+ *   targetField bisa berupa string ('all', 'arab', dll.) atau array string ['arab', 'pegon_id']
  * @returns {Array} array of match objects
  */
 export function findMatchesInChapter(textData = [], query = '', options = {}) {
@@ -170,14 +171,18 @@ export function findMatchesInChapter(textData = [], query = '', options = {}) {
         return [];
     }
 
-    const targetField = options.targetField || 'all';
+    // Normalisasi targetField ke array
+    const rawTarget = options.targetField || 'all';
+    const targetArr = Array.isArray(rawTarget) ? rawTarget : [rawTarget];
+    const isAllMode = targetArr.includes('all') || targetArr.length === 0;
+
     const regex = buildSearchRegex(query.trim(), options);
     if (!regex) return [];
 
     const matches = [];
-    const fieldsToInspect = targetField === 'all'
+    const fieldsToInspect = isAllMode
         ? ['arab', 'id_latin', 'pegon_id', 'pegon_su', 'pegon_jv']
-        : [targetField];
+        : targetArr;
 
     textData.forEach((paragraph, pIndex) => {
         if (!Array.isArray(paragraph)) return;
@@ -208,8 +213,8 @@ export function findMatchesInChapter(textData = [], query = '', options = {}) {
                         wordArab: word.berharakat || word.gundul || '...'
                     });
 
-                    // Cukup catat 1 kecocokan per kata untuk field pertama yang cocok jika targetField === 'all'
-                    if (targetField === 'all') {
+                    // Jika mode 'all', cukup catat 1 kecocokan per kata (field pertama yang cocok)
+                    if (isAllMode) {
                         break;
                     }
                 }
