@@ -1,7 +1,8 @@
 import MdxStudioEditor from '../../components/studio/MdxStudioEditor';
 import ReorderChaptersModal from '../../components/studio/ReorderChaptersModal';
-import { updateChapterOrdersInSupabase } from '../../utils/supabaseBookService';
+import { updateChapterOrdersInSupabase, saveChapterToSupabase } from '../../utils/supabaseBookService';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
     Save,
     ArrowLeft,
@@ -31,7 +32,7 @@ import FlowingTextEditor from '../../components/studio/FlowingTextEditor';
 import WordInspector from '../../components/studio/WordInspector';
 import ZenWordDock from '../../components/studio/ZenWordDock';
 import FindReplaceBar from '../../components/studio/FindReplaceBar';
-import { findMatchesInChapter, applyReplacementToWord } from '../../utils/findReplaceUtils';
+import { findMatchesInChapter, findMatchesInBook, applyReplacementToWord, applyReplacementsToTextData } from '../../utils/findReplaceUtils';
 import LessonContent from '../../components/learning/LessonContent';
 import Quiz from '../../components/learning/Quiz';
 import FullTranslation from '../../components/learning/FullTranslation';
@@ -85,14 +86,17 @@ const StudioEditor = ({
     allLessons = [],
     onBack,
     onSave,
-    onNavigateChapter
+    onNavigateChapter,
+    onRefreshAllLessons
 }) => {
+    const location = useLocation();
     const [lessonData, setLessonData] = useState(() => normalizeLesson(initialData));
     const [activeTab, setActiveTab] = useState('editor');
     const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
     const [isUnsavedPromptOpen, setIsUnsavedPromptOpen] = useState(false);
     // target navigasi bab: null (back) atau objek lesson (navigasi bab)
     const [chapterNavTarget, setChapterNavTarget] = useState(null);
+    const [chapterNavState, setChapterNavState] = useState(null);
 
     // Layout Inspector Kata: 'bottom' (Luas Selebar Layar) | 'side' (Panel Samping)
     const [inspectorLayout, setInspectorLayout] = useState(() => {
@@ -131,12 +135,13 @@ const StudioEditor = ({
         : null;
 
     // Navigasi ke bab lain: cek unsaved dulu
-    const handleNavigateChapterRequest = (targetLesson) => {
+    const handleNavigateChapterRequest = (targetLesson, navState = null) => {
         if (saveStatus === 'unsaved') {
             setChapterNavTarget(targetLesson);
+            setChapterNavState(navState);
             setIsUnsavedPromptOpen(true);
         } else {
-            onNavigateChapter?.(targetLesson);
+            onNavigateChapter?.(targetLesson, navState);
         }
     };
 
@@ -226,15 +231,44 @@ const StudioEditor = ({
         targetField: ['all'],
         matchCase: false,
         wholeWord: false,
-        ignoreHarakat: true
+        ignoreHarakat: true,
+        scope: 'chapter'
     });
     const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+    const [isReplacingBook, setIsReplacingBook] = useState(false);
 
-    // Hitung seluruh kecocokan dalam bab aktif
+    // Pulihkan state Find & Replace atau targetLoc jika diarahkan dari bab lain
+    useEffect(() => {
+        if (location?.state?.findBarState) {
+            const { isOpen, searchQuery: sq, replaceQuery: rq, findOptions: fo, activeMatchIndex: ami } = location.state.findBarState;
+            if (isOpen) setIsFindBarOpen(true);
+            if (sq !== undefined) setSearchQuery(sq);
+            if (rq !== undefined) setReplaceQuery(rq);
+            if (fo) setFindOptions(fo);
+            if (ami !== undefined) setActiveMatchIndex(ami);
+        }
+        if (location?.state?.targetLoc) {
+            setSelectedWordLoc(location.state.targetLoc);
+        }
+        if (location?.state) {
+            window.history.replaceState({}, document.title);
+        }
+    }, [location?.key]);
+
+    // Hitung seluruh kecocokan (dalam bab aktif atau seluruh kitab)
     const searchMatches = useMemo(() => {
         if (!isFindBarOpen || !searchQuery || !searchQuery.trim()) return [];
+        if (findOptions.scope === 'book' && sortedBookChapters && sortedBookChapters.length > 0) {
+            return findMatchesInBook(
+                sortedBookChapters,
+                searchQuery,
+                findOptions,
+                lessonData?.chapterSlug,
+                lessonData
+            );
+        }
         return findMatchesInChapter(lessonData?.textData, searchQuery, findOptions);
-    }, [isFindBarOpen, lessonData?.textData, searchQuery, findOptions]);
+    }, [isFindBarOpen, lessonData, searchQuery, findOptions, sortedBookChapters]);
 
     // Sesuaikan activeMatchIndex jika hasil pencarian berubah
     useEffect(() => {
@@ -243,11 +277,11 @@ const StudioEditor = ({
         }
     }, [searchMatches.length, activeMatchIndex]);
 
-    // Sinkronisasi kata aktif dan auto-scroll ke layar
+    // Sinkronisasi kata aktif dan auto-scroll ke layar (hanya jika match berada di bab aktif)
     useEffect(() => {
         if (isFindBarOpen && searchMatches.length > 0 && activeMatchIndex >= 0 && activeMatchIndex < searchMatches.length) {
             const activeMatch = searchMatches[activeMatchIndex];
-            if (activeMatch) {
+            if (activeMatch && (activeMatch.isCurrentChapter || !activeMatch.chapterSlug || activeMatch.chapterSlug === lessonData?.chapterSlug)) {
                 setSelectedWordLoc({ pIndex: activeMatch.pIndex, wIndex: activeMatch.wIndex });
                 const timer = setTimeout(() => {
                     const el = document.querySelector(`[data-word-loc="${activeMatch.pIndex}-${activeMatch.wIndex}"]`);
@@ -258,30 +292,66 @@ const StudioEditor = ({
                 return () => clearTimeout(timer);
             }
         }
-    }, [isFindBarOpen, activeMatchIndex, searchMatches]);
+    }, [isFindBarOpen, activeMatchIndex, searchMatches, lessonData?.chapterSlug]);
+
+    const handleJumpToMatch = useCallback((idx, targetMatch) => {
+        if (idx >= 0 && idx < searchMatches.length) {
+            setActiveMatchIndex(idx);
+            const match = targetMatch || searchMatches[idx];
+            if (!match) return;
+
+            // Jika match ini di bab yang sedang dibuka:
+            if (!match.chapterSlug || match.chapterSlug === lessonData?.chapterSlug || match.isCurrentChapter) {
+                setSelectedWordLoc({ pIndex: match.pIndex, wIndex: match.wIndex });
+                return;
+            }
+
+            // Jika match ini di bab lain:
+            const targetChapter = sortedBookChapters.find(c =>
+                c.chapterSlug === match.chapterSlug ||
+                c.id === match.chapterSlug ||
+                (c.id && c.id.endsWith(`/${match.chapterSlug}`))
+            );
+
+            if (targetChapter) {
+                handleNavigateChapterRequest(targetChapter, {
+                    targetLoc: { pIndex: match.pIndex, wIndex: match.wIndex },
+                    findBarState: {
+                        isOpen: true,
+                        searchQuery,
+                        replaceQuery,
+                        findOptions,
+                        activeMatchIndex: idx
+                    }
+                });
+            }
+        }
+    }, [searchMatches, lessonData?.chapterSlug, sortedBookChapters, handleNavigateChapterRequest, searchQuery, replaceQuery, findOptions]);
 
     const handleNavigateMatch = useCallback((direction) => {
         if (searchMatches.length === 0) return;
-        setActiveMatchIndex(prev => {
-            if (direction === 'next') {
-                return (prev + 1) % searchMatches.length;
-            } else {
-                return (prev - 1 + searchMatches.length) % searchMatches.length;
-            }
-        });
-    }, [searchMatches.length]);
-
-    const handleJumpToMatch = useCallback((idx) => {
-        if (idx >= 0 && idx < searchMatches.length) {
-            setActiveMatchIndex(idx);
+        let nextIdx;
+        if (direction === 'next') {
+            nextIdx = (activeMatchIndex + 1) % searchMatches.length;
+        } else {
+            nextIdx = (activeMatchIndex - 1 + searchMatches.length) % searchMatches.length;
         }
-    }, [searchMatches.length]);
+        handleJumpToMatch(nextIdx, searchMatches[nextIdx]);
+    }, [searchMatches, activeMatchIndex, handleJumpToMatch]);
 
     // Eksekusi Ganti Kata Aktif
     const handleReplaceCurrent = useCallback(() => {
         if (searchMatches.length === 0 || activeMatchIndex < 0 || activeMatchIndex >= searchMatches.length) return;
         const match = searchMatches[activeMatchIndex];
         if (!match) return;
+
+        // Jika match ini berada di bab lain:
+        if (match.chapterSlug && match.chapterSlug !== lessonData?.chapterSlug && !match.isCurrentChapter) {
+            if (window.confirm(`Kata ini berada di "${match.chapterTitle}". Buka bab tersebut terlebih dahulu untuk menggantinya?`)) {
+                handleJumpToMatch(activeMatchIndex, match);
+            }
+            return;
+        }
 
         pushSnapshot(lessonData);
         setLessonData(prev => {
@@ -298,13 +368,110 @@ const StudioEditor = ({
             }
             return nextData;
         });
-    }, [searchMatches, activeMatchIndex, lessonData, pushSnapshot, searchQuery, replaceQuery, findOptions]);
 
-    // Eksekusi Ganti Semua Kata yang Cocok di Bab Ini
-    const handleReplaceAll = useCallback(() => {
+        // Otomatis arahkan ke hasil berikutnya
+        handleNavigateMatch('next');
+    }, [searchMatches, activeMatchIndex, lessonData, pushSnapshot, searchQuery, replaceQuery, findOptions, handleJumpToMatch, handleNavigateMatch]);
+
+    // Eksekusi Ganti Semua Kata yang Cocok (Bab Ini atau Seluruh Kitab)
+    const handleReplaceAll = useCallback(async () => {
         if (searchMatches.length === 0) return;
         const count = searchMatches.length;
-        if (!window.confirm(`Ganti seluruh ${count} kemunculan "${searchQuery}" dengan "${replaceQuery}" di bab ini?`)) {
+
+        // SKENARIO 1: GANTI SEMUA DI SELURUH KITAB
+        if (findOptions.scope === 'book') {
+            const matchesByChapter = {};
+            searchMatches.forEach(m => {
+                const cSlug = m.chapterSlug || lessonData?.chapterSlug || 'current';
+                if (!matchesByChapter[cSlug]) matchesByChapter[cSlug] = [];
+                matchesByChapter[cSlug].push(m);
+            });
+
+            const affectedSlugs = Object.keys(matchesByChapter);
+            const isDeleting = !replaceQuery;
+            const confirmMsg = isDeleting
+                ? `Hapus seluruh ${count} kemunculan teks "${searchQuery}" (mengosongkan teks yang cocok) pada ${affectedSlugs.length} bab dalam kitab ini?\n\nPerubahan pada seluruh bab akan langsung disimpan ke database cloud.`
+                : `Ganti seluruh ${count} kemunculan "${searchQuery}" dengan "${replaceQuery}" pada ${affectedSlugs.length} bab dalam kitab ini?\n\nPerubahan pada seluruh bab akan langsung disimpan ke database cloud.`;
+            if (!window.confirm(confirmMsg)) return;
+
+            setIsReplacingBook(true);
+            try {
+                // 1. Perbarui bab aktif di editor
+                const currentSlug = lessonData?.chapterSlug;
+                const currentMatches = matchesByChapter[currentSlug] || matchesByChapter['current'] || [];
+
+                if (currentMatches.length > 0) {
+                    pushSnapshot(lessonData);
+                    const updatedCurrentText = applyReplacementsToTextData(
+                        lessonData.textData,
+                        currentMatches,
+                        searchQuery,
+                        replaceQuery,
+                        findOptions
+                    );
+                    const updatedCurrentLesson = {
+                        ...lessonData,
+                        content_data: {
+                            ...(lessonData.content_data || {}),
+                            textData: updatedCurrentText
+                        },
+                        textData: updatedCurrentText
+                    };
+                    setLessonData(updatedCurrentLesson);
+                    await saveChapterToSupabase(updatedCurrentLesson);
+                }
+
+                // 2. Perbarui bab-bab lain
+                for (const slug of affectedSlugs) {
+                    if (slug === currentSlug || slug === 'current') continue;
+
+                    const chapterObj = sortedBookChapters.find(c =>
+                        c.chapterSlug === slug ||
+                        c.id === slug ||
+                        (c.id && c.id.endsWith(`/${slug}`))
+                    );
+                    if (!chapterObj) continue;
+
+                    const rawText = chapterObj.textData || chapterObj.content_data?.textData || [];
+                    const newTextData = applyReplacementsToTextData(
+                        rawText,
+                        matchesByChapter[slug],
+                        searchQuery,
+                        replaceQuery,
+                        findOptions
+                    );
+
+                    const updatedChapter = {
+                        ...chapterObj,
+                        content_data: {
+                            ...(chapterObj.content_data || {}),
+                            textData: newTextData
+                        },
+                        textData: newTextData
+                    };
+
+                    await saveChapterToSupabase(updatedChapter);
+                }
+
+                onRefreshAllLessons?.();
+                const actionLabel = isDeleting ? 'dihapus/dikosongkan' : 'diganti';
+                alert(`✓ Berhasil: ${count} kemunculan telah ${actionLabel} pada ${affectedSlugs.length} bab di kitab ini!`);
+            } catch (err) {
+                console.error('Gagal ganti semua di seluruh kitab:', err);
+                alert(`Terjadi kesalahan saat memproses di seluruh kitab: ${err.message}`);
+            } finally {
+                setIsReplacingBook(false);
+            }
+            return;
+        }
+
+        // SKENARIO 2: GANTI SEMUA DI BAB AKTIF
+        const isDeleting = !replaceQuery;
+        const confirmMsg = isDeleting
+            ? `Hapus seluruh ${count} kemunculan teks "${searchQuery}" (mengosongkan teks yang cocok) di bab ini?`
+            : `Ganti seluruh ${count} kemunculan "${searchQuery}" dengan "${replaceQuery}" di bab ini?`;
+
+        if (!window.confirm(confirmMsg)) {
             return;
         }
 
@@ -326,8 +493,9 @@ const StudioEditor = ({
             return nextData;
         });
 
-        alert(`✓ Berhasil mengganti ${count} kata di bab ini. Tekan Ctrl+Z untuk membatalkan jika diperlukan.`);
-    }, [searchMatches, searchQuery, replaceQuery, findOptions, lessonData, pushSnapshot]);
+        const actionLabel = isDeleting ? 'dihapus/dikosongkan' : 'diganti';
+        alert(`✓ Berhasil: ${count} kemunculan telah ${actionLabel} di bab ini. Tekan Ctrl+Z untuk membatalkan jika diperlukan.`);
+    }, [searchMatches, searchQuery, replaceQuery, findOptions, lessonData, pushSnapshot, sortedBookChapters, onRefreshAllLessons]);
 
     // Update word property
     const handleUpdateWord = (fieldOrObj, value) => {
@@ -706,11 +874,12 @@ const StudioEditor = ({
                 setSaveStatus('saved');
                 setIsUnsavedPromptOpen(false);
                 if (chapterNavTarget) {
-                    onNavigateChapter?.(chapterNavTarget);
+                    onNavigateChapter?.(chapterNavTarget, chapterNavState);
                 } else {
                     onBack?.();
                 }
                 setChapterNavTarget(null);
+                setChapterNavState(null);
             } catch (err) {
                 console.error('Save failed:', err);
                 setSaveStatus('unsaved');
@@ -721,22 +890,24 @@ const StudioEditor = ({
         } else {
             setIsUnsavedPromptOpen(false);
             if (chapterNavTarget) {
-                onNavigateChapter?.(chapterNavTarget);
+                onNavigateChapter?.(chapterNavTarget, chapterNavState);
             } else {
                 onBack?.();
             }
             setChapterNavTarget(null);
+            setChapterNavState(null);
         }
     };
 
     const handleDiscardAndBack = () => {
         setIsUnsavedPromptOpen(false);
         if (chapterNavTarget) {
-            onNavigateChapter?.(chapterNavTarget);
+            onNavigateChapter?.(chapterNavTarget, chapterNavState);
         } else {
             onBack?.();
         }
         setChapterNavTarget(null);
+        setChapterNavState(null);
     };
 
     const handleManualSave = async () => {
@@ -1065,8 +1236,19 @@ const StudioEditor = ({
                                 onDeleteParagraph={handleDeleteParagraph}
                                 onAddWord={handleAddWord}
                                 onDeleteWord={handleDeleteWord}
-                                searchMatches={isFindBarOpen ? searchMatches : []}
-                                activeMatchLoc={isFindBarOpen && searchMatches[activeMatchIndex] ? { pIndex: searchMatches[activeMatchIndex].pIndex, wIndex: searchMatches[activeMatchIndex].wIndex } : null}
+                                searchMatches={isFindBarOpen ? (
+                                    findOptions.scope === 'book'
+                                        ? searchMatches.filter(m => m.isCurrentChapter || !m.chapterSlug || m.chapterSlug === lessonData?.chapterSlug)
+                                        : searchMatches
+                                ) : []}
+                                activeMatchLoc={isFindBarOpen && searchMatches[activeMatchIndex] && (
+                                    searchMatches[activeMatchIndex].isCurrentChapter ||
+                                    !searchMatches[activeMatchIndex].chapterSlug ||
+                                    searchMatches[activeMatchIndex].chapterSlug === lessonData?.chapterSlug
+                                ) ? {
+                                    pIndex: searchMatches[activeMatchIndex].pIndex,
+                                    wIndex: searchMatches[activeMatchIndex].wIndex
+                                } : null}
                             />
                         </div>
                     )}
@@ -1775,6 +1957,8 @@ const StudioEditor = ({
                 onOptionsChange={setFindOptions}
                 onReplaceCurrent={handleReplaceCurrent}
                 onReplaceAll={handleReplaceAll}
+                totalChapters={sortedBookChapters.length}
+                isProcessing={isReplacingBook}
             />
         </div>
     );

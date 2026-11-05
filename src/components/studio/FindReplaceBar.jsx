@@ -12,7 +12,10 @@ import {
     List,
     AlertCircle,
     CornerDownLeft,
-    Languages
+    Languages,
+    BookOpen,
+    Library,
+    Loader2
 } from 'lucide-react';
 import { isArabicText } from '../../utils/findReplaceUtils';
 
@@ -42,11 +45,14 @@ const FindReplaceBar = ({
         targetField: ['all'],
         matchCase: false,
         wholeWord: false,
-        ignoreHarakat: true
+        ignoreHarakat: true,
+        scope: 'chapter'
     },
     onOptionsChange,
     onReplaceCurrent,
-    onReplaceAll
+    onReplaceAll,
+    totalChapters = 1,
+    isProcessing = false
 }) => {
 
     // Normalisasi targetField: selalu array
@@ -259,7 +265,7 @@ const FindReplaceBar = ({
                                 value={replaceQuery}
                                 onChange={(e) => onReplaceQueryChange(e.target.value)}
                                 onKeyDown={handleKeyDownInReplace}
-                                placeholder="Ganti dengan..."
+                                placeholder="Ganti dengan... (kosongkan untuk hapus)"
                                 className={`w-full pl-9 pr-8 py-1.5 text-xs rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-foreground placeholder:text-muted-foreground ${
                                     isArabicText(replaceQuery) ? 'font-arabic text-sm' : 'font-sans'
                                 }`}
@@ -283,7 +289,7 @@ const FindReplaceBar = ({
                         <button
                             type="button"
                             onClick={onReplaceCurrent}
-                            disabled={totalMatches === 0}
+                            disabled={totalMatches === 0 || isProcessing}
                             className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-muted hover:bg-muted/80 text-foreground border border-border disabled:opacity-40 transition cursor-pointer flex items-center gap-1"
                             title="Ganti kata aktif (Enter)"
                         >
@@ -295,19 +301,65 @@ const FindReplaceBar = ({
                         <button
                             type="button"
                             onClick={onReplaceAll}
-                            disabled={totalMatches === 0}
+                            disabled={totalMatches === 0 || isProcessing}
                             className="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-40 transition cursor-pointer flex items-center gap-1 shadow-xs"
-                            title="Ganti seluruh hasil yang cocok di bab ini (Ctrl + Enter)"
+                            title={
+                                options.scope === 'book'
+                                    ? `Ganti seluruh ${totalMatches} kata yang cocok di seluruh bab kitab ini`
+                                    : 'Ganti seluruh hasil yang cocok di bab ini (Ctrl + Enter)'
+                            }
                         >
-                            <Layers className="w-3 h-3" />
-                            <span>Semua ({totalMatches})</span>
+                            {isProcessing ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : options.scope === 'book' ? (
+                                <Library className="w-3 h-3" />
+                            ) : (
+                                <Layers className="w-3 h-3" />
+                            )}
+                            <span>
+                                {options.scope === 'book' ? `Semua Kitab (${totalMatches})` : `Semua (${totalMatches})`}
+                            </span>
                         </button>
                     </div>
                 )}
 
                 {/* Baris 3: Target Kolom & Opsi Filter Lanjutan (Jika Terbuka) */}
                 {isOptionsExpanded && (
-                    <div className="pt-2 border-t border-border/60 space-y-2 animate-in fade-in duration-150 text-xs">
+                    <div className="pt-2 border-t border-border/60 space-y-2.5 animate-in fade-in duration-150 text-xs">
+                        {/* Selektor Cakupan: Bab Ini vs Seluruh Kitab */}
+                        <div>
+                            <div className="text-[11px] font-semibold text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                                <BookOpen className="w-3 h-3 text-primary" />
+                                <span>Cakupan Pencarian:</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => onOptionsChange({ ...options, scope: 'chapter' })}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer flex items-center gap-1 ${
+                                        (options.scope || 'chapter') === 'chapter'
+                                            ? 'bg-primary text-primary-foreground border-primary shadow-2xs font-bold'
+                                            : 'bg-background hover:bg-muted border-border text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Bab Ini Saja
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => onOptionsChange({ ...options, scope: 'book' })}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer flex items-center gap-1.5 ${
+                                        options.scope === 'book'
+                                            ? 'bg-primary text-primary-foreground border-primary shadow-2xs font-bold'
+                                            : 'bg-background hover:bg-muted border-border text-muted-foreground hover:text-foreground'
+                                    }`}
+                                    title="Cari di seluruh bab dalam kitab ini"
+                                >
+                                    <Library className="w-3 h-3" />
+                                    <span>Seluruh Kitab {totalChapters > 1 ? `(${totalChapters} Bab)` : ''}</span>
+                                </button>
+                            </div>
+                        </div>
+
                         {/* Selektor Target Kolom (Pill Buttons — Multi-Select) */}
                         <div>
                             <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mb-1.5">
@@ -409,16 +461,31 @@ const FindReplaceBar = ({
                         return (
                             <div
                                 key={m.id || idx}
-                                onClick={() => onJumpToMatch(idx)}
+                                onClick={() => onJumpToMatch(idx, m)}
                                 className={`p-2.5 flex items-center justify-between gap-2 hover:bg-primary/5 cursor-pointer transition ${
                                     isActive ? 'bg-primary/10 border-l-3 border-primary' : ''
                                 }`}
                             >
                                 <div className="space-y-0.5 min-w-0 flex-1">
-                                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+                                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono flex-wrap">
                                         <span className="font-bold text-foreground">
                                             #{idx + 1}
                                         </span>
+                                        {m.chapterTitle && (
+                                            <>
+                                                <span>•</span>
+                                                <span
+                                                    className={`px-1.5 py-0.2 rounded text-[9px] font-sans font-semibold max-w-[150px] truncate border ${
+                                                        m.isCurrentChapter
+                                                            ? 'bg-primary/20 text-primary border-primary/30'
+                                                            : 'bg-background text-foreground border-border'
+                                                    }`}
+                                                    title={m.chapterTitle}
+                                                >
+                                                    {m.chapterTitle}
+                                                </span>
+                                            </>
+                                        )}
                                         <span>•</span>
                                         <span>P{m.pIndex + 1} : K{m.wIndex + 1}</span>
                                         <span className="px-1 py-0.2 rounded bg-muted text-[9px] uppercase font-sans">
@@ -436,7 +503,10 @@ const FindReplaceBar = ({
                                 </div>
 
                                 <div className="text-[10px] text-primary shrink-0 font-medium">
-                                    {isActive ? 'Aktif' : 'Lompat ↗'}
+                                    {isActive
+                                        ? 'Aktif'
+                                        : (m.isCurrentChapter || !m.chapterSlug ? 'Lompat ↗' : 'Buka Bab ↗')
+                                    }
                                 </div>
                             </div>
                         );

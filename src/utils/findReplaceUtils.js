@@ -287,3 +287,91 @@ export function applyReplacementToWord(word, field, searchQuery, replaceQuery = 
     return updatedWord;
 }
 
+/**
+ * Terapkan penggantian pada seluruh struktur textData berdasarkan array matches yang relevan
+ *
+ * @param {Array} textData - array of paragraph arrays
+ * @param {Array} matches - array of match objects
+ * @param {string} searchQuery - teks pencarian
+ * @param {string} replaceQuery - teks pengganti
+ * @param {Object} options - opsi pencarian
+ * @returns {Array} textData baru dengan penggantian yang telah diterapkan
+ */
+export function applyReplacementsToTextData(textData = [], matches = [], searchQuery = '', replaceQuery = '', options = {}) {
+    if (!Array.isArray(textData) || !Array.isArray(matches) || matches.length === 0) {
+        return textData;
+    }
+
+    const nextData = JSON.parse(JSON.stringify(textData));
+
+    matches.forEach(match => {
+        const word = nextData?.[match.pIndex]?.[match.wIndex];
+        if (word) {
+            nextData[match.pIndex][match.wIndex] = applyReplacementToWord(
+                word,
+                match.field,
+                searchQuery,
+                replaceQuery,
+                options
+            );
+        }
+    });
+
+    return nextData;
+}
+
+/**
+ * Cari seluruh kecocokan dalam seluruh bab pada satu kitab
+ *
+ * @param {Array} chapters - array of chapter objects (e.g. sortedBookChapters)
+ * @param {string} query - kata yang dicari
+ * @param {Object} options - { targetField, matchCase, wholeWord, ignoreHarakat, scope }
+ * @param {string} currentChapterSlug - slug bab yang sedang dibuka di editor
+ * @param {Object} currentLessonData - data aktif bab yang sedang disunting di editor (memuat live textData)
+ * @returns {Array} array of match objects dengan metadata bab
+ */
+export function findMatchesInBook(chapters = [], query = '', options = {}, currentChapterSlug = null, currentLessonData = null) {
+    if (!Array.isArray(chapters) || !query || !query.trim()) {
+        return [];
+    }
+
+    const allMatches = [];
+
+    chapters.forEach((chapter, chapterIdx) => {
+        if (!chapter) return;
+        const cSlug = (chapter.chapterSlug || (chapter.id ? String(chapter.id).split('/').pop() : '')).trim();
+        const isCurrent = Boolean(
+            currentChapterSlug && (
+                cSlug === currentChapterSlug ||
+                chapter.id === currentLessonData?.id ||
+                chapter.id === currentChapterSlug ||
+                (chapter.id && chapter.id.endsWith(`/${currentChapterSlug}`))
+            )
+        );
+
+        // Jika ini bab aktif, utamakan textData dari currentLessonData jika tersedia (agar perubahannya live)
+        const textData = isCurrent && currentLessonData?.textData
+            ? currentLessonData.textData
+            : (chapter.textData || chapter.content_data?.textData || []);
+
+        if (!Array.isArray(textData) || textData.length === 0) return;
+
+        const chapterMatches = findMatchesInChapter(textData, query, options);
+
+        chapterMatches.forEach(m => {
+            allMatches.push({
+                ...m,
+                id: `${cSlug || chapterIdx}-${m.id}`,
+                chapterSlug: cSlug,
+                chapterTitle: chapter.title || `Bab ${chapterIdx + 1}`,
+                chapterIndex: chapter.order ?? chapter.chapterIndex ?? chapterIdx,
+                displayNumber: chapter.displayNumber || (chapterIdx + 1),
+                isCurrentChapter: isCurrent
+            });
+        });
+    });
+
+    return allMatches;
+}
+
+
