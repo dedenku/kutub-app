@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { 
     ScrollText, 
@@ -30,6 +30,7 @@ import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
+import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -194,6 +195,33 @@ const WordInspector = ({
     const [splitPart1, setSplitPart1] = useState('');
     const [splitPart2, setSplitPart2] = useState('');
     const [splitMode, setSplitMode] = useState(false);
+
+    // Palet Logat Tematik Terstruktur dari Data Terpadu & StudioRumuzEditor (wajib di top-level sebelum early return)
+    const [logatGroups, setLogatGroups] = useState(() => getEffectivePaletteGroups());
+
+    useEffect(() => {
+        const syncPalette = () => {
+            setLogatGroups(getEffectivePaletteGroups());
+        };
+        window.addEventListener('sorogan-palette-updated', syncPalette);
+        window.addEventListener('storage', syncPalette);
+        return () => {
+            window.removeEventListener('sorogan-palette-updated', syncPalette);
+            window.removeEventListener('storage', syncPalette);
+        };
+    }, []);
+
+    // Item simbol logat terpopuler yang aktif di palet untuk akses cepat di Tab Makna
+    const quickLogatItems = useMemo(() => {
+        const preferredSymbols = ['م', 'خ', 'ف', 'مف', 'حل', 'تم', 'ج', 'مض', 'ص', 'ع', 'مت', 'فع'];
+        const allItems = logatGroups.flatMap(g => (g.items || []).map(it => ({ ...it, color: g.color })));
+        const matched = [];
+        for (const sym of preferredSymbols) {
+            const found = allItems.find(it => it.symbol === sym);
+            if (found && !matched.some(m => m.symbol === sym)) matched.push(found);
+        }
+        return matched.length > 0 ? matched : allItems.slice(0, 10);
+    }, [logatGroups]);
 
     // Refs untuk input terjemah & pegon agar sisip cepat tepat di kursor
     const inputRefs = {
@@ -511,10 +539,8 @@ const WordInspector = ({
         }
     };
 
-    // Palet Logat Tematik Terstruktur dari Data Terpadu (src/data/rumus-logat-unified.json)
-    const logatGroups = unifiedLogatData?.paletteGroups || unifiedLogatData?.groups || [];
-
     const handleAddLogatShortcut = (symbolCode) => {
+        if (!symbolCode) return;
         let currentArr = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
         const incoming = parseLogatSymbols(symbolCode);
         
@@ -766,7 +792,12 @@ const WordInspector = ({
                         )}
                     >
                         <Scale className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Nahwu</span>
+                        <span>Nahwu &amp; Logat</span>
+                        {parsedLogatList.length > 0 && (
+                            <span className="px-1.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">
+                                {parsedLogatList.length}
+                            </span>
+                        )}
                     </button>
 
                     <button
@@ -1136,6 +1167,41 @@ const WordInspector = ({
                             onInsert={(token, targetField) => handleInsertTokenAtCursor(targetField, token)}
                         />
 
+                        {/* Palet Cepat Logat Inti di Tab Makna */}
+                        <div className="p-2.5 bg-muted/30 border border-border/70 rounded-2xl space-y-1.5">
+                            <div className="flex items-center justify-between">
+                                <label className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
+                                    <span>🏷️</span>
+                                    <span>Palet Cepat Logat:</span>
+                                    {currentLogat && (
+                                        <span className="font-mono text-[9px] text-emerald-600 dark:text-emerald-400 font-bold ml-1">
+                                            ({currentLogat})
+                                        </span>
+                                    )}
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setInspectorTab('nahwu')}
+                                    className="text-[10px] text-primary hover:underline font-semibold cursor-pointer"
+                                >
+                                    Buka Palet Lengkap →
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                                {quickLogatItems.map((item, idx) => (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => handleAddLogatShortcut(item.val || item.code || (item.position && item.symbol ? `${item.position}:${item.symbol}` : ''))}
+                                        className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold transition cursor-pointer hover:scale-105 active:scale-95 ${item.color || 'bg-muted border-border text-foreground'}`}
+                                        title={item.name ? `${item.name} (${item.maknaPegon ? 'Pegon: ' + item.maknaPegon : ''})` : item.label}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
                         {/* Catatan Kamus & Penjelasan Tambahan */}
                         <div>
                             <label className="text-[11px] font-bold text-muted-foreground block mb-1">
@@ -1188,19 +1254,23 @@ const WordInspector = ({
                             <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                                 Palet Cepat Simbol Logat:
                             </label>
-                            <div className="space-y-2">
+                            <div className="space-y-2.5">
                                 {logatGroups.map((grp, gIdx) => (
                                     <div key={gIdx} className="space-y-1">
-                                        <span className="text-[10px] font-bold text-muted-foreground block">
-                                            {grp.category}
-                                        </span>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
+                                                <span>{grp.icon || '📌'}</span>
+                                                <span>{grp.category}</span>
+                                            </span>
+                                            <span className="text-[9px] text-muted-foreground">{grp.items?.length || 0}</span>
+                                        </div>
                                         <div className="flex flex-wrap gap-1.5">
-                                            {grp.items.map((sc, sIdx) => (
+                                            {grp.items?.map((sc, sIdx) => (
                                                 <button
                                                     key={sIdx}
                                                     type="button"
-                                                    onClick={() => handleAddLogatShortcut(sc.val)}
-                                                    className={'px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer ' + grp.color}
+                                                    onClick={() => handleAddLogatShortcut(sc.val || sc.code || (sc.position && sc.symbol ? `${sc.position}:${sc.symbol}` : ''))}
+                                                    className={'px-2 py-1 rounded-xl border text-[10px] font-bold transition cursor-pointer ' + (grp.color || 'bg-muted border-border hover:bg-muted/80 text-foreground')}
                                                     title={sc.name ? `${sc.name} (${sc.maknaPegon ? 'Pegon: ' + sc.maknaPegon : ''})` : `Tambahkan ${sc.label}`}
                                                 >
                                                     {sc.label}

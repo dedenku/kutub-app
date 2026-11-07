@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
@@ -29,6 +29,7 @@ import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
+import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
 
 const FLAG_CONFIG = {
     review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
@@ -118,6 +119,33 @@ const ZenWordDock = ({
     const [activeFocusedField, setActiveFocusedField] = useState('terjemahan');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
     const [flagDropdownOpen, setFlagDropdownOpen] = useState(false);
+
+    // Palet Logat Tematik Terstruktur dari Data Terpadu & StudioRumuzEditor (wajib di top-level sebelum early return)
+    const [logatGroups, setLogatGroups] = useState(() => getEffectivePaletteGroups());
+
+    useEffect(() => {
+        const syncPalette = () => {
+            setLogatGroups(getEffectivePaletteGroups());
+        };
+        window.addEventListener('sorogan-palette-updated', syncPalette);
+        window.addEventListener('storage', syncPalette);
+        return () => {
+            window.removeEventListener('sorogan-palette-updated', syncPalette);
+            window.removeEventListener('storage', syncPalette);
+        };
+    }, []);
+
+    // Item simbol logat terpopuler yang aktif di palet untuk akses cepat di Tab Makna
+    const quickLogatItems = useMemo(() => {
+        const preferredSymbols = ['م', 'خ', 'ف', 'مف', 'حل', 'تم', 'ج', 'مض', 'ص', 'ع', 'مت', 'فع'];
+        const allItems = logatGroups.flatMap(g => (g.items || []).map(it => ({ ...it, color: g.color })));
+        const matched = [];
+        for (const sym of preferredSymbols) {
+            const found = allItems.find(it => it.symbol === sym);
+            if (found && !matched.some(m => m.symbol === sym)) matched.push(found);
+        }
+        return matched.length > 0 ? matched : allItems.slice(0, 12);
+    }, [logatGroups]);
 
     // Refs untuk input textarea terjemah & pegon agar sisip cepat tepat di posisi kursor
     const inputRefs = {
@@ -338,7 +366,6 @@ const ZenWordDock = ({
         : (word.simbol_logat || word.simbolLogat || '');
 
     const parsedLogatList = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
-    const logatGroups = unifiedLogatData?.paletteGroups || unifiedLogatData?.groups || [];
 
     // Helper sisip token atau kurung siku tepat setelah kursor teks aktif
     const handleInsertTokenAtCursor = (targetField, token) => {
@@ -779,6 +806,42 @@ const ZenWordDock = ({
                             activeField={activeFocusedField}
                             onInsert={(token, targetField) => handleInsertTokenAtCursor(targetField, token)}
                         />
+
+                        {/* Palet Cepat Logat Inti di Tab Makna */}
+                        <div className="p-3 bg-card border border-border rounded-2xl space-y-2">
+                            <div className="flex items-center justify-between">
+                                <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                    <span>🏷️</span>
+                                    <span>Palet Cepat Simbol Logat:</span>
+                                    {currentLogat && (
+                                        <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold ml-1">
+                                            ({currentLogat})
+                                        </span>
+                                    )}
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setZenTab('nahwu')}
+                                    className="text-xs text-primary hover:underline font-bold cursor-pointer"
+                                >
+                                    Buka Palet Lengkap 7 Kategori (Tab Nahwu & Rumuz Logat) →
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                {quickLogatItems.map((item, idx) => (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => handleAddLogatShortcut(item.val || item.code || (item.position && item.symbol ? `${item.position}:${item.symbol}` : ''))}
+                                        className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-1.5 shadow-2xs ${item.color || 'bg-card border-border hover:bg-emerald-500/10 text-foreground'}`}
+                                        title={item.name ? `${item.name} (${item.maknaPegon ? 'Pegon: ' + item.maknaPegon : ''})` : item.label}
+                                    >
+                                        <span className="font-bold font-arabic text-sm">{item.symbol}</span>
+                                        <span className="text-[10px] opacity-80">{item.name || item.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 )}
 

@@ -322,3 +322,155 @@ export async function deleteRumusLogatItem(id) {
 
     return true;
 }
+
+/**
+ * Mengambil grup palet cepat yang efektif dengan mematuhi preferensi isInPalette
+ * yang dikonfigurasi melalui StudioRumuzEditor (draft localStorage atau cache Supabase).
+ */
+export function getEffectivePaletteGroups() {
+    // Ambil rumuzList dari sumber terpercaya (draft localStorage → cache Supabase → JSON master)
+    let rumuzList = null;
+    try {
+        const savedDraft = typeof window !== 'undefined' ? localStorage.getItem('sorogan_studio_rumuz_draft_v2') : null;
+        if (savedDraft) {
+            const parsed = JSON.parse(savedDraft);
+            if (Array.isArray(parsed?.rumuzList) && parsed.rumuzList.length > 0) {
+                rumuzList = parsed.rumuzList;
+            }
+        }
+        if (!rumuzList && typeof window !== 'undefined') {
+            const cachedCloud = localStorage.getItem(CACHE_KEY);
+            if (cachedCloud) {
+                const parsed = JSON.parse(cachedCloud);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    rumuzList = parsed;
+                }
+            }
+        }
+    } catch (e) {
+        // fallback ke JSON master
+    }
+
+    if (!rumuzList) {
+        rumuzList = localUnifiedData?.rumuzList || [];
+    }
+
+    // Metadata warna & ikon per kategori — diambil dari paletteGroups JSON sebagai referensi visual
+    const categoryMeta = {};
+    (localUnifiedData?.paletteGroups || []).forEach(grp => {
+        // Petakan nama kategori paletteGroups ke nama kategori rumuzList
+        // Contoh: "Majrurat (Khafadh/Jar)" → cocok dengan rumuzList "Majrurat" atau "Majrurat & Tawabi'"
+        categoryMeta[grp.category] = { icon: grp.icon, color: grp.color };
+    });
+
+    // Peta urutan tampilan kategori
+    const CATEGORY_ORDER = [
+        "Marfu'at",
+        'Manshubat',
+        'Majrurat',
+        "Majrurat & Tawabi'",   // fallback jika admin belum memisah
+        "Tawabi'",
+        "Fi'il",
+        'Huruf, Amil & Syarat',
+        'Istilah Kitab & Singkatan',
+    ];
+
+    // Metadata warna & ikon per kata kunci kategori
+    const CAT_STYLE = {
+        "marfu":    { icon: '📘', color: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30' },
+        "manshub":  { icon: '📗', color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30' },
+        "majrur":   { icon: '📕', color: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30' },
+        "tawabi":   { icon: '📙', color: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30' },
+        "fi'il":    { icon: '⚡', color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/30' },
+        "huruf":    { icon: '🔗', color: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30' },
+        "istilah":  { icon: '🎯', color: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 hover:bg-teal-500/20 border-teal-500/30' },
+    };
+
+    const getCatStyle = (catName) => {
+        const lower = (catName || '').toLowerCase();
+        for (const [key, style] of Object.entries(CAT_STYLE)) {
+            if (lower.includes(key)) return style;
+        }
+        return { icon: '📋', color: 'text-slate-600 dark:text-slate-400 bg-slate-500/10 hover:bg-slate-500/20 border-slate-500/30' };
+    };
+
+    // Konversi posisi rumuzList ke format palet
+    const toPos = (pos) => {
+        if (!pos) return 'top-right';
+        if (pos === 'tahtaha' || pos === 'bottom' || pos === 'bottom-right') return 'bottom-right';
+        return 'top-right';
+    };
+
+    // Buat indeks kategori dari JSON master (by id, fallback by symbol+position)
+    // Dipakai untuk mengoreksi kategori lama di localStorage yang belum ter-update
+    const masterCatById = new Map();
+    const masterCatByVal = new Map();
+    (localUnifiedData?.rumuzList || []).forEach(masterItem => {
+        const cat = masterItem.kategori;
+        if (!cat) return;
+        if (masterItem.id) masterCatById.set(masterItem.id, cat);
+        const pos = toPos(masterItem.position || masterItem.makan_arab);
+        const sym = (masterItem.symbol || '').trim();
+        if (sym) masterCatByVal.set(`${pos}:${sym}`, cat);
+    });
+
+    // Bangun grup LANGSUNG dari rumuzList yang ditandai aktif di RumuzEditor.
+    // Urutan dan keunikan data sepenuhnya dipercayakan ke admin melalui StudioRumuzEditor.
+    const groupMap = new Map(); // kategori → items[]
+
+    rumuzList.forEach(item => {
+        const sym = (item.symbol || '').trim();
+        if (!sym) return;
+
+        // Cek status aktif: is_in_palette (snake_case dari DB/JSON) atau isInPalette (camelCase dari editor)
+        const isActive = item.isInPalette !== undefined
+            ? Boolean(item.isInPalette)
+            : (item.is_in_palette !== undefined ? Boolean(item.is_in_palette) : true);
+
+        if (!isActive) return; // skip simbol yang dinonaktifkan
+
+        const pos = toPos(item.position || item.makan_arab);
+
+        // Gunakan kategori dari item localStorage,
+        // tapi jika masih memakai nama gabungan lama ("Majrurat & Tawabi'"),
+        // coba ambil dari JSON master yang sudah diperbarui
+        let cat = (item.kategori || 'Lainnya').trim();
+        const masterCat = masterCatById.get(item.id) || masterCatByVal.get(`${pos}:${sym}`);
+        if (masterCat && cat !== masterCat) {
+            // JSON master punya kategori lebih spesifik — pakai itu
+            cat = masterCat;
+        }
+
+        const paletItem = {
+            label: `${sym} (${item.al_musyar_ilaih || item.alMusyarIlaih || sym})`,
+            symbol: sym,
+            position: pos,
+            val: `${pos}:${sym}`,
+            name: item.al_musyar_ilaih_latin || item.alMusyarIlaihLatin || item.kedudukanLatin || sym,
+            maknaPegon: item.makna_pegon_indo || item.maknaPegonIndo || '',
+        };
+
+        if (!groupMap.has(cat)) {
+            groupMap.set(cat, []);
+        }
+        groupMap.get(cat).push(paletItem);
+    });
+
+    if (groupMap.size === 0) return [];
+
+    // Susun grup sesuai urutan CATEGORY_ORDER, sisanya di belakang
+    const orderedKeys = [
+        ...CATEGORY_ORDER.filter(k => groupMap.has(k)),
+        ...[...groupMap.keys()].filter(k => !CATEGORY_ORDER.includes(k))
+    ];
+
+    return orderedKeys.map(cat => {
+        const style = getCatStyle(cat);
+        return {
+            category: cat,
+            icon: style.icon,
+            color: style.color,
+            items: groupMap.get(cat) || []
+        };
+    }).filter(grp => grp.items.length > 0);
+}

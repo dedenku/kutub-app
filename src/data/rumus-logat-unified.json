@@ -65,7 +65,440 @@
       }
     ]
   },
-  "paletteGroups": [],
+  "paletteGroups": [
+    {
+      "id": "marfuat",
+      "category": "Marfu'at (Rafa')",
+      "icon": "📘",
+      "color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
+      "items": [
+        {
+          "label": "م (مُبْتَدَأ)",
+          "symbol": "م",
+          "position": "top-right",
+          "val": "top-right:م",
+          "name": "Mubtada'",
+          "maknaPegon": "أَدَفُوْن / أَرِي"
+        },
+        {
+          "label": "خ (خَبَر)",
+          "symbol": "خ",
+          "position": "top-right",
+          "val": "top-right:خ",
+          "name": "Khabar",
+          "maknaPegon": "إِيْكُو / نِيَااِيتَا"
+        },
+        {
+          "label": "ف (فَاعِل)",
+          "symbol": "ف",
+          "position": "top-right",
+          "val": "top-right:ف",
+          "name": "Fa'il",
+          "maknaPegon": "سَافَا / سَاهَا"
+        },
+        {
+          "label": "نف (نَائِب الْفَاعِل)",
+          "symbol": "نف",
+          "position": "top-right",
+          "val": "top-right:نف",
+          "name": "Na'ibul Fa'il",
+          "maknaPegon": "أَفَانَا / نَاوْن"
+        },
+        {
+          "label": "فا (اِسْم كَانَ)",
+          "symbol": "فا",
+          "position": "top-right",
+          "val": "top-right:فا",
+          "name": "Isim Kaana",
+          "maknaPegon": "أَدَفُوْن / أَرِي"
+        },
+        {
+          "label": "خإ (خَبَر إِنَّ)",
+          "symbol": "خإ",
+          "position": "top-right",
+          "val": "top-right:خإ",
+          "name": "Khabar Inna",
+          "maknaPegon": "إِيْكُو / نِيَااِيتَا"
+        },
+        {
+          "label": "خم (خَبَر مُطْلَق)",
+          "symbol": "خم",
+          "position": "top-right",
+          "val": "top-right:خم",
+          "name": "Khabar Muthlaq",
+          "maknaPegon": "إِيْكُو"
+        }
+      ]
+    },
+    {
+      "id": "manshubat",
+      "category": "Manshubat (Nashab)",
+      "icon": "📗",
+      "color": "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30",
+      "items": [
+        {
+          "label": "مف (مَفْعُول بِهِ)",
+          "symbol": "مف",
+          "position": "bottom-right",
+          "val": "bottom-right:مف",
+          "name": "Maf'ul Bih",
+          "maknaPegon": "إِيْڠْكَا / كَانَا"
+        },
+        {
+          "label": "حا (حَال)",
+          "symbol": "حا",
+          "position": "bottom-right",
+          "val": "bottom-right:حا",
+          "name": "Hal",
+          "maknaPegon": "حَالَانْ / حَالَانَا"
+        },
+        {
+          "label": "تم (تَمْيِيز)",
+          "symbol": "تم",
+          "position": "top-right",
+          "val": "top-right:تم",
+          "name": "Tamyiz",
+          "maknaPegon": "أَفَانَا / أَبَانَا"
+        },
+        {
+          "label": "ظ (ظَرْف)",
+          "symbol": "ظ",
+          "position": "bottom-right",
+          "val": "bottom-right:ظ",
+          "name": "Zharf / Maf'ul Fih",
+          "maknaPegon": "إِنْدَالَمْ / دِيْنَا"
+        },
+        {
+          "label": "مط (مَفْعُول مُطْلَق)",
+          "symbol": "مط",
+          "position": "top-right",
+          "val": "top-right:مط",
+          "name": "Maf'ul Muthlaq",
+          "maknaPegon": "كَلَاوَانْ / كَلَاوَان"
+        },
+        {
+          "label": "مل (مَفْعُول لِأَجْلِهِ)",
+          "symbol": "مل",
+          "position": "bottom-right",
+          "val": "bottom-right:مل",
+          "name": "Maf'ul Li Ajlih",
+          "maknaPegon": "كَرَانَا / كَرَانَا"
+        },
+        {
+          "label": "مع (مَفْعُول مَعَهُ)",
+          "symbol": "مع",
+          "position": "bottom-right",
+          "val": "bottom-right:مع",
+          "name": "Maf'ul Ma'ah",
+          "maknaPegon": "سَرْتَا / سَرْتَا"
+        },
+        {
+          "label": "خا (خَبَر كَانَ)",
+          "symbol": "خا",
+          "position": "bottom-right",
+          "val": "bottom-right:خا",
+          "name": "Khabar Kaana",
+          "maknaPegon": "إِيْكُو / نِيَااِيتَا"
+        },
+        {
+          "label": "فإ (اِسْم إِنَّ)",
+          "symbol": "فإ",
+          "position": "bottom-right",
+          "val": "bottom-right:فإ",
+          "name": "Isim Inna",
+          "maknaPegon": "سَتَمَنَّهُوْ / سَتَمَانَّا"
+        },
+        {
+          "label": "است (مُسْتَثْنَى)",
+          "symbol": "است",
+          "position": "top-right",
+          "val": "top-right:است",
+          "name": "Mustatsna",
+          "maknaPegon": "أَنْجَابِيْ"
+        },
+        {
+          "label": "ندا (مُنَادَى)",
+          "symbol": "ندا",
+          "position": "top-right",
+          "val": "top-right:ندا",
+          "name": "Munada",
+          "maknaPegon": "هِيْ / يَا"
+        }
+      ]
+    },
+    {
+      "id": "majrurat",
+      "category": "Majrurat (Khafadh/Jar)",
+      "icon": "📕",
+      "color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
+      "items": [
+        {
+          "label": "ج (مَجْرُور بِالْحَرْف)",
+          "symbol": "ج",
+          "position": "bottom-right",
+          "val": "bottom-right:ج",
+          "name": "Majrur bil Harf",
+          "maknaPegon": "إِيْڠْ / كَانَا / دِي"
+        },
+        {
+          "label": "مض (مُضَاف إِلَيْهِ)",
+          "symbol": "مض",
+          "position": "bottom-right",
+          "val": "bottom-right:مض",
+          "name": "Mudhaf Ilaih",
+          "maknaPegon": "سِيْڠْ / نُو"
+        },
+        {
+          "label": "إ (مُضَاف إِلَيْهِ)",
+          "symbol": "إ",
+          "position": "bottom-right",
+          "val": "bottom-right:إ",
+          "name": "Mudhaf Ilaih (Singkat)",
+          "maknaPegon": "سِيْڠْ"
+        },
+        {
+          "label": "ل (لِلْمِلْكِ)",
+          "symbol": "ل",
+          "position": "bottom-right",
+          "val": "bottom-right:ل",
+          "name": "Lil Milki",
+          "maknaPegon": "كَاكُوْڠَانْ / كَاݢُوْڠَان"
+        }
+      ]
+    },
+    {
+      "id": "tawabi",
+      "category": "Tawabi' (Pengikut)",
+      "icon": "📙",
+      "color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
+      "items": [
+        {
+          "label": "ص (نَعْت/صِفَة)",
+          "symbol": "ص",
+          "position": "top-right",
+          "val": "top-right:ص",
+          "name": "Na'at / Sifat (ص)",
+          "maknaPegon": "كَانْ / أَنُو"
+        },
+        {
+          "label": "ن (نَعْت/صِفَة)",
+          "symbol": "ن",
+          "position": "top-right",
+          "val": "top-right:ن",
+          "name": "Na'at / Sifat (ن)",
+          "maknaPegon": "كَانْ / أَنُو"
+        },
+        {
+          "label": "ع (عَطْف)",
+          "symbol": "ع",
+          "position": "top-right",
+          "val": "top-right:ع",
+          "name": "'Athaf Nasaq",
+          "maknaPegon": "لَانْ / جَوْڠ"
+        },
+        {
+          "label": "با (عَطْف بَيَان)",
+          "symbol": "با",
+          "position": "top-right",
+          "val": "top-right:با",
+          "name": "'Athaf Bayan",
+          "maknaPegon": "تَيْفِسْ / تَاݢَاسْنَا"
+        },
+        {
+          "label": "كد (تَوْكِيد)",
+          "symbol": "كد",
+          "position": "top-right",
+          "val": "top-right:كد",
+          "name": "Taukid (كد)",
+          "maknaPegon": "سَكَبِيْهْنَا / سَاكَبِيْهْنَا"
+        },
+        {
+          "label": "تك (تَأْكِيد)",
+          "symbol": "تك",
+          "position": "top-right",
+          "val": "top-right:تك",
+          "name": "Taukid (تك)",
+          "maknaPegon": "سَكَبِيْهْنَا"
+        },
+        {
+          "label": "بد (بَدَل)",
+          "symbol": "بد",
+          "position": "top-right",
+          "val": "top-right:بد",
+          "name": "Badal",
+          "maknaPegon": "رُوْفَا / رُوْفَا"
+        }
+      ]
+    },
+    {
+      "id": "fiil_mudhari",
+      "category": "Fi'il Mudhari' & Jazm",
+      "icon": "⚡",
+      "color": "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/30",
+      "items": [
+        {
+          "label": "فع (مُضَارِع مَرْفُوع)",
+          "symbol": "فع",
+          "position": "top-right",
+          "val": "top-right:فع",
+          "name": "Fi'il Mudhari' Marfu'",
+          "maknaPegon": "فِعْلٌ مُضَارِعٌ"
+        },
+        {
+          "label": "فص (مُضَارِع مَنْصُوب)",
+          "symbol": "فص",
+          "position": "top-right",
+          "val": "top-right:فص",
+          "name": "Fi'il Mudhari' Manshub",
+          "maknaPegon": "فِعْلٌ مَنْصُوبٌ"
+        },
+        {
+          "label": "فز (مُضَارِع مَجْزُوم)",
+          "symbol": "فز",
+          "position": "top-right",
+          "val": "top-right:فز",
+          "name": "Fi'il Mudhari' Majzum",
+          "maknaPegon": "فِعْلٌ مَجْزُومٌ"
+        },
+        {
+          "label": "جز (فِعْل مَجْزُوم)",
+          "symbol": "جز",
+          "position": "top-right",
+          "val": "top-right:جز",
+          "name": "Fi'il Majzum (جز)",
+          "maknaPegon": "مَجْزُوْم"
+        }
+      ]
+    },
+    {
+      "id": "mutalliq_syarat",
+      "category": "Muta'alliq, Shilah & Syarat",
+      "icon": "🔗",
+      "color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
+      "items": [
+        {
+          "label": "مت (مُتَعَلِّق)",
+          "symbol": "مت",
+          "position": "bottom",
+          "val": "bottom:مت",
+          "name": "Muta'alliq",
+          "maknaPegon": "تُمَانْكِيْ / تُمَالِي"
+        },
+        {
+          "label": "ص (صِلَة الْمَوْصُول)",
+          "symbol": "ص",
+          "position": "top-right",
+          "val": "top-right:ص",
+          "name": "Shilah Maushul",
+          "maknaPegon": "صِلَة"
+        },
+        {
+          "label": "ش (شَرْط)",
+          "symbol": "ش",
+          "position": "top-right",
+          "val": "top-right:ش",
+          "name": "Syarat",
+          "maknaPegon": "لَمُوْنْ / لَامُوْن"
+        },
+        {
+          "label": "ج (جَوَاب الشَّرْط)",
+          "symbol": "ج",
+          "position": "top-right",
+          "val": "top-right:ج",
+          "name": "Jawab Syarat",
+          "maknaPegon": "مَڠْكَا / مَاکَا"
+        }
+      ]
+    },
+    {
+      "id": "marji_ruju",
+      "category": "Simbol Ruju' / Marji' (عَلَامَات الرُّجُوْع)",
+      "icon": "🎯",
+      "color": "text-teal-600 dark:text-teal-400 bg-teal-500/10 hover:bg-teal-500/20 border-teal-500/30",
+      "items": [
+        {
+          "label": "[φ] (رُجُوْع ١ - أَعْلَى)",
+          "symbol": "[φ]",
+          "position": "top",
+          "val": "top:[φ]",
+          "name": "Ruju' 1 (Phi Lingkar Atas)",
+          "maknaPegon": "عَلَامَة الرُّجُوْع"
+        },
+        {
+          "label": "[ψ] (رُجُوْع ٢ - أَعْلَى)",
+          "symbol": "[ψ]",
+          "position": "top",
+          "val": "top:[ψ]",
+          "name": "Ruju' 2 (Psi Lingkar Atas)",
+          "maknaPegon": "عَلَامَة الرُّجُوْع"
+        },
+        {
+          "label": "[λ] (رُجُوْع ٣ - أَعْلَى)",
+          "symbol": "[λ]",
+          "position": "top",
+          "val": "top:[λ]",
+          "name": "Ruju' 3 (Lambda Lingkar Atas)",
+          "maknaPegon": "عَلَامَة الرُّجُوْع"
+        },
+        {
+          "label": "[γ] (رُجُوْع ٤ - أَعْلَى)",
+          "symbol": "[γ]",
+          "position": "top",
+          "val": "top:[γ]",
+          "name": "Ruju' 4 (Gamma Lingkar Atas)",
+          "maknaPegon": "عَلَامَة الرُّجُوْع"
+        },
+        {
+          "label": "[θ] (رُجُوْع ٥ - أَعْلَى)",
+          "symbol": "[θ]",
+          "position": "top",
+          "val": "top:[θ]",
+          "name": "Ruju' 5 (Theta Lingkar Atas)",
+          "maknaPegon": "عَلَامَة الرُّجُوْع"
+        },
+        {
+          "label": "φ (رُجُوْع ١ - أَسْفَل)",
+          "symbol": "φ",
+          "position": "bottom-left",
+          "val": "bottom-left:φ",
+          "name": "Ruju' 1 (Phi Dhamir Bawah)",
+          "maknaPegon": "رُجُوْع"
+        },
+        {
+          "label": "ψ (رُجُوْع ٢ - أَسْفَل)",
+          "symbol": "ψ",
+          "position": "bottom-left",
+          "val": "bottom-left:ψ",
+          "name": "Ruju' 2 (Psi Dhamir Bawah)",
+          "maknaPegon": "رُجُوْع"
+        },
+        {
+          "label": "λ (رُجُوْع ٣ - أَسْفَل)",
+          "symbol": "λ",
+          "position": "bottom-left",
+          "val": "bottom-left:λ",
+          "name": "Ruju' 3 (Lambda Dhamir Bawah)",
+          "maknaPegon": "رُجُوْع"
+        },
+        {
+          "label": "γ (رُجُوْع ٤ - أَسْفَل)",
+          "symbol": "γ",
+          "position": "bottom-left",
+          "val": "bottom-left:γ",
+          "name": "Ruju' 4 (Gamma Dhamir Bawah)",
+          "maknaPegon": "رُجُوْع"
+        },
+        {
+          "label": "θ (رُجُوْع ٥ - أَسْفَل)",
+          "symbol": "θ",
+          "position": "bottom-left",
+          "val": "bottom-left:θ",
+          "name": "Ruju' 5 (Theta Dhamir Bawah)",
+          "maknaPegon": "رُجُوْع"
+        }
+      ]
+    }
+  ],
   "rumuzList": [
     {
       "id": "rumuz-1",
@@ -691,7 +1124,7 @@
       "al_musyar_ilaih": "نَعْتٌ",
       "al_musyar_ilaih_latin": "",
       "al_irab": "تَابِعٌ",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Tawabi'",
       "kategori_id": "lainnya",
       "kedudukan_id": "tabi_marfu_naat",
       "show_in_table": true,
@@ -736,7 +1169,7 @@
       "al_musyar_ilaih": "صِلَةُ الْمَوْصُولِ",
       "al_musyar_ilaih_latin": "",
       "al_irab": "لَا مَحَلَّ لَهَا",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Majrurat",
       "kategori_id": "lainnya",
       "kedudukan_id": null,
       "show_in_table": true,
@@ -783,7 +1216,7 @@
       "al_musyar_ilaih": "بَدَلٌ",
       "al_musyar_ilaih_latin": "",
       "al_irab": "تَابِعٌ",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Tawabi'",
       "kategori_id": "lainnya",
       "kedudukan_id": "tabi_marfu_badal",
       "show_in_table": true,
@@ -828,7 +1261,7 @@
       "al_musyar_ilaih": "عَطْفُ بَيَان",
       "al_musyar_ilaih_latin": "",
       "al_irab": "تَابِعٌ",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Tawabi'",
       "kategori_id": "lainnya",
       "kedudukan_id": null,
       "show_in_table": true,
@@ -1169,7 +1602,7 @@
       "al_musyar_ilaih": "لِلْمِلْكِ",
       "al_musyar_ilaih_latin": "",
       "al_irab": "-",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Majrurat",
       "kategori_id": "lainnya",
       "kedudukan_id": null,
       "show_in_table": true,
@@ -1211,7 +1644,7 @@
       "al_musyar_ilaih": "اِخْتِصَاصٌ",
       "al_musyar_ilaih_latin": "Ikhtishash",
       "al_irab": "-",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Majrurat",
       "kategori_id": "lainnya",
       "kedudukan_id": null,
       "show_in_table": true,
@@ -1352,7 +1785,7 @@
       "al_musyar_ilaih": "مُفَضَّلٌ عَلَيْهِ",
       "al_musyar_ilaih_latin": "Mufadhdhal 'Alaih",
       "al_irab": "مَجْرُورٌ",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Majrurat",
       "kategori_id": "lainnya",
       "kedudukan_id": null,
       "show_in_table": true,
@@ -2534,7 +2967,7 @@
       "al_musyar_ilaih": "تَوْكِيدٌ",
       "al_musyar_ilaih_latin": "Taukid",
       "al_irab": "تَابِعٌ",
-      "kategori": "Majrurat & Tawabi'",
+      "kategori": "Tawabi'",
       "kategori_id": "tawabi",
       "kedudukan_id": "tabi_marfu_taukid",
       "show_in_table": true,

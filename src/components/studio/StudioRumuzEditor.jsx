@@ -144,6 +144,9 @@ const StudioRumuzEditor = ({ onBack }) => {
             ...prev,
             rumuzList: mappedList
           }));
+          try {
+            window.dispatchEvent(new CustomEvent('sorogan-palette-updated'));
+          } catch (e) { }
         }
 
         const cloudMeta = await fetchRumusLogatMetadata();
@@ -181,6 +184,7 @@ const StudioRumuzEditor = ({ onBack }) => {
     setRumuzData(newData);
     try {
       localStorage.setItem('sorogan_studio_rumuz_draft_v2', JSON.stringify(newData));
+      window.dispatchEvent(new CustomEvent('sorogan-palette-updated'));
     } catch (e) {
       console.warn("Gagal menyimpan ke localStorage:", e);
     }
@@ -375,7 +379,8 @@ const StudioRumuzEditor = ({ onBack }) => {
     let updatedItem = null;
     const list = (rumuzData?.rumuzList || []).map(item => {
       if (item.id === id) {
-        updatedItem = { ...item, isInPalette: !item.isInPalette };
+        const nextState = !item.isInPalette;
+        updatedItem = { ...item, isInPalette: nextState, is_in_palette: nextState };
         return updatedItem;
       }
       return item;
@@ -414,7 +419,16 @@ const StudioRumuzEditor = ({ onBack }) => {
   // Simpan Item (Tambah atau Perbarui)
   const handleSaveItem = async (itemData) => {
     const list = [...(rumuzData?.rumuzList || [])];
-    const generatedWords = (!itemData.contohWords || itemData.contohWords.length === 0)
+
+    // Cek apakah simbol atau posisi berubah dari data asli
+    const originalItem = list.find(i => i.id === itemData.id);
+    const symbolChanged = originalItem && (
+      (originalItem.symbol || '') !== (itemData.symbol || '') ||
+      (originalItem.position || '') !== (itemData.position || '')
+    );
+
+    // Regenerasi contohWords jika: (1) belum ada, (2) simbol/posisi berubah
+    const generatedWords = (!itemData.contohWords || itemData.contohWords.length === 0 || symbolChanged)
       ? parseContohToWords(itemData.contoh, itemData.symbol, itemData.position)
       : itemData.contohWords;
 
@@ -527,6 +541,9 @@ const StudioRumuzEditor = ({ onBack }) => {
       ...unifiedLogatData,
       rumuzList: mergedList
     });
+    try {
+      window.dispatchEvent(new CustomEvent('sorogan-palette-updated'));
+    } catch (e) { }
     showToast('Data berhasil dikembalikan ke data master terbaru');
   };
 
@@ -566,6 +583,9 @@ const StudioRumuzEditor = ({ onBack }) => {
           paletteLabel: item.palette_label || item.paletteLabel
         }));
         setRumuzData(prev => ({ ...prev, rumuzList: mappedList }));
+        try {
+          window.dispatchEvent(new CustomEvent('sorogan-palette-updated'));
+        } catch (e) { }
         showToast(`Berhasil memuat ${mappedList.length} rumus logat dari Supabase!`);
       } else {
         showToast('Data cloud kosong, beralih ke data lokal');

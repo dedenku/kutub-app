@@ -437,7 +437,7 @@ const unifiedOutput = {
         description: "Pedoman lengkap penulisan dan pembacaan rumus logat makna gandul (simbol nahwu) tradisi pesantren Jawa Barat (Sunda & Indonesia)."
     },
     marjiGuide: origJson.marjiGuide || {},
-    paletteGroups: [],
+    paletteGroups: origJson.paletteGroups || [],
     rumuzList: finalCleanList,
     totalCount: finalCleanList.length,
     paletteCount: finalCleanList.filter(u => u.is_in_palette || u.isInPalette).length,
