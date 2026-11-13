@@ -1284,37 +1284,112 @@ const StudioEditor = ({
                     </div>
 
                     {activeTab === 'editor' && (
-                        <div className={inspectorLayout === 'bottom' ? "bg-card border border-border rounded-3xl p-4 sm:p-5 shadow-2xs max-h-[38vh] min-h-[180px] overflow-y-auto [scrollbar-width:thin]" : ""}>
-                            <FlowingTextEditor
-                                textData={lessonData.textData}
-                                selectedWordLoc={selectedWordLoc}
-                                onSelectWord={(pIndex, wIndex) => setSelectedWordLoc({ pIndex, wIndex })}
-                                onAddParagraph={handleAddParagraph}
-                                onDeleteParagraph={handleDeleteParagraph}
-                                onAddWord={handleAddWord}
-                                onDeleteWord={handleDeleteWord}
-                                searchMatches={isFindBarOpen ? (
-                                    findOptions.scope === 'book'
-                                        ? searchMatches.filter(m => m.isCurrentChapter || !m.chapterSlug || m.chapterSlug === lessonData?.chapterSlug)
-                                        : searchMatches
-                                ) : []}
-                                activeMatchLoc={isFindBarOpen && searchMatches[activeMatchIndex] && (
-                                    searchMatches[activeMatchIndex].isCurrentChapter ||
-                                    !searchMatches[activeMatchIndex].chapterSlug ||
-                                    searchMatches[activeMatchIndex].chapterSlug === lessonData?.chapterSlug
-                                ) ? {
-                                    pIndex: searchMatches[activeMatchIndex].pIndex,
-                                    wIndex: searchMatches[activeMatchIndex].wIndex
-                                } : null}
-                                editorDisplayLang={editorDisplayLang}
-                                onChangeDisplayLang={handleUpdateDisplayLang}
-                                editorShowLogat={editorShowLogat}
-                                onToggleShowLogat={handleToggleShowLogat}
-                                editorShowHarakat={editorShowHarakat}
-                                onToggleShowHarakat={handleToggleShowHarakat}
-                                editorTranslationWrap={editorTranslationWrap}
-                                onToggleTranslationWrap={handleToggleTranslationWrap}
-                            />
+                        <div className="space-y-4">
+                            <div className={inspectorLayout === 'bottom' ? "bg-card border border-border rounded-3xl p-4 sm:p-5 shadow-2xs max-h-[38vh] min-h-[180px] overflow-y-auto [scrollbar-width:thin]" : ""}>
+                                <FlowingTextEditor
+                                    textData={lessonData.textData}
+                                    selectedWordLoc={selectedWordLoc}
+                                    onSelectWord={(pIndex, wIndex) => setSelectedWordLoc({ pIndex, wIndex })}
+                                    onAddParagraph={handleAddParagraph}
+                                    onDeleteParagraph={handleDeleteParagraph}
+                                    onAddWord={handleAddWord}
+                                    onDeleteWord={handleDeleteWord}
+                                    searchMatches={isFindBarOpen ? (
+                                        findOptions.scope === 'book'
+                                            ? searchMatches.filter(m => m.isCurrentChapter || !m.chapterSlug || m.chapterSlug === lessonData?.chapterSlug)
+                                            : searchMatches
+                                    ) : []}
+                                    activeMatchLoc={isFindBarOpen && searchMatches[activeMatchIndex] && (
+                                        searchMatches[activeMatchIndex].isCurrentChapter ||
+                                        !searchMatches[activeMatchIndex].chapterSlug ||
+                                        searchMatches[activeMatchIndex].chapterSlug === lessonData?.chapterSlug
+                                    ) ? {
+                                        pIndex: searchMatches[activeMatchIndex].pIndex,
+                                        wIndex: searchMatches[activeMatchIndex].wIndex
+                                    } : null}
+                                    editorDisplayLang={editorDisplayLang}
+                                    onChangeDisplayLang={handleUpdateDisplayLang}
+                                    editorShowLogat={editorShowLogat}
+                                    onToggleShowLogat={handleToggleShowLogat}
+                                    editorShowHarakat={editorShowHarakat}
+                                    onToggleShowHarakat={handleToggleShowHarakat}
+                                    editorTranslationWrap={editorTranslationWrap}
+                                    onToggleTranslationWrap={handleToggleTranslationWrap}
+                                />
+                            </div>
+
+                            {/* PORTAL TRANSISI BAB DI AKHIR NASKAH (SEAMLESS CHAPTER CONTINUATION) */}
+                            <div className="bg-card border border-border rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <span className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-lg shrink-0">
+                                            📜
+                                        </span>
+                                        <div className="min-w-0">
+                                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                                                Akhir Pasal / Bab #{currentChapterIdx >= 0 ? currentChapterIdx + 1 : 1} dari {sortedBookChapters.length || 1}
+                                            </span>
+                                            <h4 className="text-sm font-bold text-foreground truncate">
+                                                {lessonData.title || `Bab #${currentChapterIdx + 1}`}
+                                            </h4>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 self-start sm:self-center bg-muted/60 px-3 py-1.5 rounded-xl border border-border text-xs shrink-0">
+                                        <span className="font-semibold text-foreground">{metrics.totalWords} kata</span>
+                                        <span className="text-muted-foreground">•</span>
+                                        <span className="font-bold text-emerald-600 dark:text-emerald-400">{metrics.percentCompleted}% selesai</span>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    {prevChapter ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleNavigateChapterRequest(prevChapter)}
+                                            className="p-3.5 rounded-2xl border border-border bg-background hover:bg-muted text-left transition flex items-center gap-3 cursor-pointer group shadow-2xs"
+                                        >
+                                            <div className="w-8 h-8 rounded-xl bg-muted group-hover:bg-card flex items-center justify-center text-muted-foreground group-hover:text-foreground shrink-0 transition">
+                                                <ChevronLeft className="w-4 h-4" />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <span className="text-[10px] font-bold text-muted-foreground block">Bab Sebelumnya</span>
+                                                <span className="text-xs font-bold text-foreground truncate block">
+                                                    {prevChapter.title || `Bab #${currentChapterIdx}`}
+                                                </span>
+                                            </div>
+                                        </button>
+                                    ) : (
+                                        <div className="p-3.5 rounded-2xl border border-dashed border-border/70 text-muted-foreground text-xs flex items-center justify-center">
+                                            <span>Awal Kitab (Bab Pertama)</span>
+                                        </div>
+                                    )}
+
+                                    {nextChapter ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleNavigateChapterRequest(nextChapter)}
+                                            className="p-3.5 rounded-2xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-left transition flex items-center justify-between gap-3 cursor-pointer group shadow-2xs hover:border-primary/50"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <span className="text-[10px] font-bold text-primary block">
+                                                    Lanjut ke Bab Berikutnya →
+                                                </span>
+                                                <span className="text-xs font-bold text-foreground truncate block">
+                                                    {nextChapter.title || `Bab #${currentChapterIdx + 2}`}
+                                                </span>
+                                            </div>
+                                            <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform shadow-2xs">
+                                                <ChevronRight className="w-4 h-4" />
+                                            </div>
+                                        </button>
+                                    ) : (
+                                        <div className="p-3.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-2">
+                                            <span>🎉 Ini adalah bab terakhir dari kitab!</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     )}
 
