@@ -256,7 +256,7 @@ const parsePegonTokens = (text) => {
   return groups;
 };
 
-const renderPegonFormattedText = (text, settings = {}) => {
+export const renderPegonFormattedText = (text, settings = {}) => {
   if (!text) return null;
   const hideBrackets = settings.pegonHideBrackets !== undefined ? settings.pegonHideBrackets : true;
   const isBracketBold = settings.pegonBracketBold !== undefined ? settings.pegonBracketBold : true;

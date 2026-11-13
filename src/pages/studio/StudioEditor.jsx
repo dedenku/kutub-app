@@ -163,6 +163,64 @@ const StudioEditor = ({
     const [previewSubTab, setPreviewSubTab] = useState('text'); // 'text' | 'translation' | 'quiz' | 'tasykil'
     const [previewSliderState, setPreviewSliderState] = useState({ isOpen: false, data: null });
 
+    // Preferensi Tampilan Editor Naskah WYSIWYG
+    const [editorDisplayLang, setEditorDisplayLang] = useState(() => {
+        try {
+            return localStorage.getItem('sorogan_studio_display_lang') || 'indonesia';
+        } catch (e) {
+            return 'indonesia';
+        }
+    });
+    const [editorShowLogat, setEditorShowLogat] = useState(() => {
+        try {
+            const saved = localStorage.getItem('sorogan_studio_show_logat');
+            return saved !== null ? saved === 'true' : true;
+        } catch (e) {
+            return true;
+        }
+    });
+    const [editorShowHarakat, setEditorShowHarakat] = useState(() => {
+        try {
+            const saved = localStorage.getItem('sorogan_studio_show_harakat');
+            return saved !== null ? saved === 'true' : true;
+        } catch (e) {
+            return true;
+        }
+    });
+    const [editorTranslationWrap, setEditorTranslationWrap] = useState(() => {
+        try {
+            return localStorage.getItem('sorogan_studio_trans_wrap') || 'wrap';
+        } catch (e) {
+            return 'wrap';
+        }
+    });
+
+    const handleUpdateDisplayLang = (lang) => {
+        setEditorDisplayLang(lang);
+        try { localStorage.setItem('sorogan_studio_display_lang', lang); } catch (e) {}
+    };
+    const handleToggleShowLogat = () => {
+        setEditorShowLogat(prev => {
+            const next = !prev;
+            try { localStorage.setItem('sorogan_studio_show_logat', String(next)); } catch (e) {}
+            return next;
+        });
+    };
+    const handleToggleShowHarakat = () => {
+        setEditorShowHarakat(prev => {
+            const next = !prev;
+            try { localStorage.setItem('sorogan_studio_show_harakat', String(next)); } catch (e) {}
+            return next;
+        });
+    };
+    const handleToggleTranslationWrap = () => {
+        setEditorTranslationWrap(prev => {
+            const next = prev === 'wrap' ? 'truncate' : 'wrap';
+            try { localStorage.setItem('sorogan_studio_trans_wrap', next); } catch (e) {}
+            return next;
+        });
+    };
+
     // Sync when initialData changes from outside (e.g. user navigates to a new lesson)
     const activeLessonIdRef = useRef(lessonId);
     const hasLoadedInitialRef = useRef(Boolean(initialData));
@@ -1249,6 +1307,14 @@ const StudioEditor = ({
                                     pIndex: searchMatches[activeMatchIndex].pIndex,
                                     wIndex: searchMatches[activeMatchIndex].wIndex
                                 } : null}
+                                editorDisplayLang={editorDisplayLang}
+                                onChangeDisplayLang={handleUpdateDisplayLang}
+                                editorShowLogat={editorShowLogat}
+                                onToggleShowLogat={handleToggleShowLogat}
+                                editorShowHarakat={editorShowHarakat}
+                                onToggleShowHarakat={handleToggleShowHarakat}
+                                editorTranslationWrap={editorTranslationWrap}
+                                onToggleTranslationWrap={handleToggleTranslationWrap}
                             />
                         </div>
                     )}

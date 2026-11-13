@@ -1,5 +1,198 @@
-import React from 'react';
-import { Plus, Trash2, CornerDownLeft, Sparkles, Tag, Columns2, ScrollText } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { 
+    Plus, 
+    Trash2, 
+    CornerDownLeft, 
+    Sparkles, 
+    Tag, 
+    Columns2, 
+    ScrollText,
+    Languages,
+    WrapText,
+    Eye,
+    EyeOff
+} from 'lucide-react';
+import { removeHarakat } from '../../utils/studioUtils';
+import { 
+    parseWordSimbolLogat, 
+    normalizeLogatPosition, 
+    renderPegonFormattedText,
+    attachPegonSymbols
+} from '../learning/Word';
+import { formatArabicNumerals } from '../../lib/utils';
+
+// Helper pembersih teks Arab dari embedded logat mikro {...} atau [...]
+const cleanArabicWordText = (text) => {
+    if (!text) return '';
+    return text.replace(/(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+}|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>|\^[^\^\s]+?\^|~[^~\s]+?~)/gi, '').trim();
+};
+
+// Helper ekstraksi embedded logat jika simbol_logat tidak terisi
+const extractEmbeddedLogatFromWord = (rawText) => {
+    if (!rawText) return [];
+    const matches = rawText.matchAll(/(\[([^\]:]+):([^\]]+)\]|\{([^}:]+):([^}]+)\})/g);
+    const result = [];
+    for (const m of matches) {
+        const sym = m[2] || m[4];
+        const pos = m[3] || m[5];
+        if (sym) {
+            result.push({ symbol: sym.trim(), position: pos ? pos.trim() : 'top-right' });
+        }
+    }
+    return result;
+};
+
+// Helper pemecah dan pemosisian baris Pegon persis Word.jsx (bermula dari sisi kanan kata Arab & baris baru di ATAS/DEPAN)
+const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrapMode = 'wrap' }) {
+    if (!text || !text.trim()) return null;
+
+    const angle = 35;
+    const angleRad = (angle * Math.PI) / 180;
+    const lineHeight = 16; // px
+
+    const lines = useMemo(() => {
+        const bondedPegonText = attachPegonSymbols(formatArabicNumerals(text, 'arabic'));
+        if (wrapMode !== 'wrap') {
+            return [{ text: bondedPegonText, top: 0, right: 0 }];
+        }
+
+        const maxWrapWidth = 72; // px batas lebar satu baris pegon
+        const displayableText = bondedPegonText
+            .replace(/\[|\]/g, '')
+            .replace(/\{([^}]+)\}/g, (_, inner) => inner.split(/[,،;؛|]/)[0] || '')
+            .replace(/<[^>]+>/g, '')
+            .replace(/\^([^\^\s]+?)\^/g, '$1')
+            .replace(/~([^~\s]+?)~/g, '$1');
+
+        let measureTextWidth = (str) => str.length * 6.8;
+        if (typeof document !== 'undefined') {
+            const canvas = EditorPegonRenderer._canvas || (EditorPegonRenderer._canvas = document.createElement('canvas'));
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.font = '12px "Noto Naskh Arabic", serif';
+                measureTextWidth = (str) => ctx.measureText(str).width;
+            }
+        }
+
+        const words = displayableText.split(' ');
+        const originalWords = bondedPegonText.split(' ');
+
+        let resultLines = [];
+        let currentLine = '';
+        let lineWordCount = 0;
+        let wordIndex = 0;
+        let originalLines = [];
+
+        words.forEach((w) => {
+            const testLine = currentLine ? currentLine + ' ' + w : w;
+            const testWidth = measureTextWidth(testLine);
+
+            if (testWidth > maxWrapWidth && currentLine !== '') {
+                resultLines.push(currentLine);
+                const chunk = originalWords.slice(wordIndex, wordIndex + lineWordCount);
+                originalLines.push(chunk.join(' '));
+                wordIndex += lineWordCount;
+
+                currentLine = w;
+                lineWordCount = 1;
+            } else {
+                currentLine = testLine;
+                lineWordCount++;
+            }
+        });
+
+        if (currentLine) {
+            resultLines.push(currentLine);
+            const chunk = originalWords.slice(wordIndex);
+            originalLines.push(chunk.join(' '));
+        }
+
+        // Posisi persis Word.jsx:
+        // Baris 0: top = 0, right = 0
+        // Baris 1: top = -lineHeight, right = lineHeight / Math.tan(angleRad)  (Di ATAS / DEPANNYA)
+        // Baris 2: top = -2*lineHeight, right = 2*lineHeight / Math.tan(angleRad)
+        return originalLines.map((lineText, idx) => ({
+            text: lineText,
+            top: -idx * lineHeight,
+            right: (idx * lineHeight) / Math.tan(angleRad)
+        }));
+    }, [text, wrapMode, angleRad, lineHeight]);
+
+    const hasMultiLines = lines.length > 1;
+    const verticalSpacerHeight = hasMultiLines ? 44 : 32;
+
+    return (
+        <div 
+            className="w-full relative overflow-visible select-none z-20 pointer-events-none mt-0.5"
+            style={{ height: `${verticalSpacerHeight}px` }}
+        >
+            {/* Kontainer Miring Persis Word.jsx: Bermula dari Sisi Kanan (right: -2px) dan Rapat ke Kata Arab (top: -2px) */}
+            <div
+                dir="rtl"
+                className="font-arabic pointer-events-none select-none text-right z-30"
+                style={{
+                    position: 'absolute',
+                    top: hasMultiLines ? '4px' : '0px',
+                    right: '-2px',
+                    transformOrigin: 'top right',
+                    transform: `rotate(-${angle}deg)`
+                }}
+            >
+                {lines.map((item, idx) => (
+                    <div
+                        key={idx}
+                        style={{
+                            position: 'absolute',
+                            top: `${item.top}px`,
+                            right: `${item.right}px`,
+                            fontSize: '12px',
+                            lineHeight: 1.35,
+                            whiteSpace: 'nowrap',
+                            textAlign: 'right'
+                        }}
+                        className="text-foreground/90 font-arabic select-none leading-none"
+                    >
+                        {renderPegonFormattedText(item.text, {
+                            pegonHideBrackets: true,
+                            pegonBracketBold: true,
+                            pegonBracketUseSymbolColor: true
+                        })}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+});
+
+// Helper posisi CSS untuk simbol logat mikro relatif terhadap teks Arab
+const getLogatPositionStyle = (position) => {
+    const norm = normalizeLogatPosition(position);
+    switch (norm) {
+        case 'top': return { top: '-0.9em', left: '50%', transform: 'translateX(-50%)' };
+        case 'bottom': return { bottom: '-0.65em', left: '50%', transform: 'translateX(-50%)' };
+        case 'top-left': return { top: '-0.9em', left: '-0.35em' };
+        case 'top-right': return { top: '-0.9em', right: '-0.35em' };
+        case 'bottom-left': return { bottom: '-0.65em', left: '-0.2em' };
+        case 'bottom-right': return { bottom: '-0.65em', right: '-0.2em' };
+        case 'sup': return { top: '-0.9em', right: '-0.35em' };
+        case 'sub': return { bottom: '-0.65em', right: '-0.2em' };
+        default: return { top: '-0.9em', right: '-0.35em' };
+    }
+};
+
+// Helper ambil teks terjemahan berdasarkan bahasa yang dipilih
+const getWordTranslation = (word, lang) => {
+    if (!word) return '';
+    const tr = typeof word.terjemahan === 'object' ? word.terjemahan?.indonesia : word.terjemahan;
+    switch (lang) {
+        case 'pegon_id': return word.pegon_id || word.pegon || '';
+        case 'pegon_su': return word.pegon_su || '';
+        case 'pegon_jv': return word.pegon_jv || '';
+        case 'none': return '';
+        case 'indonesia':
+        default: return tr || '';
+    }
+};
 
 const FlowingTextEditor = ({
     textData = [],
@@ -11,7 +204,15 @@ const FlowingTextEditor = ({
     onAddWord,
     onDeleteWord,
     searchMatches = [],
-    activeMatchLoc = null
+    activeMatchLoc = null,
+    editorDisplayLang = 'indonesia',
+    onChangeDisplayLang,
+    editorShowLogat = true,
+    onToggleShowLogat,
+    editorShowHarakat = true,
+    onToggleShowHarakat,
+    editorTranslationWrap = 'wrap',
+    onToggleTranslationWrap
 }) => {
     // Standardize paragraphs from textData or legacy flowingText
     const paragraphs = Array.isArray(textData) && textData.length > 0
@@ -42,7 +243,88 @@ const FlowingTextEditor = ({
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
+            {/* WYSIWYG Editor Control Bar */}
+            <div className="bg-card/95 backdrop-blur-xs border border-border rounded-2xl p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30">
+                {/* Switcher Bahasa Terjemahan */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold text-muted-foreground mr-1 flex items-center gap-1 shrink-0">
+                        <Languages className="w-3.5 h-3.5 text-primary" />
+                        <span>Terjemahan:</span>
+                    </span>
+                    {[
+                        { id: 'indonesia', label: 'ID Latin' },
+                        { id: 'pegon_id', label: 'Pegon ID' },
+                        { id: 'pegon_su', label: 'Pegon SU' },
+                        { id: 'pegon_jv', label: 'Pegon JV' },
+                        { id: 'none', label: 'Sembunyi' }
+                    ].map(item => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onChangeDisplayLang?.(item.id)}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                                editorDisplayLang === item.id
+                                    ? 'bg-primary text-primary-foreground shadow-2xs'
+                                    : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Kontrol Visual Teks: Logat, Harakat, Wrap */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    {/* Toggle Simbol Logat */}
+                    <button
+                        type="button"
+                        onClick={onToggleShowLogat}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+                            editorShowLogat
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
+                        }`}
+                        title="Tampilkan / Sembunyikan Simbol Logat Nahwu di kartu kata"
+                    >
+                        <Tag className="w-3.5 h-3.5" />
+                        <span>Logat: {editorShowLogat ? 'ON' : 'OFF'}</span>
+                    </button>
+
+                    {/* Toggle Harakat */}
+                    <button
+                        type="button"
+                        onClick={onToggleShowHarakat}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+                            editorShowHarakat
+                                ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+                                : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
+                        }`}
+                        title="Beralih antara Teks Berharakat dan Teks Gundul"
+                    >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{editorShowHarakat ? 'Harakat' : 'Gundul'}</span>
+                    </button>
+
+                    {/* Toggle Wrap Terjemahan */}
+                    {editorDisplayLang !== 'none' && (
+                        <button
+                            type="button"
+                            onClick={onToggleTranslationWrap}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+                                editorTranslationWrap === 'wrap'
+                                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                    : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
+                            }`}
+                            title={editorTranslationWrap === 'wrap' ? "Mode Wrap: Teks terjemahan tampil utuh tanpa terpotong" : "Mode Kompak: Teks terjemahan satu baris"}
+                        >
+                            <WrapText className="w-3.5 h-3.5" />
+                            <span>{editorTranslationWrap === 'wrap' ? 'Wrap Utuh' : 'Kompak'}</span>
+                        </button>
+                    )}
+                </div>
+            </div>
+
             {paragraphs.map((paragraph, pIndex) => {
                 if (!Array.isArray(paragraph)) return null;
                 const totalWordsInP = paragraph.length;
@@ -108,7 +390,9 @@ const FlowingTextEditor = ({
                         {/* Daftar Kata Flowing - Format RTL Alami */}
                         <div
                             dir="rtl"
-                            className="flex flex-wrap gap-2.5 items-center text-right"
+                            className={`flex flex-wrap items-start text-right ${
+                                editorDisplayLang.startsWith('pegon_') ? 'gap-x-3.5 gap-y-6' : 'gap-2.5 items-center'
+                            }`}
                         >
                             {paragraph.map((word, wIndex) => {
                                 if (!word) return null;
@@ -140,16 +424,36 @@ const FlowingTextEditor = ({
                                 const isWordInsideSyair = inSyairZone || Boolean(word.isSyair);
                                 if (isSyairEnd) inSyairZone = false;
 
-                                const tr = typeof word.terjemahan === 'object' ? word.terjemahan?.indonesia : word.terjemahan;
-                                const isFilled = Boolean((tr && tr.trim()) || (word.pegon && word.pegon.trim()) || (word.pegon_id && word.pegon_id.trim()) || (word.pegon_jv && word.pegon_jv.trim()) || (word.pegon_su && word.pegon_su.trim()));
-                                const displayTrans = tr || word.pegon_id || word.pegon || '';
+                                // Logika Teks Arab Sesuai Pengaturan Harakat
+                                const rawDisplayText = editorShowHarakat
+                                    ? (berharakat || gundul || word.arab || word.arabic || '...')
+                                    : (gundul || removeHarakat(berharakat || '') || word.arab || word.arabic || '...');
+
+                                // Bersihkan embedded logat {ف:tr} atau [ف:tr] dari teks Arab
+                                const displayText = cleanArabicWordText(rawDisplayText);
+                                const embeddedLogat = extractEmbeddedLogatFromWord(rawDisplayText);
+
+                                // Logika Terjemahan Sesuai Bahasa Aktif
+                                const activeTrans = getWordTranslation(word, editorDisplayLang);
+                                const isTransFilled = Boolean(activeTrans && activeTrans.trim());
+                                const isPegonLang = editorDisplayLang.startsWith('pegon_');
+
+                                // Parse Simbol Logat Mikro (parser cerdas + fallback embedded)
+                                const parsedLogatList = editorShowLogat
+                                    ? (word.simbol_logat || word.simbolLogat 
+                                        ? parseWordSimbolLogat(word.simbol_logat || word.simbolLogat) 
+                                        : embeddedLogat)
+                                    : [];
 
                                 const isMatchedInSearch = searchMatches.some(m => m.pIndex === pIndex && m.wIndex === wIndex);
                                 const isActiveMatchInSearch = activeMatchLoc?.pIndex === pIndex && activeMatchLoc?.wIndex === wIndex;
 
                                 return (
                                     <React.Fragment key={wIndex}>
-                                        <div className="relative group">
+                                        <div 
+                                            className="relative group"
+                                            style={{ zIndex: Math.max(1, 500 - wIndex) }}
+                                        >
                                             {/* 1. BADGE [SYAIR] - AWAL SYAIR */}
                                             {isSyairStart ? (
                                                 <button
@@ -285,7 +589,9 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`relative p-2.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] cursor-pointer ${
+                                                    className={`relative ${
+                                                        isPegonLang && isTransFilled ? 'px-2.5 pt-2 pb-3 min-h-[76px]' : 'p-2.5 min-h-[72px]'
+                                                    } rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] overflow-visible cursor-pointer ${
                                                         isActiveMatchInSearch
                                                             ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500 font-bold'
                                                             : isMatchedInSearch
@@ -336,30 +642,94 @@ const FlowingTextEditor = ({
                                                         </span>
                                                     )}
 
-                                                    {/* Teks Arab Berharakat */}
-                                                    <span className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
-                                                        isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''
-                                                    }`}>
-                                                        {word.berharakat || word.gundul || word.arab || word.arabic || '...'}
-                                                    </span>
+                                                    {/* Wadah Teks Arab & Simbol Logat Mikro */}
+                                                    <div className="relative inline-flex flex-col items-center justify-center my-0.5 px-1.5 overflow-visible w-full">
+                                                        {/* Teks Arab Bersih & Simbol Logat */}
+                                                        <div className="relative inline-flex items-center justify-center">
+                                                            {/* Simbol Logat Mikro */}
+                                                            {editorShowLogat && parsedLogatList.map((logat, lIdx) => {
+                                                                const rawSymbol = String(logat.symbol || '').trim();
+                                                                if (!rawSymbol) return null;
+                                                                const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
+                                                                const cleanSymbol = isBracketed ? rawSymbol.slice(1, -1) : rawSymbol;
+                                                                const isCompact = cleanSymbol.length <= 2;
 
-                                                    {/* Sub-label Terjemahan / Tag */}
-                                                    <div className="mt-1 flex items-center justify-center gap-1">
-                                                        {isTitle ? (
-                                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                                                                🏷️ Judul
+                                                                return (
+                                                                    <span
+                                                                        key={lIdx}
+                                                                        className={`absolute whitespace-nowrap z-10 pointer-events-none select-none font-arabic text-primary ${
+                                                                            isBracketed
+                                                                                ? 'inline-flex items-center justify-center rounded-full border border-primary/50 text-[11px] font-bold bg-background/80'
+                                                                                : 'text-xs font-bold leading-none'
+                                                                        }`}
+                                                                        style={{
+                                                                            lineHeight: 1,
+                                                                            ...getLogatPositionStyle(logat.position),
+                                                                            ...(isBracketed && isCompact ? { minWidth: '1.35em', height: '1.35em', padding: '0 2px' } : {})
+                                                                        }}
+                                                                        dir="rtl"
+                                                                        title={`Simbol Logat: ${cleanSymbol} (${logat.position})`}
+                                                                    >
+                                                                        {cleanSymbol}
+                                                                    </span>
+                                                                );
+                                                            })}
+
+                                                            {/* Teks Arab (Berharakat / Gundul) */}
+                                                            <span dir="rtl" className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
+                                                                isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''
+                                                            }`}>
+                                                                {displayText}
                                                             </span>
-                                                        ) : (
-                                                            <div className="flex items-center gap-1 max-w-[90px] overflow-hidden text-ellipsis whitespace-nowrap">
-                                                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                                                    isFilled ? 'bg-emerald-500' : 'bg-muted-foreground/30'
-                                                                }`} />
-                                                                <span className="text-[10px] text-muted-foreground font-sans truncate">
-                                                                    {displayTrans || (isWordInsideSyair ? '(syair)' : '(kosong)')}
-                                                                </span>
-                                                            </div>
+                                                        </div>
+
+                                                        {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab Bermula dari Sisi Kanan */}
+                                                        {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
+                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} />
                                                         )}
                                                     </div>
+
+                                                    {/* Sub-label Terjemahan Indonesia Latin / Tag (WYSIWYG Sejati) */}
+                                                    {editorDisplayLang !== 'none' && (!isPegonLang || !isTransFilled || isTitle) && (
+                                                        <div className="mt-1 w-full flex items-center justify-center">
+                                                            {isTitle ? (
+                                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                                                                    🏷️ Judul
+                                                                </span>
+                                                            ) : !isTransFilled ? (
+                                                                /* Jika Terjemah Kosong: Biarkan Kosong (Tanpa tulisan (kosong)) */
+                                                                <div className="h-3 flex items-center justify-center opacity-25">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" />
+                                                                </div>
+                                                            ) : editorTranslationWrap === 'wrap' ? (
+                                                                /* Mode Latin Wrap: Teks Terjemahan Utuh Tidak Terpotong (LTR Sesuai Word.jsx) */
+                                                                <div dir="ltr" className="flex items-start justify-center gap-1 w-full max-w-[140px] px-0.5">
+                                                                    <span className="w-1.5 h-1.5 rounded-full shrink-0 mt-1 bg-emerald-500" />
+                                                                    <span className="text-center font-sans text-[11px] text-muted-foreground leading-snug break-words">
+                                                                        {renderPegonFormattedText(activeTrans, {
+                                                                            arabicNumeralPreference: 'latin',
+                                                                            pegonHideBrackets: true,
+                                                                            pegonBracketBold: true,
+                                                                            pegonBracketUseSymbolColor: true
+                                                                        })}
+                                                                    </span>
+                                                                </div>
+                                                            ) : (
+                                                                /* Mode Latin Kompak: Satu Baris (LTR Sesuai Word.jsx) */
+                                                                <div dir="ltr" className="flex items-center justify-center gap-1 max-w-[100px] overflow-hidden text-ellipsis whitespace-nowrap px-0.5">
+                                                                    <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500" />
+                                                                    <span className="font-sans text-[10px] text-muted-foreground truncate">
+                                                                        {renderPegonFormattedText(activeTrans, {
+                                                                            arabicNumeralPreference: 'latin',
+                                                                            pegonHideBrackets: true,
+                                                                            pegonBracketBold: true,
+                                                                            pegonBracketUseSymbolColor: true
+                                                                        })}
+                                                                    </span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </button>
                                             )}
 
