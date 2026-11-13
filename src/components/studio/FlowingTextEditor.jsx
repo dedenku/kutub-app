@@ -390,7 +390,7 @@ const FlowingTextEditor = ({
                         {/* Daftar Kata Flowing - Format RTL Alami */}
                         <div
                             dir="rtl"
-                            className={`flex flex-wrap items-start text-right ${
+                            className={`isolate flex flex-wrap items-start text-right ${
                                 editorDisplayLang.startsWith('pegon_') ? 'gap-x-3.5 gap-y-6' : 'gap-2.5 items-center'
                             }`}
                         >

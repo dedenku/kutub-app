@@ -197,26 +197,26 @@ const StudioEditor = ({
 
     const handleUpdateDisplayLang = (lang) => {
         setEditorDisplayLang(lang);
-        try { localStorage.setItem('sorogan_studio_display_lang', lang); } catch (e) {}
+        try { localStorage.setItem('sorogan_studio_display_lang', lang); } catch (e) { }
     };
     const handleToggleShowLogat = () => {
         setEditorShowLogat(prev => {
             const next = !prev;
-            try { localStorage.setItem('sorogan_studio_show_logat', String(next)); } catch (e) {}
+            try { localStorage.setItem('sorogan_studio_show_logat', String(next)); } catch (e) { }
             return next;
         });
     };
     const handleToggleShowHarakat = () => {
         setEditorShowHarakat(prev => {
             const next = !prev;
-            try { localStorage.setItem('sorogan_studio_show_harakat', String(next)); } catch (e) {}
+            try { localStorage.setItem('sorogan_studio_show_harakat', String(next)); } catch (e) { }
             return next;
         });
     };
     const handleToggleTranslationWrap = () => {
         setEditorTranslationWrap(prev => {
             const next = prev === 'wrap' ? 'truncate' : 'wrap';
-            try { localStorage.setItem('sorogan_studio_trans_wrap', next); } catch (e) {}
+            try { localStorage.setItem('sorogan_studio_trans_wrap', next); } catch (e) { }
             return next;
         });
     };
@@ -889,11 +889,11 @@ const StudioEditor = ({
             }
             if (e.altKey && e.key === 'ArrowRight') {
                 e.preventDefault();
-                handleNavigateWord(1);
+                handleNavigateWord(-1);
             }
             if (e.altKey && e.key === 'ArrowLeft') {
                 e.preventDefault();
-                handleNavigateWord(-1);
+                handleNavigateWord(1);
             }
         };
 
@@ -1214,11 +1214,10 @@ const StudioEditor = ({
                                 return next;
                             });
                         }}
-                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${
-                            isFindBarOpen
+                        className={`p-2.5 rounded-2xl border transition flex items-center gap-1.5 text-xs font-bold cursor-pointer ${isFindBarOpen
                                 ? 'bg-primary text-primary-foreground border-primary shadow-xs ring-2 ring-primary/20'
                                 : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-                        }`}
+                            }`}
                         title="Cari & Ganti Teks (Ctrl + F / Ctrl + H)"
                     >
                         <Search className="w-4 h-4" />
@@ -1683,7 +1682,7 @@ const StudioEditor = ({
                 {activeTab === 'editor' && (
                     <div className={`${inspectorLayout === 'bottom'
                         ? 'col-span-12 w-full'
-                        : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-4') + ' sticky top-[84px] z-20 h-[calc(100vh-104px)] max-h-[calc(100vh-104px)]'
+                        : (isSplitView ? 'lg:col-span-4' : 'lg:col-span-4') + ' sticky top-[84px] z-30 isolate h-[calc(100vh-104px)] max-h-[calc(100vh-104px)]'
                         } animate-in fade-in duration-200`}>
                         {inspectorLayout === 'bottom' ? (
                             <ZenWordDock

@@ -1,20 +1,20 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-    ScrollText, 
-    Sparkles, 
-    Zap, 
-    ChevronLeft, 
-    ChevronRight, 
-    RotateCcw, 
-    Trash2, 
-    ChevronDown, 
-    ChevronUp, 
-    Heading1, 
-    Languages, 
-    Scale, 
-    Plus, 
-    X, 
+import {
+    ScrollText,
+    Sparkles,
+    Zap,
+    ChevronLeft,
+    ChevronRight,
+    RotateCcw,
+    Trash2,
+    ChevronDown,
+    ChevronUp,
+    Heading1,
+    Languages,
+    Scale,
+    Plus,
+    X,
     CheckSquare,
     Flag,
     StickyNote,
@@ -22,7 +22,10 @@ import {
     GitMerge,
     SplitSquareHorizontal,
     Layers2,
-    BookOpen
+    BookOpen,
+    Type,
+    Copy,
+    Eraser
 } from 'lucide-react';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
@@ -45,7 +48,7 @@ const parseLogatSymbols = (simbolLogatProp) => {
     }
     const raw = String(simbolLogatProp).trim();
     if (!raw) return [];
-    
+
     return raw.split(',').map(item => {
         const str = item.trim();
         const colon = str.indexOf(':');
@@ -105,7 +108,7 @@ const generateHarakatOptions = (baseWord, type = 'isim') => {
     if (!baseWord) return [];
     const cleanBase = stripEndHarakat(baseWord.trim());
     let variations = [];
-    
+
     if (type === 'isim') {
         // Rafa (Dhammah), Nashab (Fathah), Jar (Kasrah)
         variations = [
@@ -143,10 +146,10 @@ const generateHarakatOptions = (baseWord, type = 'isim') => {
 
 // Konstanta konfigurasi flag
 const FLAG_CONFIG = {
-    review:   { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400',   bg: 'bg-amber-500/10 border-amber-500/30',   dot: 'bg-amber-500',   icon: '🟡' },
-    done:     { label: 'Selesai',      color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30', dot: 'bg-emerald-500', icon: '🟢' },
-    question: { label: 'Ada Tanya',   color: 'text-blue-600 dark:text-blue-400',     bg: 'bg-blue-500/10 border-blue-500/30',     dot: 'bg-blue-500',    icon: '🔵' },
-    error:    { label: 'Ada Error',   color: 'text-red-600 dark:text-red-400',       bg: 'bg-red-500/10 border-red-500/30',       dot: 'bg-red-500',     icon: '🔴' },
+    review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
+    done: { label: 'Selesai', color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30', dot: 'bg-emerald-500', icon: '🟢' },
+    question: { label: 'Ada Tanya', color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-500/10 border-blue-500/30', dot: 'bg-blue-500', icon: '🔵' },
+    error: { label: 'Ada Error', color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10 border-red-500/30', dot: 'bg-red-500', icon: '🔴' },
 };
 
 const WordInspector = ({
@@ -176,11 +179,12 @@ const WordInspector = ({
     currentChapterIndex,
     totalChapters
 }) => {
-    // Tab Mode Kerja: 'makna' | 'nahwu' | 'tasykil' | 'format' | 'struktur' | 'catatan'
+    // Tab Mode Kerja: 'lafaz' | 'makna' | 'nahwu' | 'tasykil' | 'format' | 'struktur' | 'catatan'
     const [inspectorTab, setInspectorTab] = useState('makna');
     const [pegonTab, setPegonTab] = useState('id'); // 'id' | 'su' | 'jv'
     const [activeFocusedField, setActiveFocusedField] = useState('terjemahan');
     const [isSyairAccordionOpen, setIsSyairAccordionOpen] = useState(false);
+    const [pegonExpanded, setPegonExpanded] = useState(false); // false = tab tunggal, true = tampil semua
     const [customOptionInput, setCustomOptionInput] = useState('');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
     // State flag & catatan
@@ -277,7 +281,7 @@ const WordInspector = ({
     const isPlainShatr = Boolean((word.isShatrDivider || gundul === '||' || berharakat === '||') && !isDecoratedShatr);
     const isBait = Boolean(word.isBaitDivider || gundul === '||||' || berharakat === '||||');
     const isNewLine = Boolean(word.isNewLine);
-    
+
     // Status Judul
     const isTitle = Boolean(word.isTitle);
     const isDecoratedTitle = Boolean(word.isTitle && word.isDecoratedTitle);
@@ -285,13 +289,13 @@ const WordInspector = ({
 
     // Status Pembatas Sesi Tasykil
     const isTasykilBreak = Boolean(
-        word.isTasykilBreak || 
+        word.isTasykilBreak ||
         (typeof gundul === 'string' && gundul.startsWith('[TASYKIL_BREAK')) ||
         (typeof berharakat === 'string' && berharakat.startsWith('[TASYKIL_BREAK'))
     );
     const tasykilBreakTitle = word.tasykilBreakTitle || (
-        typeof gundul === 'string' && gundul.includes(':') 
-            ? gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim() 
+        typeof gundul === 'string' && gundul.includes(':')
+            ? gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim()
             : ''
     );
 
@@ -398,10 +402,10 @@ const WordInspector = ({
     }
 
     // Nilai Makna Gandul yang sedang aktif ditampilkan
-    const currentPegonText = pegonTab === 'su' 
-        ? (word.pegon_su || '') 
-        : pegonTab === 'jv' 
-            ? (word.pegon_jv || '') 
+    const currentPegonText = pegonTab === 'su'
+        ? (word.pegon_su || '')
+        : pegonTab === 'jv'
+            ? (word.pegon_jv || '')
             : (word.pegon_id || word.pegon || '');
 
     const currentLogat = Array.isArray(word.simbol_logat)
@@ -470,14 +474,14 @@ const WordInspector = ({
                 terjemahan: ''
             });
         } else if (type === 'titlePlain') {
-            onUpdateWord({ 
-                ...baseReset, 
+            onUpdateWord({
+                ...baseReset,
                 isTitle: true,
                 isDecoratedTitle: false
             });
         } else if (type === 'titleDecorated') {
-            onUpdateWord({ 
-                ...baseReset, 
+            onUpdateWord({
+                ...baseReset,
                 isTitle: true,
                 isDecoratedTitle: true
             });
@@ -499,7 +503,7 @@ const WordInspector = ({
         if (!symbolCode) return;
         let currentArr = parseLogatSymbols(word.simbol_logat || word.simbolLogat);
         const incoming = parseLogatSymbols(symbolCode);
-        
+
         incoming.forEach(inc => {
             const existsIndex = currentArr.findIndex(x => x.position === inc.position);
             if (existsIndex !== -1) {
@@ -518,8 +522,8 @@ const WordInspector = ({
         const field = ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(targetField)
             ? targetField
             : pegonTab === 'su' ? 'pegon_su'
-            : pegonTab === 'jv' ? 'pegon_jv'
-            : (activeFocusedField && ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(activeFocusedField) ? activeFocusedField : 'pegon_id');
+                : pegonTab === 'jv' ? 'pegon_jv'
+                    : (activeFocusedField && ['terjemahan', 'pegon_id', 'pegon_su', 'pegon_jv'].includes(activeFocusedField) ? activeFocusedField : 'pegon_id');
 
         const inputEl = inputRefs[field]?.current;
         const currentVal = (field === 'terjemahan'
@@ -590,7 +594,7 @@ const WordInspector = ({
         e?.preventDefault();
         const trimmed = customOptionInput.trim();
         if (!trimmed) return;
-        
+
         const newItems = trimmed
             .split(/[,،;\u060C]/)
             .map(s => s.trim())
@@ -624,21 +628,21 @@ const WordInspector = ({
     return (
         <div className="h-full flex flex-col bg-card border border-border rounded-3xl overflow-hidden shadow-xs relative">
             {/* 1. HEADER INSPECTOR (PINNED / TETAP DI ATAS) */}
-            <div className="p-3.5 md:p-4 border-b border-border bg-card/95 backdrop-blur-xs shrink-0 flex items-center justify-between z-10">
+            <div className="p-3.5 md:p-4 border-b border-border bg-card/95 backdrop-blur-sm shrink-0 flex items-center justify-between z-20 relative">
                 <div className="flex items-center gap-2 min-w-0">
                     <span className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                        {wordIndexInChapter + 1}
+                        {pIndex + 1}.{wordIndexInChapter + 1}
                     </span>
                     <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-foreground">Inspector Kata</h4>
-                        <span className="text-[10px] text-muted-foreground">Paragraf #{pIndex + 1} • Kata #{wIndex + 1}</span>
+                        {/* <h4 className="text-xs font-bold text-foreground">Inspector Kata</h4> */}
+                        {/* <span className="text-[10px] text-muted-foreground">Paragraf #{pIndex + 1} • Kata #{wIndex + 1}</span> */}
                     </div>
 
                     {/* Chip Teks Arab Kata Aktif */}
                     {rawArab && (
-                        <span 
-                            className="font-arabic text-sm font-bold text-foreground bg-muted/70 px-2 py-0.5 rounded-lg border border-border/60 max-w-[130px] truncate shrink-0 shadow-2xs" 
-                            dir="rtl" 
+                        <span
+                            className="font-arabic text-sm font-bold text-foreground bg-muted/70 px-2 py-0.5 rounded-lg border border-border/60 max-w-[130px] truncate shrink-0 shadow-2xs"
+                            dir="rtl"
                             title={rawArab}
                         >
                             {rawArab}
@@ -650,9 +654,8 @@ const WordInspector = ({
                         <button
                             type="button"
                             onClick={() => setFlagDropdownOpen(o => !o)}
-                            className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                                flagCfg ? `${flagCfg.bg} ${flagCfg.color}` : 'border-border text-muted-foreground hover:bg-muted'
-                            }`}
+                            className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${flagCfg ? `${flagCfg.bg} ${flagCfg.color}` : 'border-border text-muted-foreground hover:bg-muted'
+                                }`}
                             title="Tandai kata ini"
                         >
                             {flagCfg ? <span>{flagCfg.icon}</span> : <Flag className="w-3 h-3" />}
@@ -667,9 +670,8 @@ const WordInspector = ({
                                 {Object.entries(FLAG_CONFIG).map(([key, cfg]) => (
                                     <button key={key} type="button"
                                         onClick={() => { onUpdateWord('_flag', key); setFlagDropdownOpen(false); }}
-                                        className={`w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-left flex items-center gap-2 cursor-pointer transition hover:bg-muted ${
-                                            currentFlag === key ? cfg.bg + ' ' + cfg.color : 'text-foreground'
-                                        }`}>
+                                        className={`w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-left flex items-center gap-2 cursor-pointer transition hover:bg-muted ${currentFlag === key ? cfg.bg + ' ' + cfg.color : 'text-foreground'
+                                            }`}>
                                         <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
                                         {cfg.icon} {cfg.label}
                                     </button>
@@ -711,7 +713,7 @@ const WordInspector = ({
             </div>
 
             {/* 2. TAB SWITCHER (PINNED / TETAP DI ATAS DENGAN KONTROL GESER) */}
-            <div className="relative border-b border-border bg-muted/20 shrink-0 flex items-center">
+            <div className="relative border-b border-border bg-muted/20 shrink-0 flex items-center z-10">
                 <button
                     type="button"
                     onClick={() => scrollTabs(-90)}
@@ -731,6 +733,22 @@ const WordInspector = ({
                     }}
                     className="p-1.5 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scroll-smooth flex-1"
                 >
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            setInspectorTab('lafaz');
+                            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                        }}
+                        className={'shrink-0 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ' + (
+                            inspectorTab === 'lafaz'
+                                ? 'bg-card text-foreground shadow-2xs border border-border/80'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                        )}
+                    >
+                        <Type className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                        <span>Lafaz</span>
+                    </button>
+
                     <button
                         type="button"
                         onClick={(e) => {
@@ -852,11 +870,19 @@ const WordInspector = ({
 
             {/* 3. BODY SCROLLABLE DENGAN SCROLLBAR SENDIRI */}
             <div className="p-4 md:p-5 overflow-y-auto overscroll-contain space-y-4 flex-1 [scrollbar-width:thin]">
-                {/* EDIT TEKS ARAB DASAR & AKSI KATA */}
-                <div className="bg-muted/30 p-3 rounded-2xl border border-border space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                        <div>
-                            <label className="text-[10px] font-bold text-muted-foreground block mb-1">
+
+                {/* TAB LAFAZ: TEKS ARAB, HARAKAT & AKSI KATA */}
+                {inspectorTab === 'lafaz' && (
+                    <div className="space-y-3.5 animate-in fade-in">
+                        {/* Banner Info */}
+                        <div className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center gap-2 text-xs text-cyan-900 dark:text-cyan-200">
+                            <Type className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                            <span><strong>Teks Arab & Lafaz</strong> — Edit teks berharakat, teks gundul, dan kelola struktur kata.</span>
+                        </div>
+
+                        {/* Input Teks Berharakat */}
+                        <div className="space-y-1.5">
+                            <label className="text-[11px] font-bold text-muted-foreground block">
                                 Teks Berharakat
                             </label>
                             <input
@@ -865,57 +891,125 @@ const WordInspector = ({
                                 value={word.berharakat || word.arab || word.arabic || ''}
                                 onChange={(e) => onUpdateWord('berharakat', e.target.value)}
                                 placeholder="الْكَلِمَةُ"
-                                className="w-full px-3 py-1.5 bg-background border border-border rounded-xl text-base font-arabic font-bold text-foreground text-center focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                className="w-full px-3.5 py-2.5 bg-background border border-border rounded-2xl text-xl font-arabic font-bold text-foreground text-center focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
                             />
                         </div>
-                        <div>
-                            <label className="text-[10px] font-bold text-muted-foreground block mb-1">
-                                Teks Gundul
-                            </label>
+
+                        {/* Virtual Harakat Keyboard */}
+                        <div className="p-2.5 bg-muted/40 border border-border/70 rounded-2xl space-y-1.5">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sisip Harakat Cepat:</span>
+                            <div className="flex flex-wrap gap-1">
+                                {[
+                                    { label: 'فَ Fathah', char: '\u064E' },
+                                    { label: 'فِ Kasrah', char: '\u0650' },
+                                    { label: 'فُ Dhammah', char: '\u064F' },
+                                    { label: 'فْ Sukun', char: '\u0652' },
+                                    { label: 'فّ Tasydid', char: '\u0651' },
+                                    { label: 'فً Fathatain', char: '\u064B' },
+                                    { label: 'فٍ Kasratain', char: '\u064D' },
+                                    { label: 'فٌ Dhammatain', char: '\u064C' },
+                                    { label: 'ٰ D.Alif', char: '\u0670' },
+                                    { label: 'ٱ Washlah', char: '\u0671' },
+                                    { label: 'ـ Tatwil', char: '\u0640' },
+                                ].map(({ label, char }) => (
+                                    <button
+                                        key={char}
+                                        type="button"
+                                        title={label}
+                                        onClick={() => {
+                                            const current = word.berharakat || word.arab || word.arabic || '';
+                                            onUpdateWord('berharakat', current + char);
+                                        }}
+                                        className="px-2 py-1 rounded-lg bg-background border border-border hover:bg-cyan-500/10 hover:border-cyan-500/40 text-sm font-arabic text-foreground transition cursor-pointer"
+                                    >
+                                        {'ف' + char}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Input Teks Gundul + Tombol Auto-Gundul */}
+                        <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                                <label className="text-[11px] font-bold text-muted-foreground">
+                                    Teks Gundul (Tanpa Harakat)
+                                </label>
+                                <button
+                                    type="button"
+                                    title="Otomatis: hapus semua harakat dari teks berharakat lalu salin ke sini"
+                                    onClick={() => {
+                                        const src = word.berharakat || word.arab || word.arabic || '';
+                                        // Hapus harakat unicode (tanda baca Arab U+0610-U+065F & U+0670-U+06FF range tanda)
+                                        const stripped = src.replace(/[\u0610-\u061A\u064B-\u065F\u0670]/g, '');
+                                        onUpdateWord('gundul', stripped);
+                                    }}
+                                    className="flex items-center gap-1 text-[10px] font-bold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                                >
+                                    <Eraser className="w-3 h-3" />
+                                    <span>Otomatis Gundul</span>
+                                </button>
+                            </div>
                             <input
                                 type="text"
                                 dir="rtl"
                                 value={word.gundul || ''}
                                 onChange={(e) => onUpdateWord('gundul', e.target.value)}
                                 placeholder="الكلمة"
-                                className="w-full px-3 py-1.5 bg-background border border-border rounded-xl text-base font-arabic text-muted-foreground text-center focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                className="w-full px-3.5 py-2.5 bg-background border border-border rounded-2xl text-xl font-arabic text-muted-foreground text-center focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
                             />
                         </div>
-                    </div>
 
-                    {/* Toolbar Aksi Kata: Tambah Kanan/Kiri & Hapus */}
-                    <div className="flex items-center justify-between pt-1 border-t border-border/40 text-xs">
-                        <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                onClick={() => onAddWord(pIndex, wIndex, 'before')}
-                                className="px-2.5 py-1 bg-background hover:bg-muted border border-border rounded-xl text-[11px] font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 cursor-pointer"
-                                title="Tambah Kata di Depan (Kanan Arab)"
-                            >
-                                <Plus className="w-3 h-3 text-primary" />
-                                <span>+ Kanan</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onAddWord(pIndex, wIndex, 'after')}
-                                className="px-2.5 py-1 bg-background hover:bg-muted border border-border rounded-xl text-[11px] font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 cursor-pointer"
-                                title="Tambah Kata di Belakang (Kiri Arab)"
-                            >
-                                <Plus className="w-3 h-3 text-primary" />
-                                <span>+ Kiri</span>
-                            </button>
+                        {/* Toolbar Aksi Kata */}
+                        <div className="p-3 bg-muted/30 border border-border rounded-2xl space-y-2">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Aksi Kata</span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={() => onAddWord(pIndex, wIndex, 'before')}
+                                    className="px-3 py-1.5 bg-background hover:bg-muted border border-border rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1.5 cursor-pointer"
+                                    title="Tambah Kata di Depan (Kanan Arab)"
+                                >
+                                    <Plus className="w-3.5 h-3.5 text-primary" />
+                                    <span>+ Sisip Kanan</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => onAddWord(pIndex, wIndex, 'after')}
+                                    className="px-3 py-1.5 bg-background hover:bg-muted border border-border rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1.5 cursor-pointer"
+                                    title="Tambah Kata di Belakang (Kiri Arab)"
+                                >
+                                    <Plus className="w-3.5 h-3.5 text-primary" />
+                                    <span>+ Sisip Kiri</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (window.confirm(`Hapus kata "${rawArab}" dari naskah?`)) {
+                                            onDeleteWord(pIndex, wIndex);
+                                        }
+                                    }}
+                                    className="ml-auto px-3 py-1.5 rounded-xl border border-destructive/30 hover:bg-destructive/10 text-destructive text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Hapus Kata</span>
+                                </button>
+                            </div>
                         </div>
 
+                        {/* Copy ke Clipboard */}
                         <button
                             type="button"
-                            onClick={() => onDeleteWord(pIndex, wIndex)}
-                            className="p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition cursor-pointer"
-                            title="Hapus kata ini"
+                            onClick={() => {
+                                const text = word.berharakat || word.arab || word.arabic || '';
+                                if (text) navigator.clipboard?.writeText(text);
+                            }}
+                            className="w-full py-2 rounded-2xl border border-border bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground hover:text-foreground transition flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                            <Trash2 className="w-4 h-4" />
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Salin Teks Arab ke Clipboard</span>
                         </button>
                     </div>
-                </div>
+                )}
 
                 {/* TAB 1: MAKNA (TERJEMAHAN, GANDUL/PEGON, KAMUS) */}
                 {inspectorTab === 'makna' && (
@@ -953,98 +1047,115 @@ const WordInspector = ({
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
                                 <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
-                                    <span>Makna Gandul (Pegon Pesantren)</span>
+                                    <span>Makna Gandul (Pegon)</span>
                                 </label>
-                                
-                                <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-lg text-[10px]">
+
+                                <div className="flex items-center gap-1">
+                                    {/* Toggle tampilan: satu field vs semua field */}
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setPegonTab('id');
-                                            setActiveFocusedField('pegon_id');
-                                        }}
-                                        className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
-                                            pegonTab === 'id' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
+                                        onClick={() => setPegonExpanded(v => !v)}
+                                        title={pegonExpanded ? 'Tampilkan satu bahasa saja' : 'Tampilkan semua bahasa sekaligus'}
+                                        className={'px-2 py-0.5 rounded-lg border text-[10px] font-bold transition cursor-pointer flex items-center gap-1 ' + (
+                                            pegonExpanded
+                                                ? 'bg-primary/10 border-primary/30 text-primary'
+                                                : 'bg-muted/60 border-transparent text-muted-foreground hover:text-foreground'
                                         )}
                                     >
-                                        Indo
+                                        {pegonExpanded ? '↕ Ringkas' : '≡ Semua'}
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPegonTab('su');
-                                            setActiveFocusedField('pegon_su');
-                                        }}
-                                        className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
-                                            pegonTab === 'su' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
-                                        )}
-                                    >
-                                        Sunda
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPegonTab('jv');
-                                            setActiveFocusedField('pegon_jv');
-                                        }}
-                                        className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
-                                            pegonTab === 'jv' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
-                                        )}
-                                    >
-                                        Jawa
-                                    </button>
+
+                                    {/* Tab pilih bahasa — hanya tampil saat mode satu field */}
+                                    {!pegonExpanded && (
+                                        <div className="flex items-center gap-0.5 bg-muted/60 p-0.5 rounded-lg text-[10px]">
+                                            {[
+                                                { key: 'id', label: 'Indo' },
+                                                { key: 'su', label: 'Sunda' },
+                                                { key: 'jv', label: 'Jawa' },
+                                            ].map(({ key, label }) => (
+                                                <button
+                                                    key={key}
+                                                    type="button"
+                                                    onClick={() => { setPegonTab(key); setActiveFocusedField('pegon_' + key); }}
+                                                    className={'px-2 py-0.5 rounded-md font-bold transition cursor-pointer ' + (
+                                                        pegonTab === key ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
+                                                    )}
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
-                            {pegonTab === 'id' && (
-                                <input
-                                    ref={inputRefs.pegon_id}
-                                    type="text"
-                                    dir="rtl"
-                                    value={word.pegon_id || word.pegon || ''}
-                                    onFocus={() => {
-                                        setPegonTab('id');
-                                        setActiveFocusedField('pegon_id');
-                                    }}
-                                    onChange={(e) => {
-                                        onUpdateWord('pegon_id', e.target.value);
-                                        onUpdateWord('pegon', e.target.value);
-                                    }}
-                                    placeholder="Makna gandul Bahasa Indonesia (contoh: utawi sekabehane puji)..."
-                                    className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
-                                />
+                            {/* MODE SATU FIELD (tab aktif saja) */}
+                            {!pegonExpanded && (
+                                <>
+                                    {pegonTab === 'id' && (
+                                        <input
+                                            ref={inputRefs.pegon_id}
+                                            type="text"
+                                            dir="rtl"
+                                            value={word.pegon_id || word.pegon || ''}
+                                            onFocus={() => { setPegonTab('id'); setActiveFocusedField('pegon_id'); }}
+                                            onChange={(e) => { onUpdateWord('pegon_id', e.target.value); onUpdateWord('pegon', e.target.value); }}
+                                            placeholder="Makna gandul Indonesia (utawi sekabehane puji)..."
+                                            className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
+                                        />
+                                    )}
+                                    {pegonTab === 'su' && (
+                                        <input
+                                            ref={inputRefs.pegon_su}
+                                            type="text"
+                                            dir="rtl"
+                                            value={word.pegon_su || ''}
+                                            onFocus={() => { setPegonTab('su'); setActiveFocusedField('pegon_su'); }}
+                                            onChange={(e) => onUpdateWord('pegon_su', e.target.value)}
+                                            placeholder="Makna gandul Sunda (ari sadayana puji)..."
+                                            className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
+                                        />
+                                    )}
+                                    {pegonTab === 'jv' && (
+                                        <input
+                                            ref={inputRefs.pegon_jv}
+                                            type="text"
+                                            dir="rtl"
+                                            value={word.pegon_jv || ''}
+                                            onFocus={() => { setPegonTab('jv'); setActiveFocusedField('pegon_jv'); }}
+                                            onChange={(e) => onUpdateWord('pegon_jv', e.target.value)}
+                                            placeholder="Makna gandul Jawa (utawi sakabehane puji)..."
+                                            className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
+                                        />
+                                    )}
+                                </>
                             )}
 
-                            {pegonTab === 'su' && (
-                                <input
-                                    ref={inputRefs.pegon_su}
-                                    type="text"
-                                    dir="rtl"
-                                    value={word.pegon_su || ''}
-                                    onFocus={() => {
-                                        setPegonTab('su');
-                                        setActiveFocusedField('pegon_su');
-                                    }}
-                                    onChange={(e) => onUpdateWord('pegon_su', e.target.value)}
-                                    placeholder="Makna gandul Bahasa Sunda (contoh: ari sadayana puji)..."
-                                    className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
-                                />
-                            )}
-
-                            {pegonTab === 'jv' && (
-                                <input
-                                    ref={inputRefs.pegon_jv}
-                                    type="text"
-                                    dir="rtl"
-                                    value={word.pegon_jv || ''}
-                                    onFocus={() => {
-                                        setPegonTab('jv');
-                                        setActiveFocusedField('pegon_jv');
-                                    }}
-                                    onChange={(e) => onUpdateWord('pegon_jv', e.target.value)}
-                                    placeholder="Makna gandul Bahasa Jawa (contoh: utawi sekabehane puji)..."
-                                    className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
-                                />
+                            {/* MODE SEMUA FIELD (tampil bersamaan untuk perbandingan) */}
+                            {pegonExpanded && (
+                                <div className="space-y-2">
+                                    {[
+                                        { key: 'id', label: 'Indo', value: word.pegon_id || word.pegon || '', placeholder: 'Makna gandul Indonesia (utawi sekabehane puji)...', onChange: (v) => { onUpdateWord('pegon_id', v); onUpdateWord('pegon', v); }, ref: inputRefs.pegon_id, color: 'focus:ring-primary/20' },
+                                        { key: 'su', label: 'Sunda', value: word.pegon_su || '', placeholder: 'Makna gandul Sunda (ari sadayana puji)...', onChange: (v) => onUpdateWord('pegon_su', v), ref: inputRefs.pegon_su, color: 'focus:ring-emerald-500/20' },
+                                        { key: 'jv', label: 'Jawa', value: word.pegon_jv || '', placeholder: 'Makna gandul Jawa (utawi sakabehane puji)...', onChange: (v) => onUpdateWord('pegon_jv', v), ref: inputRefs.pegon_jv, color: 'focus:ring-amber-500/20' },
+                                    ].map(({ key, label, value, placeholder, onChange, ref, color }) => (
+                                        <div key={key} className="relative">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[9px] font-bold text-muted-foreground/60 select-none pointer-events-none z-10">
+                                                {label}
+                                            </span>
+                                            <input
+                                                ref={ref}
+                                                type="text"
+                                                dir="rtl"
+                                                value={value}
+                                                onFocus={() => { setPegonTab(key); setActiveFocusedField('pegon_' + key); }}
+                                                onChange={(e) => onChange(e.target.value)}
+                                                placeholder={placeholder}
+                                                className={`w-full pl-10 pr-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 ${color} font-arabic text-right`}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
                             )}
                         </div>
 
@@ -1236,8 +1347,8 @@ const WordInspector = ({
                                     <span>Latihan Mode Tasykil</span>
                                 </h5>
                                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                                    {isTasykilActive 
-                                        ? 'Kata ini aktif diuji pada Mode Tasykil santri' 
+                                    {isTasykilActive
+                                        ? 'Kata ini aktif diuji pada Mode Tasykil santri'
                                         : 'Nonaktif (kata tidak muncul sebagai soal kuis)'}
                                 </p>
                             </div>
@@ -1536,8 +1647,8 @@ const WordInspector = ({
                                             type="button"
                                             onClick={() => applyToken('startSyair')}
                                             className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
-                                                isSyairStart 
-                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                isSyairStart
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20'
                                                     : 'bg-card hover:bg-muted border-border text-foreground'
                                             )}
                                         >
@@ -1554,7 +1665,7 @@ const WordInspector = ({
                                             onClick={() => applyToken('middleShatr')}
                                             className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
                                                 isDecoratedShatr
-                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20'
                                                     : 'bg-card hover:bg-muted border-border text-foreground'
                                             )}
                                         >
@@ -1571,7 +1682,7 @@ const WordInspector = ({
                                             onClick={() => applyToken('middleShatrPlain')}
                                             className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
                                                 isPlainShatr
-                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20'
                                                     : 'bg-card hover:bg-muted border-border text-foreground'
                                             )}
                                         >
@@ -1588,7 +1699,7 @@ const WordInspector = ({
                                             onClick={() => applyToken('endBait')}
                                             className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between ' + (
                                                 isBait
-                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20'
                                                     : 'bg-card hover:bg-muted border-border text-foreground'
                                             )}
                                         >
@@ -1605,7 +1716,7 @@ const WordInspector = ({
                                             onClick={() => applyToken('endSyair')}
                                             className={'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex flex-col justify-between col-span-2 ' + (
                                                 isSyairEnd
-                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20' 
+                                                    ? 'bg-primary/20 border-primary text-primary ring-2 ring-primary/20'
                                                     : 'bg-card hover:bg-muted border-border text-foreground'
                                             )}
                                         >
