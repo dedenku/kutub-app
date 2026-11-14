@@ -1284,8 +1284,8 @@ const StudioEditor = ({
                     </div>
 
                     {activeTab === 'editor' && (
-                        <div className="space-y-4">
-                            <div className={inspectorLayout === 'bottom' ? "bg-card border border-border rounded-3xl p-4 sm:p-5 shadow-2xs max-h-[38vh] min-h-[180px] overflow-y-auto [scrollbar-width:thin]" : ""}>
+                        <div className={`space-y-4 ${inspectorLayout === 'bottom' ? 'pb-28' : ''}`}>
+                            <div className={inspectorLayout === 'bottom' ? "bg-card border border-border rounded-3xl p-4 sm:p-5 shadow-2xs" : ""}>
                                 <FlowingTextEditor
                                     textData={lessonData.textData}
                                     selectedWordLoc={selectedWordLoc}
@@ -1788,6 +1788,7 @@ const StudioEditor = ({
                                 word={selectedWord}
                                 selectedWordLoc={selectedWordLoc}
                                 onUpdateWord={handleUpdateWord}
+                                onToggleLayoutMode={handleToggleInspectorLayout}
                                 onNavigatePrev={() => handleNavigateWord(-1)}
                                 onNavigateNext={() => handleNavigateWord(1)}
                                 onJumpNextEmpty={handleJumpNextEmpty}

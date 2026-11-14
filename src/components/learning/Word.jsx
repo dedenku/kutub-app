@@ -33,7 +33,7 @@ export const KNOWN_LOGAT_POSITIONS = new Set([
   'sup', 'superscript', 'sub', 'subscript', 'atas', 'bawah'
 ]);
 
-const getNgaLogatPositionStyle = (position, settings = {}) => {
+export const getNgaLogatPositionStyle = (position, settings = {}) => {
   const cfg = appConfig.defaultTextSettings || {};
 
   // Jarak Vertikal (Atas & Bawah)
@@ -589,7 +589,7 @@ const parseArabicTokensWithSymbols = (rawText) => {
   return tokens;
 };
 
-const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
+export const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}, customLogatOptions = null) => {
   if (!rawText) return null;
   const numeralPreference = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
   const hasEmbedded = /(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/.test(rawText);
@@ -598,6 +598,8 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
   }
 
   const tokens = parseArabicTokensWithSymbols(rawText);
+  const logatClass = customLogatOptions?.className || 'text-primary';
+  const logatStyle = customLogatOptions?.style || {};
 
   return (
     <span dir="rtl" style={{ direction: 'rtl', unicodeBidi: 'isolate' }}>
@@ -611,20 +613,38 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
             <span key={idx} className="relative inline-block align-baseline">
               {formatArabicNumerals(token.text, numeralPreference)}
               {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-                const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
+                const rawSymbol = String(logat.symbol || '').trim();
+                const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
+                const cleanSymbol = isBracketed ? rawSymbol.slice(1, -1) : rawSymbol;
+                const displaySymbol = formatArabicNumerals(cleanSymbol, numeralPreference);
+                const isCompact = cleanSymbol.length <= 2;
 
                 return (
                   <span
                     key={sIdx}
-                    className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
+                    className={`absolute whitespace-nowrap leading-none z-10 pointer-events-none select-none font-arabic font-bold ${logatClass} ${
+                      isBracketed
+                        ? 'inline-flex items-center justify-center rounded-full border text-center bg-transparent'
+                        : ''
+                    }`}
                     style={{
-                      fontSize: `var(--ngalogat-font-size)`,
+                      fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
                       lineHeight: '1',
                       boxSizing: 'border-box',
+                      borderColor: isBracketed ? (customLogatOptions?.borderColor || 'hsl(var(--primary) / 0.5)') : undefined,
+                      borderWidth: isBracketed ? '1px' : undefined,
+                      borderStyle: isBracketed ? 'solid' : undefined,
+                      backgroundColor: isBracketed ? (customLogatOptions?.backgroundColor || 'transparent') : undefined,
+                      width: isBracketed && isCompact ? '1.4em' : undefined,
+                      height: isBracketed ? '1.4em' : undefined,
+                      minWidth: isBracketed ? '1.4em' : undefined,
+                      aspectRatio: isBracketed && isCompact ? '1 / 1' : undefined,
+                      padding: isBracketed ? (isCompact ? '0' : '0 0.3em') : undefined,
+                      ...logatStyle,
                       ...getNgaLogatPositionStyle(logat.position, settings),
                     }}
                   >
-                    <span className="leading-none">
+                    <span className={isBracketed ? "flex items-center justify-center w-full h-full text-center leading-none" : "leading-none"}>
                       {displaySymbol}
                     </span>
                   </span>
@@ -638,18 +658,38 @@ const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}) => {
           return (
             <span key={idx} className="relative inline-block align-baseline">
               {isNgaLogatVisible && token.symbols && token.symbols.map((logat, sIdx) => {
-                const displaySymbol = formatArabicNumerals(logat.symbol || '', numeralPreference);
+                const rawSymbol = String(logat.symbol || '').trim();
+                const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
+                const cleanSymbol = isBracketed ? rawSymbol.slice(1, -1) : rawSymbol;
+                const displaySymbol = formatArabicNumerals(cleanSymbol, numeralPreference);
+                const isCompact = cleanSymbol.length <= 2;
 
                 return (
                   <span
                     key={sIdx}
-                    className="absolute whitespace-nowrap leading-none z-10 text-primary pointer-events-none select-none"
+                    className={`absolute whitespace-nowrap leading-none z-10 pointer-events-none select-none font-arabic font-bold ${logatClass} ${
+                      isBracketed
+                        ? 'inline-flex items-center justify-center rounded-full border text-center bg-transparent'
+                        : ''
+                    }`}
                     style={{
-                      fontSize: `var(--ngalogat-font-size)`,
+                      fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
+                      lineHeight: '1',
+                      boxSizing: 'border-box',
+                      borderColor: isBracketed ? (customLogatOptions?.borderColor || 'hsl(var(--primary) / 0.5)') : undefined,
+                      borderWidth: isBracketed ? '1px' : undefined,
+                      borderStyle: isBracketed ? 'solid' : undefined,
+                      backgroundColor: isBracketed ? (customLogatOptions?.backgroundColor || 'transparent') : undefined,
+                      width: isBracketed && isCompact ? '1.4em' : undefined,
+                      height: isBracketed ? '1.4em' : undefined,
+                      minWidth: isBracketed ? '1.4em' : undefined,
+                      aspectRatio: isBracketed && isCompact ? '1 / 1' : undefined,
+                      padding: isBracketed ? (isCompact ? '0' : '0 0.3em') : undefined,
+                      ...logatStyle,
                       ...getNgaLogatPositionStyle(logat.position, settings),
                     }}
                   >
-                    <span className="leading-none">
+                    <span className={isBracketed ? "flex items-center justify-center w-full h-full text-center leading-none" : "leading-none"}>
                       {displaySymbol}
                     </span>
                   </span>

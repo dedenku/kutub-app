@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useContext } from 'react';
+import { AppContext } from '../../contexts/AppContext';
 import { 
     Plus, 
     Trash2, 
@@ -17,7 +18,9 @@ import {
     parseWordSimbolLogat, 
     normalizeLogatPosition, 
     renderPegonFormattedText,
-    attachPegonSymbols
+    attachPegonSymbols,
+    getNgaLogatPositionStyle,
+    renderArabicContent
 } from '../learning/Word';
 import { formatArabicNumerals } from '../../lib/utils';
 
@@ -27,7 +30,7 @@ const cleanArabicWordText = (text) => {
     return text.replace(/(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+}|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>|\^[^\^\s]+?\^|~[^~\s]+?~)/gi, '').trim();
 };
 
-// Helper ekstraksi embedded logat jika simbol_logat tidak terisi
+// Helper ekstraksi embedded logat internal yang tersemat di dalam teks Arab
 const extractEmbeddedLogatFromWord = (rawText) => {
     if (!rawText) return [];
     const matches = rawText.matchAll(/(\[([^\]:]+):([^\]]+)\]|\{([^}:]+):([^}]+)\})/g);
@@ -36,10 +39,74 @@ const extractEmbeddedLogatFromWord = (rawText) => {
         const sym = m[2] || m[4];
         const pos = m[3] || m[5];
         if (sym) {
-            result.push({ symbol: sym.trim(), position: pos ? pos.trim() : 'top-right' });
+            result.push({ symbol: sym.trim(), position: pos ? pos.trim() : 'top-right', isInternal: true });
         }
     }
     return result;
+};
+
+// Helper warna komplementer (kebalikan RGB tema pilihan aplikasi) KHUSUS editor studio untuk simbol logat internal
+const getComplementaryLogatColor = (themeColor = 'green', isDark = false) => {
+    switch (themeColor) {
+        case 'green':
+            return {
+                text: isDark ? 'text-rose-400' : 'text-rose-600',
+                border: isDark ? 'border-rose-400/70' : 'border-rose-500/70',
+                bg: isDark ? 'bg-rose-500/25' : 'bg-rose-500/15',
+                hex: isDark ? '#fb7185' : '#e11d48',
+                label: 'Rose / Merah'
+            };
+        case 'blue':
+            return {
+                text: isDark ? 'text-amber-400' : 'text-amber-600',
+                border: isDark ? 'border-amber-400/70' : 'border-amber-500/70',
+                bg: isDark ? 'bg-amber-500/25' : 'bg-amber-500/15',
+                hex: isDark ? '#fbbf24' : '#d97706',
+                label: 'Amber / Oranye'
+            };
+        case 'orange':
+            return {
+                text: isDark ? 'text-blue-400' : 'text-blue-600',
+                border: isDark ? 'border-blue-400/70' : 'border-blue-500/70',
+                bg: isDark ? 'bg-blue-500/25' : 'bg-blue-500/15',
+                hex: isDark ? '#60a5fa' : '#2563eb',
+                label: 'Biru'
+            };
+        case 'red':
+        case 'rose':
+            return {
+                text: isDark ? 'text-emerald-400' : 'text-emerald-600',
+                border: isDark ? 'border-emerald-400/70' : 'border-emerald-500/70',
+                bg: isDark ? 'bg-emerald-500/25' : 'bg-emerald-500/15',
+                hex: isDark ? '#34d399' : '#059669',
+                label: 'Emerald / Hijau'
+            };
+        case 'violet':
+            return {
+                text: isDark ? 'text-amber-300' : 'text-amber-500',
+                border: isDark ? 'border-amber-400/70' : 'border-amber-500/70',
+                bg: isDark ? 'bg-amber-500/25' : 'bg-amber-500/15',
+                hex: isDark ? '#fcd34d' : '#f59e0b',
+                label: 'Gold / Emas'
+            };
+        case 'yellow':
+            return {
+                text: isDark ? 'text-violet-400' : 'text-violet-600',
+                border: isDark ? 'border-violet-400/70' : 'border-violet-500/70',
+                bg: isDark ? 'bg-violet-500/25' : 'bg-violet-500/15',
+                hex: isDark ? '#a78bfa' : '#7c3aed',
+                label: 'Violet / Ungu'
+            };
+        case 'neutral':
+        default:
+            return {
+                text: isDark ? 'text-red-400' : 'text-red-600',
+                border: isDark ? 'border-red-400/70' : 'border-red-500/70',
+                bg: isDark ? 'bg-red-500/25' : 'bg-red-500/15',
+                hex: isDark ? '#f87171' : '#dc2626',
+                label: 'Merah'
+            };
+    }
 };
 
 // Helper pemecah dan pemosisian baris Pegon persis Word.jsx (bermula dari sisi kanan kata Arab & baris baru di ATAS/DEPAN)
@@ -164,22 +231,6 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
     );
 });
 
-// Helper posisi CSS untuk simbol logat mikro relatif terhadap teks Arab
-const getLogatPositionStyle = (position) => {
-    const norm = normalizeLogatPosition(position);
-    switch (norm) {
-        case 'top': return { top: '-0.9em', left: '50%', transform: 'translateX(-50%)' };
-        case 'bottom': return { bottom: '-0.65em', left: '50%', transform: 'translateX(-50%)' };
-        case 'top-left': return { top: '-0.9em', left: '-0.35em' };
-        case 'top-right': return { top: '-0.9em', right: '-0.35em' };
-        case 'bottom-left': return { bottom: '-0.65em', left: '-0.2em' };
-        case 'bottom-right': return { bottom: '-0.65em', right: '-0.2em' };
-        case 'sup': return { top: '-0.9em', right: '-0.35em' };
-        case 'sub': return { bottom: '-0.65em', right: '-0.2em' };
-        default: return { top: '-0.9em', right: '-0.35em' };
-    }
-};
-
 // Helper ambil teks terjemahan berdasarkan bahasa yang dipilih
 const getWordTranslation = (word, lang) => {
     if (!word) return '';
@@ -214,6 +265,10 @@ const FlowingTextEditor = ({
     editorTranslationWrap = 'wrap',
     onToggleTranslationWrap
 }) => {
+    const { themeColor = 'green', theme = 'light' } = useContext(AppContext) || {};
+    const isDark = theme === 'dark';
+    const compStyle = useMemo(() => getComplementaryLogatColor(themeColor, isDark), [themeColor, isDark]);
+
     // Standardize paragraphs from textData or legacy flowingText
     const paragraphs = Array.isArray(textData) && textData.length > 0
         ? textData
@@ -438,11 +493,21 @@ const FlowingTextEditor = ({
                                 const isTransFilled = Boolean(activeTrans && activeTrans.trim());
                                 const isPegonLang = editorDisplayLang.startsWith('pegon_');
 
-                                // Parse Simbol Logat Mikro (parser cerdas + fallback embedded)
+                                // Simbol Logat Internal (tersemat di dalam string teks Arab kata ini)
+                                const internalLogatList = extractEmbeddedLogatFromWord(rawDisplayText);
+                                const hasInternalLogat = internalLogatList.length > 0;
+
+                                // Simbol Logat Eksternal (berasal dari metadata word.simbol_logat)
+                                const externalLogatList = (word.simbol_logat || word.simbolLogat)
+                                    ? parseWordSimbolLogat(word.simbol_logat || word.simbolLogat).map(s => ({ ...s, isInternal: false }))
+                                    : [];
+
+                                // Gabungkan simbol yang perlu ditampilkan di editor
                                 const parsedLogatList = editorShowLogat
-                                    ? (word.simbol_logat || word.simbolLogat 
-                                        ? parseWordSimbolLogat(word.simbol_logat || word.simbolLogat) 
-                                        : embeddedLogat)
+                                    ? [
+                                        ...internalLogatList.map(s => ({ ...s, isInternal: true })),
+                                        ...externalLogatList
+                                      ]
                                     : [];
 
                                 const isMatchedInSearch = searchMatches.some(m => m.pIndex === pIndex && m.wIndex === wIndex);
@@ -642,52 +707,70 @@ const FlowingTextEditor = ({
                                                         </span>
                                                     )}
 
-                                                    {/* Wadah Teks Arab & Simbol Logat Mikro */}
+                                                    {/* Wadah Teks Arab & Simbol Logat Mikro (Sesuai Word.jsx & Live Preview) */}
                                                     <div className="relative inline-flex flex-col items-center justify-center my-0.5 px-1.5 overflow-visible w-full">
-                                                        {/* Teks Arab Bersih & Simbol Logat */}
-                                                        <div className="relative inline-flex items-center justify-center">
-                                                            {/* Simbol Logat Mikro */}
-                                                            {editorShowLogat && parsedLogatList.map((logat, lIdx) => {
-                                                                const rawSymbol = String(logat.symbol || '').trim();
-                                                                if (!rawSymbol) return null;
-                                                                const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
-                                                                const cleanSymbol = isBracketed ? rawSymbol.slice(1, -1) : rawSymbol;
-                                                                const isCompact = cleanSymbol.length <= 2;
+                                                        {/* Teks Arab & Simbol Logat */}
+                                                        <div className="relative inline-flex items-center justify-center pt-2.5">
+                                                            <span className={`relative z-10 inline-block font-arabic text-2xl font-bold leading-none select-none tracking-wide ${
+                                                                isTitle ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                                                            }`} dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>
+                                                                {/* Simbol Logat Internal: dirender langsung via renderArabicContent dengan warna komplementer pada morfem/posisi yang tepat persis Word.jsx */}
+                                                                {renderArabicContent(rawDisplayText, editorShowLogat, {}, {
+                                                                    className: compStyle.text,
+                                                                    style: { color: compStyle.hex },
+                                                                    borderColor: compStyle.hex,
+                                                                    backgroundColor: compStyle.bg
+                                                                })}
 
-                                                                return (
-                                                                    <span
-                                                                        key={lIdx}
-                                                                        className={`absolute whitespace-nowrap z-10 pointer-events-none select-none font-arabic text-primary ${
-                                                                            isBracketed
-                                                                                ? 'inline-flex items-center justify-center rounded-full border border-primary/50 text-[11px] font-bold bg-background/80'
-                                                                                : 'text-xs font-bold leading-none'
-                                                                        }`}
-                                                                        style={{
-                                                                            lineHeight: 1,
-                                                                            ...getLogatPositionStyle(logat.position),
-                                                                            ...(isBracketed && isCompact ? { minWidth: '1.35em', height: '1.35em', padding: '0 2px' } : {})
-                                                                        }}
-                                                                        dir="rtl"
-                                                                        title={`Simbol Logat: ${cleanSymbol} (${logat.position})`}
-                                                                    >
-                                                                        {cleanSymbol}
-                                                                    </span>
-                                                                );
-                                                            })}
+                                                                {/* Simbol Logat Eksternal (Metadata word.simbol_logat): dirender dengan warna tema normal (text-primary) persis Word.jsx */}
+                                                                {editorShowLogat && externalLogatList.length > 0 && externalLogatList.map((logat, sIdx) => {
+                                                                    const rawSymbol = String(logat.symbol || '').trim();
+                                                                    if (!rawSymbol) return null;
+                                                                    const isBracketed = rawSymbol.startsWith('[') && rawSymbol.endsWith(']');
+                                                                    const cleanSymbol = isBracketed ? rawSymbol.slice(1, -1) : rawSymbol;
+                                                                    const displaySymbol = formatArabicNumerals(cleanSymbol, 'arabic');
+                                                                    const isCompact = cleanSymbol.length <= 2;
 
-                                                            {/* Teks Arab (Berharakat / Gundul) */}
-                                                            <span dir="rtl" className={`font-arabic text-xl leading-relaxed text-foreground select-none ${
-                                                                isTitle ? 'font-bold text-amber-600 dark:text-amber-400' : ''
-                                                            }`}>
-                                                                {displayText}
+                                                                    return (
+                                                                        <span
+                                                                            key={sIdx}
+                                                                            className={`absolute whitespace-nowrap z-10 text-primary pointer-events-none select-none font-arabic font-bold ${
+                                                                                isBracketed
+                                                                                    ? 'inline-flex items-center justify-center rounded-full border border-primary/50 text-center bg-transparent'
+                                                                                    : 'leading-none'
+                                                                            }`}
+                                                                            style={{
+                                                                                fontSize: isBracketed ? 'calc(var(--ngalogat-font-size, 1.35rem) * 0.85)' : 'var(--ngalogat-font-size, 1.35rem)',
+                                                                                borderColor: isBracketed ? 'hsl(var(--primary) / 0.5)' : undefined,
+                                                                                borderWidth: isBracketed ? '1px' : undefined,
+                                                                                borderStyle: isBracketed ? 'solid' : undefined,
+                                                                                backgroundColor: isBracketed ? 'transparent' : undefined,
+                                                                                width: isBracketed && isCompact ? '1.4em' : undefined,
+                                                                                height: isBracketed ? '1.4em' : undefined,
+                                                                                minWidth: isBracketed ? '1.4em' : undefined,
+                                                                                aspectRatio: isBracketed && isCompact ? '1 / 1' : undefined,
+                                                                                padding: isBracketed ? (isCompact ? '0' : '0 0.3em') : undefined,
+                                                                                lineHeight: 1,
+                                                                                boxSizing: 'border-box',
+                                                                                ...getNgaLogatPositionStyle(logat.position)
+                                                                            }}
+                                                                            dir="rtl"
+                                                                            title={`Simbol Logat Eksternal: ${cleanSymbol} (${logat.position})`}
+                                                                        >
+                                                                            <span className={isBracketed ? "flex items-center justify-center w-full h-full text-center leading-none" : "leading-none"}>
+                                                                                {displaySymbol}
+                                                                            </span>
+                                                                        </span>
+                                                                    );
+                                                                })}
                                                             </span>
                                                         </div>
-
-                                                        {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab Bermula dari Sisi Kanan */}
-                                                        {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
-                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} />
-                                                        )}
                                                     </div>
+
+                                                    {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab Bermula dari Sisi Kanan */}
+                                                    {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
+                                                        <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} />
+                                                    )}
 
                                                     {/* Sub-label Terjemahan Indonesia Latin / Tag (WYSIWYG Sejati) */}
                                                     {editorDisplayLang !== 'none' && (!isPegonLang || !isTransFilled || isTitle) && (

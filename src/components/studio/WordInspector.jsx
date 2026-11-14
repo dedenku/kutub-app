@@ -25,7 +25,8 @@ import {
     BookOpen,
     Type,
     Copy,
-    Eraser
+    Eraser,
+    Maximize2
 } from 'lucide-react';
 import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
@@ -177,7 +178,8 @@ const WordInspector = ({
     prevChapterTitle,
     nextChapterTitle,
     currentChapterIndex,
-    totalChapters
+    totalChapters,
+    onToggleLayoutMode
 }) => {
     // Tab Mode Kerja: 'lafaz' | 'makna' | 'nahwu' | 'tasykil' | 'format' | 'struktur' | 'catatan'
     const [inspectorTab, setInspectorTab] = useState('makna');
@@ -709,6 +711,17 @@ const WordInspector = ({
                         <Zap className="w-3 h-3" />
                         <span className="hidden sm:inline">Kosong</span>
                     </button>
+                    {onToggleLayoutMode && (
+                        <button
+                            type="button"
+                            onClick={onToggleLayoutMode}
+                            className="p-1.5 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary transition cursor-pointer flex items-center gap-1 text-[11px] font-bold"
+                            title="Buka Mode Zen (Dock Bawah)"
+                        >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Mode Zen</span>
+                        </button>
+                    )}
                 </div>
             </div>
 
