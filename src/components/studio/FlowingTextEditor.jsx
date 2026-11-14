@@ -1,12 +1,12 @@
 import React, { useMemo, useContext } from 'react';
 import { AppContext } from '../../contexts/AppContext';
-import { 
-    Plus, 
-    Trash2, 
-    CornerDownLeft, 
-    Sparkles, 
-    Tag, 
-    Columns2, 
+import {
+    Plus,
+    Trash2,
+    CornerDownLeft,
+    Sparkles,
+    Tag,
+    Columns2,
     ScrollText,
     Languages,
     WrapText,
@@ -14,9 +14,9 @@ import {
     EyeOff
 } from 'lucide-react';
 import { removeHarakat } from '../../utils/studioUtils';
-import { 
-    parseWordSimbolLogat, 
-    normalizeLogatPosition, 
+import {
+    parseWordSimbolLogat,
+    normalizeLogatPosition,
     renderPegonFormattedText,
     attachPegonSymbols,
     getNgaLogatPositionStyle,
@@ -189,18 +189,18 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
     const verticalSpacerHeight = hasMultiLines ? 44 : 32;
 
     return (
-        <div 
+        <div
             className="w-full relative overflow-visible select-none z-20 pointer-events-none mt-0.5"
             style={{ height: `${verticalSpacerHeight}px` }}
         >
-            {/* Kontainer Miring Persis Word.jsx: Bermula dari Sisi Kanan (right: -2px) dan Rapat ke Kata Arab (top: -2px) */}
+            {/* Kontainer Miring Persis Word.jsx: Bermula dari Sisi Kanan (right: 0px) dan Rapat ke Kata Arab (top: 0px) */}
             <div
                 dir="rtl"
                 className="font-arabic pointer-events-none select-none text-right z-30"
                 style={{
                     position: 'absolute',
-                    top: hasMultiLines ? '4px' : '0px',
-                    right: '-2px',
+                    top: '5px',
+                    right: '7px',
                     transformOrigin: 'top right',
                     transform: `rotate(-${angle}deg)`
                 }}
@@ -318,11 +318,10 @@ const FlowingTextEditor = ({
                             key={item.id}
                             type="button"
                             onClick={() => onChangeDisplayLang?.(item.id)}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-                                editorDisplayLang === item.id
-                                    ? 'bg-primary text-primary-foreground shadow-2xs'
-                                    : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
-                            }`}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${editorDisplayLang === item.id
+                                ? 'bg-primary text-primary-foreground shadow-2xs'
+                                : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
+                                }`}
                         >
                             {item.label}
                         </button>
@@ -335,11 +334,10 @@ const FlowingTextEditor = ({
                     <button
                         type="button"
                         onClick={onToggleShowLogat}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${
-                            editorShowLogat
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                                : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
-                        }`}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${editorShowLogat
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                            : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
+                            }`}
                         title="Tampilkan / Sembunyikan Simbol Logat Nahwu di kartu kata"
                     >
                         <Tag className="w-3.5 h-3.5" />
@@ -350,11 +348,10 @@ const FlowingTextEditor = ({
                     <button
                         type="button"
                         onClick={onToggleShowHarakat}
-                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${
-                            editorShowHarakat
-                                ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
-                                : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
-                        }`}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${editorShowHarakat
+                            ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+                            : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
+                            }`}
                         title="Beralih antara Teks Berharakat dan Teks Gundul"
                     >
                         <Sparkles className="w-3.5 h-3.5" />
@@ -366,11 +363,10 @@ const FlowingTextEditor = ({
                         <button
                             type="button"
                             onClick={onToggleTranslationWrap}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${
-                                editorTranslationWrap === 'wrap'
-                                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                                    : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
-                            }`}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 cursor-pointer ${editorTranslationWrap === 'wrap'
+                                ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                : 'bg-muted/40 text-muted-foreground border-border hover:bg-muted'
+                                }`}
                             title={editorTranslationWrap === 'wrap' ? "Mode Wrap: Teks terjemahan tampil utuh tanpa terpotong" : "Mode Kompak: Teks terjemahan satu baris"}
                         >
                             <WrapText className="w-3.5 h-3.5" />
@@ -399,9 +395,8 @@ const FlowingTextEditor = ({
                 return (
                     <div
                         key={pIndex}
-                        className={`bg-card border rounded-3xl p-5 shadow-xs transition-all ${
-                            isCurrentPSelected ? 'border-primary/40 ring-1 ring-primary/20' : 'border-border'
-                        }`}
+                        className={`bg-card border rounded-3xl p-5 shadow-xs transition-all ${isCurrentPSelected ? 'border-primary/40 ring-1 ring-primary/20' : 'border-border'
+                            }`}
                     >
                         {/* Header Paragraf */}
                         <div className="flex items-center justify-between pb-3 mb-4 border-b border-border">
@@ -445,9 +440,8 @@ const FlowingTextEditor = ({
                         {/* Daftar Kata Flowing - Format RTL Alami */}
                         <div
                             dir="rtl"
-                            className={`isolate flex flex-wrap items-start text-right ${
-                                editorDisplayLang.startsWith('pegon_') ? 'gap-x-3.5 gap-y-6' : 'gap-2.5 items-center'
-                            }`}
+                            className={`isolate flex flex-wrap items-start text-right ${editorDisplayLang.startsWith('pegon_') ? 'gap-x-3.5 gap-y-6' : 'gap-2.5 items-center'
+                                }`}
                         >
                             {paragraph.map((word, wIndex) => {
                                 if (!word) return null;
@@ -462,13 +456,13 @@ const FlowingTextEditor = ({
                                 const isPlainShatr = Boolean((word.isShatrDivider || gundul === '||' || berharakat === '||') && !isDecoratedShatr);
                                 const isBaitDivider = Boolean(word.isBaitDivider || gundul === '||||' || berharakat === '||||');
                                 const isTasykilBreak = Boolean(
-                                    word.isTasykilBreak || 
-                                    (typeof gundul === 'string' && gundul.startsWith('[TASYKIL_BREAK')) || 
+                                    word.isTasykilBreak ||
+                                    (typeof gundul === 'string' && gundul.startsWith('[TASYKIL_BREAK')) ||
                                     (typeof berharakat === 'string' && berharakat.startsWith('[TASYKIL_BREAK'))
                                 );
                                 const tasykilBreakTitle = word.tasykilBreakTitle || (
-                                    typeof gundul === 'string' && gundul.includes(':') 
-                                        ? gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim() 
+                                    typeof gundul === 'string' && gundul.includes(':')
+                                        ? gundul.replace(/^\[TASYKIL_BREAK\s*:\s*/i, '').replace(/\]$/, '').trim()
                                         : ''
                                 );
                                 const isNewLine = Boolean(word.isNewLine);
@@ -507,7 +501,7 @@ const FlowingTextEditor = ({
                                     ? [
                                         ...internalLogatList.map(s => ({ ...s, isInternal: true })),
                                         ...externalLogatList
-                                      ]
+                                    ]
                                     : [];
 
                                 const isMatchedInSearch = searchMatches.some(m => m.pIndex === pIndex && m.wIndex === wIndex);
@@ -515,7 +509,7 @@ const FlowingTextEditor = ({
 
                                 return (
                                     <React.Fragment key={wIndex}>
-                                        <div 
+                                        <div
                                             className="relative group"
                                             style={{ zIndex: Math.max(1, 500 - wIndex) }}
                                         >
@@ -526,15 +520,14 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${
-                                                        isActiveMatchInSearch
-                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
-                                                            : isMatchedInSearch
-                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
-                                                                : isSelected
-                                                                    ? 'bg-emerald-500/20 border-emerald-500 shadow-sm ring-2 ring-emerald-500/40 text-emerald-950 dark:text-emerald-100'
-                                                                    : 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
-                                                    }`}
+                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${isActiveMatchInSearch
+                                                        ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                        : isMatchedInSearch
+                                                            ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                            : isSelected
+                                                                ? 'bg-emerald-500/20 border-emerald-500 shadow-sm ring-2 ring-emerald-500/40 text-emerald-950 dark:text-emerald-100'
+                                                                : 'bg-emerald-500/10 border-emerald-500/30 hover:border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
+                                                        }`}
                                                     title="Penanda Awal Blok Syair [SYAIR]"
                                                 >
                                                     <span className="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400">[SYAIR]</span>
@@ -547,15 +540,14 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${
-                                                        isActiveMatchInSearch
-                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
-                                                            : isMatchedInSearch
-                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
-                                                                : isSelected
-                                                                    ? 'bg-rose-500/20 border-rose-500 shadow-sm ring-2 ring-rose-500/40 text-rose-950 dark:text-rose-100'
-                                                                    : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-500/60 text-rose-700 dark:text-rose-300'
-                                                    }`}
+                                                    className={`px-3 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[80px] cursor-pointer ${isActiveMatchInSearch
+                                                        ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                        : isMatchedInSearch
+                                                            ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                            : isSelected
+                                                                ? 'bg-rose-500/20 border-rose-500 shadow-sm ring-2 ring-rose-500/40 text-rose-950 dark:text-rose-100'
+                                                                : 'bg-rose-500/10 border-rose-500/30 hover:border-rose-500/60 text-rose-700 dark:text-rose-300'
+                                                        }`}
                                                     title="Penanda Akhir Blok Syair [/SYAIR]"
                                                 >
                                                     <span className="text-xs font-bold font-mono text-rose-700 dark:text-rose-400">[/SYAIR]</span>
@@ -568,15 +560,14 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[68px] cursor-pointer ${
-                                                        isActiveMatchInSearch
-                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
-                                                            : isMatchedInSearch
-                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
-                                                                : isSelected
-                                                                    ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
-                                                                    : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
-                                                    }`}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[68px] cursor-pointer ${isActiveMatchInSearch
+                                                        ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                        : isMatchedInSearch
+                                                            ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                            : isSelected
+                                                                ? 'bg-amber-500/20 border-amber-500 shadow-sm ring-2 ring-amber-500/40 text-amber-950 dark:text-amber-100'
+                                                                : 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60 text-amber-700 dark:text-amber-300'
+                                                        }`}
                                                     title="Pemisah Tengah Bait (Syathir ❖)"
                                                 >
                                                     <span className="text-xl font-bold font-arabic leading-none">❖</span>
@@ -589,15 +580,14 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[64px] cursor-pointer ${
-                                                        isActiveMatchInSearch
-                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
-                                                            : isMatchedInSearch
-                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
-                                                                : isSelected
-                                                                    ? 'bg-indigo-500/20 border-indigo-500 shadow-sm ring-2 ring-indigo-500/40 text-indigo-950 dark:text-indigo-100'
-                                                                    : 'bg-indigo-500/10 border-indigo-500/30 hover:border-indigo-500/60 text-indigo-700 dark:text-indigo-300'
-                                                    }`}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[64px] cursor-pointer ${isActiveMatchInSearch
+                                                        ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                        : isMatchedInSearch
+                                                            ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                            : isSelected
+                                                                ? 'bg-indigo-500/20 border-indigo-500 shadow-sm ring-2 ring-indigo-500/40 text-indigo-950 dark:text-indigo-100'
+                                                                : 'bg-indigo-500/10 border-indigo-500/30 hover:border-indigo-500/60 text-indigo-700 dark:text-indigo-300'
+                                                        }`}
                                                     title="Pemisah Tengah Bait (Syathir ||)"
                                                 >
                                                     <span className="text-sm font-bold font-mono tracking-widest text-indigo-700 dark:text-indigo-400">||</span>
@@ -610,15 +600,14 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[70px] cursor-pointer ${
-                                                        isActiveMatchInSearch
-                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
-                                                            : isMatchedInSearch
-                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
-                                                                : isSelected
-                                                                    ? 'bg-violet-500/20 border-violet-500 shadow-sm ring-2 ring-violet-500/40 text-violet-950 dark:text-violet-100'
-                                                                    : 'bg-violet-500/10 border-violet-500/30 hover:border-violet-500/60 text-violet-700 dark:text-violet-300'
-                                                    }`}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[70px] cursor-pointer ${isActiveMatchInSearch
+                                                        ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                        : isMatchedInSearch
+                                                            ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                            : isSelected
+                                                                ? 'bg-violet-500/20 border-violet-500 shadow-sm ring-2 ring-violet-500/40 text-violet-950 dark:text-violet-100'
+                                                                : 'bg-violet-500/10 border-violet-500/30 hover:border-violet-500/60 text-violet-700 dark:text-violet-300'
+                                                        }`}
                                                     title="Pemisah Akhir Bait (||||)"
                                                 >
                                                     <span className="text-sm font-bold font-mono tracking-widest text-violet-700 dark:text-violet-400">||||</span>
@@ -631,15 +620,14 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[76px] cursor-pointer ${
-                                                        isActiveMatchInSearch
-                                                            ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
-                                                            : isMatchedInSearch
-                                                                ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
-                                                                : isSelected
-                                                                    ? 'bg-sky-500/20 border-sky-500 shadow-sm ring-2 ring-sky-500/40 text-sky-950 dark:text-sky-100'
-                                                                    : 'bg-sky-500/10 border-sky-500/30 hover:border-sky-500/60 text-sky-700 dark:text-sky-300'
-                                                    }`}
+                                                    className={`px-3.5 py-2 rounded-2xl border transition-all flex flex-col items-center justify-center min-w-[76px] cursor-pointer ${isActiveMatchInSearch
+                                                        ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500'
+                                                        : isMatchedInSearch
+                                                            ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
+                                                            : isSelected
+                                                                ? 'bg-sky-500/20 border-sky-500 shadow-sm ring-2 ring-sky-500/40 text-sky-950 dark:text-sky-100'
+                                                                : 'bg-sky-500/10 border-sky-500/30 hover:border-sky-500/60 text-sky-700 dark:text-sky-300'
+                                                        }`}
                                                     title={`Pemisah Sesi: ${tasykilBreakTitle || 'Batas Sesi'}`}
                                                 >
                                                     <span className="text-xs font-bold font-mono text-sky-700 dark:text-sky-400">✂️ Batas</span>
@@ -654,10 +642,8 @@ const FlowingTextEditor = ({
                                                     type="button"
                                                     data-word-loc={`${pIndex}-${wIndex}`}
                                                     onClick={() => onSelectWord(pIndex, wIndex)}
-                                                    className={`relative ${
-                                                        isPegonLang && isTransFilled ? 'px-2.5 pt-2 pb-3 min-h-[76px]' : 'p-2.5 min-h-[72px]'
-                                                    } rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] overflow-visible cursor-pointer ${
-                                                        isActiveMatchInSearch
+                                                    className={`relative ${isPegonLang && isTransFilled ? 'px-2.5 pt-2 pb-3 min-h-[76px]' : 'p-2.5 min-h-[72px]'
+                                                        } rounded-2xl border text-center transition-all flex flex-col items-center justify-between min-w-[76px] overflow-visible cursor-pointer ${isActiveMatchInSearch
                                                             ? 'bg-amber-500/25 border-amber-500 shadow-md ring-3 ring-amber-500 font-bold'
                                                             : isMatchedInSearch
                                                                 ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/50'
@@ -668,7 +654,7 @@ const FlowingTextEditor = ({
                                                                         : isTitle
                                                                             ? 'bg-amber-500/5 border-amber-500/30 hover:border-amber-500/60'
                                                                             : 'bg-background hover:bg-muted/40 border-border hover:border-primary/30'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {/* Indikator Match Badge */}
                                                     {isActiveMatchInSearch && (
@@ -680,20 +666,18 @@ const FlowingTextEditor = ({
                                                     {/* Indikator Flag */}
                                                     {word._flag && (
                                                         <span
-                                                            className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-background z-10 ${
-                                                                word._flag === 'review'
-                                                                    ? 'bg-amber-500'
-                                                                    : word._flag === 'done'
+                                                            className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ring-2 ring-background z-10 ${word._flag === 'review'
+                                                                ? 'bg-amber-500'
+                                                                : word._flag === 'done'
                                                                     ? 'bg-emerald-500'
                                                                     : word._flag === 'question'
-                                                                    ? 'bg-blue-500'
-                                                                    : 'bg-red-500'
-                                                            }`}
-                                                            title={`Status: ${
-                                                                word._flag === 'review' ? 'Perlu Tinjau' :
+                                                                        ? 'bg-blue-500'
+                                                                        : 'bg-red-500'
+                                                                }`}
+                                                            title={`Status: ${word._flag === 'review' ? 'Perlu Tinjau' :
                                                                 word._flag === 'done' ? 'Selesai' :
-                                                                word._flag === 'question' ? 'Ada Pertanyaan' : 'Ada Error'
-                                                            }`}
+                                                                    word._flag === 'question' ? 'Ada Pertanyaan' : 'Ada Error'
+                                                                }`}
                                                         />
                                                     )}
 
@@ -707,13 +691,12 @@ const FlowingTextEditor = ({
                                                         </span>
                                                     )}
 
-                                                    {/* Wadah Teks Arab & Simbol Logat Mikro (Sesuai Word.jsx & Live Preview) */}
-                                                    <div className="relative inline-flex flex-col items-center justify-center my-0.5 px-1.5 overflow-visible w-full">
+                                                    {/* Wadah Teks Arab & Makna Pegon (Persis Word.jsx: Pegon sejajar dengan sisi kanan teks Arab) */}
+                                                    <div className="relative inline-flex flex-col items-center justify-start my-0.5 overflow-visible">
                                                         {/* Teks Arab & Simbol Logat */}
                                                         <div className="relative inline-flex items-center justify-center pt-2.5">
-                                                            <span className={`relative z-10 inline-block font-arabic text-2xl font-bold leading-none select-none tracking-wide ${
-                                                                isTitle ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
-                                                            }`} dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>
+                                                            <span className={`relative z-10 inline-block font-arabic text-2xl font-bold leading-none select-none tracking-wide ${isTitle ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                                                                }`} dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>
                                                                 {/* Simbol Logat Internal: dirender langsung via renderArabicContent dengan warna komplementer pada morfem/posisi yang tepat persis Word.jsx */}
                                                                 {renderArabicContent(rawDisplayText, editorShowLogat, {}, {
                                                                     className: compStyle.text,
@@ -734,11 +717,10 @@ const FlowingTextEditor = ({
                                                                     return (
                                                                         <span
                                                                             key={sIdx}
-                                                                            className={`absolute whitespace-nowrap z-10 text-primary pointer-events-none select-none font-arabic font-bold ${
-                                                                                isBracketed
-                                                                                    ? 'inline-flex items-center justify-center rounded-full border border-primary/50 text-center bg-transparent'
-                                                                                    : 'leading-none'
-                                                                            }`}
+                                                                            className={`absolute whitespace-nowrap z-10 text-primary pointer-events-none select-none font-arabic font-bold ${isBracketed
+                                                                                ? 'inline-flex items-center justify-center rounded-full border border-primary/50 text-center bg-transparent'
+                                                                                : 'leading-none'
+                                                                                }`}
                                                                             style={{
                                                                                 fontSize: isBracketed ? 'calc(var(--ngalogat-font-size, 1.35rem) * 0.85)' : 'var(--ngalogat-font-size, 1.35rem)',
                                                                                 borderColor: isBracketed ? 'hsl(var(--primary) / 0.5)' : undefined,
@@ -765,12 +747,12 @@ const FlowingTextEditor = ({
                                                                 })}
                                                             </span>
                                                         </div>
-                                                    </div>
 
-                                                    {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab Bermula dari Sisi Kanan */}
-                                                    {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
-                                                        <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} />
-                                                    )}
+                                                        {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab dan Sejajar Sisi Kanan Teks Arab */}
+                                                        {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
+                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} />
+                                                        )}
+                                                    </div>
 
                                                     {/* Sub-label Terjemahan Indonesia Latin / Tag (WYSIWYG Sejati) */}
                                                     {editorDisplayLang !== 'none' && (!isPegonLang || !isTransFilled || isTitle) && (
