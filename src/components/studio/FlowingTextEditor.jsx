@@ -1,4 +1,4 @@
-import React, { useMemo, useContext } from 'react';
+import React, { useMemo, useContext, useState } from 'react';
 import { AppContext } from '../../contexts/AppContext';
 import {
     Plus,
@@ -110,12 +110,12 @@ const getComplementaryLogatColor = (themeColor = 'green', isDark = false) => {
 };
 
 // Helper pemecah dan pemosisian baris Pegon persis Word.jsx (bermula dari sisi kanan kata Arab & baris baru di ATAS/DEPAN)
-const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrapMode = 'wrap' }) {
+const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrapMode = 'wrap', fontSize = 12 }) {
     if (!text || !text.trim()) return null;
 
     const angle = 35;
     const angleRad = (angle * Math.PI) / 180;
-    const lineHeight = 16; // px
+    const lineHeight = Math.round(fontSize * 1.35); // px dinamis mengikuti ukuran font Pegon
 
     const lines = useMemo(() => {
         const bondedPegonText = attachPegonSymbols(formatArabicNumerals(text, 'arabic'));
@@ -123,7 +123,7 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
             return [{ text: bondedPegonText, top: 0, right: 0 }];
         }
 
-        const maxWrapWidth = 72; // px batas lebar satu baris pegon
+        const maxWrapWidth = Math.round(fontSize * 6); // px batas lebar satu baris pegon proporsional
         const displayableText = bondedPegonText
             .replace(/\[|\]/g, '')
             .replace(/\{([^}]+)\}/g, (_, inner) => inner.split(/[,،;؛|]/)[0] || '')
@@ -131,12 +131,12 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
             .replace(/\^([^\^\s]+?)\^/g, '$1')
             .replace(/~([^~\s]+?)~/g, '$1');
 
-        let measureTextWidth = (str) => str.length * 6.8;
+        let measureTextWidth = (str) => str.length * (fontSize * 0.58);
         if (typeof document !== 'undefined') {
             const canvas = EditorPegonRenderer._canvas || (EditorPegonRenderer._canvas = document.createElement('canvas'));
             const ctx = canvas.getContext('2d');
             if (ctx) {
-                ctx.font = '12px "Noto Naskh Arabic", serif';
+                ctx.font = `${fontSize}px "Noto Naskh Arabic", serif`;
                 measureTextWidth = (str) => ctx.measureText(str).width;
             }
         }
@@ -183,10 +183,10 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
             top: -idx * lineHeight,
             right: (idx * lineHeight) / Math.tan(angleRad)
         }));
-    }, [text, wrapMode, angleRad, lineHeight]);
+    }, [text, wrapMode, angleRad, lineHeight, fontSize]);
 
     const hasMultiLines = lines.length > 1;
-    const verticalSpacerHeight = hasMultiLines ? 44 : 32;
+    const verticalSpacerHeight = hasMultiLines ? Math.round(fontSize * 3.6) : Math.round(fontSize * 2.6);
 
     return (
         <div
@@ -212,7 +212,7 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
                             position: 'absolute',
                             top: `${item.top}px`,
                             right: `${item.right}px`,
-                            fontSize: '12px',
+                            fontSize: `${fontSize}px`,
                             lineHeight: 1.35,
                             whiteSpace: 'nowrap',
                             textAlign: 'right'
@@ -263,11 +263,52 @@ const FlowingTextEditor = ({
     editorShowHarakat = true,
     onToggleShowHarakat,
     editorTranslationWrap = 'wrap',
-    onToggleTranslationWrap
+    onToggleTranslationWrap,
+    editorArabicSize: propArabicSize,
+    onChangeArabicSize: propOnChangeArabicSize,
+    editorPegonSize: propPegonSize,
+    onChangePegonSize: propOnChangePegonSize
 }) => {
-    const { themeColor = 'green', theme = 'light' } = useContext(AppContext) || {};
+    const { themeColor = 'green', theme = 'light', settings = {} } = useContext(AppContext) || {};
     const isDark = theme === 'dark';
     const compStyle = useMemo(() => getComplementaryLogatColor(themeColor, isDark), [themeColor, isDark]);
+
+    // Fallback internal state untuk ukuran font bila tidak dipassing dari parent
+    const [internalArabicSize, setInternalArabicSize] = useState(() => {
+        try {
+            const val = parseInt(localStorage.getItem('sorogan_studio_arabic_size'), 10);
+            return !isNaN(val) && val >= 18 && val <= 38 ? val : 24;
+        } catch (_) { return 24; }
+    });
+    const [internalPegonSize, setInternalPegonSize] = useState(() => {
+        try {
+            const val = parseInt(localStorage.getItem('sorogan_studio_pegon_size'), 10);
+            return !isNaN(val) && val >= 10 && val <= 20 ? val : 12;
+        } catch (_) { return 12; }
+    });
+
+    const editorArabicSize = propArabicSize !== undefined ? propArabicSize : internalArabicSize;
+    const editorPegonSize = propPegonSize !== undefined ? propPegonSize : internalPegonSize;
+
+    const onChangeArabicSize = (size) => {
+        if (propOnChangeArabicSize) propOnChangeArabicSize(size);
+        else {
+            setInternalArabicSize(size);
+            try { localStorage.setItem('sorogan_studio_arabic_size', String(size)); } catch (_) {}
+        }
+    };
+    const onChangePegonSize = (size) => {
+        if (propOnChangePegonSize) propOnChangePegonSize(size);
+        else {
+            setInternalPegonSize(size);
+            try { localStorage.setItem('sorogan_studio_pegon_size', String(size)); } catch (_) {}
+        }
+    };
+
+    // Skala simbol logat proporsional terhadap ukuran teks Arab (default scale 0.6x)
+    const symbolScale = settings?.simbolLogatSizeScale !== undefined ? settings.simbolLogatSizeScale : 0.6;
+    const editorLogatSize = Math.round(editorArabicSize * symbolScale * 10) / 10;
+    const isPegonModeActive = editorDisplayLang.startsWith('pegon_');
 
     // Standardize paragraphs from textData or legacy flowingText
     const paragraphs = Array.isArray(textData) && textData.length > 0
@@ -298,7 +339,14 @@ const FlowingTextEditor = ({
     }
 
     return (
-        <div className="space-y-4">
+        <div
+            className="space-y-4"
+            style={{
+                '--editor-arabic-size': `${editorArabicSize}px`,
+                '--ngalogat-font-size': `${editorLogatSize}px`,
+                '--pegon-font-size': `${editorPegonSize}px`,
+            }}
+        >
             {/* WYSIWYG Editor Control Bar */}
             <div className="bg-card/95 backdrop-blur-xs border border-border rounded-2xl p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30">
                 {/* Switcher Bahasa Terjemahan */}
@@ -328,8 +376,78 @@ const FlowingTextEditor = ({
                     ))}
                 </div>
 
-                {/* Kontrol Visual Teks: Logat, Harakat, Wrap */}
+                {/* Kontrol Visual Teks: Ukuran Font, Logat, Harakat, Wrap */}
                 <div className="flex items-center gap-1.5 flex-wrap">
+                    {/* Stepper Ukuran Font Teks Arab */}
+                    <div className="flex items-center bg-muted/40 border border-border rounded-xl p-0.5 text-xs shadow-2xs">
+                        <span className="px-1.5 text-[10px] font-bold text-muted-foreground flex items-center gap-1 select-none" title={`Ukuran Teks Arab: ${editorArabicSize}px (Simbol Logat Relatif: ${editorLogatSize}px)`}>
+                            <span className="font-arabic font-bold text-xs text-primary">ع</span>
+                            <span className="hidden sm:inline">Arab</span>
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => onChangeArabicSize(Math.max(18, editorArabicSize - 2))}
+                            disabled={editorArabicSize <= 18}
+                            className="w-5 h-5 flex items-center justify-center rounded-lg hover:bg-muted text-foreground font-bold disabled:opacity-30 cursor-pointer transition text-xs"
+                            title="Perkecil Font Arab (Min 18px)"
+                        >
+                            -
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onChangeArabicSize(24)}
+                            className="px-1 text-[11px] font-mono font-bold text-primary hover:underline cursor-pointer"
+                            title="Klik untuk reset ukuran teks Arab ke 24px"
+                        >
+                            {editorArabicSize}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onChangeArabicSize(Math.min(38, editorArabicSize + 2))}
+                            disabled={editorArabicSize >= 38}
+                            className="w-5 h-5 flex items-center justify-center rounded-lg hover:bg-muted text-foreground font-bold disabled:opacity-30 cursor-pointer transition text-xs"
+                            title="Perbesar Font Arab (Maks 38px)"
+                        >
+                            +
+                        </button>
+                    </div>
+
+                    {/* Stepper Ukuran Makna Pegon (Tampil saat mode terjemahan Pegon aktif) */}
+                    {isPegonModeActive && (
+                        <div className="flex items-center bg-muted/40 border border-border rounded-xl p-0.5 text-xs shadow-2xs animate-in fade-in duration-150">
+                            <span className="px-1.5 text-[10px] font-bold text-muted-foreground flex items-center gap-1 select-none" title={`Ukuran Font Makna Pegon: ${editorPegonSize}px`}>
+                                <span className="font-arabic font-bold text-xs text-amber-600 dark:text-amber-400">پ</span>
+                                <span className="hidden sm:inline">Pegon</span>
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => onChangePegonSize(Math.max(10, editorPegonSize - 1))}
+                                disabled={editorPegonSize <= 10}
+                                className="w-5 h-5 flex items-center justify-center rounded-lg hover:bg-muted text-foreground font-bold disabled:opacity-30 cursor-pointer transition text-xs"
+                                title="Perkecil Font Pegon (Min 10px)"
+                            >
+                                -
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onChangePegonSize(12)}
+                                className="px-1 text-[11px] font-mono font-bold text-primary hover:underline cursor-pointer"
+                                title="Klik untuk reset ukuran Pegon ke 12px"
+                            >
+                                {editorPegonSize}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onChangePegonSize(Math.min(20, editorPegonSize + 1))}
+                                disabled={editorPegonSize >= 20}
+                                className="w-5 h-5 flex items-center justify-center rounded-lg hover:bg-muted text-foreground font-bold disabled:opacity-30 cursor-pointer transition text-xs"
+                                title="Perbesar Font Pegon (Maks 20px)"
+                            >
+                                +
+                            </button>
+                        </div>
+                    )}
+
                     {/* Toggle Simbol Logat */}
                     <button
                         type="button"
@@ -695,8 +813,8 @@ const FlowingTextEditor = ({
                                                     <div className="relative inline-flex flex-col items-center justify-start my-0.5 overflow-visible">
                                                         {/* Teks Arab & Simbol Logat */}
                                                         <div className="relative inline-flex items-center justify-center pt-2.5">
-                                                            <span className={`relative z-10 inline-block font-arabic text-2xl font-bold leading-none select-none tracking-wide ${isTitle ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
-                                                                }`} dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif' }}>
+                                                            <span className={`relative z-10 inline-block font-arabic font-bold leading-none select-none tracking-wide ${isTitle ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                                                                }`} dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: `${editorArabicSize}px` }}>
                                                                 {/* Simbol Logat Internal: dirender langsung via renderArabicContent dengan warna komplementer pada morfem/posisi yang tepat persis Word.jsx */}
                                                                 {renderArabicContent(rawDisplayText, editorShowLogat, {}, {
                                                                     className: compStyle.text,
@@ -750,7 +868,7 @@ const FlowingTextEditor = ({
 
                                                         {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab dan Sejajar Sisi Kanan Teks Arab */}
                                                         {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
-                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} />
+                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} fontSize={editorPegonSize} />
                                                         )}
                                                     </div>
 

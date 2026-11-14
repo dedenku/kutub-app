@@ -221,6 +221,32 @@ const StudioEditor = ({
         });
     };
 
+    const [editorArabicSize, setEditorArabicSize] = useState(() => {
+        try {
+            const val = parseInt(localStorage.getItem('sorogan_studio_arabic_size'), 10);
+            return !isNaN(val) && val >= 18 && val <= 38 ? val : 24;
+        } catch (e) {
+            return 24;
+        }
+    });
+    const [editorPegonSize, setEditorPegonSize] = useState(() => {
+        try {
+            const val = parseInt(localStorage.getItem('sorogan_studio_pegon_size'), 10);
+            return !isNaN(val) && val >= 10 && val <= 20 ? val : 12;
+        } catch (e) {
+            return 12;
+        }
+    });
+
+    const handleUpdateArabicSize = (size) => {
+        setEditorArabicSize(size);
+        try { localStorage.setItem('sorogan_studio_arabic_size', String(size)); } catch (e) { }
+    };
+    const handleUpdatePegonSize = (size) => {
+        setEditorPegonSize(size);
+        try { localStorage.setItem('sorogan_studio_pegon_size', String(size)); } catch (e) { }
+    };
+
     // Sync when initialData changes from outside (e.g. user navigates to a new lesson)
     const activeLessonIdRef = useRef(lessonId);
     const hasLoadedInitialRef = useRef(Boolean(initialData));
@@ -1315,6 +1341,10 @@ const StudioEditor = ({
                                     onToggleShowHarakat={handleToggleShowHarakat}
                                     editorTranslationWrap={editorTranslationWrap}
                                     onToggleTranslationWrap={handleToggleTranslationWrap}
+                                    editorArabicSize={editorArabicSize}
+                                    onChangeArabicSize={handleUpdateArabicSize}
+                                    editorPegonSize={editorPegonSize}
+                                    onChangePegonSize={handleUpdatePegonSize}
                                 />
                             </div>
 
