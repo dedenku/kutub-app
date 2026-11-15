@@ -212,6 +212,30 @@ const WordInspector = ({
         };
     }, []);
 
+    // Keyboard shortcut Alt+1..7 untuk pindah tab Inspector
+    useEffect(() => {
+        const TABS = ['lafaz', 'makna', 'nahwu', 'tasykil', 'format', 'struktur', 'catatan'];
+        const handler = (e) => {
+            if (!e.altKey || e.ctrlKey || e.metaKey) return;
+            const num = parseInt(e.key, 10);
+            if (num >= 1 && num <= TABS.length) {
+                e.preventDefault();
+                setInspectorTab(TABS[num - 1]);
+            }
+        };
+        window.addEventListener('keydown', handler);
+        return () => window.removeEventListener('keydown', handler);
+    }, []);
+
+    // Auto-scroll tab button ke area pandang saat tab aktif berganti (termasuk via shortcut Alt+angka)
+    useEffect(() => {
+        if (!tabScrollRef.current) return;
+        const activeBtn = tabScrollRef.current.querySelector(`[data-tab="${inspectorTab}"]`);
+        if (activeBtn) {
+            activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        }
+    }, [inspectorTab]);
+
     // Item simbol logat terpopuler yang aktif di palet untuk akses cepat di Tab Makna
     const quickLogatItems = useMemo(() => {
         const preferredSymbols = ['م', 'خ', 'ف', 'مف', 'حل', 'تم', 'ج', 'مض', 'ص', 'ع', 'مت', 'فع'];
@@ -749,6 +773,8 @@ const WordInspector = ({
                 >
                     <button
                         type="button"
+                        data-tab="lafaz"
+                        title="Lafaz (Alt+1)"
                         onClick={(e) => {
                             setInspectorTab('lafaz');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -765,6 +791,8 @@ const WordInspector = ({
 
                     <button
                         type="button"
+                        data-tab="makna"
+                        title="Makna (Alt+2)"
                         onClick={(e) => {
                             setInspectorTab('makna');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -781,6 +809,8 @@ const WordInspector = ({
 
                     <button
                         type="button"
+                        data-tab="nahwu"
+                        title="Nahwu & Logat (Alt+3)"
                         onClick={(e) => {
                             setInspectorTab('nahwu');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -802,6 +832,8 @@ const WordInspector = ({
 
                     <button
                         type="button"
+                        data-tab="tasykil"
+                        title="Tasykil (Alt+4)"
                         onClick={(e) => {
                             setInspectorTab('tasykil');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -821,6 +853,8 @@ const WordInspector = ({
 
                     <button
                         type="button"
+                        data-tab="format"
+                        title="Format (Alt+5)"
                         onClick={(e) => {
                             setInspectorTab('format');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -837,6 +871,8 @@ const WordInspector = ({
 
                     <button
                         type="button"
+                        data-tab="struktur"
+                        title="Struktur (Alt+6)"
                         onClick={(e) => {
                             setInspectorTab('struktur');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -853,6 +889,8 @@ const WordInspector = ({
 
                     <button
                         type="button"
+                        data-tab="catatan"
+                        title="Catatan (Alt+7)"
                         onClick={(e) => {
                             setInspectorTab('catatan');
                             e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
