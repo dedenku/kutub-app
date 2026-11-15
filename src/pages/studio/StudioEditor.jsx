@@ -197,6 +197,7 @@ const StudioEditor = ({
 
     const handleUpdateDisplayLang = (lang) => {
         setEditorDisplayLang(lang);
+        setEditorLangHint(null); // reset hint saat user pilih manual
         try { localStorage.setItem('sorogan_studio_display_lang', lang); } catch (e) { }
     };
     const handleToggleShowLogat = () => {
@@ -246,6 +247,12 @@ const StudioEditor = ({
         setEditorPegonSize(size);
         try { localStorage.setItem('sorogan_studio_pegon_size', String(size)); } catch (e) { }
     };
+
+    // Lang hint: auto-sync editorDisplayLang saat field terjemah aktif di WordInspector
+    const [editorLangHint, setEditorLangHint] = useState(null);
+    const handleLangHint = (lang) => setEditorLangHint(lang);
+    // Computed: gunakan hint jika ada, fallback ke pilihan manual
+    const activeDisplayLang = editorLangHint || editorDisplayLang;
 
     // Sync when initialData changes from outside (e.g. user navigates to a new lesson)
     const activeLessonIdRef = useRef(lessonId);
@@ -1333,7 +1340,7 @@ const StudioEditor = ({
                                         pIndex: searchMatches[activeMatchIndex].pIndex,
                                         wIndex: searchMatches[activeMatchIndex].wIndex
                                     } : null}
-                                    editorDisplayLang={editorDisplayLang}
+                                    editorDisplayLang={activeDisplayLang}
                                     onChangeDisplayLang={handleUpdateDisplayLang}
                                     editorShowLogat={editorShowLogat}
                                     onToggleShowLogat={handleToggleShowLogat}
@@ -1812,6 +1819,7 @@ const StudioEditor = ({
                                 nextChapterTitle={nextChapter?.title}
                                 currentChapterIndex={currentChapterIdx}
                                 totalChapters={sortedBookChapters.length}
+                                onActiveLangHint={handleLangHint}
                             />
                         ) : (
                             <WordInspector
@@ -1841,6 +1849,7 @@ const StudioEditor = ({
                                 nextChapterTitle={nextChapter?.title}
                                 currentChapterIndex={currentChapterIdx}
                                 totalChapters={sortedBookChapters.length}
+                                onActiveLangHint={handleLangHint}
                             />
                         )}
                     </div>

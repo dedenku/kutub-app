@@ -179,7 +179,8 @@ const WordInspector = ({
     nextChapterTitle,
     currentChapterIndex,
     totalChapters,
-    onToggleLayoutMode
+    onToggleLayoutMode,
+    onActiveLangHint,
 }) => {
     // Tab Mode Kerja: 'lafaz' | 'makna' | 'nahwu' | 'tasykil' | 'format' | 'struktur' | 'catatan'
     const [inspectorTab, setInspectorTab] = useState('makna');
@@ -1049,7 +1050,7 @@ const WordInspector = ({
                                 type="text"
                                 dir="ltr"
                                 value={currentTrans}
-                                onFocus={() => setActiveFocusedField('terjemahan')}
+                                onFocus={() => { setActiveFocusedField('terjemahan'); onActiveLangHint?.('indonesia'); }}
                                 onChange={(e) => onUpdateWord('terjemahan', e.target.value)}
                                 placeholder="Contoh: pujian, yang maha pemurah..."
                                 className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-left"
@@ -1111,7 +1112,7 @@ const WordInspector = ({
                                             type="text"
                                             dir="rtl"
                                             value={word.pegon_id || word.pegon || ''}
-                                            onFocus={() => { setPegonTab('id'); setActiveFocusedField('pegon_id'); }}
+                                            onFocus={() => { setPegonTab('id'); setActiveFocusedField('pegon_id'); onActiveLangHint?.('pegon_id'); }}
                                             onChange={(e) => { onUpdateWord('pegon_id', e.target.value); onUpdateWord('pegon', e.target.value); }}
                                             placeholder="Makna gandul Indonesia (utawi sekabehane puji)..."
                                             className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
@@ -1123,7 +1124,7 @@ const WordInspector = ({
                                             type="text"
                                             dir="rtl"
                                             value={word.pegon_su || ''}
-                                            onFocus={() => { setPegonTab('su'); setActiveFocusedField('pegon_su'); }}
+                                            onFocus={() => { setPegonTab('su'); setActiveFocusedField('pegon_su'); onActiveLangHint?.('pegon_su'); }}
                                             onChange={(e) => onUpdateWord('pegon_su', e.target.value)}
                                             placeholder="Makna gandul Sunda (ari sadayana puji)..."
                                             className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
@@ -1135,7 +1136,7 @@ const WordInspector = ({
                                             type="text"
                                             dir="rtl"
                                             value={word.pegon_jv || ''}
-                                            onFocus={() => { setPegonTab('jv'); setActiveFocusedField('pegon_jv'); }}
+                                            onFocus={() => { setPegonTab('jv'); setActiveFocusedField('pegon_jv'); onActiveLangHint?.('pegon_jv'); }}
                                             onChange={(e) => onUpdateWord('pegon_jv', e.target.value)}
                                             placeholder="Makna gandul Jawa (utawi sakabehane puji)..."
                                             className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-arabic text-right"
@@ -1161,7 +1162,7 @@ const WordInspector = ({
                                                 type="text"
                                                 dir="rtl"
                                                 value={value}
-                                                onFocus={() => { setPegonTab(key); setActiveFocusedField('pegon_' + key); }}
+                                                onFocus={() => { setPegonTab(key); setActiveFocusedField('pegon_' + key); onActiveLangHint?.('pegon_' + key); }}
                                                 onChange={(e) => onChange(e.target.value)}
                                                 placeholder={placeholder}
                                                 className={`w-full pl-10 pr-3.5 py-2 bg-background border border-border rounded-2xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 ${color} font-arabic text-right`}
