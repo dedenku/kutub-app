@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import React, { useState, useContext, useEffect, useLayoutEffect, useRef, useMemo, Suspense } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { AppContext } from '../contexts/AppContext';
 import { appConfig } from '../config/app-config';
@@ -19,16 +19,16 @@ import {
 import { AnimatedListSwitchButton, AnimatedChevronSwitchButton } from '../components/ui/ListFormatIcons';
 
 import LessonContent from '../components/learning/LessonContent';
-import TasykilMode from '../components/learning/TasykilMode';
+const TasykilMode = React.lazy(() => import('../components/learning/TasykilMode'));
 import FullTranslation from '../components/learning/FullTranslation';
 import LearningToolbar from '../components/learning/LearningToolbar';
 import DisplaySettings from '../components/ui/DisplaySettings';
 import LessonSkeleton from '../components/skeletons/LessonSkeleton';
-import Tutorial from '../components/ui/Tutorial';
-import Quiz from '../components/learning/Quiz';
+const Tutorial = React.lazy(() => import('../components/ui/Tutorial'));
+const Quiz = React.lazy(() => import('../components/learning/Quiz'));
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdBanner from '../components/ui/AdBanner';
-import RumuzLogatTable from '../components/rumuz/RumuzLogatTable';
+const RumuzLogatTable = React.lazy(() => import('../components/rumuz/RumuzLogatTable'));
 import LockedChapterCard from '../components/learning/LockedChapterCard';
 import { useAuth } from '../contexts/AuthContext';
 import { Lock, LockOpen, ShieldCheck, Zap } from 'lucide-react';
@@ -642,14 +642,16 @@ const BookPage = ({ setSliderState }) => {
     if (isQuizMode && activeChapter) {
         return (
             <div className="fixed inset-0 z-[100] bg-background overflow-y-auto w-full h-full">
-                <Quiz
-                    lessonData={activeChapter}
-                    onFinishQuiz={() => {
-                        setQuizMode(false);
-                        window.scrollTo(0, 0);
-                    }}
-                    lessonId={activeChapter.id || activeChapter.title}
-                />
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Kuis...</div>}>
+                    <Quiz
+                        lessonData={activeChapter}
+                        onFinishQuiz={() => {
+                            setQuizMode(false);
+                            window.scrollTo(0, 0);
+                        }}
+                        lessonId={activeChapter.id || activeChapter.title}
+                    />
+                </Suspense>
             </div>
         );
     }
@@ -657,19 +659,21 @@ const BookPage = ({ setSliderState }) => {
     if (settings.isTasykilMode && (activeChapter || (allChapters && allChapters[0]))) {
         const chapterToUse = activeChapter || allChapters[0];
         return (
-            <TasykilMode
-                lessonData={chapterToUse}
-                setSliderState={setSliderState}
-                onExit={() => {
-                    setIsRestoringScroll(true);
-                    updateSettings({ isTasykilMode: false });
-                    // Scroll ke bab aktif setelah DOM BookPage selesai render, lalu tampilkan
-                    requestAnimationFrame(() => requestAnimationFrame(() => {
-                        scrollToChapter(chapterToUse, { smooth: false });
-                        setTimeout(() => setIsRestoringScroll(false), 120);
-                    }));
-                }}
-            />
+            <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Mode Tasykil...</div>}>
+                <TasykilMode
+                    lessonData={chapterToUse}
+                    setSliderState={setSliderState}
+                    onExit={() => {
+                        setIsRestoringScroll(true);
+                        updateSettings({ isTasykilMode: false });
+                        // Scroll ke bab aktif setelah DOM BookPage selesai render, lalu tampilkan
+                        requestAnimationFrame(() => requestAnimationFrame(() => {
+                            scrollToChapter(chapterToUse, { smooth: false });
+                            setTimeout(() => setIsRestoringScroll(false), 120);
+                        }));
+                    }}
+                />
+            </Suspense>
         );
     }
 
@@ -892,7 +896,9 @@ const BookPage = ({ setSliderState }) => {
                                     </div>
 
                                     <div className="mt-4">
-                                        <RumuzLogatTable />
+                                        <Suspense fallback={<div className="py-6 text-center text-xs text-muted-foreground animate-pulse">Memuat Rumus Logat...</div>}>
+                                            <RumuzLogatTable />
+                                        </Suspense>
                                     </div>
 
                                     {index < allChapters.length - 1 && (
@@ -1017,12 +1023,16 @@ const BookPage = ({ setSliderState }) => {
                 </div>
             </div>
 
-            <Tutorial
-                onEnsureSidebarsOpen={() => {
-                    setIsRightSidebarCollapsed(false);
-                    setIsLeftSidebarCollapsed(false);
-                }}
-            />
+            {isTutorial && (
+                <Suspense fallback={null}>
+                    <Tutorial
+                        onEnsureSidebarsOpen={() => {
+                            setIsRightSidebarCollapsed(false);
+                            setIsLeftSidebarCollapsed(false);
+                        }}
+                    />
+                </Suspense>
+            )}
         </div>
     );
 };

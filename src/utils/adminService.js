@@ -1599,27 +1599,9 @@ export const exportOrdersToCsv = (orders = []) => {
 
 /**
  * Mengambil setelan aplikasi dari Supabase (public.app_settings)
+ * Di-re-export dari appSettingsService agar terisolasi dari bundle publik
  */
-export const fetchAppSettings = async () => {
-    try {
-        const { data, error } = await supabase
-            .from('app_settings')
-            .select('*')
-            .eq('key', 'general')
-            .single();
-
-        if (error || !data) {
-            const local = localStorage.getItem('kutub_admin_settings');
-            return local ? JSON.parse(local) : null;
-        }
-
-        return data.value;
-    } catch (err) {
-        console.error('Error fetching app settings:', err);
-        const local = localStorage.getItem('kutub_admin_settings');
-        return local ? JSON.parse(local) : null;
-    }
-};
+export { fetchAppSettings } from './appSettingsService';
 
 /**
  * Menyimpan setelan aplikasi ke Supabase & localStorage

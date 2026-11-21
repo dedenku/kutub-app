@@ -23,7 +23,7 @@ import {
 import { formatRupiah } from '../../utils/pricing';
 import { appConfig } from '../../config/app-config';
 import { createInAppOrder, generateWhatsAppOrderUrl, validateVoucher } from '../../utils/orderService';
-import { fetchAppSettings } from '../../utils/adminService';
+import { fetchAppSettings } from '../../utils/appSettingsService';
 import QrisZoomModal from './QrisZoomModal';
 
 export const CheckoutModal = ({

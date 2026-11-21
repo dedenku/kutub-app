@@ -1,13 +1,13 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import FullTranslation from './FullTranslation';
-import React, { useState, useEffect, useContext, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useContext, useMemo, useRef, useCallback, useLayoutEffect, Suspense } from 'react';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
 import { formatArabicNumerals } from '../../lib/utils';
 import { BookOpen, ChevronDown } from 'lucide-react';
-import MdxRenderer from '../common/MdxRenderer';
+const MdxRenderer = React.lazy(() => import('../common/MdxRenderer'));
 
 // Komponen yang mendeteksi baris visual secara dinamis menggunakan ResizeObserver
 // dan menggambar garis hairline di antara setiap baris visual (bukan per isNewLine editorial)
@@ -520,7 +520,9 @@ const LessonContent = ({
       <div className="flex flex-col w-full max-w-4xl mx-auto py-2">
         <div className="prose dark:prose-invert max-w-none text-base sm:text-lg leading-relaxed space-y-4">
           {lessonData.MdxComponent ? (
-            <MdxRenderer Component={lessonData.MdxComponent} />
+            <Suspense fallback={<div className="py-4 text-center text-xs text-muted-foreground animate-pulse">Memuat format artikel...</div>}>
+              <MdxRenderer Component={lessonData.MdxComponent} />
+            </Suspense>
           ) : (
             <FullTranslation text={rawMdx} isVisible={true} variant="embedded" />
           )}
@@ -662,7 +664,9 @@ const LessonContent = ({
                 <div className="overflow-hidden">
                   <div className="p-5 border-t border-border space-y-3" style={{ fontSize: 'var(--accordion-content-size, 14px)' }}>
                     {lessonData.MdxComponent ? (
-                      <MdxRenderer Component={lessonData.MdxComponent} />
+                      <Suspense fallback={<div className="py-4 text-center text-xs text-muted-foreground animate-pulse">Memuat format artikel...</div>}>
+                        <MdxRenderer Component={lessonData.MdxComponent} />
+                      </Suspense>
                     ) : (
                       <FullTranslation text={lessonData.rawMdxContent || lessonData.content_mdx} isVisible={true} variant="embedded" />
                     )}
@@ -673,7 +677,9 @@ const LessonContent = ({
           ) : (
             <div className="mt-2 space-y-3">
               {lessonData.MdxComponent ? (
-                <MdxRenderer Component={lessonData.MdxComponent} />
+                <Suspense fallback={<div className="py-4 text-center text-xs text-muted-foreground animate-pulse">Memuat format artikel...</div>}>
+                  <MdxRenderer Component={lessonData.MdxComponent} />
+                </Suspense>
               ) : (
                 <FullTranslation text={lessonData.rawMdxContent || lessonData.content_mdx} isVisible={true} variant="embedded" />
               )}

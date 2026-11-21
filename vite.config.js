@@ -64,4 +64,40 @@ export default defineConfig({
       "@": fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              return 'vendor-react';
+            }
+            if (id.includes('@supabase')) {
+              return 'vendor-supabase';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('react-joyride')) {
+              return 'vendor-joyride';
+            }
+            if (id.includes('xlsx')) {
+              return 'vendor-excel';
+            }
+            if (id.includes('mermaid') || id.includes('cytoscape') || id.includes('katex') || id.includes('d3')) {
+              return 'vendor-diagram';
+            }
+            if (id.includes('remark') || id.includes('@mdx-js') || id.includes('react-markdown')) {
+              return 'vendor-markdown';
+            }
+            if (id.includes('@radix-ui') || id.includes('clsx') || id.includes('tailwind-merge') || id.includes('class-variance-authority')) {
+              return 'vendor-ui';
+            }
+          }
+        }
+      }
+    }
+  }
 })

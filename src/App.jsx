@@ -4,18 +4,23 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Footer from './components/layout/Footer';
 import Header from './components/layout/Header';
 import HomePage from './pages/HomePage';
-import CatalogPage from './pages/CatalogPage';
-import BookPage from './pages/BookPage';
-import AboutUsPage from './pages/AboutUsPage';
-import HowToUsePage from './pages/HowToUsePage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import TermsOfServicePage from './pages/TermsOfServicePage';
-import ContentLicensePage from './pages/ContentLicensePage';
-import CareersPage from './pages/CareersPage';
-import BookUpdatesPage from './pages/BookUpdatesPage';
-import ContactPage from './pages/ContactPage';
-import DaftarIsiPage from './pages/DaftarIsiPage';
-import RumuzLogatPage from './pages/RumuzLogatPage';
+
+// Lazy-loaded Halaman Publik & Pembacaan
+const CatalogPage = React.lazy(() => import('./pages/CatalogPage'));
+const BookPage = React.lazy(() => import('./pages/BookPage'));
+const DaftarIsiPage = React.lazy(() => import('./pages/DaftarIsiPage'));
+const RumuzLogatPage = React.lazy(() => import('./pages/RumuzLogatPage'));
+const BookUpdatesPage = React.lazy(() => import('./pages/BookUpdatesPage'));
+
+// Lazy-loaded Halaman Informasi & Legalitas
+const AboutUsPage = React.lazy(() => import('./pages/AboutUsPage'));
+const HowToUsePage = React.lazy(() => import('./pages/HowToUsePage'));
+const PrivacyPolicyPage = React.lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsOfServicePage = React.lazy(() => import('./pages/TermsOfServicePage'));
+const ContentLicensePage = React.lazy(() => import('./pages/ContentLicensePage'));
+const CareersPage = React.lazy(() => import('./pages/CareersPage'));
+const ContactPage = React.lazy(() => import('./pages/ContactPage'));
+
 import BottomSlider from './components/ui/BottomSlider';
 import InstallPwaBanner from './components/ui/InstallPwaBanner';
 import TermsAgreementModal from './components/legal/TermsAgreementModal';
@@ -25,9 +30,9 @@ import ScrollToTopButton from './components/ui/ScrollToTopButton';
 import ScrollToTop from './components/common/ScrollToTop';
 import { appConfig } from './config/app-config';
 
-// Admin Components & Pages
+// Admin Components & Pages (Isolated Chunks)
 import RequireRole from './components/admin/RequireRole';
-import AdminLayout from './components/admin/AdminLayout';
+const AdminLayout = React.lazy(() => import('./components/admin/AdminLayout'));
 
 const StudioPage = React.lazy(() => import('./pages/studio/StudioPage'));
 const StudioRumuzPage = React.lazy(() => import('./pages/studio/StudioRumuzPage'));
@@ -78,7 +83,12 @@ function App() {
       <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
         {!isStudioPage && !isAdminPage && !isErabPage && <Header />}
         <main className={isStudioPage || isAdminPage || isErabPage ? "p-0" : isBookPage ? "pb-8" : "px-4 py-8"}>
-          <Suspense fallback={<div className="text-center py-12 text-muted-foreground font-semibold">Memuat Kitab...</div>}>
+          <Suspense fallback={
+            <div className="min-h-[50vh] flex flex-col items-center justify-center py-16 px-4 space-y-3">
+              <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin"></div>
+              <div className="text-xs text-muted-foreground font-medium animate-pulse">Memuat halaman...</div>
+            </div>
+          }>
             <ScrollToTop>
               <Routes>
                 <Route path="/" element={<HomePage />} />

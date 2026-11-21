@@ -4,7 +4,7 @@ import { useLibrary } from '../hooks/useLibrary';
 import { useAuth } from '../contexts/AuthContext';
 import { useDialog } from '../contexts/DialogContext';
 import { formatRupiah, getVIPPlan, getVIPPlans } from '../utils/pricing';
-import { fetchAppSettings } from '../utils/adminService';
+import { fetchAppSettings } from '../utils/appSettingsService';
 import { canUserSeeBookInList } from '../utils/bookVisibility';
 
 import { 
