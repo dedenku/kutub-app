@@ -24,7 +24,8 @@ const HelpImportExcel = ({ isOpen, onClose }) => {
                 ["=== كِتَابُ الطَّهَارَةِ ===", "", "", "", "", "", "", "", ""],
                 ["", "", "", "", "", "", "", "", ""],
                 ["الْعِلْمُ", "Ilmu itu", "utawi:top-right", "اِڠْ دَالَمْ", "Mubtada Marfu", "الْعَلَمُ,الْعِلْمَ", "الْعِلْمُ : Pengetahuan", "سَيَانَا", "قَالَا"],
-                ["نُورٌ", "Cahaya", "iku:top-left", "", "Khobar Marfu", "نُورًا,نُورٍ", "نُورٌ : Cahaya yang menerangi", "", ""]
+                ["نُورٌ", "Cahaya", "iku:top-left", "", "Khobar Marfu", "نُورًا,نُورٍ", "نُورٌ : Cahaya yang menerangi", "", ""],
+                ["عَلَى أُمُورِ", "atas segala urusan", "", "أتاس || أوروسان", "Jar Majrur", "", "عَلَى : atas", "", ""]
             ];
             const materiSheet = XLSX.utils.aoa_to_sheet(materiData);
 
@@ -182,6 +183,7 @@ const HelpImportExcel = ({ isOpen, onClose }) => {
                                 <p><strong>📌 Format Judul Bab:</strong> Gunakan `=== Teks ===` untuk Judul Berdekorasi (ornamen ◆◆◆) atau `--- Teks ---` para Judul Biasa.</p>
                                 <p><strong>📌 Format Simbol Logat:</strong> Kolom C (`simbol_logat`). Format `simbol:posisi`. Pilihan posisi: `top`, `bottom`, `top-left`, `top-right`, `bottom-left`, `bottom-right`. Gunakan tanda kurung siku `[...]` jika ingin membungkus simbol dalam frame lingkaran *hairline* (contoh: `[م]:top-right` atau `[فا]:top-left`). Jika lebih dari 1 simbol, pisahkan dengan titik koma `;` (contoh: `[م]:top-right;فا:top-left`).</p>
                                 <p><strong>📌 Format Pegon (3 Bahasa & Rumuz):</strong> Kolom D (`pegon`), H (`pegon_su`), dan I (`pegon_jv`). Gunakan tanda kurung siku `[...]` untuk menyorot rumuz/simbol logat (contoh: `[أوتوي] كِتَابُ`). Anda juga dapat menyematkan <strong>simbol logat mikro</strong> langsung di dalam teks Pegon dengan kurung kurawal, contoh: <code>{'{م:tr}[أوتوي]'}</code> (melayang di kanan atas) atau <code>{'مَرْفُوعٌ{نف:bl}'}</code> (melayang di kiri bawah).</p>
+                                <p><strong>📌 Format Pemecah Sub-Kata (<code>||</code>) &amp; Garis Baru (<code>|</code>):</strong> Pada frasa Arab yang terdiri dari beberapa kata (misal <code>عَلَى أُمُورِ</code>), gunakan tanda <code>||</code> untuk membagi makna Pegon tepat di bawah masing-masing kata Arabnya, contoh: <code>أتاس || أوروسان</code> (kata <em>عَلَى</em> memuat <em>أتاس</em> dan kata <em>أُمُورِ</em> memuat <em>أوروسان</em>). Spasi di sekitar <code>||</code> otomatis dibersihkan. Anda juga dapat menggunakan tanda pipa tunggal <code>|</code> untuk memecah baris Pegon secara manual (<em>stepped line break</em>), contoh: <code>[أوتوي] | سكبيهاني ڤوجي</code>.</p>
                                 <p><strong>📌 Format Opsi Tasykil:</strong> Kolom F (`tasykil_options`). Pilihan pengecoh dipisah dengan tanda koma biasa <code>,</code>, koma Arab <code>،</code>, atau titik koma <code>;</code>.</p>
                                 <p><strong>📌 Format Kamus:</strong> Kolom G (`kamus`). Gunakan format `Kata Arab : Penjelasan Latin` untuk tampilan terpisah.</p>
                                 <p><strong>📌 Format Syair / Puisi Arab:</strong> Gunakan tag <code>[SYAIR]</code> di awal bait dan <code>[/SYAIR]</code> di akhir puisi. Gunakan <code>||</code> atau <code>|*|</code> pada satu baris Kolom A untuk memisahkan paruh bait (Shadr & 'Ajuz dengan ornamen ❖), serta <code>||||</code> untuk ganti ke bait baru.</p>

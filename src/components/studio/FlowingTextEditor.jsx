@@ -20,9 +20,18 @@ import {
     renderPegonFormattedText,
     attachPegonSymbols,
     getNgaLogatPositionStyle,
-    renderArabicContent
+    renderArabicContent,
+    splitSafePipe,
+    cleanPegonTokens
 } from '../learning/Word';
 import { formatArabicNumerals } from '../../lib/utils';
+import {
+    stripArabicMarkup,
+    getPegonAngle,
+    toFrame,
+    assignGroups,
+    solveInternal
+} from '../../utils/pegonLayout';
 
 // Helper pembersih teks Arab dari embedded logat mikro {...} atau [...]
 const cleanArabicWordText = (text) => {
@@ -110,7 +119,7 @@ const getComplementaryLogatColor = (themeColor = 'green', isDark = false) => {
 };
 
 // Helper pemecah dan pemosisian baris Pegon persis Word.jsx (bermula dari sisi kanan kata Arab & baris baru di ATAS/DEPAN)
-const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrapMode = 'wrap', fontSize = 12 }) {
+const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrapMode = 'wrap', fontSize = 12, arabicText = '', arabicSize = 24 }) {
     if (!text || !text.trim()) return null;
 
     const angle = 35;
@@ -124,7 +133,9 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
         }
 
         const maxWrapWidth = Math.round(fontSize * 6); // px batas lebar satu baris pegon proporsional
-        const displayableText = bondedPegonText
+
+        // Fungsi untuk membersihkan teks agar dapat diukur lebarnya
+        const makeDisplayable = (raw) => raw
             .replace(/\[|\]/g, '')
             .replace(/\{([^}]+)\}/g, (_, inner) => inner.split(/[,،;؛|]/)[0] || '')
             .replace(/<[^>]+>/g, '')
@@ -132,58 +143,110 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
             .replace(/~([^~\s]+?)~/g, '$1');
 
         let measureTextWidth = (str) => str.length * (fontSize * 0.58);
+        let measureArabicWidth = (str) => str.length * (arabicSize * 0.55);
         if (typeof document !== 'undefined') {
             const canvas = EditorPegonRenderer._canvas || (EditorPegonRenderer._canvas = document.createElement('canvas'));
             const ctx = canvas.getContext('2d');
             if (ctx) {
                 ctx.font = `${fontSize}px "Noto Naskh Arabic", serif`;
                 measureTextWidth = (str) => ctx.measureText(str).width;
+                measureArabicWidth = (str) => {
+                    ctx.font = `bold ${arabicSize}px "Noto Naskh Arabic", serif`;
+                    return ctx.measureText(str).width;
+                };
             }
         }
 
-        const words = displayableText.split(' ');
-        const originalWords = bondedPegonText.split(' ');
+        // --- Helper: hitung baris untuk satu segmen (mendukung | paksa-baris) ---
+        const computeSegmentLines = (rawSeg) => {
+            const bonded = attachPegonSymbols(formatArabicNumerals(rawSeg, 'arabic'));
+            // Belah dulu pada | paksa-baris
+            const forcedGroups = splitSafePipe(bonded, false);
+            const resultOriginalLines = [];
+            let segMaxWidth = 0;
 
-        let resultLines = [];
-        let currentLine = '';
-        let lineWordCount = 0;
-        let wordIndex = 0;
-        let originalLines = [];
+            forcedGroups.forEach(group => {
+                const displayable = makeDisplayable(group);
+                const words = displayable.split(' ');
+                const origWords = group.split(' ');
+                let currentLine = '';
+                let lineWordCount = 0;
+                let wordIndex = 0;
 
-        words.forEach((w) => {
-            const testLine = currentLine ? currentLine + ' ' + w : w;
-            const testWidth = measureTextWidth(testLine);
+                words.forEach((w) => {
+                    const testLine = currentLine ? currentLine + ' ' + w : w;
+                    const testWidth = measureTextWidth(testLine);
+                    if (testWidth > maxWrapWidth && currentLine !== '') {
+                        const chunk = origWords.slice(wordIndex, wordIndex + lineWordCount);
+                        resultOriginalLines.push(chunk.join(' '));
+                        const lw = measureTextWidth(currentLine);
+                        if (lw > segMaxWidth) segMaxWidth = lw;
+                        wordIndex += lineWordCount;
+                        currentLine = w;
+                        lineWordCount = 1;
+                    } else {
+                        currentLine = testLine;
+                        lineWordCount++;
+                    }
+                });
+                if (currentLine) {
+                    const chunk = origWords.slice(wordIndex);
+                    resultOriginalLines.push(chunk.join(' '));
+                    const lw = measureTextWidth(currentLine);
+                    if (lw > segMaxWidth) segMaxWidth = lw;
+                }
+            });
+            return { lines: resultOriginalLines, maxW: segMaxWidth };
+        };
 
-            if (testWidth > maxWrapWidth && currentLine !== '') {
-                resultLines.push(currentLine);
-                const chunk = originalWords.slice(wordIndex, wordIndex + lineWordCount);
-                originalLines.push(chunk.join(' '));
-                wordIndex += lineWordCount;
+        // --- Deteksi || (sub-word distributor) ---
+        const hasDoubleBar = /(?<!\|)\|\|(?!\|)/.test(text);
+        const pegonSegments = hasDoubleBar ? splitSafePipe(text, true) : [text];
+        const arabicSubWords = arabicText ? arabicText.split(/\s+/).filter(Boolean) : [];
+        const isMultiSubWord = hasDoubleBar && arabicSubWords.length > 1;
 
-                currentLine = w;
-                lineWordCount = 1;
-            } else {
-                currentLine = testLine;
-                lineWordCount++;
-            }
+        const segCalculated = pegonSegments.map(seg => computeSegmentLines(seg));
+
+        const targetSubWords = isMultiSubWord ? arabicSubWords : [arabicText || ''];
+        const targetSegments = hasDoubleBar ? pegonSegments : [text];
+        const groups = assignGroups(targetSubWords, targetSegments);
+
+        const groupItems = groups.map(g => {
+            let width = 0;
+            g.subWords.forEach((sw, idx) => {
+                const swW = measureArabicWidth(stripArabicMarkup(sw));
+                width += swW;
+                if (idx > 0) width += 6;
+            });
+            if (width === 0) width = measureArabicWidth(stripArabicMarkup(arabicText || ''));
+            let lines = 0;
+            g.segmentIndices.forEach(si => {
+                lines += (segCalculated[si]?.lines?.length || 1);
+            });
+            return { width, lines, subWords: g.subWords, segmentIndices: g.segmentIndices };
         });
 
-        if (currentLine) {
-            resultLines.push(currentLine);
-            const chunk = originalWords.slice(wordIndex);
-            originalLines.push(chunk.join(' '));
-        }
+        const P = lineHeight / Math.sin(angleRad);
+        const { slots } = solveInternal(groupItems, { P, eps: 1, g0: 6, maxShiftRatio: 0.5 });
 
-        // Posisi persis Word.jsx:
-        // Baris 0: top = 0, right = 0
-        // Baris 1: top = -lineHeight, right = lineHeight / Math.tan(angleRad)  (Di ATAS / DEPANNYA)
-        // Baris 2: top = -2*lineHeight, right = 2*lineHeight / Math.tan(angleRad)
-        return originalLines.map((lineText, idx) => ({
-            text: lineText,
-            top: -idx * lineHeight,
-            right: (idx * lineHeight) / Math.tan(angleRad)
-        }));
-    }, [text, wrapMode, angleRad, lineHeight, fontSize]);
+        const allLines = [];
+        groups.forEach((g, gi) => {
+            const slot = slots[gi];
+            let lineInGroup = 0;
+            g.segmentIndices.forEach(si => {
+                const sc = segCalculated[si];
+                if (!sc) return;
+                sc.lines.forEach(lineText => {
+                    const lineAnchor = slot.anchor + lineInGroup * (P + 1);
+                    const { right, top } = toFrame(lineAnchor, angleRad);
+                    allLines.push({ text: lineText, top, right });
+                    lineInGroup++;
+                });
+            });
+        });
+
+        return allLines.length > 0 ? allLines : [{ text: bondedPegonText, top: 0, right: 0 }];
+    }, [text, wrapMode, angleRad, lineHeight, fontSize, arabicText, arabicSize]);
 
     const hasMultiLines = lines.length > 1;
     const verticalSpacerHeight = hasMultiLines ? Math.round(fontSize * 3.6) : Math.round(fontSize * 2.6);
@@ -816,12 +879,61 @@ const FlowingTextEditor = ({
                                                             <span className={`relative z-10 inline-block font-arabic font-bold leading-none select-none tracking-wide ${isTitle ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
                                                                 }`} dir="rtl" style={{ fontFamily: '"Noto Naskh Arabic", serif', fontSize: `${editorArabicSize}px` }}>
                                                                 {/* Simbol Logat Internal: dirender langsung via renderArabicContent dengan warna komplementer pada morfem/posisi yang tepat persis Word.jsx */}
-                                                                {renderArabicContent(rawDisplayText, editorShowLogat, {}, {
-                                                                    className: compStyle.text,
-                                                                    style: { color: compStyle.hex },
-                                                                    borderColor: compStyle.hex,
-                                                                    backgroundColor: compStyle.bg
-                                                                })}
+                                                                {(() => {
+                                                                    const edSubWords = rawDisplayText ? rawDisplayText.split(/\s+/).filter(Boolean) : [];
+                                                                    const hasEdDouble = isPegonLang && isTransFilled && /(?<!\|)\|\|(?!\|)/.test(activeTrans);
+                                                                    if (hasEdDouble && edSubWords.length > 1) {
+                                                                        const edSegments = splitSafePipe(activeTrans, true);
+                                                                        const edGroups = assignGroups(edSubWords, edSegments);
+                                                                        const edLineH = Math.round(editorPegonSize * 1.35);
+                                                                        const edP = edLineH / 0.5736; // sin(35°)
+                                                                        const edGroupItems = edGroups.map(g => {
+                                                                            let width = 0;
+                                                                            g.subWords.forEach((sw, idx) => {
+                                                                                const swW = stripArabicMarkup(sw).length * editorArabicSize * 0.55;
+                                                                                width += swW;
+                                                                                if (idx > 0) width += 6;
+                                                                            });
+                                                                            return { width, lines: 1, subWords: g.subWords };
+                                                                        });
+                                                                        const { slots: edSlots } = solveInternal(edGroupItems, { P: edP, eps: 1, g0: 6, maxShiftRatio: 0.5 });
+                                                                        return (
+                                                                            <span className="inline-flex flex-row items-baseline" dir="rtl">
+                                                                                {edSubWords.map((sw, sIdx) => {
+                                                                                    let gap = 6;
+                                                                                    if (sIdx < edSubWords.length - 1) {
+                                                                                        const nextSw = edSubWords[sIdx + 1];
+                                                                                        const gNextIdx = edGroups.findIndex(g => g.subWords[0] === nextSw);
+                                                                                        if (gNextIdx !== -1 && edSlots[gNextIdx]) {
+                                                                                            gap = edSlots[gNextIdx].gap;
+                                                                                        }
+                                                                                    }
+                                                                                    return (
+                                                                                        <span
+                                                                                            key={sIdx}
+                                                                                            style={{
+                                                                                                marginLeft: sIdx < edSubWords.length - 1 ? `${gap}px` : undefined
+                                                                                            }}
+                                                                                        >
+                                                                                            {renderArabicContent(sw, editorShowLogat, {}, {
+                                                                                                className: compStyle.text,
+                                                                                                style: { color: compStyle.hex },
+                                                                                                borderColor: compStyle.hex,
+                                                                                                backgroundColor: compStyle.bg
+                                                                                            })}
+                                                                                        </span>
+                                                                                    );
+                                                                                })}
+                                                                            </span>
+                                                                        );
+                                                                    }
+                                                                    return renderArabicContent(rawDisplayText, editorShowLogat, {}, {
+                                                                        className: compStyle.text,
+                                                                        style: { color: compStyle.hex },
+                                                                        borderColor: compStyle.hex,
+                                                                        backgroundColor: compStyle.bg
+                                                                    });
+                                                                })()}
 
                                                                 {/* Simbol Logat Eksternal (Metadata word.simbol_logat): dirender dengan warna tema normal (text-primary) persis Word.jsx */}
                                                                 {editorShowLogat && externalLogatList.length > 0 && externalLogatList.map((logat, sIdx) => {
@@ -868,7 +980,7 @@ const FlowingTextEditor = ({
 
                                                         {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab dan Sejajar Sisi Kanan Teks Arab */}
                                                         {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
-                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} fontSize={editorPegonSize} />
+                                                            <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} fontSize={editorPegonSize} arabicText={rawDisplayText} arabicSize={editorArabicSize} />
                                                         )}
                                                     </div>
 

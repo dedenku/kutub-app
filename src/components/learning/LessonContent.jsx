@@ -172,7 +172,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
             marginBottom: lineIdx < editorialLines.length - 1 ? rowGap : undefined,
           }}
         >
-          {lineWords.map((w) => renderWord(w, pIndex, w._originalIndex))}
+          {lineWords.map((w, wIdxInLine) => renderWord(w, pIndex, w._originalIndex, lineWords[wIdxInLine + 1]))}
         </div>
       ))}
 
@@ -421,7 +421,7 @@ const LessonContent = ({
     return items;
   };
 
-  const renderSingleWord = (wordData, pIndex, wIndex) => {
+  const renderSingleWord = (wordData, pIndex, wIndex, nextWord) => {
     const wordId = `${pIndex}-${wIndex}`;
 
     if (wordData.isTasykilBreak || (typeof wordData.gundul === 'string' && wordData.gundul.startsWith('[TASYKIL_BREAK')) || (typeof wordData.berharakat === 'string' && wordData.berharakat.startsWith('[TASYKIL_BREAK'))) {
@@ -463,6 +463,11 @@ const LessonContent = ({
     const isNgaLogatVisible = showAllNgaLogat || (isNgaLogatMode && ngaLogatStates[wordId]);
     const isPegonVisible = showAllPegon || (isPegonMode && pegonStates[wordId]);
 
+    const isNextPunctuation = /[.،؟:!()"«»]/.test(nextWord?.gundul || '') && (nextWord?.gundul || '').length < 3;
+    const nextHasPegon = nextWord !== undefined
+      ? Boolean(nextWord && !isNextPunctuation && (nextWord.pegon || nextWord.terjemahan))
+      : true;
+
     return (
       <Word
         key={wIndex}
@@ -472,6 +477,7 @@ const LessonContent = ({
         isTranslationVisible={isTranslationVisible}
         isNgaLogatVisible={isNgaLogatVisible}
         isPegonVisible={isPegonVisible}
+        nextHasPegon={nextHasPegon}
         onClick={() => handleWordClick(pIndex, wIndex, wordData)}
         onDoubleClick={() => handleWordDoubleClick(wordData)}
       />
@@ -604,12 +610,12 @@ const LessonContent = ({
                               >
                                 {/* Right Column (RTL): Shadr (Paruh Awal Bait) */}
                                 <div className="w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2" dir="rtl">
-                                  {stanza.shadr.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                                  {stanza.shadr.map((w, wIdx) => renderSingleWord(w, pIndex, w._originalIndex, stanza.shadr[wIdx + 1]))}
                                 </div>
 
                                 {/* Left Column (RTL): 'Ajuz (Paruh Akhir Bait - Menjorok ke kiri di HP) */}
                                 <div className={`w-full font-arabic flex flex-wrap justify-between items-baseline gap-x-2 gap-y-2 md:pr-0 ${showMobileBorder ? 'pr-4 border-r-2 border-primary/30 md:border-r-0' : ''}`} dir="rtl">
-                                  {stanza.ajuz.map((w) => renderSingleWord(w, pIndex, w._originalIndex))}
+                                  {stanza.ajuz.map((w, wIdx) => renderSingleWord(w, pIndex, w._originalIndex, stanza.ajuz[wIdx + 1]))}
                                 </div>
 
                                 {/* Ornamen Pemisah Tengah di Desktop (Hanya jika menggunakan |*| / isDecoratedShatr) */}

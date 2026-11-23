@@ -24,6 +24,8 @@ export const QUICK_INSERT_CONFIG = {
             { label: '[tentang]', token: '[tentang]', desc: '\'An' },
             { label: '[bagi]', token: '[bagi]', desc: 'Li' },
             { label: '[...]', token: '[...]', desc: 'Kurung Siku' },
+            { label: '|| Kata Lanjut', token: ' || ', desc: 'Pindah kata' },
+            { label: '| Garis Baru', token: ' | ', desc: 'Garis baru manual' },
             { label: '(yakni)', token: '(yakni)', desc: 'Penjelas' },
             { label: '(artinya)', token: '(artinya)', desc: 'Makna' },
             { label: '{F}', token: '{F}', desc: 'Faedah' },
@@ -36,6 +38,8 @@ export const QUICK_INSERT_CONFIG = {
         badge: '📜 Pegon ID',
         description: 'Gandul Pesantren Bahasa Indonesia',
         items: [
+            { label: '|| Kata Lanjut', token: ' || ', desc: 'Pindah kata' },
+            { label: '| Garis Baru', token: ' | ', desc: 'Garis baru manual' },
             { label: '[ࣤ]', token: 'ࣤ', desc: 'e' },
             { label: '[ڠ]', token: 'ڠ', desc: 'ng' },
             { label: '[چ]', token: 'چ', desc: 'c' },
@@ -53,6 +57,8 @@ export const QUICK_INSERT_CONFIG = {
         badge: '🌾 Pegon Sunda',
         description: 'Gandul Pesantren Sunda (Jabar)',
         items: [
+            { label: '|| Kata Lanjut', token: ' || ', desc: 'Pindah kata' },
+            { label: '| Garis Baru', token: ' | ', desc: 'Garis baru manual' },
             { label: '[ࣤ]', token: 'ࣤ', desc: 'e' },
             { label: '[ڠ]', token: 'ڠ', desc: 'ng' },
             { label: '[چ]', token: 'چ', desc: 'c' },
@@ -70,6 +76,8 @@ export const QUICK_INSERT_CONFIG = {
         badge: '🌾 Pegon Jawa',
         description: 'Gandul Pesantren Jawa Tradisional',
         items: [
+            { label: '|| Kata Lanjut', token: ' || ', desc: 'Pindah kata' },
+            { label: '| Garis Baru', token: ' | ', desc: 'Garis baru manual' },
             { label: '[ࣤ]', token: 'ࣤ', desc: 'e' },
             { label: '[ڠ]', token: 'ڠ', desc: 'ng' },
             { label: '[چ]', token: 'چ', desc: 'c' },

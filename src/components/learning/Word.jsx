@@ -2,6 +2,14 @@ import React, { useRef, useContext, useState, useLayoutEffect, useMemo } from 'r
 import { AppContext } from '../../contexts/AppContext';
 import { appConfig } from '../../config/app-config';
 import { convertDigitsToArabic, convertDigitsToLatin, formatArabicNumerals } from '../../lib/utils';
+import {
+  stripArabicMarkup,
+  getPegonAngle,
+  toFrame,
+  assignGroups,
+  solveInternal,
+  calcExternalMargin
+} from '../../utils/pegonLayout';
 
 export const normalizeLogatPosition = (rawPos) => {
   const p = (rawPos || 'top-right').trim().toLowerCase();
@@ -85,6 +93,21 @@ export const getNgaLogatPositionStyle = (position, settings = {}) => {
 // 2. Memisahkan simbol mikro dengan satu spasi agar huruf Arab tetap berwujud huruf tunggal utuh (misal fa tetap ditulis ف bukan فـ atau ـف)
 // 3. Menggunakan Non-Breaking Space (\u00A0) agar simbol menempel erat dengan kata terkait dan TIDAK PERNAH terpisah ke baris baru
 // Mendukung [...], {...}, ^...^, ~...~, <sup>...</sup>, <sub>...</sub>
+// Membelah teks pegon pada tanda || (ganda) atau | (tunggal) sambil melindungi | di dalam {...}
+// Karakter \uE000 dipakai sebagai sentinel sementara agar | di dalam {} tidak ikut dibelah
+export const splitSafePipe = (text, isDouble) => {
+  if (!text) return [text ?? ''];
+  const protected_ = text.replace(/\{[^}]+\}/g, m => m.replace(/\|/g, '\uE000'));
+  const regex = isDouble ? /\s*\|\|\s*/ : /\s*\|\s*/;
+  return protected_.split(regex).map(s => s.replace(/\uE000/g, '|').trim()).filter(Boolean);
+};
+
+// Menormalkan || dan | menjadi satu spasi biasa untuk tampilan tooltip / kamus
+export const cleanPegonTokens = (text) => {
+  if (!text) return '';
+  return text.replace(/\s*\|\|\s*/g, ' ').replace(/\s*\|\s*/g, ' ').trim();
+};
+
 export const attachPegonSymbols = (text) => {
   if (!text) return '';
 
@@ -707,6 +730,8 @@ export const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}, c
 
 const renderLatinTranslationTokens = (text, settings = {}) => {
   if (!text) return null;
+  // Normalisasi || dan | menjadi spasi biasa untuk tampilan terjemah latin
+  const cleanText = cleanPegonTokens(text);
   const latinSettings = {
     ...settings,
     arabicNumeralPreference: 'latin', // Terjemah Indonesia Latin per kata selalu menggunakan angka latin/barat
@@ -714,10 +739,10 @@ const renderLatinTranslationTokens = (text, settings = {}) => {
     pegonBracketBold: settings.translationBracketBold !== undefined ? settings.translationBracketBold : (appConfig.defaultTextSettings?.translationBracketBold !== false),
     pegonBracketUseSymbolColor: settings.translationBracketUsePrimaryColor !== undefined ? settings.translationBracketUsePrimaryColor : (appConfig.defaultTextSettings?.translationBracketUsePrimaryColor !== false),
   };
-  return renderPegonFormattedText(text, latinSettings);
+  return renderPegonFormattedText(cleanText, latinSettings);
 };
 
-const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, onClick, onDoubleClick, settings: propSettings, translationLang: propTranslationLang }) => {
+const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, nextHasPegon = true, onClick, onDoubleClick, settings: propSettings, translationLang: propTranslationLang }) => {
   const { settings: contextSettings } = useContext(AppContext);
   const settings = propSettings ? { ...(contextSettings || {}), ...propSettings } : (contextSettings || {});
   const isPunctuation = /[.،؟:!()"«»]/.test(wordData.gundul) && wordData.gundul.length < 3;
@@ -735,6 +760,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
     }
   };
   const displayText = isHarakatVisible ? wordData.berharakat : wordData.gundul;
+  const arabicSubWords = useMemo(() => (displayText ? displayText.split(/\s+/).filter(Boolean) : []), [displayText]);
   const parsedLogatList = useMemo(() => {
     return parseWordSimbolLogat(wordData?.simbol_logat || wordData?.simbolLogat);
   }, [wordData?.simbol_logat, wordData?.simbolLogat]);
@@ -796,8 +822,9 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       document.body.appendChild(tempMeasurer);
 
       let longestWordWidth = 0;
-      // Pecah berdasarkan whitespace dan bersihkan tanda kurung rumuz agar mengukur kata nyata
-      wordData.terjemahan.split(/\s+/).forEach(rawWord => {
+      // Normalisasi || dan | lalu pecah berdasarkan whitespace, bersihkan tanda kurung rumuz
+      const cleanedTerjemahan = cleanPegonTokens(wordData.terjemahan);
+      cleanedTerjemahan.split(/\s+/).forEach(rawWord => {
         const cleanWord = rawWord.replace(/[\[\]]/g, '').trim();
         if (!cleanWord) return;
         tempMeasurer.textContent = cleanWord;
@@ -817,9 +844,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       const tempMeasurer = document.createElement('div');
       tempMeasurer.style.position = 'absolute';
       tempMeasurer.style.visibility = 'hidden';
-      // Batas maksimal yang dipatok oleh pengguna untuk kelurusan kalimat pegon
       let baseMaxWrapWidth = settings.pegonMaxWrapWidth !== undefined ? settings.pegonMaxWrapWidth : 100;
-      // Beri skala dinamis berdasarkan perbesaran slider teks arab (arabicSize)
       const arabicScale = settings.arabicSize / appConfig.defaultTextSettings.arabicSize;
       const maxWrapWidth = baseMaxWrapWidth * arabicScale;
       tempMeasurer.style.width = `${maxWrapWidth}px`;
@@ -828,7 +853,6 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       tempMeasurer.style.fontSize = 'var(--pegon-font-size)';
       tempMeasurer.style.lineHeight = settings.pegonLineHeight || 1.4;
       tempMeasurer.dir = 'rtl';
-
       document.body.appendChild(tempMeasurer);
 
       // Ukur tinggi 1 baris
@@ -837,89 +861,232 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       tempMeasurer.textContent = '';
 
       const pegonNumeralPref = settings.arabicNumeralPreference || appConfig.defaultTextSettings?.arabicNumeralPreference || 'arabic';
-      const bondedPegonText = attachPegonSymbols(formatArabicNumerals(activePegonText, pegonNumeralPref));
       const hideBrackets = settings.pegonHideBrackets !== undefined ? settings.pegonHideBrackets : true;
-      const displayableText = (hideBrackets ? bondedPegonText.replace(/\[|\]/g, '') : bondedPegonText)
-        .replace(/\{([^}]+)\}/g, (_, inner) => {
-          return inner.split(/[,،;؛|]/).map(item => {
-            const colonIdx = item.indexOf(':');
-            return colonIdx !== -1 ? item.substring(0, colonIdx).trim() : item.trim();
-          }).join('\u00A0');
-        })
-        .replace(/<sup[^>]*>([\s\S]*?)<\/sup>/gi, '$1')
-        .replace(/<sub[^>]*>([\s\S]*?)<\/sub>/gi, '$1')
-        .replace(/\^([^\^\s]+?)\^/g, '$1')
-        .replace(/~([^~\s]+?)~/g, '$1');
-
-      const words = displayableText.split(' ');
-      let lines = [];
-      let currentLine = "";
-
-      words.forEach(w => {
-        const testLine = currentLine ? currentLine + " " + w : w;
-        tempMeasurer.textContent = testLine;
-        if (tempMeasurer.offsetHeight > measuredLineHeight * 1.5 && currentLine !== "") {
-          lines.push(currentLine);
-          currentLine = w;
-        } else {
-          currentLine = testLine;
-        }
-      });
-      if (currentLine) lines.push(currentLine);
-
-      // Cari lebar baris maksimum
-      let maxLineWidth = 0;
-      lines.forEach(line => {
-        tempMeasurer.textContent = line;
-        if (tempMeasurer.offsetWidth > maxLineWidth) maxLineWidth = tempMeasurer.offsetWidth;
-      });
-      document.body.removeChild(tempMeasurer);
-
-      const angleRad = Math.abs(settings.pegonAngle || 35) * Math.PI / 180;
+      const angleRad = getPegonAngle(settings);
       const h = measuredLineHeight;
 
+      // --- Helper: hitung baris untuk satu segmen teks pegon ---
+      const computeLinesForSegment = (rawSegmentText) => {
+        const bonded = attachPegonSymbols(formatArabicNumerals(rawSegmentText, pegonNumeralPref));
+        const displayable = (hideBrackets ? bonded.replace(/\[|\]/g, '') : bonded)
+          .replace(/\{([^}]+)\}/g, (_, inner) => {
+            return inner.split(/[,،;؛\uE000|]/).map(item => {
+              const colonIdx = item.indexOf(':');
+              return colonIdx !== -1 ? item.substring(0, colonIdx).trim() : item.trim();
+            }).join('\u00A0');
+          })
+          .replace(/<sup[^>]*>([\s\S]*?)<\/sup>/gi, '$1')
+          .replace(/<sub[^>]*>([\s\S]*?)<\/sub>/gi, '$1')
+          .replace(/\^([^\^\s]+?)\^/g, '$1')
+          .replace(/~([^~\s]+?)~/g, '$1');
+
+        // Belah dulu pada | paksa-baris, lalu auto-wrap tiap group
+        const forcedGroups = splitSafePipe(displayable, false);
+        const forcedGroupsOriginal = splitSafePipe(bonded, false);
+        let displayLines = [];
+        let originalLines = [];
+
+        forcedGroups.forEach((group, gi) => {
+          const words = group.split(' ');
+          const origWords = (forcedGroupsOriginal[gi] || '').split(' ');
+          let currentLine = '';
+          let lineWordCount = 0;
+          let wordIdx = 0;
+          let origLineSegments = [];
+
+          words.forEach(w => {
+            const testLine = currentLine ? currentLine + ' ' + w : w;
+            tempMeasurer.textContent = testLine;
+            if (tempMeasurer.offsetHeight > h * 1.5 && currentLine !== '') {
+              displayLines.push(currentLine);
+              origLineSegments.push(origWords.slice(wordIdx, wordIdx + lineWordCount).join(' '));
+              wordIdx += lineWordCount;
+              currentLine = w;
+              lineWordCount = 1;
+            } else {
+              currentLine = testLine;
+              lineWordCount++;
+            }
+          });
+          if (currentLine) {
+            displayLines.push(currentLine);
+            origLineSegments.push(origWords.slice(wordIdx).join(' '));
+          }
+          originalLines.push(...origLineSegments);
+        });
+
+        // Cari lebar tiap baris secara akurat dengan width max-content
+        tempMeasurer.style.width = 'max-content';
+        tempMeasurer.style.whiteSpace = 'nowrap';
+        let maxW = 0;
+        const lineWidths = displayLines.map(line => {
+          tempMeasurer.textContent = line;
+          const w = tempMeasurer.offsetWidth;
+          if (w > maxW) maxW = w;
+          return w;
+        });
+        tempMeasurer.style.width = `${maxWrapWidth}px`;
+        tempMeasurer.style.whiteSpace = 'pre-wrap';
+
+        return { originalLines, maxLineWidth: maxW, lineWidths };
+      };
+
+      // --- Deteksi || (sub-word distributor) ---
+      const hasDoubleBar = /(?<!\|)\|\|(?!\|)/.test(activePegonText);
+
+      // Split segmen pegon pada ||
+      const pegonSegments = hasDoubleBar
+        ? splitSafePipe(activePegonText, true)
+        : [activePegonText];
+
+      // 1. Ukur lebar tiap sub-kata Arab menggunakan computed style yang sesungguhnya dari wordRef
+      // Bersihkan markup logat ({...}, [...], dsb) agar tidak mendistorsi pengukuran lebar huruf
+      let arabicSubWordWidths = [];
+      if (wordRef.current) {
+        const arabicComputed = window.getComputedStyle(wordRef.current);
+        const measArabic = document.createElement('span');
+        measArabic.style.position = 'absolute';
+        measArabic.style.visibility = 'hidden';
+        measArabic.style.whiteSpace = 'nowrap';
+        measArabic.style.font = arabicComputed.font;
+        measArabic.style.fontSize = arabicComputed.fontSize;
+        measArabic.style.fontFamily = arabicComputed.fontFamily;
+        measArabic.style.letterSpacing = arabicComputed.letterSpacing;
+        measArabic.dir = 'rtl';
+        document.body.appendChild(measArabic);
+
+        arabicSubWordWidths = arabicSubWords.map(sw => {
+          measArabic.textContent = stripArabicMarkup(sw);
+          return measArabic.offsetWidth;
+        });
+        document.body.removeChild(measArabic);
+      }
+
+      // 2. Hitung baris dan lebar maksimum untuk tiap segmen pegon
+      const segCalculated = pegonSegments.map(seg => computeLinesForSegment(seg));
+      let totalMaxLineWidth = 0;
+      segCalculated.forEach(sc => {
+        if (sc.maxLineWidth > totalMaxLineWidth) totalMaxLineWidth = sc.maxLineWidth;
+      });
+
+      document.body.removeChild(tempMeasurer);
+
+      // 3. Setup parameter geometri layout miring
+      const P = h / Math.sin(angleRad);
+      const eps = settings.pegonSlotClearance !== undefined ? Number(settings.pegonSlotClearance) : 1;
+      const maxShiftRatio = settings.pegonHeadMaxShiftRatio !== undefined ? Number(settings.pegonHeadMaxShiftRatio) : 0.5;
+
+      // 4. Petakan grup sub-kata Arab dan segmen pegon
+      const isMultiSubWord = hasDoubleBar && arabicSubWords.length > 1;
+      const targetSubWords = isMultiSubWord ? arabicSubWords : [displayText];
+      const targetSegments = hasDoubleBar ? pegonSegments : [activePegonText];
+      const groups = assignGroups(targetSubWords, targetSegments);
+
+      const groupItems = groups.map(g => {
+        let width = 0;
+        g.subWords.forEach((sw, idx) => {
+          const swIdx = arabicSubWords.indexOf(sw);
+          const swW = swIdx !== -1 ? (arabicSubWordWidths[swIdx] || 0) : 0;
+          width += swW;
+          if (idx > 0) width += 6;
+        });
+        if (width === 0) {
+          width = arabicTextWidth;
+        }
+        let lines = 0;
+        g.segmentIndices.forEach(si => {
+          lines += (segCalculated[si]?.originalLines?.length || 1);
+        });
+        return { width, lines, subWords: g.subWords, segmentIndices: g.segmentIndices };
+      });
+
+      // 5. Pecahkan penempatan internal secara hibrida (solver)
+      const { slots, tail, arabicWidth } = solveInternal(groupItems, {
+        P,
+        eps,
+        g0: 6,
+        maxShiftRatio
+      });
+
+      // 6. Tempatkan tiap baris pegon ke frame rotasi (-θ) dengan toFrame
+      let allLinesRenderInfo = [];
       let maxUnrotatedX = 0;
       let maxUnrotatedY = 0;
 
-      // Petakan kembali teks asli (dengan kurung siku & simbol mikro) ke baris terpisah
-      // agar render formatted span tetap mendapatkan token lengkap
-      const originalWords = bondedPegonText.split(' ');
-      let originalLines = [];
-      let wordIndex = 0;
+      groups.forEach((g, gi) => {
+        const slot = slots[gi];
+        let lineInGroup = 0;
+        g.segmentIndices.forEach(si => {
+          const sc = segCalculated[si];
+          if (!sc) return;
+          sc.originalLines.forEach((lineText, li) => {
+            const lineAnchor = slot.anchor + lineInGroup * (P + eps);
+            const { right, top } = toFrame(lineAnchor, angleRad);
+            const lineW = (sc.lineWidths && sc.lineWidths[li]) || sc.maxLineWidth;
 
-      lines.forEach(line => {
-        let lineWordCount = line.split(' ').length;
-        let lineOriginalWords = originalWords.slice(wordIndex, wordIndex + lineWordCount);
-        wordIndex += lineWordCount;
-        originalLines.push(lineOriginalWords.join(' '));
+            const unrotatedXLeftEdge = lineAnchor + lineW * Math.cos(angleRad);
+            if (unrotatedXLeftEdge > maxUnrotatedX) maxUnrotatedX = unrotatedXLeftEdge;
+
+            const unrotatedYBottomEdge = lineW * Math.sin(angleRad) + h * Math.cos(angleRad);
+            if (unrotatedYBottomEdge > maxUnrotatedY) maxUnrotatedY = unrotatedYBottomEdge;
+
+            allLinesRenderInfo.push({ text: lineText, top, right });
+            lineInGroup++;
+          });
+        });
       });
 
-      const linesRenderInfo = originalLines.map((l, i) => {
-        const localTop = -i * h;
-        const localRight = i * h / Math.tan(angleRad);
+      // 7. Hitung gap per sub-kata Arab untuk inline flex layout
+      let subWordGaps = null;
+      if (isMultiSubWord) {
+        subWordGaps = [];
+        let groupIdx = 0;
+        for (let swIdx = 0; swIdx < arabicSubWords.length - 1; swIdx++) {
+          const nextSw = arabicSubWords[swIdx + 1];
+          if (groupIdx + 1 < groups.length && groups[groupIdx + 1].subWords[0] === nextSw) {
+            groupIdx++;
+            subWordGaps.push(slots[groupIdx].gap);
+          } else {
+            subWordGaps.push(6);
+          }
+        }
+      }
 
-        const unrotatedXLeftEdge = localRight * Math.cos(angleRad) - localTop * Math.sin(angleRad) + maxLineWidth * Math.cos(angleRad);
-        if (unrotatedXLeftEdge > maxUnrotatedX) maxUnrotatedX = unrotatedXLeftEdge;
+      // 8. Hitung margin eksternal antar-kata (tanpa penumpukan ganda)
+      let wordSpacingPx = 8;
+      if (wordRef.current) {
+        const cs = window.getComputedStyle(wordRef.current);
+        const wsStr = cs.getPropertyValue('--word-spacing');
+        if (wsStr) {
+          if (wsStr.endsWith('rem')) {
+            wordSpacingPx = parseFloat(wsStr) * 16;
+          } else if (wsStr.endsWith('px')) {
+            wordSpacingPx = parseFloat(wsStr);
+          }
+        }
+      }
 
-        const unrotatedYBottomEdge = maxLineWidth * Math.sin(angleRad) + h * Math.cos(angleRad);
-        if (unrotatedYBottomEdge > maxUnrotatedY) maxUnrotatedY = unrotatedYBottomEdge;
-
-        return { text: l, top: localTop, right: localRight };
+      const leftOverflow = calcExternalMargin({
+        tail,
+        pitch: P + eps,
+        arabicWidth,
+        padX: 8,
+        wordSpacingPx,
+        nextHasPegon: nextHasPegon !== undefined ? nextHasPegon : true,
+        clearanceBuffer: 8
       });
-
-      const spacingScale = settings.pegonSpacingScale !== undefined ? settings.pegonSpacingScale : 0.5;
-      const leftOverflow = Math.max(0, maxUnrotatedX - arabicTextWidth) * spacingScale;
 
       setPegonStyle({
-        width: `${maxLineWidth}px`,
+        width: `${totalMaxLineWidth}px`,
         containerWidth: `${maxUnrotatedX + 5}px`,
         containerHeight: `${maxUnrotatedY + 5}px`,
-        lines: linesRenderInfo,
+        lines: allLinesRenderInfo,
         measuredLineHeight: h,
-        leftOverflow: `${leftOverflow}px`
+        leftOverflow: `${leftOverflow}px`,
+        subWordGaps
       });
     }
-  }, [shouldShowTranslation, shouldShowPegon, wordData.terjemahan, activePegonText, settings]);
+  }, [shouldShowTranslation, shouldShowPegon, wordData.terjemahan, activePegonText, settings, displayText, arabicSubWords, nextHasPegon]);
 
   return (
     <span
@@ -942,7 +1109,24 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
             style={{ top: 'var(--word-hover-pt)', bottom: 'var(--word-hover-pb)' }}
           />
         )}
-        {renderArabicContent(displayText, isNgaLogatVisible, settings)}
+        {shouldShowPegon && pegonStyle.subWordGaps && arabicSubWords.length > 1 ? (
+          <span className="inline-flex flex-row items-baseline" dir="rtl">
+            {arabicSubWords.map((sw, idx) => (
+              <span
+                key={idx}
+                style={{
+                  marginLeft: idx < arabicSubWords.length - 1 && pegonStyle.subWordGaps[idx] !== undefined
+                    ? `${pegonStyle.subWordGaps[idx]}px`
+                    : undefined
+                }}
+              >
+                {renderArabicContent(sw, isNgaLogatVisible, settings)}
+              </span>
+            ))}
+          </span>
+        ) : (
+          renderArabicContent(displayText, isNgaLogatVisible, settings)
+        )}
 
         {/* Simbol Logat - Positioned relative to Arabic Word text */}
         {isNgaLogatVisible && parsedLogatList.length > 0 && parsedLogatList.map((logat, index) => {
@@ -1010,7 +1194,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
                   top: 0,
                   right: 0,
                   transformOrigin: 'top right',
-                  transform: `translate(${settings.pegonTranslateX || '0'}, ${settings.pegonTranslateY || '0'}) rotate(${settings.pegonAngle || -35}deg)`
+                  transform: `translate(${settings.pegonTranslateX || '0'}, ${settings.pegonTranslateY || '0'}) rotate(-${Math.abs(settings.pegonAngle !== undefined ? Number(settings.pegonAngle) : 35)}deg)`
                 }}
               >
                 {pegonStyle.lines && pegonStyle.lines.map((item, idx) => {
