@@ -974,7 +974,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
       // 3. Setup parameter geometri layout miring
       const P = h / Math.sin(angleRad);
       const eps = settings.pegonSlotClearance !== undefined ? Number(settings.pegonSlotClearance) : 1;
-      const maxShiftRatio = settings.pegonHeadMaxShiftRatio !== undefined ? Number(settings.pegonHeadMaxShiftRatio) : 0.5;
+      const maxShiftRatio = settings.pegonHeadMaxShiftRatio !== undefined ? Number(settings.pegonHeadMaxShiftRatio) : 0;
 
       // 4. Petakan grup sub-kata Arab dan segmen pegon
       const isMultiSubWord = hasDoubleBar && arabicSubWords.length > 1;

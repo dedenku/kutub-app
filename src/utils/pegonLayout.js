@@ -108,9 +108,9 @@ export function assignGroups(arabicSubWords = [], pegonSegments = []) {
  * @param {number} params.P - Pitch garis miring (h / sin(θ))
  * @param {number} params.eps - Clearance slot (misal 1px - 2px)
  * @param {number} params.g0 - Lebar spasi alami Arab (default 6px)
- * @param {number} params.maxShiftRatio - Rasio maksimal pergeseran kepala pegon (default 0.5)
+ * @param {number} params.maxShiftRatio - Rasio maksimal pergeseran kepala pegon (default 0 untuk opsi 2 rata-kanan, 0.5 untuk opsi 1 serap-geser)
  */
-export function solveInternal(groups, { P, eps = 1, g0 = 6, maxShiftRatio = 0.5 }) {
+export function solveInternal(groups, { P, eps = 1, g0 = 6, maxShiftRatio = 0 }) {
   const pitch = P + eps;
   let offset = 0;
   let prevLast = -Infinity;

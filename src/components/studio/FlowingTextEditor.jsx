@@ -30,8 +30,72 @@ import {
     getPegonAngle,
     toFrame,
     assignGroups,
-    solveInternal
+    solveInternal,
+    calcExternalMargin
 } from '../../utils/pegonLayout';
+
+// Helper pengukuran lebar teks Arab menggunakan kanvas 2D untuk presisi layout miring
+let _measCanvas = null;
+export const measureArabicText = (str, fontSize = 28) => {
+    if (!str) return 0;
+    if (typeof document === 'undefined') return str.length * fontSize * 0.55;
+    if (!_measCanvas) _measCanvas = document.createElement('canvas');
+    const ctx = _measCanvas.getContext('2d');
+    if (!ctx) return str.length * fontSize * 0.55;
+    ctx.font = `bold ${fontSize}px "Noto Naskh Arabic", serif`;
+    return ctx.measureText(str).width;
+};
+
+// Helper hitung margin eksternal per kata di editor untuk mencegah tabrakan kartu
+export const calcEditorWordOverflow = (arabicText, pegonText, nextWord, arabicSize = 28, pegonSize = 16) => {
+    if (!pegonText) return 0;
+    const hasDouble = /(?<!\|)\|\|(?!\|)/.test(pegonText);
+    const pegonSegments = hasDouble ? splitSafePipe(pegonText, true) : [pegonText];
+    const subWords = arabicText ? arabicText.split(/\s+/).filter(Boolean) : [];
+    const isMulti = hasDouble && subWords.length > 1;
+
+    const angleRad = getPegonAngle();
+    const lineH = Math.round(pegonSize * 1.35);
+    const P = lineH / Math.sin(angleRad);
+
+    const targetSubWords = isMulti ? subWords : [arabicText || ''];
+    const targetSegments = hasDouble ? pegonSegments : [pegonText];
+    const groups = assignGroups(targetSubWords, targetSegments);
+
+    const groupItems = groups.map(g => {
+        let width = 0;
+        g.subWords.forEach((sw, idx) => {
+            width += measureArabicText(stripArabicMarkup(sw), arabicSize);
+            if (idx > 0) width += 6;
+        });
+        if (width === 0) width = measureArabicText(stripArabicMarkup(arabicText || ''), arabicSize);
+        let lines = 0;
+        g.segmentIndices.forEach(si => {
+            const seg = pegonSegments[si] || '';
+            const forced = splitSafePipe(cleanPegonTokens(seg), false);
+            lines += Math.max(1, forced.length);
+        });
+        return { width, lines, subWords: g.subWords, segmentIndices: g.segmentIndices };
+    });
+
+    const { tail, arabicWidth } = solveInternal(groupItems, { P, eps: 1, g0: 6, maxShiftRatio: 0 });
+
+    const isNextPunct = /[.،؟:!()"«»]/.test(nextWord?.gundul || '') && (nextWord?.gundul || '').length < 3;
+    const nextHasPegon = nextWord !== undefined
+        ? Boolean(nextWord && !isNextPunct && (nextWord.pegon || nextWord.terjemahan || nextWord.pegon_id || nextWord.pegon_su || nextWord.pegon_jv))
+        : true;
+
+    // padX = 20 (padding horizontal kartu px-2.5 = 10px kanan + 10px kiri), wordSpacingPx = 14 (gap-x-3.5)
+    return calcExternalMargin({
+        tail,
+        pitch: P + 1,
+        arabicWidth,
+        padX: 20,
+        wordSpacingPx: 14,
+        nextHasPegon,
+        clearanceBuffer: 8
+    });
+};
 
 // Helper pembersih teks Arab dari embedded logat mikro {...} atau [...]
 const cleanArabicWordText = (text) => {
@@ -227,7 +291,7 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
         });
 
         const P = lineHeight / Math.sin(angleRad);
-        const { slots } = solveInternal(groupItems, { P, eps: 1, g0: 6, maxShiftRatio: 0.5 });
+        const { slots } = solveInternal(groupItems, { P, eps: 1, g0: 6, maxShiftRatio: 0 });
 
         const allLines = [];
         groups.forEach((g, gi) => {
@@ -262,8 +326,8 @@ const EditorPegonRenderer = React.memo(function EditorPegonRenderer({ text, wrap
                 className="font-arabic pointer-events-none select-none text-right z-30"
                 style={{
                     position: 'absolute',
-                    top: '5px',
-                    right: '7px',
+                    top: '2px',
+                    right: '0px',
                     transformOrigin: 'top right',
                     transform: `rotate(-${angle}deg)`
                 }}
@@ -688,11 +752,19 @@ const FlowingTextEditor = ({
                                 const isMatchedInSearch = searchMatches.some(m => m.pIndex === pIndex && m.wIndex === wIndex);
                                 const isActiveMatchInSearch = activeMatchLoc?.pIndex === pIndex && activeMatchLoc?.wIndex === wIndex;
 
+                                const nextWord = paragraph[wIndex + 1];
+                                const cardOverflow = isPegonLang && isTransFilled && !isTitle
+                                    ? calcEditorWordOverflow(rawDisplayText, activeTrans, nextWord, editorArabicSize, editorPegonSize)
+                                    : 0;
+
                                 return (
                                     <React.Fragment key={wIndex}>
                                         <div
                                             className="relative group"
-                                            style={{ zIndex: Math.max(1, 500 - wIndex) }}
+                                            style={{
+                                                zIndex: Math.max(1, 500 - wIndex),
+                                                marginLeft: cardOverflow > 0 ? `${cardOverflow}px` : undefined
+                                            }}
                                         >
                                             {/* 1. BADGE [SYAIR] - AWAL SYAIR */}
                                             {isSyairStart ? (
@@ -886,28 +958,39 @@ const FlowingTextEditor = ({
                                                                         const edSegments = splitSafePipe(activeTrans, true);
                                                                         const edGroups = assignGroups(edSubWords, edSegments);
                                                                         const edLineH = Math.round(editorPegonSize * 1.35);
-                                                                        const edP = edLineH / 0.5736; // sin(35°)
+                                                                        const edP = edLineH / Math.sin(getPegonAngle());
                                                                         const edGroupItems = edGroups.map(g => {
                                                                             let width = 0;
                                                                             g.subWords.forEach((sw, idx) => {
-                                                                                const swW = stripArabicMarkup(sw).length * editorArabicSize * 0.55;
-                                                                                width += swW;
+                                                                                width += measureArabicText(stripArabicMarkup(sw), editorArabicSize);
                                                                                 if (idx > 0) width += 6;
                                                                             });
-                                                                            return { width, lines: 1, subWords: g.subWords };
+                                                                            let lines = 0;
+                                                                            g.segmentIndices.forEach(si => {
+                                                                                const seg = edSegments[si] || '';
+                                                                                const forced = splitSafePipe(cleanPegonTokens(seg), false);
+                                                                                lines += Math.max(1, forced.length);
+                                                                            });
+                                                                            return { width, lines, subWords: g.subWords, segmentIndices: g.segmentIndices };
                                                                         });
-                                                                        const { slots: edSlots } = solveInternal(edGroupItems, { P: edP, eps: 1, g0: 6, maxShiftRatio: 0.5 });
+                                                                        const { slots: edSlots } = solveInternal(edGroupItems, { P: edP, eps: 1, g0: 6, maxShiftRatio: 0 });
+
+                                                                        let subWordGaps = [];
+                                                                        let groupIdx = 0;
+                                                                        for (let swIdx = 0; swIdx < edSubWords.length - 1; swIdx++) {
+                                                                            const nextSw = edSubWords[swIdx + 1];
+                                                                            if (groupIdx + 1 < edGroups.length && edGroups[groupIdx + 1].subWords[0] === nextSw) {
+                                                                                groupIdx++;
+                                                                                subWordGaps.push(edSlots[groupIdx]?.gap ?? 6);
+                                                                            } else {
+                                                                                subWordGaps.push(6);
+                                                                            }
+                                                                        }
+
                                                                         return (
                                                                             <span className="inline-flex flex-row items-baseline" dir="rtl">
                                                                                 {edSubWords.map((sw, sIdx) => {
-                                                                                    let gap = 6;
-                                                                                    if (sIdx < edSubWords.length - 1) {
-                                                                                        const nextSw = edSubWords[sIdx + 1];
-                                                                                        const gNextIdx = edGroups.findIndex(g => g.subWords[0] === nextSw);
-                                                                                        if (gNextIdx !== -1 && edSlots[gNextIdx]) {
-                                                                                            gap = edSlots[gNextIdx].gap;
-                                                                                        }
-                                                                                    }
+                                                                                    const gap = subWordGaps[sIdx] ?? 6;
                                                                                     return (
                                                                                         <span
                                                                                             key={sIdx}

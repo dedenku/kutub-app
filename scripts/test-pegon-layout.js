@@ -67,14 +67,23 @@ assert(res1.slots[1].anchor >= res1.slots[0].anchor + (P + 1), 'Slot 1 anchor sa
 const res2 = solveInternal([
   { width: 14, lines: 1 }, // وَ (narrow word)
   { width: 40, lines: 1 }  // صَلَّى
-], { P, eps: 1, g0: 6, maxShiftRatio: 0.5 });
+], { P, eps: 1, g0: 6, maxShiftRatio: 0 });
 
-// For narrow word, deficit = (31+1) - (14+6) = 32 - 20 = 12.
-// Shift absorbs up to 40 * 0.5 = 20, so shift absorbs all 12 deficit!
-// Therefore gap remains 6px natural!
-assert(res2.slots[1].gap === 6, 'Narrow word uses shift absorption so gap remains natural 6px');
-assert(res2.slots[1].shift === 12, 'Shift absorbs the 12px deficit under the second word');
+// For narrow word with maxShiftRatio = 0 (Opsi 2):
+// deficit = (31+1) - (14+6) = 32 - 20 = 12.
+// Shift is 0, so gap absorbs the entire deficit: gap = 6 + 12 = 18px!
+// Pegon head aligns 100% to the right edge of the second word without shifting inside!
+assert(res2.slots[1].gap === 18, 'Opsi 2: Narrow word expands Arabic gap (18px) to satisfy pitch');
+assert(res2.slots[1].shift === 0, 'Opsi 2: Shift is 0 so pegon head starts exactly at word right edge');
 assert(res2.slots[1].anchor >= res2.slots[0].anchor + (P + 1), 'Anchor distance is strictly >= pitch');
+
+// Test Opsi 1 (maxShiftRatio: 0.5)
+const res2_opt1 = solveInternal([
+  { width: 14, lines: 1 },
+  { width: 40, lines: 1 }
+], { P, eps: 1, g0: 6, maxShiftRatio: 0.5 });
+assert(res2_opt1.slots[1].gap === 6, 'Opsi 1: Gap remains 6px via shift absorption');
+assert(res2_opt1.slots[1].shift === 12, 'Opsi 1: Shift absorbs deficit');
 
 console.log('\n--- 5. Testing calcExternalMargin ---');
 // Word with multi-line pegon extending past arabic text

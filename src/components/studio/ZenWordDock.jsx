@@ -441,6 +441,14 @@ const ZenWordDock = ({
         handleInsertTokenAtCursor(fieldName, '[...]');
     };
 
+    // Helper sisip token pemisah (|| atau |) langsung ke kolom yang sedang difokuskan pengguna
+    const handleInsertTokenAtActiveField = (token) => {
+        const targetField = (activeFocusedField && inputRefs[activeFocusedField])
+            ? activeFocusedField
+            : (effectivePreviewLang !== 'indonesia' ? effectivePreviewLang : 'terjemahan');
+        handleInsertTokenAtCursor(targetField, token);
+    };
+
     // Helper sisip karakter harakat/abjad virtual langsung ke posisi kursor input teks berharakat
     const handleInsertHarakatChar = (char) => {
         const inputEl = inputRefs.berharakat?.current;
@@ -670,13 +678,35 @@ const ZenWordDock = ({
                                 </button>
                             </div>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 flex-wrap">
                             <span className="text-muted-foreground hidden sm:inline">Bahasa:</span>
                             {['auto', 'indonesia', 'pegon_id', 'pegon_su', 'pegon_jv'].map((langKey) => (
                                 <button key={langKey} type="button" onClick={() => setPreviewLang(langKey)} className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold transition cursor-pointer ${previewLang === langKey ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted'}`}>
                                     {langKey === 'auto' ? 'Auto' : langKey === 'indonesia' ? 'Latin' : langKey.replace('pegon_', '').toUpperCase()}
                                 </button>
                             ))}
+
+                            {/* Tombol Sisip Cepat Penanda || dan | untuk Pratinjau */}
+                            <div className="flex items-center gap-1 pl-1.5 border-l border-border/50 ml-1">
+                                <button
+                                    type="button"
+                                    onClick={() => handleInsertTokenAtActiveField(' || ')}
+                                    className="px-2 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold font-mono transition cursor-pointer shadow-2xs hover:scale-105 active:scale-95 flex items-center gap-1"
+                                    title="Sisip penanda || (bagi pegon per sub-kata Arab) ke kolom aktif"
+                                >
+                                    <span>||</span>
+                                    <span className="hidden sm:inline font-sans text-[9px] font-medium">Sub-kata</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleInsertTokenAtActiveField(' | ')}
+                                    className="px-2 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold font-mono transition cursor-pointer shadow-2xs hover:scale-105 active:scale-95 flex items-center gap-1"
+                                    title="Sisip penanda | (potong baris baru manual) ke kolom aktif"
+                                >
+                                    <span>|</span>
+                                    <span className="hidden sm:inline font-sans text-[9px] font-medium">Baris Baru</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -706,48 +736,69 @@ const ZenWordDock = ({
                                     fontSize: `${1.875 * previewScale}rem`
                                 }}
                             >
-                                {wordsBefore.map((item) => (
-                                    <div
-                                        key={`fs-prev-${item.pIndex}-${item.wIndex}`}
-                                        onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)}
-                                        className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 pt-4 pb-2 px-2.5 rounded-2xl hover:bg-muted/50 text-center shrink-0 overflow-visible"
-                                    >
-                                        <Word
-                                            wordData={getContextWordData(item.word)}
-                                            translationLang={effectivePreviewLang}
-                                            isHarakatVisible={previewHarakat}
-                                            isTranslationVisible={effectivePreviewLang === 'indonesia'}
-                                            isNgaLogatVisible={previewShowLogat}
-                                            isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
-                                        />
-                                    </div>
-                                ))}
+                                {wordsBefore.map((item, idx) => {
+                                    const nextItem = idx < wordsBefore.length - 1 ? wordsBefore[idx + 1]?.word : word;
+                                    const itemNextHasPegon = Boolean(nextItem && (nextItem.pegon || nextItem.terjemahan || nextItem.pegon_id || nextItem.pegon_su || nextItem.pegon_jv));
+                                    return (
+                                        <div
+                                            key={`fs-prev-${item.pIndex}-${item.wIndex}`}
+                                            onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)}
+                                            className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 pt-4 pb-2 px-2.5 rounded-2xl hover:bg-muted/50 text-center shrink-0 overflow-visible"
+                                        >
+                                            <Word
+                                                wordData={getContextWordData(item.word)}
+                                                translationLang={effectivePreviewLang}
+                                                isHarakatVisible={previewHarakat}
+                                                isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                                isNgaLogatVisible={previewShowLogat}
+                                                isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                                                nextHasPegon={itemNextHasPegon}
+                                            />
+                                        </div>
+                                    );
+                                })}
                                 <div className="relative inline-flex flex-col items-center justify-center pt-4 pb-2 px-3 rounded-2xl bg-muted/40 border border-border/60 scale-105 z-10 shrink-0 overflow-visible shadow-xs">
-                                    <Word
-                                        wordData={activePreviewWordData}
-                                        translationLang={effectivePreviewLang}
-                                        isHarakatVisible={previewHarakat}
-                                        isTranslationVisible={effectivePreviewLang === 'indonesia'}
-                                        isNgaLogatVisible={previewShowLogat}
-                                        isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
-                                    />
+                                    {(() => {
+                                        const activeNextWord = wordsAfter.length > 0 ? wordsAfter[0]?.word : undefined;
+                                        const activeNextHasPegon = activeNextWord !== undefined
+                                            ? Boolean(activeNextWord && (activeNextWord.pegon || activeNextWord.terjemahan || activeNextWord.pegon_id || activeNextWord.pegon_su || activeNextWord.pegon_jv))
+                                            : true;
+                                        return (
+                                            <Word
+                                                wordData={activePreviewWordData}
+                                                translationLang={effectivePreviewLang}
+                                                isHarakatVisible={previewHarakat}
+                                                isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                                isNgaLogatVisible={previewShowLogat}
+                                                isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                                                nextHasPegon={activeNextHasPegon}
+                                            />
+                                        );
+                                    })()}
                                 </div>
-                                {wordsAfter.map((item) => (
-                                    <div
-                                        key={`fs-next-${item.pIndex}-${item.wIndex}`}
-                                        onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)}
-                                        className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 pt-4 pb-2 px-2.5 rounded-2xl hover:bg-muted/50 text-center shrink-0 overflow-visible"
-                                    >
-                                        <Word
-                                            wordData={getContextWordData(item.word)}
-                                            translationLang={effectivePreviewLang}
-                                            isHarakatVisible={previewHarakat}
-                                            isTranslationVisible={effectivePreviewLang === 'indonesia'}
-                                            isNgaLogatVisible={previewShowLogat}
-                                            isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
-                                        />
-                                    </div>
-                                ))}
+                                {wordsAfter.map((item, idx) => {
+                                    const nextAfterItem = wordsAfter[idx + 1]?.word;
+                                    const afterNextHasPegon = nextAfterItem !== undefined
+                                        ? Boolean(nextAfterItem && (nextAfterItem.pegon || nextAfterItem.terjemahan || nextAfterItem.pegon_id || nextAfterItem.pegon_su || nextAfterItem.pegon_jv))
+                                        : true;
+                                    return (
+                                        <div
+                                            key={`fs-next-${item.pIndex}-${item.wIndex}`}
+                                            onClick={() => onSelectWordLoc?.(item.pIndex, item.wIndex)}
+                                            className="opacity-50 hover:opacity-100 transition-all cursor-pointer hover:scale-105 pt-4 pb-2 px-2.5 rounded-2xl hover:bg-muted/50 text-center shrink-0 overflow-visible"
+                                        >
+                                            <Word
+                                                wordData={getContextWordData(item.word)}
+                                                translationLang={effectivePreviewLang}
+                                                isHarakatVisible={previewHarakat}
+                                                isTranslationVisible={effectivePreviewLang === 'indonesia'}
+                                                isNgaLogatVisible={previewShowLogat}
+                                                isPegonVisible={effectivePreviewLang.startsWith('pegon_')}
+                                                nextHasPegon={afterNextHasPegon}
+                                            />
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0 p-1 bg-muted/60 rounded-xl border border-border text-[10px]">
@@ -969,7 +1020,11 @@ const ZenWordDock = ({
                                                 <span>🇮🇩</span>
                                                 <span>Terjemahan Indonesia (Latin)</span>
                                             </label>
-                                            <button type="button" onClick={() => handleInsertBracket('terjemahan')} className="text-[10px] px-2 py-0.5 rounded-lg bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                            <div className="flex items-center gap-1">
+                                                <button type="button" onClick={() => handleInsertBracket('terjemahan')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('terjemahan', ' || ')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip pemisah sub-kata ( || )">||</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('terjemahan', ' | ')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip baris baru ( | )">|</button>
+                                            </div>
                                         </div>
                                         <textarea
                                             ref={inputRefs.terjemahan}
@@ -1000,27 +1055,36 @@ const ZenWordDock = ({
                                                 <span>Makna Gandul (Pegon Pesantren)</span>
                                             </label>
 
-                                            {/* Sub-tab pilihan bahasa Pegon */}
-                                            <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-xl border border-border text-xs">
-                                                {[
-                                                    { key: 'id', label: 'Indo' },
-                                                    { key: 'su', label: 'Sunda' },
-                                                    { key: 'jv', label: 'Jawa' }
-                                                ].map(({ key, label }) => (
-                                                    <button
-                                                        key={key}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setZenPegonLang(key);
-                                                            setActiveFocusedField('pegon_' + key);
-                                                        }}
-                                                        className={'px-2.5 py-1 rounded-lg font-bold text-xs transition cursor-pointer ' + (
-                                                            zenPegonLang === key ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
-                                                        )}
-                                                    >
-                                                        {label}
-                                                    </button>
-                                                ))}
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                {/* Sub-tab pilihan bahasa Pegon */}
+                                                <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-xl border border-border text-xs">
+                                                    {[
+                                                        { key: 'id', label: 'Indo' },
+                                                        { key: 'su', label: 'Sunda' },
+                                                        { key: 'jv', label: 'Jawa' }
+                                                    ].map(({ key, label }) => (
+                                                        <button
+                                                            key={key}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setZenPegonLang(key);
+                                                                setActiveFocusedField('pegon_' + key);
+                                                            }}
+                                                            className={'px-2.5 py-1 rounded-lg font-bold text-xs transition cursor-pointer ' + (
+                                                                zenPegonLang === key ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground'
+                                                            )}
+                                                        >
+                                                            {label}
+                                                        </button>
+                                                    ))}
+                                                </div>
+
+                                                {/* Tombol Sisip Cepat Penanda */}
+                                                <div className="flex items-center gap-1">
+                                                    <button type="button" onClick={() => handleInsertBracket('pegon_' + zenPegonLang)} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                                    <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_' + zenPegonLang, ' || ')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip pemisah sub-kata ( || )">||</button>
+                                                    <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_' + zenPegonLang, ' | ')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip baris baru ( | )">|</button>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -1095,7 +1159,11 @@ const ZenWordDock = ({
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>🇮🇩</span><span>Terjemah Indonesia (Latin)</span></label>
-                                            <button type="button" onClick={() => handleInsertBracket('terjemahan')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                            <div className="flex items-center gap-1">
+                                                <button type="button" onClick={() => handleInsertBracket('terjemahan')} className="text-[10px] px-1 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('terjemahan', ' || ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip pemisah sub-kata ( || )">||</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('terjemahan', ' | ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip baris baru ( | )">|</button>
+                                            </div>
                                         </div>
                                         <textarea ref={inputRefs.terjemahan} rows={4} value={currentTrans} onFocus={() => setActiveFocusedField('terjemahan')} onChange={(e) => onUpdateWord('terjemahan', e.target.value)} placeholder="Arti bahasa Indonesia..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
                                     </div>
@@ -1109,7 +1177,11 @@ const ZenWordDock = ({
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>📜</span><span>Pegon Indonesia</span></label>
-                                            <button type="button" onClick={() => handleInsertBracket('pegon_id')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                            <div className="flex items-center gap-1">
+                                                <button type="button" onClick={() => handleInsertBracket('pegon_id')} className="text-[10px] px-1 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_id', ' || ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip pemisah sub-kata ( || )">||</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_id', ' | ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip baris baru ( | )">|</button>
+                                            </div>
                                         </div>
                                         <textarea ref={inputRefs.pegon_id} rows={4} dir="rtl" value={word.pegon_id || word.pegon || ''} onFocus={() => setActiveFocusedField('pegon_id')} onChange={(e) => { onUpdateWord('pegon_id', e.target.value); onUpdateWord('pegon', e.target.value); }} placeholder="Pegon Indonesia..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
                                     </div>
@@ -1123,7 +1195,11 @@ const ZenWordDock = ({
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>🍛</span><span>Pegon Sunda</span></label>
-                                            <button type="button" onClick={() => handleInsertBracket('pegon_su')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                            <div className="flex items-center gap-1">
+                                                <button type="button" onClick={() => handleInsertBracket('pegon_su')} className="text-[10px] px-1 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_su', ' || ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip pemisah sub-kata ( || )">||</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_su', ' | ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip baris baru ( | )">|</button>
+                                            </div>
                                         </div>
                                         <textarea ref={inputRefs.pegon_su} rows={4} dir="rtl" value={word.pegon_su || ''} onFocus={() => setActiveFocusedField('pegon_su')} onChange={(e) => onUpdateWord('pegon_su', e.target.value)} placeholder="Pegon Sunda..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
                                     </div>
@@ -1137,7 +1213,11 @@ const ZenWordDock = ({
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[11px] font-bold text-foreground flex items-center gap-1"><span>🌾</span><span>Pegon Jawa</span></label>
-                                            <button type="button" onClick={() => handleInsertBracket('pegon_jv')} className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                            <div className="flex items-center gap-1">
+                                                <button type="button" onClick={() => handleInsertBracket('pegon_jv')} className="text-[10px] px-1 py-0.5 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground font-mono cursor-pointer" title="Sisip kurung siku [...] di posisi kursor">[...]</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_jv', ' || ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip pemisah sub-kata ( || )">||</button>
+                                                <button type="button" onClick={() => handleInsertTokenAtCursor('pegon_jv', ' | ')} className="text-[10px] px-1 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold cursor-pointer" title="Sisip baris baru ( | )">|</button>
+                                            </div>
                                         </div>
                                         <textarea ref={inputRefs.pegon_jv} rows={4} dir="rtl" value={word.pegon_jv || ''} onFocus={() => setActiveFocusedField('pegon_jv')} onChange={(e) => onUpdateWord('pegon_jv', e.target.value)} placeholder="Pegon Jawa..." className="w-full px-3 py-2 bg-card border border-border rounded-xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed" />
                                     </div>
