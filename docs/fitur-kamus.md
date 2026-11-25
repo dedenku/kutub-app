@@ -41,7 +41,6 @@ Setiap file dikelompokkan berdasarkan huruf pertama lema yang sudah dinormalisas
   "كتب": [
     {
       "d": "wasith",
-      "n": "المعجم الوسيط",
       "w": "كَتَبَ",
       "r": "كتب",
       "m": "كَتَبَ الكتابَ -ُ كَتْباً..."
@@ -50,8 +49,7 @@ Setiap file dikelompokkan berdasarkan huruf pertama lema yang sudah dinormalisas
 }
 ```
 
-* `d`: Kode unik kamus (`'wasith'` | `'muhith'` | `'shihah'` | `'lisan'`).
-* `n`: Nama kitab kamus dalam bahasa Arab.
+* `d`: Kode unik kamus (`'wasith'` | `'muhith'` | `'shihah'` | `'lisan'`). Nama kitab dipetakan di frontend via `DICTIONARY_META`.
 * `w`: Lema asli (boleh berharakat).
 * `r`: Akar kata (*jadr*) hasil ekstraksi pola `[...]` (opsional).
 * `m`: Teks lengkap penjelasan/makna kamus.
@@ -88,7 +86,7 @@ Jika ingin menambahkan sumber kamus baru ke dalam sistem:
 
 1. **Siapkan Sumber Data di `scripts/build-dictionary-chunks.js`:**
    * Tambahkan sumber tabel SQLite (atau pembacaan CSV/JSON) ke array `SOURCES` dengan kode `code` unik (misal: `{ table: 'mujam_baru', code: 'misbah', name: 'المصباح المنير' }`).
-   * Pastikan setiap entri di-push dengan format `{ d: src.code, n: src.name, w: rawWord, r: root, m: meanings }`.
+   * Pastikan setiap entri di-push dengan format `{ d: src.code, w: rawWord, r: root, m: meanings }`.
 2. **Regenerasi Chunk JSON:**
    * Jalankan perintah:
      ```bash

@@ -95,7 +95,6 @@ for (const src of SOURCES) {
 
     targetChunk[norm].push({
       d: src.code,       // dict code
-      n: src.name,       // dict name
       w: rawWord,        // original word with harakat
       r: root || undefined, // root if found
       m: (row.meanings || '').trim() // meanings text
