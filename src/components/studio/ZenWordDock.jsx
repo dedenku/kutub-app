@@ -35,6 +35,7 @@ import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
+import DictionaryPreviewModal from './DictionaryPreviewModal';
 
 const FLAG_CONFIG = {
     review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
@@ -177,6 +178,7 @@ const ZenWordDock = ({
     }, [isFullscreen]);
 
     const [justSaved, setJustSaved] = useState(false);
+    const [showDictPreview, setShowDictPreview] = useState(false);
     const prevIsSavingRef = useRef(isSaving);
 
     useEffect(() => {
@@ -1270,6 +1272,58 @@ const ZenWordDock = ({
                                     </button>
                                 ))}
                             </div>
+                        </div>
+
+                        {/* Lema Kamus / Lexicon & Preview (Tab Makna) */}
+                        <div className="p-3.5 bg-card border border-border rounded-2xl space-y-2.5">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                        <span>📖</span>
+                                        <span>Lema Kamus / Lexicon (Opsional)</span>
+                                    </span>
+                                    {word.lexicon && (Array.isArray(word.lexicon) ? word.lexicon.length > 0 : String(word.lexicon).trim() !== '') && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onUpdateWord('lexicon', '')}
+                                            className="text-[10px] text-muted-foreground hover:text-destructive cursor-pointer font-semibold"
+                                        >
+                                            Reset
+                                        </button>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDictPreview(true)}
+                                    className="px-3 py-1 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1.5 border bg-primary/5 text-primary border-primary/20 hover:bg-primary/10 transition-colors cursor-pointer self-start sm:self-auto"
+                                >
+                                    <BookOpen className="w-3.5 h-3.5" />
+                                    <span>Preview Hasil Kamus</span>
+                                </button>
+                            </div>
+                            <input
+                                type="text"
+                                value={Array.isArray(word.lexicon) ? word.lexicon.join('، ') : (word.lexicon || '')}
+                                onFocus={() => setActiveFocusedField('lexicon')}
+                                onChange={(e) => onUpdateWord('lexicon', e.target.value)}
+                                onBlur={(e) => {
+                                    const val = e.target.value.trim();
+                                    if (val.includes(',') || val.includes('،')) {
+                                        const arr = val.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
+                                        onUpdateWord('lexicon', arr.length > 1 ? arr : (arr[0] || ''));
+                                    }
+                                }}
+                                placeholder="Kosongkan untuk auto-detect, atau isi lema dasar (pisah koma untuk frasa: على، سيد)"
+                                className="w-full px-3.5 py-2 bg-background border border-border rounded-xl text-sm font-arabic text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-right"
+                                dir="rtl"
+                            />
+                            <DictionaryPreviewModal
+                                isOpen={showDictPreview}
+                                onClose={() => setShowDictPreview(false)}
+                                arabicWord={word.berharakat || word.gundul || ''}
+                                explicitLexicon={word.lexicon}
+                                onSaveLexicon={(val) => onUpdateWord('lexicon', val)}
+                            />
                         </div>
                     </div>
                 )}

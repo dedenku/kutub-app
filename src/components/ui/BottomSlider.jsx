@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Flag, X } from 'lucide-react';
+import { Flag, X, BookOpen } from 'lucide-react';
 import { appConfig } from '../../config/app-config';
 import ReportIssueModal from './ReportIssueModal';
+import DictionaryContent from './DictionaryContent';
+import { stripArabicMarkup } from '../../services/localDictionaryService';
 
 const renderKamusContent = (kamus) => {
   if (!kamus) return null;
@@ -95,13 +97,16 @@ const BottomSlider = ({ sliderState, onClose }) => {
   const { isOpen, title, content, type } = sliderState || {};
   const [isShowing, setIsShowing] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [showDictionary, setShowDictionary] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       // Pastikan slider selalu terbuka dan terlihat saat isOpen true
       setIsShowing(true);
+      setShowDictionary(false);
     } else {
       setIsShowing(false);
+      setShowDictionary(false);
     }
   }, [isOpen, sliderState?.title, sliderState?.wordData]);
 
@@ -119,6 +124,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
   const direction = type === 'irab' ? 'rtl' : 'ltr';
   const fontClass = type === 'irab' ? 'font-arabic' : 'font-sans';
   const sizeStyle = type === 'irab' ? { fontSize: 'var(--irab-font-size)' } : {};
+  const cleanTitle = type === 'irab' ? stripArabicMarkup(title || '') : title;
 
   const isReportEnabled = appConfig?.reportIssue?.enabled !== false;
 
@@ -153,11 +159,37 @@ const BottomSlider = ({ sliderState, onClose }) => {
                     </button>
                   )}
                 </div>
-                <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass} ${type === 'irab' ? 'text-right' : ''} flex-grow`} style={type === 'irab' ? { ...sizeStyle, textAlign: 'right' } : {}}>{title}</h2>
+                <div className="flex items-center gap-2.5">
+                  <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass} text-right`} style={{ ...sizeStyle, textAlign: 'right' }}>{cleanTitle}</h2>
+                  <button
+                    onClick={() => setShowDictionary(prev => !prev)}
+                    className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all shadow-xs ${
+                      showDictionary
+                        ? 'bg-primary text-primary-foreground ring-2 ring-primary/20'
+                        : 'bg-primary/10 text-primary hover:bg-primary/20'
+                    }`}
+                    title={showDictionary ? "Kembali ke Penjelasan I'rab" : "Buka Kamus untuk kata ini"}
+                  >
+                    <BookOpen className="w-5 h-5" />
+                  </button>
+                </div>
               </>
             ) : (
               <>
-                <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass}`}>{title}</h2>
+                <div className="flex items-center gap-2.5">
+                  <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass}`}>{title}</h2>
+                  <button
+                    onClick={() => setShowDictionary(prev => !prev)}
+                    className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all shadow-xs ${
+                      showDictionary
+                        ? 'bg-primary text-primary-foreground ring-2 ring-primary/20'
+                        : 'bg-primary/10 text-primary hover:bg-primary/20'
+                    }`}
+                    title={showDictionary ? "Kembali ke Penjelasan" : "Buka Kamus untuk kata ini"}
+                  >
+                    <BookOpen className="w-5 h-5" />
+                  </button>
+                </div>
                 <div className="flex items-center gap-1.5">
                   {isReportEnabled && (
                     <button
@@ -179,35 +211,75 @@ const BottomSlider = ({ sliderState, onClose }) => {
               </>
             )}
           </div>
-          <div className={`prose dark:prose-invert max-w-none flex-grow ${fontClass}`} style={sizeStyle}>
-            {content}
-            {type === 'irab' && sliderState?.kamus && renderKamusContent(sliderState.kamus)}
-            {type === 'irab' && sliderState?.link && (
-              <div className="mt-5 mb-2 font-sans">
-                <details className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
-                  <summary
-                    className="flex items-center justify-between cursor-pointer px-4 py-3 font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors select-none"
-                    style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
+
+          {showDictionary ? (
+            <div className="flex-grow space-y-4 font-sans">
+              <div className="flex items-center justify-between pb-2 border-b border-border/40">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4" />
+                  Kamus Arab-Arab (*Al-Muhith*, *Al-Wasith*, *Mukhtar al-Sihah*)
+                </span>
+                <button
+                  onClick={() => setShowDictionary(false)}
+                  className="text-xs text-muted-foreground hover:text-foreground font-medium px-2.5 py-1 rounded-lg hover:bg-muted transition-colors"
+                >
+                  ← Kembali ke I'rab
+                </button>
+              </div>
+              <DictionaryContent
+                arabicWord={title || sliderState?.wordData?.berharakat}
+                explicitLexicon={sliderState?.wordData?.lexicon}
+              />
+            </div>
+          ) : (
+            <div className={`prose dark:prose-invert max-w-none flex-grow ${fontClass}`} style={sizeStyle}>
+              {content}
+              {type === 'irab' && sliderState?.kamus && renderKamusContent(sliderState.kamus)}
+              {type === 'irab' && sliderState?.link && (
+                <div className="mt-5 mb-2 font-sans">
+                  <details className="group bg-primary/5 rounded-2xl overflow-hidden shadow-xs border border-primary/20 hover:border-primary/30 transition-all duration-300">
+                    <summary
+                      className="flex items-center justify-between cursor-pointer px-4 py-3 font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors select-none"
+                      style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
+                    >
+                      <span className="flex items-center gap-2">
+                        <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Penjelasan Tambahan
+                      </span>
+                      <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </summary>
+                    <div
+                      className="px-4 py-3.5 text-muted-foreground border-t border-primary/20 bg-card/60 leading-relaxed"
+                      style={{ fontSize: 'var(--accordion-content-size, 14px)' }}
+                      dangerouslySetInnerHTML={{ __html: sliderState.link }}
+                    />
+                  </details>
+                </div>
+              )}
+
+              {/* Tombol Shortcut Buka Kamus di Bawah Penjelasan I'rab */}
+              {type === 'irab' && (
+                <div className="mt-6 pt-3 border-t border-border/40 font-sans">
+                  <button
+                    onClick={() => setShowDictionary(true)}
+                    className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-primary/5 hover:bg-primary/10 border border-primary/20 text-primary transition-all font-semibold text-xs sm:text-sm group"
                   >
                     <span className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      Penjelasan Tambahan
+                      <BookOpen className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
+                      Buka Kamus Lengkap untuk lafaz "<span className="font-arabic font-bold text-base" dir="rtl">{cleanTitle}</span>"
                     </span>
-                    <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </summary>
-                  <div
-                    className="px-4 py-3.5 text-muted-foreground border-t border-primary/20 bg-card/60 leading-relaxed"
-                    style={{ fontSize: 'var(--accordion-content-size, 14px)' }}
-                    dangerouslySetInnerHTML={{ __html: sliderState.link }}
-                  />
-                </details>
-              </div>
-            )}
-          </div>
+                    <span className="text-xs bg-primary/15 text-primary px-2.5 py-1 rounded-lg font-medium group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      Lihat Makna →
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

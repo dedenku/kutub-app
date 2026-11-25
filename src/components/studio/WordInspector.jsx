@@ -32,6 +32,7 @@ import ErabComposerModal from './ErabComposerModal';
 import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
+import DictionaryPreviewModal from './DictionaryPreviewModal';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -190,6 +191,7 @@ const WordInspector = ({
     const [pegonExpanded, setPegonExpanded] = useState(false); // false = tab tunggal, true = tampil semua
     const [customOptionInput, setCustomOptionInput] = useState('');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
+    const [showDictPreview, setShowDictPreview] = useState(false);
     // State flag & catatan
     const [flagDropdownOpen, setFlagDropdownOpen] = useState(false);
     // State tab Struktur
@@ -1211,12 +1213,23 @@ const WordInspector = ({
                             )}
                         </div>
 
-                        {/* Bantuan Sisip Cepat yang Berubah Sesuai Mode Aktif */}
-                        <QuickInsertHelper
-                            activeMode={activeFocusedField}
-                            activeField={activeFocusedField}
-                            onInsert={(token, targetField) => handleInsertTokenAtCursor(targetField, token)}
-                        />
+                        {/* Bantuan Sisip Cepat (Accordion Default Tertutup) */}
+                        <details className="group bg-muted/20 border border-border/70 rounded-2xl overflow-hidden">
+                            <summary className="flex items-center justify-between px-3 py-2 cursor-pointer select-none text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors list-none">
+                                <span className="flex items-center gap-1.5">
+                                    <Zap className="w-3.5 h-3.5 text-amber-500" />
+                                    <span>Sisip Cepat Terjemahan / Istilah</span>
+                                </span>
+                                <ChevronDown className="w-3.5 h-3.5 transition-transform duration-200 group-open:rotate-180" />
+                            </summary>
+                            <div className="p-2 pt-1 border-t border-border/40">
+                                <QuickInsertHelper
+                                    activeMode={activeFocusedField}
+                                    activeField={activeFocusedField}
+                                    onInsert={(token, targetField) => handleInsertTokenAtCursor(targetField, token)}
+                                />
+                            </div>
+                        </details>
 
                         {/* Palet Cepat Logat Inti di Tab Makna */}
                         <div className="p-2.5 bg-muted/30 border border-border/70 rounded-2xl space-y-1.5">
@@ -1251,6 +1264,60 @@ const WordInspector = ({
                                     </button>
                                 ))}
                             </div>
+                        </div>
+
+                        {/* Lema Kamus / Lexicon (Opsional) */}
+                        <div>
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                                    <span>📖</span>
+                                    <span>Lema Kamus / Lexicon (Opsional)</span>
+                                </label>
+                                {word.lexicon && (Array.isArray(word.lexicon) ? word.lexicon.length > 0 : String(word.lexicon).trim() !== '') && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onUpdateWord('lexicon', '')}
+                                        className="text-[10px] text-muted-foreground hover:text-destructive cursor-pointer"
+                                    >
+                                        Reset Default
+                                    </button>
+                                )}
+                            </div>
+                            <input
+                                type="text"
+                                dir="rtl"
+                                value={Array.isArray(word.lexicon) ? word.lexicon.join('، ') : (word.lexicon || '')}
+                                onChange={(e) => onUpdateWord('lexicon', e.target.value)}
+                                onBlur={(e) => {
+                                    const val = e.target.value.trim();
+                                    if (val.includes(',') || val.includes('،')) {
+                                        const arr = val.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
+                                        onUpdateWord('lexicon', arr.length > 1 ? arr : (arr[0] || ''));
+                                    }
+                                }}
+                                placeholder="Auto-detect (atau pisahkan koma: على، سيد)"
+                                className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                            <p className="text-[10px] text-muted-foreground mt-1">
+                                Jika diisi, kamus di BottomSlider mencari lema ini. Untuk frasa, pisahkan dengan koma (misal: <span className="font-arabic">على، سيد</span>).
+                            </p>
+
+                            {/* Preview Hasil Kamus (Dialog) */}
+                            <button
+                                type="button"
+                                onClick={() => setShowDictPreview(true)}
+                                className="mt-2 w-full py-1.5 px-3 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 border bg-primary/5 text-primary border-primary/20 hover:bg-primary/10 transition-colors cursor-pointer"
+                            >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                <span>Preview Hasil Kamus</span>
+                            </button>
+                            <DictionaryPreviewModal
+                                isOpen={showDictPreview}
+                                onClose={() => setShowDictPreview(false)}
+                                arabicWord={word.berharakat || word.gundul || ''}
+                                explicitLexicon={word.lexicon}
+                                onSaveLexicon={(val) => onUpdateWord('lexicon', val)}
+                            />
                         </div>
 
                         {/* Catatan Kamus & Penjelasan Tambahan */}
