@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const SQLITE_PATH = path.resolve('public/kamus-sorogan-app.sqlite');
+const SQLITE_PATH = path.resolve('scripts/sources/4-kamus-sorogan-app.db');
 const OUTPUT_DIR = path.resolve('public/dict');
 
 if (!fs.existsSync(OUTPUT_DIR)) {
@@ -54,8 +54,9 @@ const db = new DatabaseSync(SQLITE_PATH);
 
 const SOURCES = [
   { table: 'mujamul_wasith', code: 'wasith', name: 'المعجم الوسيط' },
-  { table: 'mujamul_shihah', code: 'shihah', name: 'مختار الصحاح' },
-  { table: 'mujamul_muhith', code: 'muhith', name: 'القاموس المحيط' }
+  { table: 'mujamul_shihah', code: 'shihah', name: 'الصحاح للجوهري' },
+  { table: 'mujamul_muhith', code: 'muhith', name: 'القاموس المحيط' },
+  { table: 'lisanularab', code: 'lisan', name: 'لسان العرب' }
 ];
 
 // Dictionary storage per letter: { [letter]: { [word_norm]: [ entries ] } }

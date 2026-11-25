@@ -217,7 +217,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
               <div className="flex items-center justify-between pb-2 border-b border-border/40">
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4" />
-                  Kamus Arab-Arab (*Al-Muhith*, *Al-Wasith*, *Mukhtar al-Sihah*)
+                  Kamus Arab-Arab (Al-Wasith, Al-Muhith, Ash-Shihah al-Jauhari, Lisanul Arab)
                 </span>
                 <button
                   onClick={() => setShowDictionary(false)}

@@ -8,7 +8,7 @@ Dokumen ini adalah referensi teknis ringkas mengenai arsitektur, struktur data, 
 
 Fitur kamus menggunakan pendekatan **Hybrid**:
 1. **Basis Data Leksikon Lokal (On-Demand Chunking):**
-   * Data kamus (51.357 entri dari *Al-Mu'jam Al-Wasith*, *Al-Qamus Al-Muhith*, dan *Mukhtar al-Sihah*) dipecah menjadi **28 file JSON per huruf hijaiyah** di `public/dict/`.
+   * Data kamus (60.709 entri dari *Al-Mu'jam Al-Wasith*, *Al-Qamus Al-Muhith*, *Ash-Shihah al-Jauhari*, dan *Lisanul Arab*) dipecah menjadi **28 file JSON per huruf hijaiyah** di `public/dict/`.
    * **0 Byte kuota database Supabase** dan **0 KB beban loading awal** — file huruf hanya diunduh via `fetch('/dict/[huruf].json')` saat pengguna membuka kamus untuk huruf tersebut, lalu disimpan di *in-memory cache*.
 2. **Kurasi Lema per Kata di Supabase (`wordData.lexicon`):**
    * Editor/ustadz di Studio dapat menyetel lema dasar pencarian secara eksplisit pada properti `word.lexicon` (string atau array kata untuk frasa).
@@ -20,7 +20,7 @@ Fitur kamus menggunakan pendekatan **Hybrid**:
 
 | Peran | File |
 |---|---|
-| **Master Sumber Data** | `public/kamus-sorogan-app.sqlite` (tabel: `mujamul_wasith`, `mujamul_muhith`, `mujamul_shihah`) |
+| **Master Sumber Data** | `scripts/sources/4-kamus-sorogan-app.db` (tabel: `mujamul_wasith`, `mujamul_muhith`, `mujamul_shihah`, `lisanularab`) |
 | **Skrip Generator Chunk** | `scripts/build-dictionary-chunks.js` |
 | **Output Chunk Kamus** | `public/dict/*.json` & `public/dict/_index.json` |
 | **Service Pencarian & Cache** | `src/services/localDictionaryService.js` |
@@ -50,7 +50,7 @@ Setiap file dikelompokkan berdasarkan huruf pertama lema yang sudah dinormalisas
 }
 ```
 
-* `d`: Kode unik kamus (`'wasith'` | `'muhith'` | `'shihah'`).
+* `d`: Kode unik kamus (`'wasith'` | `'muhith'` | `'shihah'` | `'lisan'`).
 * `n`: Nama kitab kamus dalam bahasa Arab.
 * `w`: Lema asli (boleh berharakat).
 * `r`: Akar kata (*jadr*) hasil ekstraksi pola `[...]` (opsional).
@@ -78,7 +78,7 @@ Tersimpan pada objek kata di `textData`:
 ### B. Alur Tampilan (`DictionaryContent.jsx` & `BottomSlider.jsx`)
 * **Mode Tashih Editor (`explicitLexicon` terisi):** Hanya menampilkan hasil untuk lema di `lexicon` (tanpa daftar kata otomatis & tanpa pesan disclaimer).
 * **Mode Otomatis (`lexicon` kosong):** Memecah frasa multi-kata via `extractArabicWords()`, memilih kata inti (> 1 huruf) secara default, serta menampilkan catatan info bahwa hasil belum ditashih editor.
-* **3 Tab Tetap:** Selalu menampilkan 3 tab kitab (`المعجم الوسيط`, `القاموس المحيط`, `مختار الصحاح`). Jika dalam satu kitab ada banyak entri yang cocok, entri disusun vertikal sebagai daftar kartu bernomor (`#1`, `#2`, dst.). Deskripsi singkat kitab diletakkan pada tombol ikon **Info (`i`)** di sisi kanan tab.
+* **4 Tab Tetap:** Selalu menampilkan 4 tab kitab (`المعجم الوسيط`, `القاموس المحيط`, `الصحاح للجوهري`, `لسان العرب`). Jika dalam satu kitab ada banyak entri yang cocok, entri disusun vertikal sebagai daftar kartu bernomor (`#1`, `#2`, dst.). Deskripsi singkat kitab diletakkan pada tombol ikon **Info (`i`)** di sisi kanan tab.
 
 ---
 

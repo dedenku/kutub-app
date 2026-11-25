@@ -18,9 +18,15 @@ const DICTIONARY_META = [
   },
   {
     code: 'shihah',
-    name: 'مختار الصحاح',
-    titleId: 'Mukhtar al-Sihah',
-    description: 'Kamus klasik karya Imam Muhammad bin Abi Bakr al-Razi (w. 666 H) yang meringkas kitab Ash-Shihah. Sangat populer di pesantren untuk memahami kosakata kitab kuning.'
+    name: 'الصحاح للجوهري',
+    titleId: 'Ash-Shihah (Taj al-Lughah)',
+    description: "Kitab Al-Shihah Taj al-Lughah wa Shihah al-'Arabiyyah karya Imam Abu Nashr Isma'il bin Hammad al-Jauhari al-Farabi (w. 393 H). Salah satu kamus induk turats paling otoritatif dalam bahasa Arab."
+  },
+  {
+    code: 'lisan',
+    name: 'لسان العرب',
+    titleId: 'Lisanul Arab',
+    description: 'Kamus ensiklopedis terbesar bahasa Arab karya Imam Ibnul Manzhur (w. 711 H). Memuat uraian mendalam, syawahid syair, hadits, dan riwayat ulama lughah.'
   }
 ];
 
@@ -39,33 +45,57 @@ function parseExplicitLexicon(lexicon) {
   return [];
 }
 
+const MAX_PREVIEW_CHARS = 1400;
+
 /**
  * Format teks penjelasan kamus agar sub-makna (-:, -, dsb.) terpisah rapi
+ * dan mendukung potong ringkas ("Baca selengkapnya") untuk entri panjang seperti Lisanul Arab.
  */
-const formatDictionaryMeanings = (rawMeanings = '') => {
+const DictionaryMeaningBody = ({ rawMeanings = '' }) => {
+  const [expanded, setExpanded] = useState(false);
+
   if (!rawMeanings) return null;
 
-  let cleanText = rawMeanings.replace(/<br\s*\/?>/gi, '\n');
-  const parts = cleanText.split(/(?=(?:^|\s)-[:\s])/g).map(p => p.trim()).filter(Boolean);
+  const cleanFull = rawMeanings.replace(/<br\s*\/?>/gi, '\n');
+  const isLong = cleanFull.length > MAX_PREVIEW_CHARS;
+  const displayRaw = (!isLong || expanded) ? cleanFull : cleanFull.slice(0, MAX_PREVIEW_CHARS) + '...';
 
-  if (parts.length <= 1) {
-    return <p className="leading-loose text-foreground/90 font-arabic text-base sm:text-lg" dir="rtl">{cleanText}</p>;
-  }
+  const parts = displayRaw.split(/(?=(?:^|\s)-[:\s])/g).map(p => p.trim()).filter(Boolean);
 
   return (
-    <div className="space-y-2.5 font-arabic text-base sm:text-lg" dir="rtl">
-      {parts.map((part, idx) => {
-        const isBullet = part.startsWith('-') || part.startsWith('•');
-        const text = isBullet ? part.replace(/^[-•]\s*:?\s*/, '') : part;
-        return (
-          <div key={idx} className="flex items-start gap-2 text-foreground/90 leading-loose">
-            <span className="text-primary font-bold text-sm select-none shrink-0 mt-1">
-              {idx === 0 ? '•' : '–'}
-            </span>
-            <p className="flex-1">{text}</p>
-          </div>
-        );
-      })}
+    <div className="space-y-2.5">
+      {parts.length <= 1 ? (
+        <p className="leading-loose text-foreground/90 font-arabic text-base sm:text-lg whitespace-pre-line" dir="rtl">
+          {displayRaw}
+        </p>
+      ) : (
+        <div className="space-y-2.5 font-arabic text-base sm:text-lg" dir="rtl">
+          {parts.map((part, idx) => {
+            const isBullet = part.startsWith('-') || part.startsWith('•');
+            const text = isBullet ? part.replace(/^[-•]\s*:?\s*/, '') : part;
+            return (
+              <div key={idx} className="flex items-start gap-2 text-foreground/90 leading-loose">
+                <span className="text-primary font-bold text-sm select-none shrink-0 mt-1">
+                  {idx === 0 ? '•' : '–'}
+                </span>
+                <p className="flex-1 whitespace-pre-line">{text}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {isLong && (
+        <div className="pt-1 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setExpanded(prev => !prev)}
+            className="text-xs font-semibold text-primary hover:underline bg-primary/10 hover:bg-primary/15 px-3 py-1 rounded-xl transition-colors cursor-pointer"
+          >
+            {expanded ? 'Ringkas teks ▲' : `Baca selengkapnya (${(cleanFull.length / 1000).toFixed(1)}k karakter) ▼`}
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -135,9 +165,9 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
 
   const entries = result?.entries || [];
 
-  // Kelompokkan hasil berdasarkan 3 kode kamus tetap
+  // Kelompokkan hasil berdasarkan 4 kode kamus tetap
   const groupedByDict = useMemo(() => {
-    const groups = { wasith: [], muhith: [], shihah: [] };
+    const groups = { wasith: [], muhith: [], shihah: [], lisan: [] };
     for (const entry of entries) {
       if (groups[entry.d]) {
         groups[entry.d].push(entry);
@@ -257,10 +287,10 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
             </div>
           )}
 
-          {/* 3 TAB KITAB KAMUS TETAP + Ikon Info */}
+          {/* 4 TAB KITAB KAMUS TETAP + Ikon Info */}
           <div className="space-y-2">
             <div className="flex items-stretch gap-1.5">
-              <div className="flex-1 grid grid-cols-3 gap-1.5 bg-muted/50 p-1 rounded-2xl border border-border/50">
+              <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-muted/50 p-1 rounded-2xl border border-border/50">
                 {DICTIONARY_META.map((meta) => {
                   const count = groupedByDict[meta.code]?.length || 0;
                   const isActive = activeTabCode === meta.code;
@@ -347,7 +377,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
                   </div>
 
                   <div className="pt-0.5">
-                    {formatDictionaryMeanings(item.m)}
+                    <DictionaryMeaningBody rawMeanings={item.m} />
                   </div>
                 </div>
               ))}
