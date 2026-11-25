@@ -1,11 +1,12 @@
 /**
  * localDictionaryService.js
  * Service pencarian kamus Arab-Arab lokal (Zero-Supabase) berbasis chunk per huruf hijaiyah.
- * Data di-load on-demand via fetch('/dict/[huruf].json') dan di-cache dalam memory.
+ * Dilengkapi normalisasi NFKC, penyaring kata fungsi, serta stemmer morfologi berbiaya (cost-based).
  */
 
 const LETTER_FILENAMES = {
-  'ا': 'alif', 'ب': 'ba', 'ت': 'ta', 'ث': 'tsa', 'ج': 'jim',
+  'ا': 'alif', 'ء': 'alif', 'ؤ': 'alif', 'ئ': 'alif',
+  'ب': 'ba', 'ت': 'ta', 'ث': 'tsa', 'ج': 'jim',
   'ح': 'ha_pedas', 'خ': 'kha', 'د': 'dal', 'ذ': 'dzal', 'ر': 'ra',
   'ز': 'zai', 'س': 'sin', 'ش': 'syin', 'ص': 'shad', 'ض': 'dhad',
   'ط': 'tha', 'ظ': 'zha', 'ع': 'ain', 'غ': 'ghain', 'ف': 'fa',
@@ -13,47 +14,98 @@ const LETTER_FILENAMES = {
   'ه': 'ha', 'و': 'waw', 'ي': 'ya'
 };
 
+// Daftar kata fungsi (harf, dhomir, isim isyarah, maushul) dalam bentuk ternormalisasi
+const FUNCTION_WORDS = new Set([
+  'في', 'من', 'الي', 'علي', 'عن', 'ان', 'ما', 'لا', 'لم', 'لن', 'قد', 'ثم', 'او', 'ام',
+  'هو', 'هي', 'هم', 'هذا', 'هذه', 'ذلك', 'تلك', 'الذي', 'التي', 'الذين', 'اذا', 'كل',
+  'مع', 'بين', 'حتي', 'الا', 'و', 'ف', 'ب', 'ل', 'ك'
+]);
+
+const JUNK_CHARS = /[\u060C\u061B\u061F\u06D4\u0660-\u0669\d.,;:!?()[\]«»"'“”\-–—…]/g;
+
 // In-memory cache: Map<letter, chunkData>
 const chunkCache = new Map();
+let rootsIndexCache = null;
+
+/**
+ * Memuat indeks akar kata (roots.json) secara on-demand + cache
+ */
+export async function loadRootsIndex() {
+  if (rootsIndexCache) return rootsIndexCache;
+
+  if (typeof window === 'undefined') {
+    try {
+      const fsName = 'node:' + 'fs';
+      const pathName = 'node:' + 'path';
+      const fs = await import(/* @vite-ignore */ fsName);
+      const path = await import(/* @vite-ignore */ pathName);
+      const filePath = path.resolve('public/dict/roots.json');
+      if (fs.existsSync(filePath)) {
+        rootsIndexCache = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        return rootsIndexCache;
+      }
+    } catch {
+      // lanjut ke fetch
+    }
+  }
+
+  try {
+    const basePath = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
+    const cleanBasePath = basePath.endsWith('/') ? basePath : `${basePath}/`;
+    const res = await fetch(`${cleanBasePath}dict/roots.json`);
+    if (!res.ok) return null;
+    rootsIndexCache = await res.json();
+    return rootsIndexCache;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Membersihkan markup simbol logat internal ({...}, [...], ||, |, <sup>, dll)
- * agar teks Arab bebas dari kode anotasi i'rab/sorogan.
  */
 export function stripArabicMarkup(rawText = '') {
   if (!rawText) return '';
   return rawText
     .replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '')
     .replace(/<sub[^>]*>[\s\S]*?<\/sub>/gi, '')
-    .replace(/\{[^}]+\}/g, '')
-    .replace(/\[[^\]]+\]/g, '')
-    .replace(/\|\|?/g, '')
+    .replace(/\{[^}]+\}/g, ' ')
+    .replace(/\[[^\]]+\]/g, ' ')
+    .replace(/\|\|?/g, ' ')
     .replace(/\^[^\^\s]+?\^/g, '')
     .replace(/~[^~\s]+?~/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
 /**
- * Memecah teks/frasa menjadi daftar kata Arab bersih berharakat (tanpa markup)
+ * Memecah teks/frasa menjadi daftar kata Arab bersih berharakat
  */
 export function extractArabicWords(rawText = '') {
   if (!rawText) return [];
-  const clean = stripArabicMarkup(rawText);
-  return clean.split(/\s+/).map(w => w.trim()).filter(Boolean);
+  const clean = stripArabicMarkup(rawText)
+    .normalize('NFKC')
+    .replace(JUNK_CHARS, ' ');
+  return clean
+    .split(/\s+/)
+    .map(w => w.trim())
+    .filter(w => normalizeArabic(w).length >= 1);
 }
 
 /**
- * Normalisasi teks Arab:
- * - Bersihkan simbol markup logat terlebih dahulu
- * - Hapus harakat, tanda waqaf, tatwil
- * - Samakan alif (أ, إ, آ, ٱ -> ا)
- * - Samakan ya / alif maqshurah (ى -> ي)
- * - Samakan ta marbutah (ة -> ه)
- * - Buang karakter non-Arab
+ * Mengecek apakah sebuah kata termasuk kata fungsi
+ */
+export function isFunctionWord(word = '') {
+  const norm = normalizeArabic(word);
+  return !norm || FUNCTION_WORDS.has(norm);
+}
+
+/**
+ * Normalisasi teks Arab
  */
 export function normalizeArabic(text = '') {
   if (!text) return '';
-  const clean = stripArabicMarkup(text);
+  const clean = stripArabicMarkup(text).normalize('NFKC');
   return clean
     .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '') // harakat & tatwil
     .replace(/[أإآٱ]/g, 'ا')
@@ -64,8 +116,7 @@ export function normalizeArabic(text = '') {
 }
 
 /**
- * Mengambil chunk file untuk satu huruf pertama.
- * Di-load on-demand jika belum ada di cache.
+ * Mengambil chunk file untuk satu huruf pertama (on-demand + cache)
  */
 export async function loadLetterChunk(firstLetter) {
   if (!firstLetter) return null;
@@ -76,7 +127,7 @@ export async function loadLetterChunk(firstLetter) {
     return chunkCache.get(firstLetter);
   }
 
-  // Node.js environment fallback (untuk tests & SSR)
+  // Node.js environment fallback (untuk unit tests & gold-set evaluation)
   if (typeof window === 'undefined') {
     try {
       const fsName = 'node:' + 'fs';
@@ -91,7 +142,7 @@ export async function loadLetterChunk(firstLetter) {
         return data;
       }
     } catch {
-      // lanjutkan ke fetch biasa
+      // lanjutkan ke fetch
     }
   }
 
@@ -112,91 +163,141 @@ export async function loadLetterChunk(firstLetter) {
   }
 }
 
+// ===== ATURAN MORFOLOGI & STEMMER BERBIAYA (COST-BASED) =====
+
+const SUFFIXES = [
+  'هما', 'كما', 'نا', 'هم', 'هن', 'كم', 'ها', 'ني', 'وا', 'تم',
+  'ان', 'ين', 'ون', 'ات', 'ت', 'ك', 'ه', 'ي', 'ن'
+];
+
+const WAZAN_TEMPLATES = [
+  'فاعل', 'مفعول', 'تفعيل', 'تفاعل', 'انفعال', 'افتعال', 'استفعال',
+  'مفاعله', 'مفعل', 'مفعله', 'فعلاء', 'فعائل', 'مفاعيل', 'فواعل',
+  'افعال', 'فعول', 'فعال', 'فعيل'
+];
+
+const WAZAN_REGEXES = WAZAN_TEMPLATES.map(
+  tpl => new RegExp('^' + tpl.replace('ف', '(.)').replace('ع', '(.)').replace('ل', '(.)') + '$')
+);
+
+function rootsFromWazan(f) {
+  const out = [];
+  for (const re of WAZAN_REGEXES) {
+    const m = f.match(re);
+    if (m) {
+      out.push(m[1] + m[2] + m[3]);
+    }
+  }
+  return out;
+}
+
+function weakVariants(f) {
+  const out = [];
+  // Ajwaf: قال -> قول / قيل
+  if (f.length === 3 && f[1] === 'ا') {
+    out.push(f[0] + 'و' + f[2], f[0] + 'ي' + f[2]);
+  }
+  // Naqish: دعا / رمى -> دعو / دعي
+  if (f.length === 3 && (f[2] === 'ا' || f[2] === 'ي')) {
+    out.push(f.slice(0, 2) + 'و', f.slice(0, 2) + 'ي');
+  }
+  return out;
+}
+
+function hamzahVariants(f) {
+  const out = [];
+  if (f.includes('ؤ')) out.push(f.replace(/ؤ/g, 'ئ'), f.replace(/ؤ/g, 'ء'), f.replace(/ؤ/g, 'و'));
+  if (f.includes('ئ')) out.push(f.replace(/ئ/g, 'ؤ'), f.replace(/ئ/g, 'ء'), f.replace(/ئ/g, 'ي'));
+  if (f.includes('ء')) out.push(f.replace(/ء/g, 'ئ'), f.replace(/ء/g, 'ؤ'));
+  return out;
+}
+
+const STEM_RULES = [
+  { name: 'ال',       cost: 1, apply: f => (f.startsWith('ال') && f.length > 3) ? [f.slice(2)] : [] },
+  { name: 'لل',       cost: 1, apply: f => (f.startsWith('لل') && f.length > 3) ? ['ال' + f.slice(2), f.slice(2)] : [] },
+  { name: 'klitik+ال', cost: 1, apply: f => {
+    const m = f.match(/^(?:وب|فب|وك|فك|ول|فل|و|ف|ب|ك)ال(.{2,})$/);
+    return m ? [m[1]] : [];
+  }},
+  { name: 'klitik',   cost: 2, apply: f => (/^[وفبكلس]/.test(f) && f.length > 3) ? [f.slice(1)] : [] },
+  { name: 'ات→ة',     cost: 1, apply: f => (f.endsWith('ات') && f.length > 3) ? [f.slice(0, -2) + 'ه'] : [] },
+  { name: 'sufiks',   cost: 1, apply: f => SUFFIXES.filter(s => f.endsWith(s) && f.length - s.length >= 2).map(s => f.slice(0, -s.length)) },
+  { name: 'istafala', cost: 1, apply: f => {
+    if (f.length >= 5 && /^[ينت]ست/.test(f)) {
+      const base = 'است' + f.slice(3);
+      return base.includes('ي') ? [base, base.replace(/ي/g, 'ا')] : [base];
+    }
+    return [];
+  }},
+  { name: 'mudhari',  cost: 2, apply: f => (/^[ينت]/.test(f) && f.length >= 4) ? [f.slice(1)] : [] },
+  { name: 'wazan',    cost: 2, apply: rootsFromWazan },
+  { name: "mu'tal",   cost: 1, apply: weakVariants },
+  { name: 'mudhaaf',  cost: 1, apply: f => (f.length === 2) ? [f[0] + f[1] + f[1]] : [] },
+  { name: 'hamzah',   cost: 1, apply: hamzahVariants }
+];
+
+const MAX_STEM_STEPS = 3;
+const MAX_STEM_COST = 5;
+
 /**
- * Cari entri kamus langsung di satu chunk data
+ * Menghitung sinyal harakat dari teks Arab asli sebagai tie-breaker skor (±0.2)
  */
-function findInChunk(chunk, wordNorm) {
-  if (!chunk || !wordNorm) return null;
-  return chunk[wordNorm] || null;
+function extractHarakatSignals(rawWord = '') {
+  const clean = stripArabicMarkup(rawWord).normalize('NFKC');
+  const hasTanwin = /[\u064B-\u064D]/.test(clean);
+  const hasAl = /(?:^|\s)(?:[وفبكل]?)ال/.test(clean.replace(/[\u064B-\u065F\u0670]/g, ''));
+  const hasJarKasrah = /^[لب]\u0650/.test(clean);
+  return { isLikelyNoun: hasTanwin || hasAl, hasJarKasrah };
+}
+
+function scorePenalty(trail, signals) {
+  let adj = 0;
+  if (signals.hasJarKasrah && (trail.includes('klitik') || trail.includes('لل') || trail.includes('klitik+ال'))) {
+    adj -= 0.2;
+  }
+  if (signals.isLikelyNoun) {
+    if (trail.includes('mudhari')) adj += 0.25;
+    if (trail.includes('ات→ة') || trail.includes('ال')) adj -= 0.15;
+  }
+  return adj;
+}
+
+function expandCandidates(norm, signals = {}) {
+  const out = new Map();
+  const queue = [{ form: norm, cost: 0, trail: [] }];
+  out.set(norm, { form: norm, cost: 0, trail: [] });
+
+  let head = 0;
+  while (head < queue.length) {
+    const curr = queue[head++];
+    if (curr.trail.length >= MAX_STEM_STEPS) continue;
+
+    for (const rule of STEM_RULES) {
+      const nextCost = curr.cost + rule.cost;
+      if (nextCost > MAX_STEM_COST) continue;
+
+      const results = rule.apply(curr.form);
+      for (const nextForm of results) {
+        if (!nextForm || nextForm.length < 2) continue;
+        const nextTrail = [...curr.trail, rule.name];
+        const effectiveCost = nextCost + scorePenalty(nextTrail, signals);
+        const existing = out.get(nextForm);
+        if (!existing || effectiveCost < existing.cost) {
+          const item = { form: nextForm, cost: effectiveCost, trail: nextTrail };
+          out.set(nextForm, item);
+          queue.push(item);
+        }
+      }
+    }
+  }
+
+  return Array.from(out.values()).sort(
+    (a, b) => a.cost - b.cost || b.form.length - a.form.length
+  );
 }
 
 /**
- * Menghasilkan kandidat bentuk dasar dari kata berimbuhan:
- * - Hapus awalan: 'ال'
- * - Hapus awalan wawu/fa/ba/lam: 'و', 'ف', 'ب', 'ل'
- * - Hapus akhiran dhomir: 'نا', 'هم', 'كم', 'ها', 'ه', 'ي', 'ان', 'ين', 'ون', 'ات'
- */
-function generateStemCandidates(norm) {
-  const candidates = [];
-  if (!norm || norm.length < 2) return candidates;
-
-  // 1. Buang awalan 'ال'
-  if (norm.startsWith('ال') && norm.length > 3) {
-    candidates.push(norm.slice(2));
-  }
-
-  // 2. Buang awalan 'و', 'ف', 'ب', 'ل'
-  const prefixes1 = ['و', 'ف', 'ب', 'ل'];
-  for (const p of prefixes1) {
-    if (norm.startsWith(p) && norm.length > 3) {
-      const stripped = norm.slice(1);
-      candidates.push(stripped);
-      if (stripped.startsWith('ال') && stripped.length > 3) {
-        candidates.push(stripped.slice(2));
-      }
-    }
-  }
-
-  // 3. Buang akhiran dhomir/jamak umum
-  const suffixes = ['نا', 'هم', 'كم', 'ها', 'هن', 'هما', 'ه', 'ي', 'ان', 'ين', 'ون', 'ات'];
-  for (const c of [norm, ...candidates]) {
-    for (const s of suffixes) {
-      if (c.endsWith(s) && c.length - s.length >= 2) {
-        candidates.push(c.slice(0, -s.length));
-      }
-    }
-  }
-
-  // 4. Pola Jamak Taksir umum & Fi'il Mudhari'
-  for (const c of [norm, ...candidates]) {
-    // Pola فُعُول (4 huruf, sisipan 'و' di posisi ke-3): امور -> امر, علوم -> علم, قلوب -> قلب
-    if (c.length === 4 && c[2] === 'و') {
-      candidates.push(c[0] + c[1] + c[3]);
-    }
-    // Pola أَفْعَال (5 huruf, diawali 'ا' dan huruf ke-4 'ا'): اعمال -> عمل, اقوال -> قول
-    if (c.length === 5 && c[0] === 'ا' && c[3] === 'ا') {
-      candidates.push(c[1] + c[2] + c[4]);
-    }
-    // Awalan Fi'il Mudhari' (يـ, تـ, نـ): يكتب -> كتب, تفهم -> فهم, ندرس -> درس
-    if (c.length === 4 && (c.startsWith('ي') || c.startsWith('ت') || c.startsWith('ن'))) {
-      candidates.push(c.slice(1));
-    }
-    // Awalan Istaf'ala mudhari' (يستـ, نستـ, تستـ): نستعين -> استعان, يستغفر -> استغفر
-    if (c.length >= 5 && (c.startsWith('يست') || c.startsWith('نست') || c.startsWith('تست'))) {
-      const base = 'است' + c.slice(3);
-      candidates.push(base);
-      if (base.includes('ي')) {
-        candidates.push(base.replace(/ي/g, 'ا'));
-      }
-    }
-  }
-
-  // Unik & buang yang sama dengan aslinya
-  return Array.from(new Set(candidates)).filter(c => c && c !== norm);
-}
-
-/**
- * Mencari kata di kamus secara komprehensif.
- * Menerima kata Arab berharakat maupun gundul.
- * 
- * Mengembalikan:
- * {
- *   query: rawWord,
- *   normalized: norm,
- *   matchedWord: lemaYangCocok,
- *   entries: [ { d: 'muhith', n: 'القاموس المحيط', w: '...', r: '...', m: '...' }, ... ],
- *   suggestions: [ { word: '...', entries: [...] } ] // jika exact match tidak ditemukan
- * }
+ * Mencari kata di kamus dengan skoring kandidat berbiaya, sinyal harakat, & prefetch paralel.
  */
 export async function lookupWord(rawWord = '') {
   if (!rawWord) return null;
@@ -205,48 +306,65 @@ export async function lookupWord(rawWord = '') {
   if (!norm) return null;
 
   const firstLetter = norm[0];
-  const primaryChunk = await loadLetterChunk(firstLetter);
+  const signals = extractHarakatSignals(rawWord);
+  const candidates = expandCandidates(norm, signals);
 
-  // 1. Coba kecocokan langsung (Exact Match)
-  if (primaryChunk) {
-    const directMatches = findInChunk(primaryChunk, norm);
-    if (directMatches && directMatches.length > 0) {
-      return {
-        query: rawWord,
-        normalized: norm,
-        matchedWord: norm,
-        isExact: true,
-        entries: directMatches,
-        suggestions: []
-      };
+  // Prefetch semua chunk yang mungkin dibutuhkan secara paralel
+  const uniqueLetters = Array.from(new Set(candidates.map(c => c.form[0]).filter(Boolean)));
+  await Promise.all(uniqueLetters.map(loadLetterChunk));
+
+  const hits = [];
+  for (const c of candidates) {
+    const chunk = await loadLetterChunk(c.form[0]);
+    const entries = chunk?.[c.form];
+    if (entries && entries.length > 0) {
+      hits.push({ ...c, entries });
     }
   }
 
-  // 2. Coba kandidat bentuk dasar (Stemming Fallback: buang 'ال', dhomir, huruf athaf)
-  const candidates = generateStemCandidates(norm);
-  for (const cand of candidates) {
-    const candLetter = cand[0];
-    const candChunk = (candLetter === firstLetter)
-      ? primaryChunk
-      : await loadLetterChunk(candLetter);
+  if (hits.length > 0) {
+    const primary = hits[0];
+    return {
+      query: rawWord,
+      normalized: norm,
+      matchedWord: primary.form,
+      isExact: primary.cost === 0,
+      isStemmed: primary.cost > 0,
+      trail: primary.trail,
+      entries: primary.entries,
+      alternatives: hits.slice(1, 4),
+      suggestions: []
+    };
+  }
 
-    if (candChunk) {
-      const matches = findInChunk(candChunk, cand);
-      if (matches && matches.length > 0) {
-        return {
-          query: rawWord,
-          normalized: norm,
-          matchedWord: cand,
-          isExact: false,
-          isStemmed: true,
-          entries: matches,
-          suggestions: []
-        };
+  // Fallback 1: Indeks Akar (roots.json) untuk kandidat wazan/akar yang tidak ada sebagai lema langsung
+  const rootsIndex = await loadRootsIndex();
+  if (rootsIndex) {
+    for (const c of candidates) {
+      const rootWords = rootsIndex[c.form];
+      if (rootWords && rootWords.length > 0) {
+        const targetLemma = rootWords[0];
+        const targetChunk = await loadLetterChunk(targetLemma[0]);
+        const targetEntries = targetChunk?.[targetLemma];
+        if (targetEntries && targetEntries.length > 0) {
+          return {
+            query: rawWord,
+            normalized: norm,
+            matchedWord: targetLemma,
+            isExact: false,
+            isStemmed: true,
+            trail: [...c.trail, 'akar'],
+            entries: targetEntries,
+            alternatives: [],
+            suggestions: []
+          };
+        }
       }
     }
   }
 
-  // 3. Fallback: Prefix search pada chunk utama (mencari lema terdekat yang diawali huruf/kata ini)
+  // Fallback: Prefix search pada chunk utama
+  const primaryChunk = await loadLetterChunk(firstLetter);
   const suggestions = [];
   if (primaryChunk) {
     const keys = Object.keys(primaryChunk);
@@ -267,7 +385,10 @@ export async function lookupWord(rawWord = '') {
     normalized: norm,
     matchedWord: null,
     isExact: false,
+    isStemmed: false,
+    trail: [],
     entries: [],
+    alternatives: [],
     suggestions
   };
 }

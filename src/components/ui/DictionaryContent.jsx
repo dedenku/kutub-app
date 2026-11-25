@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { BookOpen, Loader2, AlertCircle, BookCheck, Info } from 'lucide-react';
-import { lookupWord, extractArabicWords } from '../../services/localDictionaryService';
+import { lookupWord, extractArabicWords, isFunctionWord } from '../../services/localDictionaryService';
+import { getMemorizedLexicon } from '../../services/lexiconMemoryService';
 
 const DICTIONARY_META = [
   {
@@ -70,7 +71,9 @@ const formatDictionaryMeanings = (rawMeanings = '') => {
 };
 
 const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
-  const explicitLemmas = useMemo(() => parseExplicitLexicon(explicitLexicon), [explicitLexicon]);
+  const memorized = useMemo(() => (explicitLexicon ? null : getMemorizedLexicon(arabicWord)), [explicitLexicon, arabicWord]);
+  const effectiveExplicit = explicitLexicon || memorized;
+  const explicitLemmas = useMemo(() => parseExplicitLexicon(effectiveExplicit), [effectiveExplicit]);
   const hasExplicit = explicitLemmas.length > 0;
 
   // Hanya ekstrak subwords otomatis jika TIDAK ada versi tashih editor (explicitLexicon)
@@ -79,7 +82,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
   const defaultSelectedWord = useMemo(() => {
     if (hasExplicit) return explicitLemmas[0];
     if (!subwords.length) return arabicWord || '';
-    const mainWord = subwords.find(w => w.replace(/[\u064B-\u065F\u0670\u0640]/g, '').length > 1);
+    const mainWord = subwords.find(w => !isFunctionWord(w));
     return mainWord || subwords[0] || arabicWord || '';
   }, [hasExplicit, explicitLemmas, subwords, arabicWord]);
 
@@ -163,6 +166,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none" dir="rtl">
             {choiceList.map((w, idx) => {
               const isSelected = activeWord === w;
+              const isFunc = !hasExplicit && isFunctionWord(w);
               return (
                 <button
                   key={`${w}-${idx}`}
@@ -170,9 +174,12 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
                   className={`px-3 py-1 rounded-xl font-arabic text-base sm:text-lg font-bold transition-all shrink-0 ${
                     isSelected
                       ? 'bg-primary text-primary-foreground shadow-xs ring-2 ring-primary/20'
-                      : 'bg-card text-foreground hover:bg-muted border border-border/50'
+                      : isFunc
+                        ? 'bg-muted/40 text-muted-foreground/70 hover:bg-muted hover:text-foreground border border-border/30'
+                        : 'bg-card text-foreground hover:bg-muted border border-border/50'
                   }`}
                   dir="rtl"
+                  title={isFunc ? 'Kata fungsi (harf / dhomir / isyarah)' : undefined}
                 >
                   {w}
                 </button>
@@ -213,8 +220,11 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
                   {result.matchedWord || activeWord}
                 </span>
                 {!hasExplicit && result.isStemmed && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium">
-                    Deteksi Otomatis
+                  <span
+                    className="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium"
+                    title={result.trail?.length ? `Aturan: ${result.trail.join(' → ')}` : undefined}
+                  >
+                    Deteksi Otomatis{result.trail?.length ? ` (${result.trail.join(' + ')})` : ''}
                   </span>
                 )}
               </div>
@@ -224,6 +234,28 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
               Total {entries.length} entri
             </div>
           </div>
+
+          {/* Kemungkinan Lema Alternatif (hanya pada mode otomatis) */}
+          {!hasExplicit && result.alternatives?.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 px-1">
+              <span className="text-[11px] text-muted-foreground font-medium mr-1">
+                Kemungkinan lain:
+              </span>
+              {result.alternatives.map((alt, idx) => (
+                <button
+                  key={`${alt.form}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveWord(alt.form)}
+                  className="text-xs px-2.5 py-1 rounded-xl bg-muted/60 hover:bg-primary/10 hover:text-primary border border-border/50 transition-colors font-arabic font-bold flex items-center gap-1.5 cursor-pointer"
+                  dir="rtl"
+                  title={alt.trail?.length ? `Aturan: ${alt.trail.join(' + ')}` : undefined}
+                >
+                  <span>{alt.entries?.[0]?.w || alt.form}</span>
+                  <span className="text-[10px] font-sans font-normal text-muted-foreground">({alt.entries?.length})</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* 3 TAB KITAB KAMUS TETAP + Ikon Info */}
           <div className="space-y-2">
@@ -342,16 +374,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
                 {result.suggestions.map((sug, idx) => (
                   <button
                     key={idx}
-                    onClick={() => {
-                      setResult({
-                        query: sug.word,
-                        normalized: sug.word,
-                        matchedWord: sug.word,
-                        isExact: true,
-                        entries: sug.entries,
-                        suggestions: []
-                      });
-                    }}
+                    onClick={() => setActiveWord(sug.word)}
                     className="text-xs px-2.5 py-1 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors font-arabic text-base"
                     dir="rtl"
                   >

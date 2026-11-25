@@ -33,6 +33,7 @@ import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
 import DictionaryPreviewModal from './DictionaryPreviewModal';
+import { getMemorizedLexicon, saveLexiconToMemory } from '../../services/lexiconMemoryService';
 
 // Helper parse string simbol_logat (e.g. "top-right:U., bottom:Or") ke array objek
 const parseLogatSymbols = (simbolLogatProp) => {
@@ -1290,14 +1291,32 @@ const WordInspector = ({
                                 onChange={(e) => onUpdateWord('lexicon', e.target.value)}
                                 onBlur={(e) => {
                                     const val = e.target.value.trim();
+                                    let finalVal = val;
                                     if (val.includes(',') || val.includes('،')) {
                                         const arr = val.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
-                                        onUpdateWord('lexicon', arr.length > 1 ? arr : (arr[0] || ''));
+                                        finalVal = arr.length > 1 ? arr : (arr[0] || '');
+                                        onUpdateWord('lexicon', finalVal);
                                     }
+                                    if (finalVal) saveLexiconToMemory(word.berharakat || word.gundul, finalVal);
                                 }}
                                 placeholder="Auto-detect (atau pisahkan koma: على، سيد)"
                                 className="w-full px-3.5 py-2 bg-background border border-border rounded-2xl text-sm font-arabic text-foreground text-right focus:outline-none focus:ring-2 focus:ring-primary/20"
                             />
+                            {!word.lexicon && (() => {
+                                const mem = getMemorizedLexicon(word.berharakat || word.gundul);
+                                if (!mem) return null;
+                                const memStr = Array.isArray(mem) ? mem.join('، ') : mem;
+                                return (
+                                    <button
+                                        type="button"
+                                        onClick={() => onUpdateWord('lexicon', mem)}
+                                        className="mt-1.5 w-full text-left px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-[10px] text-amber-700 dark:text-amber-300 flex items-center justify-between cursor-pointer transition-colors"
+                                    >
+                                        <span>💡 Pernah ditashih: <strong className="font-arabic text-xs">{memStr}</strong></span>
+                                        <span className="font-bold underline">Terapkan</span>
+                                    </button>
+                                );
+                            })()}
                             <p className="text-[10px] text-muted-foreground mt-1">
                                 Jika diisi, kamus di BottomSlider mencari lema ini. Untuk frasa, pisahkan dengan koma (misal: <span className="font-arabic">على، سيد</span>).
                             </p>
@@ -1316,7 +1335,10 @@ const WordInspector = ({
                                 onClose={() => setShowDictPreview(false)}
                                 arabicWord={word.berharakat || word.gundul || ''}
                                 explicitLexicon={word.lexicon}
-                                onSaveLexicon={(val) => onUpdateWord('lexicon', val)}
+                                onSaveLexicon={(val) => {
+                                    onUpdateWord('lexicon', val);
+                                    if (val) saveLexiconToMemory(word.berharakat || word.gundul, val);
+                                }}
                             />
                         </div>
 

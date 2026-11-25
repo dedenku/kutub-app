@@ -36,6 +36,7 @@ import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
 import DictionaryPreviewModal from './DictionaryPreviewModal';
+import { getMemorizedLexicon, saveLexiconToMemory } from '../../services/lexiconMemoryService';
 
 const FLAG_CONFIG = {
     review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
@@ -1308,21 +1309,42 @@ const ZenWordDock = ({
                                 onChange={(e) => onUpdateWord('lexicon', e.target.value)}
                                 onBlur={(e) => {
                                     const val = e.target.value.trim();
+                                    let finalVal = val;
                                     if (val.includes(',') || val.includes('،')) {
                                         const arr = val.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
-                                        onUpdateWord('lexicon', arr.length > 1 ? arr : (arr[0] || ''));
+                                        finalVal = arr.length > 1 ? arr : (arr[0] || '');
+                                        onUpdateWord('lexicon', finalVal);
                                     }
+                                    if (finalVal) saveLexiconToMemory(word.berharakat || word.gundul, finalVal);
                                 }}
                                 placeholder="Kosongkan untuk auto-detect, atau isi lema dasar (pisah koma untuk frasa: على، سيد)"
                                 className="w-full px-3.5 py-2 bg-background border border-border rounded-xl text-sm font-arabic text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-right"
                                 dir="rtl"
                             />
+                            {!word.lexicon && (() => {
+                                const mem = getMemorizedLexicon(word.berharakat || word.gundul);
+                                if (!mem) return null;
+                                const memStr = Array.isArray(mem) ? mem.join('، ') : mem;
+                                return (
+                                    <button
+                                        type="button"
+                                        onClick={() => onUpdateWord('lexicon', mem)}
+                                        className="w-full text-left px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-[11px] text-amber-700 dark:text-amber-300 flex items-center justify-between cursor-pointer transition-colors"
+                                    >
+                                        <span>💡 Pernah ditashih di kata lain: <strong className="font-arabic text-sm">{memStr}</strong></span>
+                                        <span className="font-bold underline">Terapkan</span>
+                                    </button>
+                                );
+                            })()}
                             <DictionaryPreviewModal
                                 isOpen={showDictPreview}
                                 onClose={() => setShowDictPreview(false)}
                                 arabicWord={word.berharakat || word.gundul || ''}
                                 explicitLexicon={word.lexicon}
-                                onSaveLexicon={(val) => onUpdateWord('lexicon', val)}
+                                onSaveLexicon={(val) => {
+                                    onUpdateWord('lexicon', val);
+                                    if (val) saveLexiconToMemory(word.berharakat || word.gundul, val);
+                                }}
                             />
                         </div>
                     </div>

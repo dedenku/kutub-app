@@ -63,8 +63,10 @@ const chunks = {};
 for (const letter of ARABIC_LETTERS) {
   chunks[letter] = {};
 }
-// Fallback for special characters (hamzah etc)
 chunks['_other'] = {};
+
+// Root index: { [root_norm]: Set<word_norm> }
+const rootsMap = new Map();
 
 let totalProcessed = 0;
 
@@ -97,6 +99,11 @@ for (const src of SOURCES) {
       r: root || undefined, // root if found
       m: (row.meanings || '').trim() // meanings text
     });
+
+    if (root) {
+      if (!rootsMap.has(root)) rootsMap.set(root, new Set());
+      rootsMap.get(root).add(norm);
+    }
   }
 }
 
@@ -127,5 +134,15 @@ for (const letter of ARABIC_LETTERS) {
 }
 fs.writeFileSync(path.join(OUTPUT_DIR, '_index.json'), JSON.stringify(indexMap, null, 2), 'utf-8');
 
+// Generate roots index: root_norm -> array of unique word_norm
+const rootsObj = {};
+for (const [root, wordsSet] of rootsMap.entries()) {
+  rootsObj[root] = Array.from(wordsSet);
+}
+const rootsJson = JSON.stringify(rootsObj);
+fs.writeFileSync(path.join(OUTPUT_DIR, 'roots.json'), rootsJson, 'utf-8');
+const rootsSizeKb = (Buffer.byteLength(rootsJson, 'utf-8') / 1024).toFixed(1);
+
 console.table(summary);
+console.log(`Indeks akar (roots.json): ${rootsMap.size} akar (${rootsSizeKb} KB)`);
 console.log(`\n🎉 Selesai! Total ukuran seluruh file JSON: ${(totalBytes / 1024 / 1024).toFixed(2)} MB`);
