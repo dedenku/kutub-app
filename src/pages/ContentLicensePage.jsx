@@ -105,6 +105,33 @@ const ContentLicensePage = () => {
                   Seluruh susunan pemenggalan kata interaktif (<em>word tokenization</em>), penandaan kode rumuz nahwu-shorof (<em>logat gandul digital</em>), anotasi gramatikal, transliterasi kata perkata, terjemahan kontekstual, bank soal kuis, serta algoritma piranti lunak merupakan karya cipta orisinal yang dilindungi undang-undang.
                 </p>
               </div>
+
+              {/* Card 3: Open Source Lexicons */}
+              <div className="p-5 rounded-2xl bg-blue-500/5 border border-blue-500/20 space-y-3 md:col-span-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <h3 className="text-sm font-bold text-blue-800 dark:text-blue-300">
+                      C. Basis Data Leksikon Arab / Kamus (Lisensi Terbuka GNU GPL v3.0)
+                    </h3>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-sans">
+                    GNU GPL-3.0
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed">
+                  Digitalisasi basis data leksikon kamus Arab (<em>Al-Mu'jam Al-Wasith</em>, <em>Al-Qamus Al-Muhith</em>, <em>Ash-Shihah Al-Jauhari</em>, dan <em>Lisanul Arab</em>) diadaptasi dan diolah dari proyek sumber terbuka{' '}
+                  <a
+                    href="https://github.com/wizsk/arabic_lexicons"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-primary hover:underline"
+                  >
+                    wizsk/arabic_lexicons
+                  </a>{' '}
+                  yang didistribusikan di bawah lisensi resmi <strong>GNU General Public License v3.0 (GPL-3.0)</strong>. Teks matan leksikon aslinya merupakan warisan khazanah Islam klasik (<em>Public Domain</em>).
+                </p>
+              </div>
             </div>
           </div>
 

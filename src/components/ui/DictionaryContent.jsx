@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BookOpen, Loader2, AlertCircle, BookCheck, Info } from 'lucide-react';
+import { BookOpen, Loader2, AlertCircle, BookCheck, Info, ZoomIn, ZoomOut, LayoutList, AlignLeft } from 'lucide-react';
 import { lookupWord, extractArabicWords, isFunctionWord } from '../../services/localDictionaryService';
 import { getMemorizedLexicon } from '../../services/lexiconMemoryService';
+import { formatMeaning } from '../../services/dictionaryFormatter';
 
 const DICTIONARY_META = [
   {
@@ -48,51 +49,93 @@ function parseExplicitLexicon(lexicon) {
 const MAX_PREVIEW_CHARS = 1400;
 
 /**
- * Format teks penjelasan kamus agar sub-makna (-:, -, dsb.) terpisah rapi
- * dan mendukung potong ringkas ("Baca selengkapnya") untuk entri panjang seperti Lisanul Arab.
+ * Format teks penjelasan kamus secara aman (Zero-Mutation & Invariant Preserving)
+ * Mengacu pada panduan docs/format-teks-kamus.md
  */
-const DictionaryMeaningBody = ({ rawMeanings = '' }) => {
+const DictionaryMeaningBody = ({ rawMeanings = '', dictCode = 'wasith', formatMode = 'rapi', fontSize = 1.1 }) => {
   const [expanded, setExpanded] = useState(false);
+
+  // Seluruh hooks dipanggil di paling atas sebelum return apa pun (Rules of Hooks)
+  const isLong = (rawMeanings || '').length > MAX_PREVIEW_CHARS;
+
+  const displayRaw = useMemo(() => {
+    if (!rawMeanings) return '';
+    if (!isLong || expanded) return rawMeanings;
+
+    // Potong di batas baris / pemisah terdekat (Level 3 docs/format-teks-kamus.md)
+    const cutPos = rawMeanings.lastIndexOf('\n', MAX_PREVIEW_CHARS);
+    const pipePos = rawMeanings.lastIndexOf('|', MAX_PREVIEW_CHARS);
+    const breakPos = Math.max(cutPos, pipePos);
+    if (breakPos > MAX_PREVIEW_CHARS * 0.65) {
+      return rawMeanings.slice(0, breakPos) + '...';
+    }
+    return rawMeanings.slice(0, MAX_PREVIEW_CHARS) + '...';
+  }, [rawMeanings, isLong, expanded]);
+
+  const formattedLines = useMemo(() => {
+    if (!displayRaw) return [];
+    if (formatMode === 'polos') {
+      // Mode polos: teks asli tanpa pemformatan token
+      const plainLines = displayRaw.split(/<br\s*\/?>|\n/gi).map(l => l.trim()).filter(Boolean);
+      return plainLines.map(text => ({ tokens: [{ type: 'text', text }] }));
+    }
+    return formatMeaning(dictCode, displayRaw);
+  }, [dictCode, displayRaw, formatMode]);
 
   if (!rawMeanings) return null;
 
-  const cleanFull = rawMeanings.replace(/<br\s*\/?>/gi, '\n');
-  const isLong = cleanFull.length > MAX_PREVIEW_CHARS;
-  const displayRaw = (!isLong || expanded) ? cleanFull : cleanFull.slice(0, MAX_PREVIEW_CHARS) + '...';
-
-  const parts = displayRaw.split(/(?=(?:^|\s)-[:\s])/g).map(p => p.trim()).filter(Boolean);
-
   return (
-    <div className="space-y-2.5">
-      {parts.length <= 1 ? (
-        <p className="leading-loose text-foreground/90 font-arabic text-base sm:text-lg whitespace-pre-line" dir="rtl">
-          {displayRaw}
-        </p>
-      ) : (
-        <div className="space-y-2.5 font-arabic text-base sm:text-lg" dir="rtl">
-          {parts.map((part, idx) => {
-            const isBullet = part.startsWith('-') || part.startsWith('•');
-            const text = isBullet ? part.replace(/^[-•]\s*:?\s*/, '') : part;
-            return (
-              <div key={idx} className="flex items-start gap-2 text-foreground/90 leading-loose">
-                <span className="text-primary font-bold text-sm select-none shrink-0 mt-1">
-                  {idx === 0 ? '•' : '–'}
-                </span>
-                <p className="flex-1 whitespace-pre-line">{text}</p>
-              </div>
-            );
-          })}
+    <div className="space-y-2.5 font-arabic" dir="rtl" style={{ fontSize: `${fontSize}rem` }}>
+      {formattedLines.map((line, idx) => (
+        <div key={idx} className="flex items-start gap-2.5 text-foreground/90 leading-loose">
+          {formatMode === 'rapi' && formattedLines.length > 1 && (
+            <span className="text-primary font-bold text-sm select-none shrink-0 mt-1 opacity-75">
+              {idx === 0 ? '•' : '–'}
+            </span>
+          )}
+          <p className="flex-1 whitespace-pre-line text-justify leading-loose">
+            {line.tokens.map((tok, tIdx) => {
+              if (tok.type === 'lemma') {
+                return (
+                  <span key={tIdx} className="font-bold text-primary text-lg sm:text-xl font-arabic ml-1">
+                    {tok.text}
+                  </span>
+                );
+              }
+              if (tok.type === 'chip') {
+                return (
+                  <span
+                    key={tIdx}
+                    className="inline-flex items-center px-1.5 py-0.2 mx-1 rounded-md text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 align-middle select-none shadow-2xs"
+                  >
+                    {tok.text}
+                  </span>
+                );
+              }
+              if (tok.type === 'note') {
+                return (
+                  <span
+                    key={tIdx}
+                    className="inline-block text-[0.85em] font-medium text-slate-700 dark:text-slate-300 bg-slate-100/95 dark:bg-slate-800/70 px-1.5 py-0.5 rounded-md border border-slate-300/90 dark:border-slate-700/80 mx-0.5 align-middle shadow-2xs"
+                  >
+                    {tok.text}
+                  </span>
+                );
+              }
+              return <span key={tIdx}>{tok.text}</span>;
+            })}
+          </p>
         </div>
-      )}
+      ))}
 
       {isLong && (
-        <div className="pt-1 flex justify-end">
+        <div className="pt-1 flex justify-end font-sans">
           <button
             type="button"
             onClick={() => setExpanded(prev => !prev)}
             className="text-xs font-semibold text-primary hover:underline bg-primary/10 hover:bg-primary/15 px-3 py-1 rounded-xl transition-colors cursor-pointer"
           >
-            {expanded ? 'Ringkas teks ▲' : `Baca selengkapnya (${(cleanFull.length / 1000).toFixed(1)}k karakter) ▼`}
+            {expanded ? 'Ringkas teks ▲' : `Baca selengkapnya (${((rawMeanings || '').length / 1000).toFixed(1)}k karakter) ▼`}
           </button>
         </div>
       )}
@@ -121,6 +164,54 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
   const [result, setResult] = useState(null);
   const [activeTabCode, setActiveTabCode] = useState('wasith');
   const [showDictInfo, setShowDictInfo] = useState(false);
+
+  // Ukuran font teks leksikon kamus (tersimpan di localStorage)
+  const [dictFontSize, setDictFontSize] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kutub_dictionary_font_size');
+      return saved ? parseFloat(saved) : 1.1; // default 1.1rem (~17.5px)
+    } catch {
+      return 1.1;
+    }
+  });
+
+  const handleZoomIn = () => {
+    setDictFontSize(prev => {
+      const next = Math.min(1.5, Math.round((prev + 0.1) * 10) / 10);
+      try { localStorage.setItem('kutub_dictionary_font_size', String(next)); } catch {}
+      return next;
+    });
+  };
+
+  const handleZoomOut = () => {
+    setDictFontSize(prev => {
+      const next = Math.max(0.85, Math.round((prev - 0.1) * 10) / 10);
+      try { localStorage.setItem('kutub_dictionary_font_size', String(next)); } catch {}
+      return next;
+    });
+  };
+
+  const handleResetZoom = () => {
+    setDictFontSize(1.1);
+    try { localStorage.setItem('kutub_dictionary_font_size', '1.1'); } catch {}
+  };
+
+  // Mode format teks: 'rapi' (terstruktur per-kitab) | 'polos' (plain text)
+  const [formatMode, setFormatMode] = useState(() => {
+    try {
+      return localStorage.getItem('kutub_dictionary_format_mode') || 'rapi';
+    } catch {
+      return 'rapi';
+    }
+  });
+
+  const toggleFormatMode = () => {
+    setFormatMode(prev => {
+      const next = prev === 'rapi' ? 'polos' : 'rapi';
+      try { localStorage.setItem('kutub_dictionary_format_mode', next); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     setActiveWord(defaultSelectedWord);
@@ -233,7 +324,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
           </div>
           <h4 className="font-semibold text-foreground text-sm">Tidak ditemukan entri kamus</h4>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Lema untuk kata "<span className="font-arabic font-bold text-primary">{activeWord || defaultSelectedWord}</span>" tidak ditemukan secara langsung di ketiga kamus.
+            Lema untuk kata "<span className="font-arabic font-bold text-primary">{activeWord || defaultSelectedWord}</span>" tidak ditemukan secara langsung di keempat kamus.
           </p>
         </div>
       ) : (
@@ -260,8 +351,59 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
               </div>
             </div>
 
-            <div className="text-xs text-muted-foreground bg-background/80 px-2.5 py-1 rounded-xl border border-border/50">
-              Total {entries.length} entri
+            <div className="flex items-center gap-1.5">
+              {/* Tombol Toggle Format: Rapi (LayoutList) / Polos (AlignLeft) */}
+              <button
+                type="button"
+                onClick={toggleFormatMode}
+                className={`w-7 h-7 flex items-center justify-center rounded-xl border transition-colors cursor-pointer shadow-2xs ${
+                  formatMode === 'rapi'
+                    ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/15'
+                    : 'bg-muted/50 text-muted-foreground border-border/60 hover:text-foreground'
+                }`}
+                title={formatMode === 'rapi' ? 'Format Rapi aktif (klik untuk ubah ke teks polos)' : 'Format Polos aktif (klik untuk ubah ke format rapi)'}
+                aria-label={formatMode === 'rapi' ? 'Format Rapi' : 'Format Polos'}
+              >
+                {formatMode === 'rapi' ? (
+                  <LayoutList className="w-3.5 h-3.5" />
+                ) : (
+                  <AlignLeft className="w-3.5 h-3.5" />
+                )}
+              </button>
+
+              {/* Kontrol Zoom Font Kamus */}
+              <div className="flex items-center gap-0.5 bg-background/80 p-0.5 rounded-xl border border-border/50 text-xs shadow-2xs">
+                <button
+                  type="button"
+                  onClick={handleZoomOut}
+                  className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 cursor-pointer"
+                  title="Perkecil teks kamus (A-)"
+                  disabled={dictFontSize <= 0.85}
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetZoom}
+                  className="px-1.5 text-[11px] font-sans font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  title="Reset ukuran teks (100%)"
+                >
+                  {Math.round((dictFontSize / 1.1) * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 cursor-pointer"
+                  title="Perbesar teks kamus (A+)"
+                  disabled={dictFontSize >= 1.5}
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="text-xs text-muted-foreground bg-background/80 px-2.5 py-1 rounded-xl border border-border/50">
+                Total {entries.length} entri
+              </div>
             </div>
           </div>
 
@@ -336,11 +478,25 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
 
             {/* Popover / Panel Deskripsi Kitab saat ikon Info diklik */}
             {showDictInfo && (
-              <div className="px-3.5 py-2.5 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground leading-relaxed flex items-start gap-2 animate-in fade-in duration-150">
-                <BookOpen className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-semibold text-foreground">{activeDictMeta.titleId}:</span>{' '}
-                  {activeDictMeta.description}
+              <div className="px-3.5 py-2.5 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground leading-relaxed space-y-2 animate-in fade-in duration-150">
+                <div className="flex items-start gap-2">
+                  <BookOpen className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold text-foreground">{activeDictMeta.titleId}:</span>{' '}
+                    {activeDictMeta.description}
+                  </div>
+                </div>
+                <div className="pt-1.5 border-t border-primary/10 flex items-center justify-between text-[11px] text-muted-foreground/80 font-sans">
+                  <span>Sumber basis data digital:</span>
+                  <a
+                    href="https://github.com/wizsk/arabic_lexicons"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>wizsk/arabic_lexicons</span>
+                    <span className="text-[10px] px-1.5 py-0.2 bg-primary/10 rounded-full font-semibold">GPL-3.0</span>
+                  </a>
                 </div>
               </div>
             )}
@@ -367,17 +523,23 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
                       )}
                       {item.r && (
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          Akar: <span className="font-arabic font-bold text-foreground" dir="rtl">[{item.r}]</span>
+                          {/^[\u0621-\u064A]{2,4}$/.test(item.r) ? 'Akar:' : 'Ket:'}{' '}
+                          <span className="font-arabic font-bold text-foreground" dir="rtl">[{item.r}]</span>
                         </span>
                       )}
                     </div>
                     <span className="font-arabic text-base font-bold text-primary" dir="rtl">
-                      {item.w}
+                      {item.w?.includes('|') ? item.w.split('|').join(' • ') : item.w}
                     </span>
                   </div>
 
                   <div className="pt-0.5">
-                    <DictionaryMeaningBody rawMeanings={item.m} />
+                    <DictionaryMeaningBody
+                      rawMeanings={item.m}
+                      dictCode={item.d || activeTabCode}
+                      formatMode={formatMode}
+                      fontSize={dictFontSize}
+                    />
                   </div>
                 </div>
               ))}

@@ -20,7 +20,7 @@ Fitur kamus menggunakan pendekatan **Hybrid**:
 
 | Peran | File |
 |---|---|
-| **Master Sumber Data** | `scripts/sources/4-kamus-sorogan-app.db` (tabel: `mujamul_wasith`, `mujamul_muhith`, `mujamul_shihah`, `lisanularab`) |
+| **Master Sumber Data** | `scripts/sources/4-kamus-sorogan-app.db` (diadaptasi dari [wizsk/arabic_lexicons](https://github.com/wizsk/arabic_lexicons) - Lisensi GPL-3.0; tabel: `mujamul_wasith`, `mujamul_muhith`, `mujamul_shihah`, `lisanularab`) |
 | **Skrip Generator Chunk** | `scripts/build-dictionary-chunks.js` |
 | **Output Chunk Kamus** | `public/dict/*.json` & `public/dict/_index.json` |
 | **Service Pencarian & Cache** | `src/services/localDictionaryService.js` |
@@ -99,3 +99,13 @@ Jika ingin menambahkan sumber kamus baru ke dalam sistem:
    * Sesuaikan kelas grid tab di `DictionaryContent.jsx` (misal dari `grid-cols-3` menjadi `grid-cols-4` atau layout *scrollable*).
 4. **Verifikasi Build:**
    * Jalankan `npm run build` untuk memastikan tidak ada error kompilasi.
+
+---
+
+## 6. Lisensi & Atribusi Data Terbuka (Open Source Attribution)
+
+Data digital leksikon kamus Arab (*Al-Mu'jam Al-Wasith*, *Al-Qamus Al-Muhith*, *Ash-Shihah Al-Jauhari*, dan *Lisanul Arab*) diadaptasi dari repositori sumber terbuka:
+* **Repositori Asal:** [wizsk/arabic_lexicons](https://github.com/wizsk/arabic_lexicons) (karya kontributor `wizsk`).
+* **Lisensi Data:** **GNU General Public License v3.0 (GPL-3.0)**.
+* **Status Teks Asal:** Teks matan kitab kamus merupakan warisan ulama klasik (*Domain Publik*). Struktur digitalisasi dan ekstraksi basis data SQLite didistribusikan di bawah lisensi terbuka GPL-3.0.
+
