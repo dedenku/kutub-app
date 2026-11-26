@@ -662,6 +662,7 @@ const BookPage = ({ setSliderState }) => {
             <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Mode Tasykil...</div>}>
                 <TasykilMode
                     lessonData={chapterToUse}
+                    bookData={currentBook}
                     setSliderState={setSliderState}
                     onExit={() => {
                         setIsRestoringScroll(true);

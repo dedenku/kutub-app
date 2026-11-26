@@ -1,6 +1,64 @@
 import { supabase } from '../lib/supabaseClient';
 
 /**
+ * Nilai default status kamus leksikon per kitab
+ */
+export const DEFAULT_BOOK_DICTIONARIES = {
+    wasith: true,
+    muhith: true,
+    shihah: true,
+    lisan: true
+};
+
+/**
+ * Nilai default fitur pembelajaran kitab
+ */
+export const DEFAULT_BOOK_FEATURES = {
+    irab: true,
+    latin_translation: true,
+    pegon_id: true,
+    pegon_su: true,
+    pegon_jv: true,
+    tasykil: true,
+    quiz: true,
+    dictionaries: { ...DEFAULT_BOOK_DICTIONARIES }
+};
+
+/**
+ * Normalisasi objek fitur kitab agar selalu memiliki skema lengkap & backward-compatible
+ */
+export const normalizeBookFeatures = (raw) => {
+    if (!raw || typeof raw !== 'object') {
+        return {
+            ...DEFAULT_BOOK_FEATURES,
+            dictionaries: { ...DEFAULT_BOOK_DICTIONARIES }
+        };
+    }
+
+    const dicts = typeof raw.dictionaries === 'object' && raw.dictionaries !== null
+        ? raw.dictionaries
+        : {};
+
+    return {
+        ...DEFAULT_BOOK_FEATURES,
+        ...raw,
+        irab: raw.irab !== false,
+        latin_translation: raw.latin_translation !== false,
+        pegon_id: raw.pegon_id !== false,
+        pegon_su: raw.pegon_su !== false,
+        pegon_jv: raw.pegon_jv !== false,
+        tasykil: raw.tasykil !== false,
+        quiz: raw.quiz !== false,
+        dictionaries: {
+            wasith: dicts.wasith !== false,
+            muhith: dicts.muhith !== false,
+            shihah: dicts.shihah !== false,
+            lisan: dicts.lisan !== false
+        }
+    };
+};
+
+/**
  * Mengambil daftar seluruh kitab dari Supabase Database (public.books)
  */
 export const fetchBooksFromSupabase = async () => {
@@ -22,6 +80,7 @@ export const fetchBooksFromSupabase = async () => {
             title: b.title,
             titleArabic: b.title_arabic || '',
             author: b.author,
+            authorArabic: b.author_arabic || '',
             fan: b.fan || 'Turats',
             fanCategory: b.fan_category || (b.fan || '').toLowerCase().replace(/[^a-z0-9]/g, '-') || 'lainnya',
             description: b.description || '',
@@ -40,15 +99,7 @@ export const fetchBooksFromSupabase = async () => {
             accentColor: b.accent_color || '#10b981',
             price: b.price || 0,
             pricing: b.pricing_data || null,
-            features: b.features_config || b.pricing_data?.features || {
-                irab: true,
-                latin_translation: true,
-                pegon_id: true,
-                pegon_su: true,
-                pegon_jv: true,
-                tasykil: true,
-                quiz: true
-            },
+            features: normalizeBookFeatures(b.features_config || b.pricing_data?.features),
             storage: 'supabase',
             isRemote: true
         }));
@@ -64,12 +115,17 @@ export const fetchBooksFromSupabase = async () => {
 export const saveBookToSupabase = async (bookData) => {
     if (!supabase) throw new Error('Supabase client tidak tersedia');
 
+    const normalizedFeatures = normalizeBookFeatures(bookData.features || bookData.pricing?.features);
+    const existingPricing = typeof bookData.pricing === 'object' && bookData.pricing !== null ? bookData.pricing : {};
+
     const payload = {
         slug: bookData.slug,
         title: bookData.title,
         title_arabic: bookData.titleArabic || '',
         author: bookData.author,
+        author_arabic: bookData.authorArabic || '',
         fan: bookData.fan || 'Turats',
+        fan_category: bookData.fanCategory || (bookData.fan || '').toLowerCase().replace(/[^a-z0-9]/g, '-') || 'lainnya',
         description: bookData.description || '',
         display_order: parseInt(bookData.displayOrder ?? bookData.order ?? 1, 10),
         is_free: Boolean(bookData.isFree),
@@ -81,17 +137,12 @@ export const saveBookToSupabase = async (bookData) => {
         is_visible: bookData.isVisible !== undefined ? Boolean(bookData.isVisible) : (bookData.visibility ? bookData.visibility !== 'hidden' : true),
         visibility: bookData.visibility || (bookData.isVisible === false ? 'hidden' : 'public'),
         cover_url: bookData.coverUrl || null,
+        cover_theme: bookData.coverTheme || 'green',
+        accent_color: bookData.accentColor || '#10b981',
+        price: Number(bookData.price || existingPricing.lifetime?.price || 0),
         pricing_data: {
-            ...(typeof bookData.pricing === 'object' && bookData.pricing !== null ? bookData.pricing : {}),
-            features: bookData.features || bookData.pricing?.features || {
-                irab: true,
-                latin_translation: true,
-                pegon_id: true,
-                pegon_su: true,
-                pegon_jv: true,
-                tasykil: true,
-                quiz: true
-            }
+            ...existingPricing,
+            features: normalizedFeatures
         },
         updated_at: new Date().toISOString()
     };
@@ -438,11 +489,79 @@ export const updateChapterOrdersInSupabase = async (bookSlug, reorderedChapters 
 
 
 /**
+ * Memperbarui Seluruh Metadata Kitab dari Admin Portal
+ */
+export const updateBookMetadataInSupabase = async (bookSlug, updates = {}) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!bookSlug) throw new Error('Slug kitab target tidak boleh kosong');
+
+    const payload = {
+        updated_at: new Date().toISOString()
+    };
+
+    if (updates.title !== undefined) payload.title = updates.title;
+    if (updates.titleArabic !== undefined) payload.title_arabic = updates.titleArabic;
+    if (updates.author !== undefined) payload.author = updates.author;
+    if (updates.authorArabic !== undefined) payload.author_arabic = updates.authorArabic;
+    if (updates.fan !== undefined) payload.fan = updates.fan;
+    if (updates.fanCategory !== undefined) payload.fan_category = updates.fanCategory;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.displayOrder !== undefined || updates.order !== undefined) {
+        payload.display_order = parseInt(updates.displayOrder ?? updates.order ?? 1, 10);
+    }
+    if (updates.isFree !== undefined) payload.is_free = Boolean(updates.isFree);
+    if (updates.isRentalOnly !== undefined) payload.is_rental_only = Boolean(updates.isRentalOnly);
+    if (updates.isComingSoon !== undefined) payload.is_coming_soon = Boolean(updates.isComingSoon);
+    if (updates.releaseInfo !== undefined) payload.release_info = updates.releaseInfo;
+    if (updates.coverUrl !== undefined) payload.cover_url = updates.coverUrl;
+    if (updates.coverTheme !== undefined) payload.cover_theme = updates.coverTheme;
+    if (updates.accentColor !== undefined) payload.accent_color = updates.accentColor;
+    if (updates.price !== undefined) payload.price = Number(updates.price);
+
+    if (updates.visibility !== undefined) {
+        payload.visibility = updates.visibility;
+        payload.is_visible = updates.visibility !== 'hidden';
+    } else if (updates.isVisible !== undefined) {
+        payload.is_visible = Boolean(updates.isVisible);
+        payload.visibility = updates.isVisible ? 'public' : 'hidden';
+    }
+
+    // Normalisasi features jika disediakan
+    if (updates.features !== undefined || updates.pricing !== undefined) {
+        const normalizedFeatures = normalizeBookFeatures(
+            updates.features || updates.pricing?.features
+        );
+
+        const basePricing = (typeof updates.pricing === 'object' && updates.pricing !== null)
+            ? updates.pricing
+            : {};
+
+        payload.pricing_data = {
+            ...basePricing,
+            features: normalizedFeatures
+        };
+    }
+
+    Object.keys(payload).forEach(key => payload[key] === undefined && delete payload[key]);
+
+    const { data, error } = await supabase
+        .from('books')
+        .update(payload)
+        .eq('slug', bookSlug)
+        .select()
+        .single();
+
+    if (error) throw error;
+    return data;
+};
+
+/**
  * Memperbarui Harga dan Status Visibilitas Kitab secara Cepat dari Admin Portal
  */
 export const updateBookPricingAndVisibility = async (bookSlug, {
     price,
     pricing,
+    features,
     isFree,
     isRentalOnly,
     isComingSoon,
@@ -456,7 +575,6 @@ export const updateBookPricingAndVisibility = async (bookSlug, {
     };
 
     if (price !== undefined) payload.price = Number(price);
-    if (pricing !== undefined) payload.pricing_data = pricing;
     if (isFree !== undefined) payload.is_free = Boolean(isFree);
     if (isRentalOnly !== undefined) payload.is_rental_only = Boolean(isRentalOnly);
     if (isComingSoon !== undefined) payload.is_coming_soon = Boolean(isComingSoon);
@@ -464,6 +582,16 @@ export const updateBookPricingAndVisibility = async (bookSlug, {
     if (visibility !== undefined) {
         payload.visibility = visibility;
         payload.is_visible = visibility !== 'hidden';
+    }
+
+    if (features !== undefined || pricing !== undefined) {
+        const normalizedFeatures = normalizeBookFeatures(features || pricing?.features);
+
+        const basePricing = (typeof pricing === 'object' && pricing !== null) ? pricing : {};
+        payload.pricing_data = {
+            ...basePricing,
+            features: normalizedFeatures
+        };
     }
 
     const { data, error } = await supabase
@@ -564,15 +692,7 @@ export const cloneBookInSupabase = async (sourceBookSlug, cloneConfig = {}) => {
         ? sourceBook.pricing_data
         : {};
 
-    const featuresToUse = customFeatures || sourcePricing.features || {
-        irab: true,
-        latin_translation: true,
-        pegon_id: true,
-        pegon_su: true,
-        pegon_jv: true,
-        tasykil: true,
-        quiz: true
-    };
+    const featuresToUse = normalizeBookFeatures(customFeatures || sourcePricing.features || sourceBook.features_config);
 
     const newBookPayload = {
         slug: newSlug,

@@ -302,6 +302,8 @@ const LessonContent = ({
       kamus: wordData.kamus,
       terjemahan: wordData.terjemahan,
       wordData: wordData,
+      bookData: bookData,
+      bookFeatures: bookData?.features || null,
       bookTitle: bookData?.title || 'Kitab',
       bookSlug: bookData?.slug || '',
       chapterTitle: lessonData?.title || '',

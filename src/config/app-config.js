@@ -215,6 +215,52 @@ export const rawDefaultConfig = {
         showMobileLeftBorder: true       // true = Tampilkan garis penanda samping pada paruh kedua ('Ajuz) di layar HP
     },
 
+    // ---------------------------------------------------------
+    // 7. PENGATURAN KAMUS ARAB-ARAB GLOBAL (LEKSIKON)
+    // ---------------------------------------------------------
+    dictionaries: {
+        wasith: {
+            id: 'wasith',
+            enabled: true,
+            label: 'المعجم الوسيط',
+            transliteration: 'Al-Mu\'jam Al-Wasith',
+            compiler: 'Majma\' Al-Lughah Al-Arabiyyah (Kairo)',
+            era: 'Modern',
+            badge: 'Modern-Standar',
+            priority: 1
+        },
+        muhith: {
+            id: 'muhith',
+            enabled: true,
+            label: 'القاموس المحيط',
+            transliteration: 'Al-Qamus Al-Muhith',
+            compiler: 'Al-Fairuzabadi (Wafat 817 H)',
+            era: 'Klasik',
+            badge: 'Klasik-Alfabetis',
+            priority: 2
+        },
+        shihah: {
+            id: 'shihah',
+            enabled: true,
+            label: 'الصحاح للجوهري',
+            transliteration: 'Ash-Shihah Tajul Lughah',
+            compiler: 'Ismail bin Hammad Al-Jauhari (Wafat 393 H)',
+            era: 'Klasik',
+            badge: 'Bahasa Murni',
+            priority: 3
+        },
+        lisan: {
+            id: 'lisan',
+            enabled: true,
+            label: 'لسان العرب',
+            transliteration: 'Lisanul Arab',
+            compiler: 'Ibnu Manzhur Al-Anshari (Wafat 711 H)',
+            era: 'Klasik',
+            badge: 'Ensiklopedia Terlengkap',
+            priority: 4
+        }
+    },
+
 
     // ---------------------------------------------------------
     // 8. KONFIGURASI PANDUAN & TUTORIAL INTERAKTIF
@@ -280,6 +326,10 @@ export const appConfig = {
     syair: {
         ...rawDefaultConfig.syair,
         ...(_cached?.syair || {})
+    },
+    dictionaries: {
+        ...rawDefaultConfig.dictionaries,
+        ...(_cached?.dictionaries || {})
     },
     tutorial: {
         ...rawDefaultConfig.tutorial,

@@ -32,9 +32,10 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchBooksFromSupabase, updateBookPricingAndVisibility } from '../../utils/supabaseBookService';
-import { fetchEntitlements, fetchAppSettings, saveAppSettings } from '../../utils/adminService';
+import { fetchEntitlements, fetchAppSettings, saveAppSettings, fetchSystemConfig } from '../../utils/adminService';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { formatRupiah, getVIPPlan, getVIPPlans, DEFAULT_VIP_PLANS } from '../../utils/pricing';
+import BookMetadataEditorModal from '../../components/admin/books/BookMetadataEditorModal';
 
 const VISIBILITY_OPTIONS = [
     {
@@ -104,31 +105,24 @@ const AdminBooksPage = () => {
         localStorage.setItem('kutub_admin_books_view_mode', mode);
     };
 
-    // Modal Edit Harga & Visibilitas Kitab
+    // Modal Edit Metadata Kitab
     const [editingBook, setEditingBook] = useState(null);
-    const [priceForm, setPriceForm] = useState({
-        isFree: false,
-        isRentalOnly: false,
-        visibility: 'public',
-        lifetimePrice: 50000,
-        lifetimeOriginalPrice: 0,
-        oneMonthPrice: 19000,
-        oneMonthOriginalPrice: 0,
-        oneWeekPrice: 9000,
-        oneWeekOriginalPrice: 0,
-        oneDayPrice: 3000,
-        oneDayOriginalPrice: 0
-    });
+    const [systemConfig, setSystemConfig] = useState(null);
     const [saving, setSaving] = useState(false);
 
     const loadData = async () => {
         setLoading(true);
         try {
-            const [booksData, entsData, appSettingsData] = await Promise.all([
+            const [booksData, entsData, appSettingsData, sysConfigData] = await Promise.all([
                 fetchBooksFromSupabase(),
                 fetchEntitlements({ statusFilter: 'all' }),
-                fetchAppSettings()
+                fetchAppSettings(),
+                fetchSystemConfig()
             ]);
+
+            if (sysConfigData) {
+                setSystemConfig(sysConfigData);
+            }
 
             let finalBooks = booksData || [];
             if (finalBooks.length === 0) {
@@ -248,65 +242,7 @@ const AdminBooksPage = () => {
     }, [books, searchQuery, categoryFilter, visibilityFilter, sortBy, entitlements]);
 
     const handleOpenEditModal = (book) => {
-        const pricing = book.pricing || {};
         setEditingBook(book);
-        setPriceForm({
-            isFree: Boolean(book.isFree),
-            isRentalOnly: Boolean(book.isRentalOnly),
-            visibility: book.visibility || (book.isVisible === false ? 'hidden' : 'public'),
-            lifetimePrice: pricing.lifetime?.price ?? book.price ?? 50000,
-            lifetimeOriginalPrice: pricing.lifetime?.originalPrice ?? 0,
-            oneMonthPrice: pricing.oneMonth?.price ?? 19000,
-            oneMonthOriginalPrice: pricing.oneMonth?.originalPrice ?? 0,
-            oneWeekPrice: pricing.oneWeek?.price ?? 9000,
-            oneWeekOriginalPrice: pricing.oneWeek?.originalPrice ?? 0,
-            oneDayPrice: pricing.oneDay?.price ?? 3000,
-            oneDayOriginalPrice: pricing.oneDay?.originalPrice ?? 0
-        });
-    };
-
-    const handleSavePriceAndVisibility = async (e) => {
-        if (e) e.preventDefault();
-        if (!editingBook) return;
-
-        setSaving(true);
-        try {
-            const pricingData = {
-                isRentalOnly: Boolean(priceForm.isRentalOnly),
-                lifetime: {
-                    price: Number(priceForm.lifetimePrice || 0),
-                    originalPrice: Number(priceForm.lifetimeOriginalPrice || 0)
-                },
-                oneMonth: {
-                    price: Number(priceForm.oneMonthPrice || 0),
-                    originalPrice: Number(priceForm.oneMonthOriginalPrice || 0)
-                },
-                oneWeek: {
-                    price: Number(priceForm.oneWeekPrice || 0),
-                    originalPrice: Number(priceForm.oneWeekOriginalPrice || 0)
-                },
-                oneDay: {
-                    price: Number(priceForm.oneDayPrice || 0),
-                    originalPrice: Number(priceForm.oneDayOriginalPrice || 0)
-                }
-            };
-
-            await updateBookPricingAndVisibility(editingBook.slug, {
-                price: Number(priceForm.lifetimePrice || 0),
-                pricing: pricingData,
-                isFree: Boolean(priceForm.isFree),
-                isRentalOnly: Boolean(priceForm.isRentalOnly),
-                visibility: priceForm.visibility,
-                isVisible: priceForm.visibility !== 'hidden'
-            });
-
-            setEditingBook(null);
-            loadData();
-        } catch (err) {
-            alert('Gagal menyimpan perubahan: ' + err.message);
-        } finally {
-            setSaving(false);
-        }
     };
 
     const handleSaveVipSettings = async (e) => {
@@ -919,265 +855,18 @@ const AdminBooksPage = () => {
             )}
 
             {/* ========================================================================= */}
-            {/* MODAL UBAH HARGA & VISIBILITAS KITAB (STICKY HEADER/FOOTER & SCROLL BODY) */}
+            {/* MODAL EDITOR METADATA KITAB LENGKAP & REDESIGNED (4 TAB MODULAR)           */}
             {/* ========================================================================= */}
-            {editingBook && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex justify-center items-start sm:items-center p-3 sm:p-6">
-                    <div className="relative w-full max-w-xl bg-card border border-border rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-150">
-                        {/* Sticky Modal Header */}
-                        <div className="p-4 sm:p-5 border-b border-border bg-card shrink-0 flex items-center justify-between">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-black shrink-0">
-                                    <Tag size={18} />
-                                </div>
-                                <div className="min-w-0">
-                                    <h3 className="text-base font-bold text-foreground truncate">
-                                        Pengaturan Harga & Visibilitas
-                                    </h3>
-                                    <p className="text-xs text-muted-foreground truncate max-w-xs sm:max-w-md">
-                                        {editingBook.title}
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setEditingBook(null)}
-                                className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        {/* Scrollable Modal Body */}
-                        <div className="overflow-y-auto p-4 sm:p-6 space-y-4 flex-1 text-xs">
-                            {/* Opsi Visibilitas Kitab */}
-                            <div className="space-y-2">
-                                <label className="font-bold text-muted-foreground block">
-                                    Status Visibilitas Kitab di Aplikasi
-                                </label>
-                                <div className="space-y-2">
-                                    {VISIBILITY_OPTIONS.map(v => (
-                                        <label
-                                            key={v.id}
-                                            className={`flex items-start gap-3 p-3 rounded-2xl border cursor-pointer transition ${
-                                                priceForm.visibility === v.id
-                                                    ? 'bg-primary/5 border-primary text-foreground'
-                                                    : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-                                            }`}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="visibility_choice"
-                                                value={v.id}
-                                                checked={priceForm.visibility === v.id}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, visibility: e.target.value }))}
-                                                className="mt-0.5"
-                                            />
-                                            <div className="min-w-0 flex-1 space-y-0.5">
-                                                <div className="font-bold text-xs text-foreground flex items-center justify-between">
-                                                    <span>{v.title}</span>
-                                                </div>
-                                                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                                    {v.desc}
-                                                </p>
-                                            </div>
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Switch Tipe Akses: Free vs Berbayar & Rental Only */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-muted/30 border border-border cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={priceForm.isFree}
-                                        onChange={(e) => setPriceForm(prev => ({ ...prev, isFree: e.target.checked }))}
-                                        className="w-4 h-4 rounded text-primary"
-                                    />
-                                    <div>
-                                        <span className="font-bold text-foreground block">🌐 Kitab Gratis Penuh</span>
-                                        <span className="text-[10px] text-muted-foreground">Semua bab bebas dibaca</span>
-                                    </div>
-                                </label>
-
-                                <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-muted/30 border border-border cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        disabled={priceForm.isFree}
-                                        checked={priceForm.isRentalOnly}
-                                        onChange={(e) => setPriceForm(prev => ({ ...prev, isRentalOnly: e.target.checked }))}
-                                        className="w-4 h-4 rounded text-primary"
-                                    />
-                                    <div>
-                                        <span className="font-bold text-foreground block">🔒 Hanya Bisa Disewa</span>
-                                        <span className="text-[10px] text-muted-foreground">Tutup opsi beli permanen</span>
-                                    </div>
-                                </label>
-                            </div>
-
-                            {/* Pengaturan Nilai Harga (Jika Tidak Gratis) */}
-                            {!priceForm.isFree && (
-                                <div className="space-y-3 pt-2 border-t border-border">
-                                    <h4 className="font-bold text-foreground text-xs flex items-center gap-1.5">
-                                        <DollarSign size={14} className="text-primary" />
-                                        <span>Tarif Pembelian & Paket Sewa</span>
-                                    </h4>
-
-                                    {/* Harga Beli Permanen */}
-                                    {!priceForm.isRentalOnly && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-muted/15 border border-border/60 rounded-2xl">
-                                            <div>
-                                                <label className="font-bold text-foreground block mb-1">
-                                                    Harga Beli Permanen (Rp)
-                                                </label>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    step="1000"
-                                                    value={priceForm.lifetimePrice}
-                                                    onChange={(e) => setPriceForm(prev => ({ ...prev, lifetimePrice: e.target.value }))}
-                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl font-bold text-foreground"
-                                                    placeholder="50000"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="font-bold text-muted-foreground block mb-1">
-                                                    Harga Asli / Coret (Rp)
-                                                </label>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    step="1000"
-                                                    value={priceForm.lifetimeOriginalPrice}
-                                                    onChange={(e) => setPriceForm(prev => ({ ...prev, lifetimeOriginalPrice: e.target.value }))}
-                                                    className="w-full px-3 py-2 bg-background border border-border rounded-xl text-muted-foreground"
-                                                    placeholder="0 (opsional)"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Sewa 1 Bulan */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-muted/15 border border-border/60 rounded-2xl">
-                                        <div>
-                                            <label className="font-bold text-foreground block mb-1">
-                                                Sewa 1 Bulan / 30 Hari (Rp)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                value={priceForm.oneMonthPrice}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, oneMonthPrice: e.target.value }))}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl font-bold text-foreground"
-                                                placeholder="19000"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="font-bold text-muted-foreground block mb-1">
-                                                Harga Asli / Coret (Rp)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                value={priceForm.oneMonthOriginalPrice}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, oneMonthOriginalPrice: e.target.value }))}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-muted-foreground"
-                                                placeholder="0 (opsional)"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Sewa 1 Minggu */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-muted/15 border border-border/60 rounded-2xl">
-                                        <div>
-                                            <label className="font-bold text-foreground block mb-1">
-                                                Sewa 1 Minggu / 7 Hari (Rp)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                value={priceForm.oneWeekPrice}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, oneWeekPrice: e.target.value }))}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl font-semibold text-foreground"
-                                                placeholder="9000"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="font-bold text-muted-foreground block mb-1">
-                                                Harga Asli / Coret (Rp)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                value={priceForm.oneWeekOriginalPrice}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, oneWeekOriginalPrice: e.target.value }))}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-muted-foreground"
-                                                placeholder="0 (opsional)"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Sewa 1 Hari */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-muted/15 border border-border/60 rounded-2xl">
-                                        <div>
-                                            <label className="font-bold text-foreground block mb-1">
-                                                Sewa 1 Hari / 24 Jam (Rp)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                value={priceForm.oneDayPrice}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, oneDayPrice: e.target.value }))}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl font-semibold text-foreground"
-                                                placeholder="3000"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="font-bold text-muted-foreground block mb-1">
-                                                Harga Asli / Coret (Rp)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                value={priceForm.oneDayOriginalPrice}
-                                                onChange={(e) => setPriceForm(prev => ({ ...prev, oneDayOriginalPrice: e.target.value }))}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-muted-foreground"
-                                                placeholder="0 (opsional)"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Sticky Modal Footer */}
-                        <div className="p-4 sm:p-5 border-t border-border bg-muted/20 shrink-0 flex justify-end gap-2.5">
-                            <button
-                                type="button"
-                                onClick={() => setEditingBook(null)}
-                                className="py-2.5 px-4 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-xs cursor-pointer transition"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSavePriceAndVisibility}
-                                disabled={saving}
-                                className="py-2.5 px-5 rounded-xl bg-primary text-primary-foreground font-bold text-xs cursor-pointer shadow-xs hover:bg-primary/90 transition flex items-center gap-1.5"
-                            >
-                                {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-                                <span>{saving ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <BookMetadataEditorModal
+                isOpen={Boolean(editingBook)}
+                book={editingBook}
+                globalConfig={systemConfig}
+                onClose={() => setEditingBook(null)}
+                onSaveSuccess={(updatedBook) => {
+                    setBooks(prev => prev.map(b => b.slug === updatedBook.slug ? { ...b, ...updatedBook } : b));
+                    loadData();
+                }}
+            />
 
             {/* ========================================================================= */}
             {/* MODAL PENGATURAN PAKET VIP MULTI-DURASI (30, 90, 180, 365 HARI)          */}

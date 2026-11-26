@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { appConfig } from '../config/app-config';
 import { supabase } from '../lib/supabaseClient';
-import { fetchChaptersFromSupabase } from '../utils/supabaseBookService';
+import { fetchChaptersFromSupabase, normalizeBookFeatures } from '../utils/supabaseBookService';
 
 export const useBookData = (bookSlug) => {
     const targetSlug = bookSlug || 'matan-taqrib';
@@ -16,7 +16,8 @@ export const useBookData = (bookSlug) => {
         storage: 'supabase',
         isRemote: true,
         isVisible: true,
-        visibility: 'public'
+        visibility: 'public',
+        features: normalizeBookFeatures(null)
     });
 
     const [remoteChapters, setRemoteChapters] = useState([]);
@@ -55,6 +56,7 @@ export const useBookData = (bookSlug) => {
                         price: bookData.price || 0,
                         pricing: bookData.pricing_data || null,
                         pricing_data: bookData.pricing_data || null,
+                        features: normalizeBookFeatures(bookData.pricing_data?.features),
                         storage: 'supabase',
                         isRemote: true
                     });

@@ -3,6 +3,7 @@ import { BookOpen, Loader2, AlertCircle, BookCheck, Info, ZoomIn, ZoomOut, Layou
 import { lookupWord, extractArabicWords, isFunctionWord } from '../../services/localDictionaryService';
 import { getMemorizedLexicon } from '../../services/lexiconMemoryService';
 import { formatMeaning } from '../../services/dictionaryFormatter';
+import { appConfig } from '../../config/app-config';
 
 const DICTIONARY_META = [
   {
@@ -143,7 +144,26 @@ const DictionaryMeaningBody = ({ rawMeanings = '', dictCode = 'wasith', formatMo
   );
 };
 
-const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
+const DictionaryContent = ({ arabicWord, explicitLexicon, bookFeatures, globalConfig }) => {
+  const activeDictionaries = useMemo(() => {
+    const globalDicts = globalConfig?.dictionaries || appConfig.dictionaries || {};
+    const bookDicts = bookFeatures?.dictionaries || null;
+
+    return DICTIONARY_META.filter(meta => {
+      // 1. Cek setelan global admin
+      const isGlobalOn = globalDicts[meta.code]?.enabled !== false;
+      if (!isGlobalOn) return false;
+
+      // 2. Cek setelan per-kitab jika disediakan
+      if (bookDicts && typeof bookDicts === 'object') {
+        const isBookOn = bookDicts[meta.code] !== false;
+        if (!isBookOn) return false;
+      }
+
+      return true;
+    });
+  }, [globalConfig, bookFeatures]);
+
   const memorized = useMemo(() => (explicitLexicon ? null : getMemorizedLexicon(arabicWord)), [explicitLexicon, arabicWord]);
   const effectiveExplicit = explicitLexicon || memorized;
   const explicitLemmas = useMemo(() => parseExplicitLexicon(effectiveExplicit), [effectiveExplicit]);
@@ -162,7 +182,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
   const [activeWord, setActiveWord] = useState(defaultSelectedWord);
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState(null);
-  const [activeTabCode, setActiveTabCode] = useState('wasith');
+  const [activeTabCode, setActiveTabCode] = useState(() => activeDictionaries[0]?.code || 'wasith');
   const [showDictInfo, setShowDictInfo] = useState(false);
 
   // Ukuran font teks leksikon kamus (tersimpan di localStorage)
@@ -234,8 +254,8 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
           if (isMounted) {
             setResult(res);
             const entries = res?.entries || [];
-            const firstAvailable = DICTIONARY_META.find(meta => entries.some(e => e.d === meta.code));
-            setActiveTabCode(firstAvailable ? firstAvailable.code : 'wasith');
+            const firstAvailable = activeDictionaries.find(meta => entries.some(e => e.d === meta.code));
+            setActiveTabCode(firstAvailable ? firstAvailable.code : (activeDictionaries[0]?.code || 'wasith'));
             setLoading(false);
           }
         })
@@ -252,9 +272,19 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [activeWord, defaultSelectedWord]);
+  }, [activeWord, defaultSelectedWord, activeDictionaries]);
 
   const entries = result?.entries || [];
+
+  // Sinkronisasi jika activeTabCode berada di luar activeDictionaries
+  useEffect(() => {
+    if (activeDictionaries.length > 0 && !activeDictionaries.some(d => d.code === activeTabCode)) {
+      const nextTab = activeDictionaries.find(meta => entries.some(e => e.d === meta.code)) || activeDictionaries[0];
+      if (nextTab) {
+        setActiveTabCode(nextTab.code);
+      }
+    }
+  }, [activeDictionaries, activeTabCode, entries]);
 
   // Kelompokkan hasil berdasarkan 4 kode kamus tetap
   const groupedByDict = useMemo(() => {
@@ -267,8 +297,23 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
     return groups;
   }, [entries]);
 
-  const activeDictMeta = DICTIONARY_META.find(m => m.code === activeTabCode) || DICTIONARY_META[0];
+  const activeDictMeta = activeDictionaries.find(m => m.code === activeTabCode) || activeDictionaries[0] || DICTIONARY_META[0];
   const activeDictEntries = groupedByDict[activeTabCode] || [];
+  const activeEntriesCount = entries.filter(e => activeDictionaries.some(d => d.code === e.d)).length;
+
+  if (activeDictionaries.length === 0) {
+    return (
+      <div className="py-12 px-6 text-center space-y-3 bg-muted/20 border border-dashed border-border/80 rounded-3xl my-3 animate-in fade-in">
+        <BookOpen className="w-10 h-10 text-muted-foreground/60 mx-auto" />
+        <h4 className="text-sm font-bold text-foreground">
+          Kamus Arab-Arab Tidak Diaktifkan
+        </h4>
+        <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+          Fitur kamus leksikon bahasa Arab untuk materi kitab ini dinonaktifkan oleh pengelola. Silakan manfaatkan tab analisis I'rab dan Terjemahan Per-Kata.
+        </p>
+      </div>
+    );
+  }
 
   // Daftar pill pilihan:
   // - Jika mode tashih editor: tampilkan hanya jika explicitLemmas > 1
@@ -402,7 +447,7 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
               </div>
 
               <div className="text-xs text-muted-foreground bg-background/80 px-2.5 py-1 rounded-xl border border-border/50">
-                Total {entries.length} entri
+                Total {activeEntriesCount} entri
               </div>
             </div>
           </div>
@@ -429,18 +474,22 @@ const DictionaryContent = ({ arabicWord, explicitLexicon }) => {
             </div>
           )}
 
-          {/* 4 TAB KITAB KAMUS TETAP + Ikon Info */}
+          {/* TAB KITAB KAMUS AKTIF + Ikon Info */}
           <div className="space-y-2">
             <div className="flex items-stretch gap-1.5">
-              <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-muted/50 p-1 rounded-2xl border border-border/50">
-                {DICTIONARY_META.map((meta) => {
+              <div className={`flex-1 grid gap-1.5 bg-muted/50 p-1 rounded-2xl border border-border/50 ${
+                activeDictionaries.length === 1 ? 'grid-cols-1' :
+                activeDictionaries.length === 2 ? 'grid-cols-2' :
+                activeDictionaries.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'
+              }`}>
+                {activeDictionaries.map((meta) => {
                   const count = groupedByDict[meta.code]?.length || 0;
                   const isActive = activeTabCode === meta.code;
                   return (
                     <button
                       key={meta.code}
                       onClick={() => setActiveTabCode(meta.code)}
-                      className={`py-2 px-2 rounded-xl text-center transition-all flex flex-col items-center justify-center gap-0.5 ${
+                      className={`py-2 px-2 rounded-xl text-center transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                         isActive
                           ? 'bg-card text-primary shadow-xs ring-1 ring-border font-bold'
                           : count > 0

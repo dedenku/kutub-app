@@ -37,7 +37,7 @@ const stripEmbeddedSimbolLogat = (text) => {
         .trim();
 };
 
-const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbeddedProp }) => {
+const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded: isEmbeddedProp }) => {
     const isEmbedded = Boolean(isEmbeddedProp);
     const { settings, updateSettings } = useContext(AppContext);
     const { playCorrect, playWrong } = useSoundEffect();
@@ -541,6 +541,10 @@ const TasykilMode = ({ lessonData, setSliderState, onExit, isEmbedded: isEmbedde
             kamus: wordData.kamus,
             terjemahan: wordData.terjemahan,
             wordData: wordData,
+            bookData: bookData,
+            bookFeatures: bookData?.features || null,
+            bookTitle: bookData?.title || 'Kitab',
+            bookSlug: bookData?.slug || '',
             chapterTitle: lessonData?.title || '',
             chapterArabic: lessonData?.titleArabic || ''
         });

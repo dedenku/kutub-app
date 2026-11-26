@@ -21,7 +21,8 @@ import {
     ShieldCheck,
     RotateCcw,
     Sparkles,
-    AlertTriangle
+    AlertTriangle,
+    BookMarked
 } from 'lucide-react';
 import { fetchAppSettings, saveAppSettings, fetchSystemConfig, saveSystemConfig } from '../../utils/adminService';
 import { rawDefaultConfig } from '../../config/app-config';
@@ -35,6 +36,7 @@ import TypographySettingsTab from '../../components/admin/settings/TypographySet
 import SyairSettingsTab from '../../components/admin/settings/SyairSettingsTab';
 import ReportSettingsTab from '../../components/admin/settings/ReportSettingsTab';
 import IdentitySettingsTab from '../../components/admin/settings/IdentitySettingsTab';
+import DictionarySettingsTab from '../../components/admin/settings/DictionarySettingsTab';
 
 const defaultBankAccounts = [
     { id: 'bca', name: 'Bank Central Asia (BCA)', number: '123-456-7890', holder: 'Pondok Pesantren / Pengelola Sorogan', icon: '🏦' },
@@ -127,6 +129,10 @@ const AdminSettingsPage = () => {
                             ...rawDefaultConfig.syair,
                             ...(sysData.syair || {})
                         },
+                        dictionaries: {
+                            ...rawDefaultConfig.dictionaries,
+                            ...(sysData.dictionaries || {})
+                        },
                         reportIssue: {
                             ...rawDefaultConfig.reportIssue,
                             ...(sysData.reportIssue || {})
@@ -147,6 +153,7 @@ const AdminSettingsPage = () => {
     // Tab list definition
     const tabs = [
         { id: 'payment', label: 'Rekening & CS', icon: Building, isSuperOnly: false },
+        { id: 'dictionary', label: 'Kamus Arab-Arab', icon: BookMarked, isSuperOnly: true },
         { id: 'rumuz', label: 'Rumuz & Simbol Logat', icon: Sliders, isSuperOnly: true },
         { id: 'typography', label: 'Tipografi & Naskah', icon: Type, isSuperOnly: true },
         { id: 'syair', label: 'Nazham & Syair', icon: Feather, isSuperOnly: true },
@@ -309,6 +316,12 @@ const AdminSettingsPage = () => {
                 setSystemConfig(prev => ({
                     ...prev,
                     reportIssue: { ...rawDefaultConfig.reportIssue }
+                }));
+                break;
+            case 'dictionary':
+                setSystemConfig(prev => ({
+                    ...prev,
+                    dictionaries: { ...rawDefaultConfig.dictionaries }
                 }));
                 break;
             case 'identity':
@@ -546,6 +559,21 @@ const AdminSettingsPage = () => {
                                 </div>
                             </div>
                         </div>
+                    )}
+
+                    {/* TAB BARU: KAMUS ARAB-ARAB GLOBAL */}
+                    {activeTab === 'dictionary' && (
+                        isSuperAdmin ? (
+                            <div className="max-w-4xl">
+                                <DictionarySettingsTab 
+                                    config={systemConfig}
+                                    onChange={setSystemConfig}
+                                    onResetTab={() => handleResetTab('dictionary')}
+                                />
+                            </div>
+                        ) : (
+                            <RestrictedAlert />
+                        )
                     )}
 
                     {/* TAB 2: RUMUZ & SIMBOL LOGAT (SPLIT SCREEN DENGAN LIVE PREVIEW) */}

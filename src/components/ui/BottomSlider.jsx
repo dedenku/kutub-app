@@ -217,11 +217,11 @@ const BottomSlider = ({ sliderState, onClose }) => {
               <div className="flex items-center justify-between pb-2 border-b border-border/40">
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4" />
-                  Kamus Arab-Arab (Al-Wasith, Al-Muhith, Ash-Shihah al-Jauhari, Lisanul Arab)
+                  Kamus Arab-Arab (Leksikon Turats & Modern)
                 </span>
                 <button
                   onClick={() => setShowDictionary(false)}
-                  className="text-xs text-muted-foreground hover:text-foreground font-medium px-2.5 py-1 rounded-lg hover:bg-muted transition-colors"
+                  className="text-xs text-muted-foreground hover:text-foreground font-medium px-2.5 py-1 rounded-lg hover:bg-muted transition-colors cursor-pointer"
                 >
                   ← Kembali ke I'rab
                 </button>
@@ -229,6 +229,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
               <DictionaryContent
                 arabicWord={title || sliderState?.wordData?.berharakat}
                 explicitLexicon={sliderState?.wordData?.lexicon}
+                bookFeatures={sliderState?.bookFeatures || sliderState?.bookData?.features}
               />
             </div>
           ) : (

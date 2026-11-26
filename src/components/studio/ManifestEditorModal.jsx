@@ -48,7 +48,13 @@ const DEFAULT_MANIFEST = {
     pegon_su: true,
     pegon_jv: true,
     tasykil: true,
-    quiz: true
+    quiz: true,
+    dictionaries: {
+      wasith: true,
+      muhith: true,
+      shihah: true,
+      lisan: true
+    }
   }
 };
 
@@ -108,7 +114,13 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
           pegon_su: (found.features?.pegon_su ?? found.pricing?.features?.pegon_su ?? found.pricing_data?.features?.pegon_su) !== false,
           pegon_jv: (found.features?.pegon_jv ?? found.pricing?.features?.pegon_jv ?? found.pricing_data?.features?.pegon_jv) !== false,
           tasykil: (found.features?.tasykil ?? found.pricing?.features?.tasykil ?? found.pricing_data?.features?.tasykil) !== false,
-          quiz: (found.features?.quiz ?? found.pricing?.features?.quiz ?? found.pricing_data?.features?.quiz) !== false
+          quiz: (found.features?.quiz ?? found.pricing?.features?.quiz ?? found.pricing_data?.features?.quiz) !== false,
+          dictionaries: {
+            wasith: (found.features?.dictionaries?.wasith ?? found.pricing?.features?.dictionaries?.wasith) !== false,
+            muhith: (found.features?.dictionaries?.muhith ?? found.pricing?.features?.dictionaries?.muhith) !== false,
+            shihah: (found.features?.dictionaries?.shihah ?? found.pricing?.features?.dictionaries?.shihah) !== false,
+            lisan: (found.features?.dictionaries?.lisan ?? found.pricing?.features?.dictionaries?.lisan) !== false
+          }
         }
       });
     } else {
@@ -190,6 +202,22 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
         [featureKey]: !prev.features?.[featureKey]
       }
     }));
+  };
+
+  const handleDictionaryToggle = (dictCode) => {
+    setFormData(prev => {
+      const currentDicts = prev.features?.dictionaries || { wasith: true, muhith: true, shihah: true, lisan: true };
+      return {
+        ...prev,
+        features: {
+          ...(prev.features || {}),
+          dictionaries: {
+            ...currentDicts,
+            [dictCode]: !currentDicts[dictCode]
+          }
+        }
+      };
+    });
   };
 
   const showToast = (msg) => {
@@ -785,6 +813,52 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
                     </span>
                   </div>
                 </label>
+              </div>
+
+              {/* Seksi Leksikon Kamus Arab-Arab Aktif */}
+              <div className="pt-4 border-t border-border/60 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <BookOpen size={13} className="text-primary" />
+                    <span>Pilihan Kamus Arab-Arab Aktif untuk Edisi Ini</span>
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">Kamus Leksikon Offline</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { id: 'wasith', name: 'المعجم الوسيط', title: "Al-Wasith", era: 'Modern' },
+                    { id: 'muhith', name: 'القاموس المحيط', title: "Al-Muhith", era: 'Klasik' },
+                    { id: 'shihah', name: 'الصحاح للجوهري', title: "Ash-Shihah", era: 'Klasik' },
+                    { id: 'lisan', name: 'لسان العرب', title: "Lisanul Arab", era: 'Klasik' }
+                  ].map(dict => {
+                    const isChecked = formData.features?.dictionaries?.[dict.id] !== false;
+                    return (
+                      <label
+                        key={dict.id}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                          isChecked
+                            ? 'bg-primary/5 border-primary/40 text-foreground'
+                            : 'bg-background border-border/70 text-muted-foreground hover:bg-muted/30'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleDictionaryToggle(dict.id)}
+                          className="w-4 h-4 mt-0.5 rounded-sm border-border text-primary focus:ring-primary"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-amiri font-bold text-sm text-foreground">{dict.name}</span>
+                            <span className="text-[9px] px-1 rounded-sm bg-muted text-muted-foreground">{dict.era}</span>
+                          </div>
+                          <span className="text-[10px] text-muted-foreground block truncate">{dict.title}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
