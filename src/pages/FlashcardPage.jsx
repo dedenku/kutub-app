@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
     BookOpen, Bookmark, Crown, Lock, Search, Trash2, Shuffle,
     ExternalLink, Tag, Feather, Sparkles, CheckCircle2, ArrowRight,
-    SlidersHorizontal, X, Check
+    SlidersHorizontal, X, Check, Undo2
 } from 'lucide-react';
 import { AppContext } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLibrary } from '../hooks/useLibrary';
-import { updateCardMetrics, RATING } from '../lib/srs';
+import { updateCardMetrics, formatIntervalPreview, RATING } from '../lib/srs';
 import { hasAnyFlashcardAccess, partitionFlashcardsByAccess } from '../utils/flashcardAccess';
 import { resolveFlashcardCards } from '../utils/flashcardService';
 import { formatBookTitleLatin } from '../utils/accessMeta';
@@ -163,10 +163,12 @@ const FlashcardPage = () => {
 
     const [activeTab, setActiveTab] = useState('study'); // 'study' | 'manage'
     const [isFlipped, setIsFlipped] = useState(false);
-    const [ghostCard, setGhostCard] = useState(null);
     const [sessionCompleted, setSessionCompleted] = useState(0);
     const [showConfetti, setShowConfetti] = useState(false);
     const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+    const [lastRatingSnapshot, setLastRatingSnapshot] = useState(null);
+    const [shuffleOrderMap, setShuffleOrderMap] = useState({});
+    const [sessionRequeueIds, setSessionRequeueIds] = useState([]);
 
     const showHarakatOnFront = Boolean(settings?.flashcardShowHarakat);
     const contextLevel = Math.max(0, Number(settings?.flashcardContextLevel) || 0);
@@ -182,6 +184,7 @@ const FlashcardPage = () => {
 
     // Filter & manajemen koleksi
     const [studyBookFilter, setStudyBookFilter] = useState('');
+    const [studyChapterFilter, setStudyChapterFilter] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [bookFilter, setBookFilter] = useState('');
     const [lessonFilter, setLessonFilter] = useState('');
@@ -194,6 +197,7 @@ const FlashcardPage = () => {
     const [resolvedMap, setResolvedMap] = useState({});
     const [isResolving, setIsResolving] = useState(false);
 
+    const celebratedRef = useRef(false);
     const touchStartX = useRef(0);
     const touchStartY = useRef(0);
 
@@ -208,17 +212,26 @@ const FlashcardPage = () => {
         [flashcards, authState]
     );
 
-    // Hidrasi konten pointer dari bab kitab (hanya untuk kitab yang punya akses)
+    const accessiblePointersRef = useRef(accessiblePointers);
+    accessiblePointersRef.current = accessiblePointers;
+
+    const accessiblePointerKey = useMemo(
+        () => accessiblePointers.map((p) => p.id).sort().join('|'),
+        [accessiblePointers]
+    );
+
+    // Hidrasi konten pointer hanya saat daftar ID kartu aktif atau daftar kitab berubah (bukan tiap penilaian SRS)
     useEffect(() => {
         let cancelled = false;
-        if (!hasAccess || accessiblePointers.length === 0) {
+        const pointers = accessiblePointersRef.current;
+        if (!hasAccess || pointers.length === 0) {
             setResolvedMap({});
             setIsResolving(false);
             return;
         }
 
         setIsResolving(true);
-        resolveFlashcardCards(accessiblePointers, books)
+        resolveFlashcardCards(pointers, books)
             .then((hydrated) => {
                 if (cancelled) return;
                 const map = {};
@@ -235,7 +248,7 @@ const FlashcardPage = () => {
         return () => {
             cancelled = true;
         };
-    }, [hasAccess, accessiblePointers, books]);
+    }, [hasAccess, accessiblePointerKey, books]);
 
     const hydratedAccessibleCards = useMemo(() => {
         return accessiblePointers.map((ptr) => {
@@ -301,27 +314,116 @@ const FlashcardPage = () => {
         ];
     }, [hydratedAccessibleCards]);
 
+    // Daftar bab unik berdasarkan filter kitab aktif di Study Mode
+    const accessibleChapterOptions = useMemo(() => {
+        const map = new Map();
+        hydratedAccessibleCards.forEach((c) => {
+            if (studyBookFilter && c.bookSlug !== studyBookFilter) return;
+            if (c.chapterSlug && !map.has(c.chapterSlug)) {
+                map.set(c.chapterSlug, c.lessonTitle || c.chapterSlug);
+            }
+        });
+        return Array.from(map.entries()).map(([slug, title]) => ({ slug, title }));
+    }, [hydratedAccessibleCards, studyBookFilter]);
+
+    // Bangun urutan acak yang stabil per sesi saat shuffle aktif
+    useEffect(() => {
+        if (!shuffleEnabled) {
+            setShuffleOrderMap({});
+            return;
+        }
+        const ids = accessiblePointersRef.current.map((p) => p.id);
+        for (let i = ids.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        const map = {};
+        ids.forEach((id, idx) => {
+            map[id] = idx;
+        });
+        setShuffleOrderMap(map);
+    }, [shuffleEnabled, accessiblePointerKey, studyBookFilter, studyChapterFilter]);
+
     // Kartu jatuh tempo untuk Study Mode
     const dueCards = useMemo(() => {
         const now = new Date();
         let cards = hydratedAccessibleCards.filter((card) => {
             if (studyBookFilter && card.bookSlug !== studyBookFilter) return false;
+            if (studyChapterFilter && card.chapterSlug !== studyChapterFilter) return false;
+            if (!card.nextReviewDate) return true;
             return new Date(card.nextReviewDate) <= now;
         });
 
-        cards = [...cards].sort((a, b) => new Date(a.nextReviewDate) - new Date(b.nextReviewDate));
-
         if (shuffleEnabled) {
-            for (let i = cards.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [cards[i], cards[j]] = [cards[j], cards[i]];
-            }
+            cards = [...cards].sort((a, b) => (shuffleOrderMap[a.id] ?? 0) - (shuffleOrderMap[b.id] ?? 0));
+        } else {
+            cards = [...cards].sort((a, b) => new Date(a.nextReviewDate || 0) - new Date(b.nextReviewDate || 0));
         }
         return cards;
-    }, [hydratedAccessibleCards, studyBookFilter, shuffleEnabled]);
+    }, [hydratedAccessibleCards, studyBookFilter, studyChapterFilter, shuffleEnabled, shuffleOrderMap]);
 
-    const currentCard = dueCards.length > 0 ? dueCards[0] : null;
-    const totalDueToday = dueCards.length + sessionCompleted;
+    // Kartu "Lagi" yang diulang di sesi ini (disimpan lokal agar 0 request ekstra ke Supabase)
+    const { studyQueue, requeuedIdSet } = useMemo(() => {
+        if (sessionRequeueIds.length === 0) {
+            return { studyQueue: dueCards, requeuedIdSet: new Set() };
+        }
+        const dueIdSet = new Set(dueCards.map((c) => c.id));
+        const accessibleById = new Map(hydratedAccessibleCards.map((c) => [c.id, c]));
+        const requeuedCards = [];
+        const activeRequeuedIds = new Set();
+
+        sessionRequeueIds.forEach((id) => {
+            if (dueIdSet.has(id)) return;
+            const card = accessibleById.get(id);
+            if (!card) return;
+            if (studyBookFilter && card.bookSlug !== studyBookFilter) return;
+            if (studyChapterFilter && card.chapterSlug !== studyChapterFilter) return;
+            requeuedCards.push(card);
+            activeRequeuedIds.add(id);
+        });
+
+        return {
+            studyQueue: [...dueCards, ...requeuedCards],
+            requeuedIdSet: activeRequeuedIds,
+        };
+    }, [dueCards, sessionRequeueIds, hydratedAccessibleCards, studyBookFilter, studyChapterFilter]);
+
+    const currentCard = studyQueue.length > 0 ? studyQueue[0] : null;
+    const isCurrentCardRequeued = currentCard ? requeuedIdSet.has(currentCard.id) : false;
+    const totalDueToday = studyQueue.length + sessionCompleted;
+
+    // Pratinjau interval tiap tombol rating untuk kartu aktif
+    const ratingPreviews = useMemo(() => {
+        if (!currentCard) return {};
+        if (isCurrentCardRequeued) {
+            const lockedPreview = formatIntervalPreview(currentCard.interval || 1);
+            return {
+                [RATING.AGAIN]: 'Sesi ini',
+                [RATING.HARD]: lockedPreview,
+                [RATING.GOOD]: lockedPreview,
+                [RATING.EASY]: lockedPreview,
+            };
+        }
+        return {
+            [RATING.AGAIN]: 'Sesi ini',
+            [RATING.HARD]: formatIntervalPreview(updateCardMetrics(currentCard, RATING.HARD).interval),
+            [RATING.GOOD]: formatIntervalPreview(updateCardMetrics(currentCard, RATING.GOOD).interval),
+            [RATING.EASY]: formatIntervalPreview(updateCardMetrics(currentCard, RATING.EASY).interval),
+        };
+    }, [currentCard, isCurrentCardRequeued]);
+
+    // Confetti terkontrol via useEffect (sekali per sesi selesai, tidak berulang)
+    useEffect(() => {
+        if (!currentCard && sessionCompleted > 0 && !celebratedRef.current) {
+            celebratedRef.current = true;
+            setShowConfetti(true);
+            const timer = setTimeout(() => setShowConfetti(false), 4000);
+            return () => clearTimeout(timer);
+        }
+        if (currentCard) {
+            celebratedRef.current = false;
+        }
+    }, [currentCard, sessionCompleted]);
 
     // Reset panel detail saat pindah kartu
     useEffect(() => {
@@ -340,30 +442,83 @@ const FlashcardPage = () => {
     const handleRating = useCallback((rating) => {
         if (!currentCard) return;
 
-        setGhostCard({ card: currentCard, flipped: true, animId: Date.now() });
+        const isAgain = rating === RATING.AGAIN;
+        const shouldUpdateSrs = !isCurrentCardRequeued;
 
-        const newMetrics = updateCardMetrics({
-            repetitions: currentCard.repetitions,
-            interval: currentCard.interval,
-            easeFactor: currentCard.easeFactor,
-        }, rating);
+        setLastRatingSnapshot({
+            cardId: currentCard.id,
+            didUpdateSrs: shouldUpdateSrs,
+            didIncrementCompleted: !isAgain,
+            previousRequeueIds: sessionRequeueIds,
+            previousMetrics: shouldUpdateSrs
+                ? {
+                    repetitions: currentCard.repetitions || 0,
+                    interval: currentCard.interval || 0,
+                    lapses: currentCard.lapses || 0,
+                    easeFactor: currentCard.easeFactor || 2.5,
+                    lastReviewedAt: currentCard.lastReviewedAt || null,
+                    nextReviewDate: currentCard.nextReviewDate,
+                }
+                : null,
+        });
 
-        updateFlashcard(currentCard.id, newMetrics);
+        if (shouldUpdateSrs) {
+            const newMetrics = updateCardMetrics({
+                repetitions: currentCard.repetitions,
+                interval: currentCard.interval,
+                lapses: currentCard.lapses,
+                easeFactor: currentCard.easeFactor,
+            }, rating);
+            updateFlashcard(currentCard.id, newMetrics);
+        }
+
+        if (isAgain) {
+            setSessionRequeueIds((prev) => [...prev.filter((id) => id !== currentCard.id), currentCard.id]);
+        } else {
+            if (isCurrentCardRequeued) {
+                setSessionRequeueIds((prev) => prev.filter((id) => id !== currentCard.id));
+            }
+            setSessionCompleted((prev) => prev + 1);
+        }
+
         setIsFlipped(false);
-        setSessionCompleted((prev) => prev + 1);
+    }, [currentCard, isCurrentCardRequeued, sessionRequeueIds, updateFlashcard]);
 
-        setTimeout(() => setGhostCard(null), 300);
-    }, [currentCard, updateFlashcard]);
+    const handleUndoLastRating = useCallback(() => {
+        if (!lastRatingSnapshot) return;
+        if (lastRatingSnapshot.didUpdateSrs && lastRatingSnapshot.previousMetrics) {
+            updateFlashcard(lastRatingSnapshot.cardId, lastRatingSnapshot.previousMetrics);
+        }
+        setSessionRequeueIds(lastRatingSnapshot.previousRequeueIds || []);
+        if (lastRatingSnapshot.didIncrementCompleted) {
+            setSessionCompleted((prev) => Math.max(0, prev - 1));
+        }
+        setLastRatingSnapshot(null);
+        setIsFlipped(false);
+    }, [lastRatingSnapshot, updateFlashcard]);
 
-    // Keyboard shortcuts bebas stale closure
+    // Keyboard shortcuts bebas stale closure & ramah aksesibilitas tombol fokus
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (!hasAccess || activeTab !== 'study' || !currentCard || isClearModalOpen || deleteConfirmId !== null) return;
+            if (!hasAccess || activeTab !== 'study' || isClearModalOpen || deleteConfirmId !== null || isSettingsModalOpen) return;
             if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
-            if (e.key === ' ' || e.key === 'Enter') {
+            if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
+                if (lastRatingSnapshot) {
+                    e.preventDefault();
+                    handleUndoLastRating();
+                    return;
+                }
+            }
+
+            if (!currentCard) return;
+
+            if (e.key === ' ') {
                 e.preventDefault();
                 if (!isFlipped) handleShowAnswer();
+            } else if (e.key === 'Enter' && !isFlipped && e.target?.tagName !== 'BUTTON') {
+                e.preventDefault();
+                handleShowAnswer();
             } else if (isFlipped) {
                 if (e.key === '1') handleRating(RATING.AGAIN);
                 else if (e.key === '2') handleRating(RATING.HARD);
@@ -374,7 +529,11 @@ const FlashcardPage = () => {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [hasAccess, activeTab, currentCard, isFlipped, isClearModalOpen, deleteConfirmId, handleShowAnswer, handleRating]);
+    }, [
+        hasAccess, activeTab, currentCard, isFlipped,
+        isClearModalOpen, deleteConfirmId, isSettingsModalOpen,
+        lastRatingSnapshot, handleShowAnswer, handleRating, handleUndoLastRating
+    ]);
 
     const handleJumpToContext = (card) => {
         if (!card?.bookSlug) return;
@@ -395,7 +554,7 @@ const FlashcardPage = () => {
         if (!currentCard) return;
         const deltaX = e.changedTouches[0].clientX - touchStartX.current;
         const deltaY = e.changedTouches[0].clientY - touchStartY.current;
-        if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+        if (Math.abs(deltaX) > 85 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
             if (!isFlipped) {
                 if (deltaX < 0) handleShowAnswer();
             } else {
@@ -409,12 +568,15 @@ const FlashcardPage = () => {
         // Hanya hapus kartu dari kitab yang bisa diakses (atau semua jika VIP)
         const accessibleIdSet = new Set(accessiblePointers.map((c) => c.id));
         setFlashcards((prev) => prev.filter((c) => !accessibleIdSet.has(c.id)));
+        setSessionRequeueIds((prev) => prev.filter((id) => !accessibleIdSet.has(id)));
+        setLastRatingSnapshot(null);
         setIsClearModalOpen(false);
     };
 
     const confirmDeleteCard = () => {
         if (deleteConfirmId) {
             removeFlashcard(deleteConfirmId);
+            setSessionRequeueIds((prev) => prev.filter((id) => id !== deleteConfirmId));
             setDeleteConfirmId(null);
         }
     };
@@ -778,11 +940,17 @@ const FlashcardPage = () => {
     const renderFrontSide = (card) => (
         <div className="p-6 sm:p-10 flex flex-col items-center justify-center min-h-[320px] h-full bg-card text-card-foreground rounded-2xl shadow-md border border-border border-b-4 border-b-primary relative">
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2.5 py-1 rounded-full truncate max-w-[60%]">
-                    {/* {card.bookTitle} · {card.lessonTitle} */}
-                </span>
+                {requeuedIdSet.has(card.id) ? (
+                    <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/15 border border-rose-500/25 px-2.5 py-1 rounded-full truncate max-w-[60%]">
+                        Ulangi Sesi Ini
+                    </span>
+                ) : (
+                    <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2.5 py-1 rounded-full truncate max-w-[60%]">
+                        {/* {card.bookTitle} · {card.lessonTitle} */}
+                    </span>
+                )}
                 <span className="bg-primary/15 text-primary text-xs font-bold px-3 py-1 rounded-full shrink-0">
-                    Sisa: {dueCards.length} kartu
+                    Sisa: {studyQueue.length} kartu
                 </span>
             </div>
             <div className="mt-8 w-full flex flex-col items-center justify-center flex-1">
@@ -802,10 +970,6 @@ const FlashcardPage = () => {
         }
 
         if (!currentCard) {
-            if (sessionCompleted > 0 && !showConfetti) {
-                setShowConfetti(true);
-                setTimeout(() => setShowConfetti(false), 4000);
-            }
             return (
                 <div className="flex flex-col items-center justify-center p-10 sm:p-12 bg-card border border-border rounded-2xl shadow-xs text-center animate-in fade-in relative overflow-hidden">
                     {showConfetti && (
@@ -877,20 +1041,38 @@ const FlashcardPage = () => {
                 )}
 
                 <div className="flex flex-col sm:flex-row justify-between items-center mb-5 gap-3">
-                    <div className="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-start">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-center sm:justify-start">
                         <h2 className="text-lg font-bold text-foreground">Ujian Memori</h2>
                         {accessibleBookOptions.length > 1 && (
                             <select
                                 value={studyBookFilter}
                                 onChange={(e) => {
                                     setStudyBookFilter(e.target.value);
+                                    setStudyChapterFilter('');
+                                    setSessionCompleted(0);
                                     setIsFlipped(false);
                                 }}
-                                className="bg-card border border-border rounded-lg text-xs px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                className="bg-card border border-border rounded-lg text-xs px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 max-w-[160px]"
                             >
-                                <option value="">Semua Kitab Aktif</option>
+                                <option value="">Semua Kitab</option>
                                 {accessibleBookOptions.map((b) => (
                                     <option key={b.slug} value={b.slug}>{b.title}</option>
+                                ))}
+                            </select>
+                        )}
+                        {accessibleChapterOptions.length > 1 && (
+                            <select
+                                value={studyChapterFilter}
+                                onChange={(e) => {
+                                    setStudyChapterFilter(e.target.value);
+                                    setSessionCompleted(0);
+                                    setIsFlipped(false);
+                                }}
+                                className="bg-card border border-border rounded-lg text-xs px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 max-w-[160px]"
+                            >
+                                <option value="">Semua Bab</option>
+                                {accessibleChapterOptions.map((ch) => (
+                                    <option key={ch.slug} value={ch.slug}>{ch.title}</option>
                                 ))}
                             </select>
                         )}
@@ -989,12 +1171,6 @@ const FlashcardPage = () => {
                     onTouchStart={handleTouchStart}
                     onTouchEnd={handleTouchEnd}
                 >
-                    {ghostCard && (
-                        <div key={`ghost-${ghostCard.animId}`} className="absolute inset-0 z-0 pointer-events-none opacity-0 transition-opacity duration-300">
-                            {renderBackSide(ghostCard.card)}
-                        </div>
-                    )}
-
                     <div
                         key={`main-${currentCard.id}`}
                         className="w-full relative z-10"
@@ -1053,10 +1229,27 @@ const FlashcardPage = () => {
                                 onClick={() => handleRating(rating)}
                                 className={`py-3 px-2 flex flex-col items-center justify-center rounded-xl font-bold transition-colors border cursor-pointer ${btnClass}`}
                             >
-                                <span className="text-xl mb-1">{emoji}</span>
+                                <span className="text-xl mb-0.5">{emoji}</span>
                                 <span className="text-xs uppercase tracking-wider">{label}</span>
+                                <span className="text-[10px] font-mono opacity-80 mt-0.5">
+                                    {ratingPreviews[rating] || '1h'}
+                                </span>
                             </button>
                         ))}
+                    </div>
+                )}
+
+                {lastRatingSnapshot && (
+                    <div className="flex justify-center mt-4">
+                        <button
+                            type="button"
+                            onClick={handleUndoLastRating}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-muted/70 hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer"
+                            title="Urungkan penilaian terakhir (Z)"
+                        >
+                            <Undo2 className="w-3.5 h-3.5" />
+                            <span>Urungkan Penilaian Terakhir</span>
+                        </button>
                     </div>
                 )}
 
@@ -1399,9 +1592,9 @@ const FlashcardPage = () => {
                                 : 'text-muted-foreground hover:text-foreground'
                                 }`}
                         >
-                            {dueCards.length > 0 && (
+                            {studyQueue.length > 0 && (
                                 <span className="bg-rose-500 text-white text-[10px] min-w-5 h-5 px-1 flex items-center justify-center rounded-full pointer-events-none absolute -top-2 -right-2 ring-2 ring-background">
-                                    {dueCards.length > 99 ? '99+' : dueCards.length}
+                                    {studyQueue.length > 99 ? '99+' : studyQueue.length}
                                 </span>
                             )}
                             Latihan Muroja'ah
