@@ -1143,8 +1143,8 @@ const Word = ({
         >
           {!canUseFlashcard ? (
             <>
-              <Lock className="w-3 h-3" />
-              <span>VIP</span>
+              <Bookmark className="w-3 h-3" />
+              {/* <span>VIP</span> */}
             </>
           ) : isInFlashcard ? (
             <>
