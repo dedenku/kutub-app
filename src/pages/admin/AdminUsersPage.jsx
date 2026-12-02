@@ -60,6 +60,12 @@ const AdminUsersPage = () => {
     const [batchVipDays, setBatchVipDays] = useState(30);
     const [batchVipPermanent, setBatchVipPermanent] = useState(false);
 
+    const selectedUsersForGrant = useMemo(() => {
+        if (!selectedUserIds || selectedUserIds.length === 0) return [];
+        const idSet = new Set(selectedUserIds);
+        return rawUsers.filter(u => idSet.has(u.id));
+    }, [rawUsers, selectedUserIds]);
+
     const handleSendBroadcastToSelected = () => {
         if (!selectedUserIds || selectedUserIds.length === 0) return;
         const selectedUsers = rawUsers
@@ -718,6 +724,7 @@ const AdminUsersPage = () => {
             <GrantAccessModal
                 isOpen={isGrantModalOpen}
                 onClose={() => setIsGrantModalOpen(false)}
+                initialUsers={selectedUsersForGrant}
                 onSuccess={() => {
                     setIsGrantModalOpen(false);
                     setSelectedUserIds([]);

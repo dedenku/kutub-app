@@ -24,11 +24,14 @@ import { supabase } from '../../lib/supabaseClient';
 import { fetchBooksFromSupabase } from '../../utils/supabaseBookService';
 import { grantBatchBookAccess, grantBatchVipAccess } from '../../utils/adminService';
 
+const EMPTY_ARRAY = [];
+
 const GrantAccessModal = ({ 
     isOpen, 
     onClose, 
-    initialUsers = [], // array of user objects
+    initialUsers = EMPTY_ARRAY, // array of user objects
     initialUser = null, // single user fallback
+    preselectedUserId = null, // optional user id fallback
     initialBookSlug = 'matan-taqrib',
     initialMode = 'book', // 'book' | 'vip'
     onSuccess 
@@ -75,7 +78,7 @@ const GrantAccessModal = ({
     const [submitting, setSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
-    // Load data awal saat modal dibuka
+    // Load data awal hanya saat modal dibuka (hindari reset state akibat re-render)
     useEffect(() => {
         if (!isOpen) return;
 
@@ -83,6 +86,8 @@ const GrantAccessModal = ({
         setErrorMessage('');
         setReason('');
         setPasteEmailText('');
+        setBookSearchQuery('');
+        setBookCategoryFilter('all');
 
         // Inisialisasi santri terpilih
         if (initialUsers && initialUsers.length > 0) {
@@ -94,36 +99,48 @@ const GrantAccessModal = ({
         }
 
         // Inisialisasi kitab terpilih
-        if (initialBookSlug) {
-            setSelectedBookSlugs([initialBookSlug]);
-        }
+        setSelectedBookSlugs(initialBookSlug ? [initialBookSlug] : []);
 
+        let cancelled = false;
         const loadInitialData = async () => {
             setLoadingProfiles(true);
             try {
-                // Ambil daftar seluruh profil santri
-                const { data: profs } = await supabase
-                    .from('profiles')
-                    .select('id, email, full_name, is_pro, pro_expires_at')
-                    .order('created_at', { ascending: false })
-                    .limit(1000);
+                const [profRes, booksRes] = await Promise.allSettled([
+                    supabase
+                        .from('profiles')
+                        .select('id, email, full_name, is_pro, pro_expires_at')
+                        .order('created_at', { ascending: false })
+                        .limit(1000),
+                    fetchBooksFromSupabase(),
+                ]);
 
-                if (profs) setProfiles(profs);
+                if (cancelled) return;
 
-                // Ambil daftar kitab
-                const bks = await fetchBooksFromSupabase();
-                if (bks && bks.length > 0) {
-                    setAvailableBooks(bks);
+                if (profRes.status === 'fulfilled' && profRes.value?.data) {
+                    const profs = profRes.value.data;
+                    setProfiles(profs);
+                    if (!initialUsers?.length && !initialUser && preselectedUserId) {
+                        const matched = profs.find(p => p.id === preselectedUserId);
+                        if (matched) setSelectedUsers([matched]);
+                    }
+                }
+
+                if (booksRes.status === 'fulfilled' && Array.isArray(booksRes.value) && booksRes.value.length > 0) {
+                    setAvailableBooks(booksRes.value);
                 }
             } catch (err) {
                 console.error('Failed to load modal data:', err);
             } finally {
-                setLoadingProfiles(false);
+                if (!cancelled) setLoadingProfiles(false);
             }
         };
 
         loadInitialData();
-    }, [isOpen, initialUsers, initialUser, initialMode, initialBookSlug]);
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen]);
 
     // Parsing & Real-Time Matcher untuk Textarea Paste Email
     const pasteAnalysis = useMemo(() => {
@@ -163,8 +180,6 @@ const GrantAccessModal = ({
             unmatched
         };
     }, [pasteEmailText, profiles]);
-
-    if (!isOpen) return null;
 
     // Filter daftar santri untuk tab 'list'
     const filteredProfiles = profiles.filter(p => {
@@ -209,11 +224,9 @@ const GrantAccessModal = ({
     const toggleBookSelection = (slug) => {
         setSelectedBookSlugs(prev => {
             if (prev.includes(slug)) {
-                if (prev.length === 1) return prev; // pertahankan minimal 1 kitab
                 return prev.filter(s => s !== slug);
-            } else {
-                return [...prev, slug];
             }
+            return [...prev, slug];
         });
     };
 
@@ -243,6 +256,8 @@ const GrantAccessModal = ({
             return true;
         });
     }, [availableBooks, bookCategoryFilter, bookSearchQuery]);
+
+    if (!isOpen) return null;
 
     const handleSelectAllVisibleBooks = () => {
         const visibleSlugs = displayedBooks.map(b => b.slug);
@@ -330,7 +345,7 @@ const GrantAccessModal = ({
         : selectedUsers.length;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="relative w-full max-w-3xl bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
                 
                 {/* Header Modal */}
@@ -633,35 +648,73 @@ const GrantAccessModal = ({
                     {grantMode === 'book' && (
                         <div className="space-y-4 p-4 rounded-xl border border-border/80 bg-muted/10">
                             {/* Pilihan Multi-Kitab */}
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between">
+                            <div className="space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                     <label className="text-xs font-semibold text-foreground">
                                         Pilih Judul Kitab ({selectedBookSlugs.length} Dipilih)
                                     </label>
-                                    <button
-                                        type="button"
-                                        onClick={handleSelectAllBooks}
-                                        className="text-[11px] text-primary hover:underline font-bold"
-                                    >
-                                        + Pilih Semua Kitab ({availableBooks.length})
-                                    </button>
+                                    <div className="flex items-center gap-2.5">
+                                        <button
+                                            type="button"
+                                            onClick={handleSelectAllVisibleBooks}
+                                            className="text-[11px] text-primary hover:underline font-bold cursor-pointer"
+                                        >
+                                            + Pilih Semua ({displayedBooks.length})
+                                        </button>
+                                        {selectedBookSlugs.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={handleDeselectAllVisibleBooks}
+                                                className="text-[11px] text-muted-foreground hover:text-rose-500 hover:underline font-semibold cursor-pointer"
+                                            >
+                                                Kosongkan
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-1">
-                                    {availableBooks.map(b => {
+                                {/* Pencarian & Filter Kategori Kitab */}
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                        type="text"
+                                        value={bookSearchQuery}
+                                        onChange={(e) => setBookSearchQuery(e.target.value)}
+                                        placeholder="Cari judul kitab, pengarang, atau slug..."
+                                        className="flex-1 px-3 py-1.5 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    />
+                                    {bookCategories.length > 0 && (
+                                        <select
+                                            value={bookCategoryFilter}
+                                            onChange={(e) => setBookCategoryFilter(e.target.value)}
+                                            className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 sm:w-40"
+                                        >
+                                            <option value="all">Semua Fan</option>
+                                            {bookCategories.map(cat => (
+                                                <option key={cat} value={cat}>{cat}</option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1">
+                                    {displayedBooks.length === 0 ? (
+                                        <div className="col-span-full py-6 text-center text-xs text-muted-foreground">
+                                            Tidak ada kitab yang cocok dengan pencarian.
+                                        </div>
+                                    ) : displayedBooks.map(b => {
                                         const isChecked = selectedBookSlugs.includes(b.slug);
                                         return (
                                             <button
                                                 key={b.slug}
                                                 type="button"
                                                 onClick={() => toggleBookSelection(b.slug)}
-                                                className={`p-2.5 rounded-xl border text-left transition flex items-center gap-2.5 ${
+                                                className={`p-2.5 rounded-xl border text-left transition flex items-center gap-2.5 cursor-pointer ${
                                                     isChecked 
                                                         ? 'border-primary bg-primary/10 text-foreground' 
                                                         : 'border-border bg-card text-muted-foreground hover:bg-muted/40'
                                                 }`}
                                             >
-                                                <div className={`w-4 h-4 rounded flex items-center justify-center border transition ${
+                                                <div className={`w-4 h-4 rounded flex items-center justify-center border transition shrink-0 ${
                                                     isChecked ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground/40'
                                                 }`}>
                                                     {isChecked && <Check className="w-3 h-3" />}

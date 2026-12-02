@@ -933,7 +933,8 @@ const UserDrawer = ({
             <GrantAccessModal
                 isOpen={isGrantBookOpen}
                 onClose={() => setIsGrantBookOpen(false)}
-                preselectedUserId={user.id}
+                initialUser={user}
+                initialMode="book"
                 onSuccess={() => {
                     setIsGrantBookOpen(false);
                     if (onUserUpdated) onUserUpdated();
