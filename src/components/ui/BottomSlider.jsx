@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Flag, X, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react';
 import { appConfig } from '../../config/app-config';
 import ReportIssueModal from './ReportIssueModal';
 import DictionaryContent from './DictionaryContent';
+import FlashcardPaywallModal from './FlashcardPaywallModal';
 import { stripArabicMarkup } from '../../services/localDictionaryService';
 import { AppContext } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -99,13 +99,13 @@ const renderKamusContent = (kamus) => {
 };
 
 const BottomSlider = ({ sliderState, onClose }) => {
-  const navigate = useNavigate();
   const { addFlashcard, removeFlashcard, isWordInFlashcards } = useContext(AppContext);
-  const { user, isAdmin, isPro, userPurchases, signInWithGoogle } = useAuth();
+  const { user, isAdmin, isPro, userPurchases } = useAuth();
   const { isOpen, title, content, type } = sliderState || {};
   const [isShowing, setIsShowing] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [showDictionary, setShowDictionary] = useState(false);
+  const [isFlashcardPaywallOpen, setIsFlashcardPaywallOpen] = useState(false);
 
   const hasPointerCoords = Boolean(
     type === 'irab' &&
@@ -122,12 +122,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
 
   const handleToggleFlashcardInSlider = () => {
     if (!canUseFlashcard) {
-      handleClose();
-      if (!user) {
-        signInWithGoogle();
-      } else {
-        navigate('/katalog');
-      }
+      setIsFlashcardPaywallOpen(true);
       return;
     }
     if (!hasPointerCoords) return;
@@ -182,71 +177,87 @@ const BottomSlider = ({ sliderState, onClose }) => {
           onClick={(e) => e.stopPropagation()}
           className={`w-full max-w-4xl ${type === 'irab' ? 'h-auto max-h-[85vh]' : 'h-[85vh] md:h-auto md:max-h-[85vh]'} overflow-y-auto overscroll-contain bg-card text-card-foreground border-t border-border rounded-t-3xl shadow-2xl p-6 transform transition-transform duration-300 ease-in-out flex flex-col ${isShowing ? 'translate-y-0' : 'translate-y-full'}`}
         >
-          <div className="flex justify-between items-center mb-4 pb-2 border-b border-border/60">
+          <div className="flex justify-between items-center mb-3 pb-2.5 border-b border-border/60 gap-2">
             {type === 'irab' ? (
               <>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <button
+                    type="button"
                     onClick={handleClose}
-                    className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors"
+                    className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors cursor-pointer"
                     title="Tutup"
                   >
                     <X className="w-5 h-5" />
                   </button>
                   {isReportEnabled && (
                     <button
+                      type="button"
                       onClick={() => setIsReportModalOpen(true)}
-                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-amber-500 rounded-xl hover:bg-amber-500/10 transition-colors"
+                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-amber-500 rounded-xl hover:bg-amber-500/10 transition-colors cursor-pointer"
                       title="Laporkan kesalahan pada penjelasan kata / i'rab ini"
                     >
                       <Flag className="w-4 h-4 fill-current" />
                     </button>
                   )}
+                  {hasPointerCoords && (
+                    <button
+                      type="button"
+                      onClick={handleToggleFlashcardInSlider}
+                      className={`h-8 px-2.5 inline-flex items-center gap-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${!canUseFlashcard
+                        ? 'bg-amber-500/15 hover:bg-amber-500/20 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                        : isSavedInFlashcard
+                          ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
+                          : 'bg-muted/60 hover:bg-muted border-border text-foreground hover:text-primary'
+                        }`}
+                      title={
+                        !canUseFlashcard
+                          ? 'Flashcard Eksklusif VIP / Sewa Kitab'
+                          : isSavedInFlashcard
+                            ? 'Tersimpan di Flashcard (Klik untuk hapus)'
+                            : 'Simpan Kata ke Flashcard'
+                      }
+                    >
+                      {!canUseFlashcard ? (
+                        <>
+                          <Bookmark className="w-3.5 h-3.5" />
+                          {/* <span>VIP</span> */}
+                        </>
+                      ) : isSavedInFlashcard ? (
+                        <>
+                          <BookmarkCheck className="w-3.5 h-3.5" />
+                          {/* <span>Tersimpan</span> */}
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="w-3.5 h-3.5" />
+                          {/* <span>Simpan</span> */}
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass} text-right`} style={{ ...sizeStyle, textAlign: 'right' }}>{cleanTitle}</h2>
-                  <button
-                    onClick={() => setShowDictionary(prev => !prev)}
-                    className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all shadow-xs ${
-                      showDictionary
-                        ? 'bg-primary text-primary-foreground ring-2 ring-primary/20'
-                        : 'bg-primary/10 text-primary hover:bg-primary/20'
-                    }`}
-                    title={showDictionary ? "Kembali ke Penjelasan I'rab" : "Buka Kamus untuk kata ini"}
-                  >
-                    <BookOpen className="w-5 h-5" />
-                  </button>
-                </div>
+                <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass} text-right`} style={{ ...sizeStyle, textAlign: 'right' }}>
+                  {cleanTitle}
+                </h2>
               </>
             ) : (
               <>
-                <div className="flex items-center gap-2.5">
-                  <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass}`}>{title}</h2>
-                  <button
-                    onClick={() => setShowDictionary(prev => !prev)}
-                    className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all shadow-xs ${
-                      showDictionary
-                        ? 'bg-primary text-primary-foreground ring-2 ring-primary/20'
-                        : 'bg-primary/10 text-primary hover:bg-primary/20'
-                    }`}
-                    title={showDictionary ? "Kembali ke Penjelasan" : "Buka Kamus untuk kata ini"}
-                  >
-                    <BookOpen className="w-5 h-5" />
-                  </button>
-                </div>
+                <h2 dir={direction} className={`text-3xl font-bold text-primary ${fontClass}`}>{title}</h2>
                 <div className="flex items-center gap-1.5">
                   {isReportEnabled && (
                     <button
+                      type="button"
                       onClick={() => setIsReportModalOpen(true)}
-                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-amber-500 rounded-xl hover:bg-amber-500/10 transition-colors"
+                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-amber-500 rounded-xl hover:bg-amber-500/10 transition-colors cursor-pointer"
                       title="Laporkan kesalahan pada penjelasan ini"
                     >
                       <Flag className="w-4 h-4 fill-current" />
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={handleClose}
-                    className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors"
+                    className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors cursor-pointer"
                     title="Tutup"
                   >
                     <X className="w-5 h-5" />
@@ -256,20 +267,33 @@ const BottomSlider = ({ sliderState, onClose }) => {
             )}
           </div>
 
+          {/* Segmented Tab Navigasi Bahasa Arab: I'rab (Default) & Kamus */}
+          <div className="grid grid-cols-2 gap-1 p-1 bg-muted/60 rounded-xl border border-border/60 mb-4 font-arabic" dir="rtl">
+            <button
+              type="button"
+              onClick={() => setShowDictionary(false)}
+              className={`py-2 px-3 rounded-lg text-base sm:text-lg font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${!showDictionary
+                ? 'bg-card text-primary shadow-xs border border-border/70'
+                : 'text-muted-foreground hover:text-foreground'
+                }`}
+            >
+              <span>الإعراب</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDictionary(true)}
+              className={`py-2 px-3 rounded-lg text-base sm:text-lg font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${showDictionary
+                ? 'bg-card text-primary shadow-xs border border-border/70'
+                : 'text-muted-foreground hover:text-foreground'
+                }`}
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>القاموس</span>
+            </button>
+          </div>
+
           {showDictionary ? (
             <div className="flex-grow space-y-4 font-sans">
-              <div className="flex items-center justify-between pb-2 border-b border-border/40">
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4" />
-                  Kamus Arab-Arab (Leksikon Turats & Modern)
-                </span>
-                <button
-                  onClick={() => setShowDictionary(false)}
-                  className="text-xs text-muted-foreground hover:text-foreground font-medium px-2.5 py-1 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-                >
-                  ← Kembali ke I'rab
-                </button>
-              </div>
               <DictionaryContent
                 arabicWord={title || sliderState?.wordData?.berharakat}
                 explicitLexicon={sliderState?.wordData?.lexicon}
@@ -305,64 +329,6 @@ const BottomSlider = ({ sliderState, onClose }) => {
                   </details>
                 </div>
               )}
-
-              {/* Tombol Shortcut Buka Kamus & Simpan Flashcard di Bawah Penjelasan I'rab */}
-              {type === 'irab' && (
-                <div className="mt-6 pt-3 border-t border-border/40 font-sans space-y-2.5">
-                  <button
-                    onClick={() => setShowDictionary(true)}
-                    className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-primary/5 hover:bg-primary/10 border border-primary/20 text-primary transition-all font-semibold text-xs sm:text-sm group"
-                  >
-                    <span className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
-                      Buka Kamus Lengkap untuk lafaz "<span className="font-arabic font-bold text-base" dir="rtl">{cleanTitle}</span>"
-                    </span>
-                    <span className="text-xs bg-primary/15 text-primary px-2.5 py-1 rounded-lg font-medium group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                      Lihat Makna →
-                    </span>
-                  </button>
-
-                  {hasPointerCoords && (
-                    <button
-                      type="button"
-                      onClick={handleToggleFlashcardInSlider}
-                      className={`w-full flex items-center justify-between p-3 rounded-2xl border transition-all font-semibold text-xs sm:text-sm cursor-pointer ${
-                        !canUseFlashcard
-                          ? 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300'
-                          : isSavedInFlashcard
-                            ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
-                            : 'bg-card hover:bg-muted/70 border-border text-foreground'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        {!canUseFlashcard ? (
-                          <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                        ) : isSavedInFlashcard ? (
-                          <BookmarkCheck className="w-4 h-4" />
-                        ) : (
-                          <Bookmark className="w-4 h-4 text-primary" />
-                        )}
-                        <span>
-                          {!canUseFlashcard
-                            ? 'Simpan ke Flashcard (Eksklusif VIP / Sewa Kitab)'
-                            : isSavedInFlashcard
-                              ? 'Tersimpan di Flashcard'
-                              : 'Simpan Kata ke Flashcard'}
-                        </span>
-                      </span>
-                      <span className={`text-[11px] px-2.5 py-1 rounded-lg font-bold ${
-                        !canUseFlashcard
-                          ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
-                          : isSavedInFlashcard
-                            ? 'bg-white/20 text-primary-foreground'
-                            : 'bg-primary/10 text-primary'
-                      }`}>
-                        {!canUseFlashcard ? (user ? 'Aktifkan' : 'Masuk') : (isSavedInFlashcard ? 'Hapus' : '+ Simpan')}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -375,6 +341,14 @@ const BottomSlider = ({ sliderState, onClose }) => {
         wordTitle={title}
         wordData={sliderState?.wordData || { berharakat: title, terjemahan: sliderState?.terjemahan }}
         sliderState={sliderState}
+      />
+
+      {/* Flashcard VIP / Sewa Kitab Paywall Modal */}
+      <FlashcardPaywallModal
+        isOpen={isFlashcardPaywallOpen}
+        onClose={() => setIsFlashcardPaywallOpen(false)}
+        bookTitle={sliderState?.bookTitle || sliderState?.bookSlug}
+        onNavigateAway={handleClose}
       />
     </>
   );

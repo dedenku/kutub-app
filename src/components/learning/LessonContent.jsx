@@ -2,7 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import FullTranslation from './FullTranslation';
 import React, { useState, useEffect, useContext, useMemo, useRef, useCallback, useLayoutEffect, Suspense } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
@@ -11,7 +11,8 @@ import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
 import { buildFlashcardId, buildFlashcardPointer } from '../../utils/flashcardService';
 import { getChapterSlug, matchChapter } from '../../utils/chapterHierarchy';
 import { formatArabicNumerals } from '../../lib/utils';
-import { BookOpen, ChevronDown, Crown, Lock, X } from 'lucide-react';
+import { BookOpen, ChevronDown } from 'lucide-react';
+import FlashcardPaywallModal from '../ui/FlashcardPaywallModal';
 const MdxRenderer = React.lazy(() => import('../common/MdxRenderer'));
 
 // Komponen yang mendeteksi baris visual secara dinamis menggunakan ResizeObserver
@@ -214,10 +215,9 @@ const LessonContent = ({
   showFullTranslation = false,
   isTutorialTarget = false
 }) => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { settings, addFlashcard, removeFlashcard, isWordInFlashcards } = useContext(AppContext);
-  const { user, isAdmin, isPro, userPurchases, signInWithGoogle } = useAuth();
+  const { user, isAdmin, isPro, userPurchases } = useAuth();
   const isNgaLogatMode = Boolean(settings.isNgaLogatMode);
   const showAllNgaLogat = Boolean(settings.showAllNgaLogat);
   const isPegonMode = Boolean(settings.isPegonMode);
@@ -792,63 +792,12 @@ const LessonContent = ({
         </div>
       )}
       {/* Modal Eksklusif Flashcard VIP / Sewa Kitab */}
-      {flashcardPaywallOpen && (
-        <div
-          className="fixed inset-0 z-[160] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in"
-          onClick={() => setFlashcardPaywallOpen(false)}
-        >
-          <div
-            className="bg-card text-card-foreground border border-border rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setFlashcardPaywallOpen(false)}
-              className="absolute top-3 right-3 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label="Tutup"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 mx-auto flex items-center justify-center">
-              {user ? <Crown className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
-            </div>
-            <div className="space-y-1.5">
-              <h3 className="text-lg font-bold text-foreground">
-                Flashcard Eksklusif VIP & Sewa Kitab
-              </h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {user
-                  ? `Fitur simpan & muroja'ah flashcard pada kitab "${bookData?.title || activeBookSlug}" khusus untuk pelanggan VIP atau penyewa/pembeli kitab ini.`
-                  : 'Masuk akun Google terlebih dahulu, lalu aktifkan paket VIP atau sewa/beli kitab ini untuk menggunakan fitur Flashcard.'}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 pt-1">
-              {!user && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFlashcardPaywallOpen(false);
-                    signInWithGoogle();
-                  }}
-                  className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors"
-                >
-                  Masuk dengan Google
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setFlashcardPaywallOpen(false);
-                  navigate('/katalog');
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors"
-              >
-                Lihat Paket VIP & Sewa Kitab
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <FlashcardPaywallModal
+        isOpen={flashcardPaywallOpen}
+        onClose={() => setFlashcardPaywallOpen(false)}
+        bookTitle={bookData?.title || activeBookSlug}
+        onDisablePopup={() => setActiveFlashcardWordId(null)}
+      />
     </div>
   );
 };

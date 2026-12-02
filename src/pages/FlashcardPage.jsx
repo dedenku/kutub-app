@@ -147,8 +147,19 @@ const renderProgressiveContext = (card, contextLevel, showHarakatOnFront, showLo
 const FlashcardPage = () => {
     const navigate = useNavigate();
     const { flashcards = [], setFlashcards, removeFlashcard, updateFlashcard, settings, updateSettings } = useContext(AppContext);
-    const { user, isAdmin, isPro, userPurchases, isLoading: authLoading, signInWithGoogle } = useAuth();
+    const { user, isAdmin, isPro, userPurchases, isLoading: authLoading, signInWithGoogle, refreshUserData } = useAuth();
     const { books = [] } = useLibrary();
+
+    // Sinkronkan ulang status VIP & sewa kitab dari Supabase setiap kali halaman /flashcard dibuka atau tab kembali aktif
+    useEffect(() => {
+        if (!user?.id || !refreshUserData) return;
+        refreshUserData();
+
+        const handleFocus = () => refreshUserData();
+        window.addEventListener('focus', handleFocus);
+        return () => window.removeEventListener('focus', handleFocus);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id]);
 
     const [activeTab, setActiveTab] = useState('study'); // 'study' | 'manage'
     const [isFlipped, setIsFlipped] = useState(false);

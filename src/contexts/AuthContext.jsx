@@ -31,6 +31,7 @@ export const AuthProvider = ({ children }) => {
     const [unlockedBooks, setUnlockedBooks] = useState([]);
     const [isAdmin, setIsAdmin] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [expiryTick, setExpiryTick] = useState(0);
     const [kickedModal, setKickedModal] = useState({ isOpen: false, message: '' });
 
     const localSessionIdRef = useRef(getOrCreateDeviceSessionId());
@@ -259,12 +260,49 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // Re-evaluasi otomatis tepat saat masa VIP atau sewa kitab berakhir (real-time expiry)
+    useEffect(() => {
+        if (!user?.id) return;
+        const nowMs = Date.now();
+        const futureTimestamps = [];
+
+        if (profile?.is_pro && profile?.pro_expires_at) {
+            const t = new Date(profile.pro_expires_at).getTime();
+            if (!isNaN(t) && t > nowMs) futureTimestamps.push(t);
+        }
+
+        userPurchases.forEach((p) => {
+            if (p.expires_at) {
+                const t = new Date(p.expires_at).getTime();
+                if (!isNaN(t) && t > nowMs) futureTimestamps.push(t);
+            }
+        });
+
+        if (futureTimestamps.length === 0) return;
+
+        const earliest = Math.min(...futureTimestamps);
+        const delay = Math.min(earliest - nowMs + 500, 2147483647);
+        const timer = setTimeout(() => {
+            setExpiryTick((t) => t + 1);
+            fetchUserData(user.id);
+        }, delay);
+
+        return () => clearTimeout(timer);
+    }, [user?.id, profile?.is_pro, profile?.pro_expires_at, userPurchases, expiryTick]);
+
     // Cek apakah akun memiliki status VIP Pro aktif
     const now = new Date();
     const isProActive = Boolean(
         profile?.is_pro && 
         (!profile.pro_expires_at || new Date(profile.pro_expires_at) > now)
     );
+
+    const activeUserPurchases = React.useMemo(() => {
+        const currentNow = new Date();
+        return (userPurchases || []).filter(
+            (p) => !p.expires_at || new Date(p.expires_at) > currentNow
+        );
+    }, [userPurchases, expiryTick]);
 
     // Helper pengecekan hak akses buku (memperhitungkan masa sewa time-based)
     const hasBookAccess = (bookSlug, isBookFree = false) => {
@@ -369,7 +407,7 @@ export const AuthProvider = ({ children }) => {
     const value = {
         user,
         profile,
-        userPurchases,
+        userPurchases: activeUserPurchases,
         unlockedBooks,
         isPro: isProActive,
         isAdmin,
