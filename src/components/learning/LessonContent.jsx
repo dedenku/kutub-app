@@ -2,11 +2,16 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import FullTranslation from './FullTranslation';
 import React, { useState, useEffect, useContext, useMemo, useRef, useCallback, useLayoutEffect, Suspense } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Word from './Word';
 import { appConfig } from '../../config/app-config';
 import { AppContext } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
+import { buildFlashcardId, buildFlashcardPointer } from '../../utils/flashcardService';
+import { getChapterSlug, matchChapter } from '../../utils/chapterHierarchy';
 import { formatArabicNumerals } from '../../lib/utils';
-import { BookOpen, ChevronDown } from 'lucide-react';
+import { BookOpen, ChevronDown, Crown, Lock, X } from 'lucide-react';
 const MdxRenderer = React.lazy(() => import('../common/MdxRenderer'));
 
 // Komponen yang mendeteksi baris visual secara dinamis menggunakan ResizeObserver
@@ -36,6 +41,7 @@ const ProseParagraphBlock = React.memo(function ProseParagraphBlock({
   const getTrueRect = useCallback((el) => {
     let minTop = Infinity, maxBottom = -Infinity;
     const walk = (node) => {
+      if (node.getAttribute && node.getAttribute('data-flashcard-popup') === 'true') return;
       const r = node.getBoundingClientRect();
       if (r.width > 0 || r.height > 0) {
         minTop = Math.min(minTop, r.top);
@@ -208,16 +214,44 @@ const LessonContent = ({
   showFullTranslation = false,
   isTutorialTarget = false
 }) => {
-  const { settings } = useContext(AppContext);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { settings, addFlashcard, removeFlashcard, isWordInFlashcards } = useContext(AppContext);
+  const { user, isAdmin, isPro, userPurchases, signInWithGoogle } = useAuth();
   const isNgaLogatMode = Boolean(settings.isNgaLogatMode);
   const showAllNgaLogat = Boolean(settings.showAllNgaLogat);
   const isPegonMode = Boolean(settings.isPegonMode);
   const showAllPegon = Boolean(settings.showAllPegon);
+  const isFlashcardPopupEnabled = settings.enableFlashcardPopup !== false;
   const [harakatStates, setHarakatStates] = useState({});
   const [translationStates, setTranslationStates] = useState({});
   const [ngaLogatStates, setNgaLogatStates] = useState({});
   const [pegonStates, setPegonStates] = useState({});
+  const [activeFlashcardWordId, setActiveFlashcardWordId] = useState(null);
+  const [flashcardPaywallOpen, setFlashcardPaywallOpen] = useState(false);
   const [isMdxExpanded, setIsMdxExpanded] = useState(false);
+
+  const activeBookSlug = bookData?.slug || lessonData?.bookSlug || '';
+  const activeChapterSlug = getChapterSlug(lessonData) || lessonData?.chapterSlug || '';
+  const canUseFlashcard = canUseFlashcardForBook(activeBookSlug, { user, isAdmin, isPro, userPurchases });
+
+  // Tutup pop-up ikon flashcard saat klik di luar area kata
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (!e.target.closest('.word-container')) {
+        setActiveFlashcardWordId(null);
+      }
+    };
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, []);
+
+  // Tutup pop-up ikon flashcard jika pengaturan dimatikan oleh user
+  useEffect(() => {
+    if (!isFlashcardPopupEnabled) {
+      setActiveFlashcardWordId(null);
+    }
+  }, [isFlashcardPopupEnabled]);
 
   // Clear focus states when lesson changes
   useEffect(() => {
@@ -225,7 +259,33 @@ const LessonContent = ({
     setTranslationStates({});
     setNgaLogatStates({});
     setPegonStates({});
+    setActiveFlashcardWordId(null);
   }, [lessonData?.id, lessonData?._path, lessonData?.title]);
+
+  // Deep-link ?focusWord=pIndex-wIndex dari Flashcard "Lihat Konteks"
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const focusWord = params.get('focusWord');
+    const babQuery = params.get('bab');
+    if (!focusWord || !activeChapterSlug) return;
+    if (babQuery && !matchChapter(lessonData, babQuery)) return;
+
+    const timer = setTimeout(() => {
+      const selector = `[data-word-id="word-${activeChapterSlug}-${focusWord}"]`;
+      const el = document.querySelector(selector);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.style.backgroundColor = 'rgba(251, 191, 36, 0.4)';
+        el.style.borderRadius = '0.35rem';
+        el.style.transition = 'background-color 1.5s ease-in-out';
+        setTimeout(() => {
+          el.style.backgroundColor = 'transparent';
+        }, 4000);
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [location.search, activeChapterSlug, lessonData]);
 
   // Auto-Reset cerdas: Bersihkan status klik kata individual saat switch 'Tampilkan Semua' atau 'Mode Interaktif' diubah/dimatikan
   useEffect(() => {
@@ -246,6 +306,12 @@ const LessonContent = ({
 
   const handleWordClick = (pIndex, wIndex, wordData) => {
     const wordId = `${pIndex}-${wIndex}`;
+    const rawText = (wordData?.berharakat || wordData?.gundul || '').trim();
+    const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData?.isNewLine || wordData?.isShatrDivider || wordData?.isBaitDivider || wordData?.isTitle;
+
+    if (!isPunctuationOrSymbol && isFlashcardPopupEnabled) {
+      setActiveFlashcardWordId(wordId);
+    }
 
     let hasModeToggle = false;
     if (settings.isHarakatMode) {
@@ -268,17 +334,34 @@ const LessonContent = ({
     // Hanya buka bottom slider jika fitur irab aktif, kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
     const isIrabEnabled = bookData?.features?.irab !== false;
     if (!hasModeToggle && wordData && isIrabEnabled) {
-      const rawText = (wordData.berharakat || wordData.gundul || '').trim();
-      const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
       const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
 
       if (!isPunctuationOrSymbol && hasIrab) {
-        handleWordDoubleClick(wordData);
+        handleWordDoubleClick(wordData, pIndex, wIndex);
       }
     }
   };
 
-  const handleWordDoubleClick = (wordData) => {
+  const handleToggleFlashcard = (pIndex, wIndex) => {
+    if (!canUseFlashcard) {
+      setFlashcardPaywallOpen(true);
+      return;
+    }
+    if (!activeBookSlug || !activeChapterSlug) return;
+    const cardId = buildFlashcardId(activeBookSlug, activeChapterSlug, pIndex, wIndex);
+    if (isWordInFlashcards(cardId)) {
+      removeFlashcard(cardId);
+    } else {
+      addFlashcard(buildFlashcardPointer({
+        bookSlug: activeBookSlug,
+        chapterSlug: activeChapterSlug,
+        pIndex,
+        wIndex,
+      }));
+    }
+  };
+
+  const handleWordDoubleClick = (wordData, pIndex, wIndex) => {
     if (!wordData) return;
     const isIrabEnabled = bookData?.features?.irab !== false;
     if (!isIrabEnabled) return;
@@ -305,10 +388,13 @@ const LessonContent = ({
       bookData: bookData,
       bookFeatures: bookData?.features || null,
       bookTitle: bookData?.title || 'Kitab',
-      bookSlug: bookData?.slug || '',
+      bookSlug: activeBookSlug,
       chapterTitle: lessonData?.title || '',
       chapterArabic: lessonData?.titleArabic || '',
-      chapterId: lessonData?.id || (lessonData?.title ? 'chapter-' + lessonData.title.toLowerCase().replace(/[^a-z0-9]/g, '-') : '')
+      chapterId: lessonData?.id || (lessonData?.title ? 'chapter-' + lessonData.title.toLowerCase().replace(/[^a-z0-9]/g, '-') : ''),
+      chapterSlug: activeChapterSlug,
+      pIndex,
+      wIndex,
     });
   };
 
@@ -470,10 +556,16 @@ const LessonContent = ({
       ? Boolean(nextWord && !isNextPunctuation && (nextWord.pegon || nextWord.terjemahan))
       : true;
 
+    const flashcardId = activeBookSlug && activeChapterSlug
+      ? buildFlashcardId(activeBookSlug, activeChapterSlug, pIndex, wIndex)
+      : '';
+    const isInFlashcard = flashcardId ? isWordInFlashcards(flashcardId) : false;
+
     return (
       <Word
         key={wIndex}
         id={isTargetTutorialChapter && firstReadableWordKey === wordId ? "tour-first-word" : undefined}
+        dataWordId={`word-${activeChapterSlug || 'ch'}-${pIndex}-${wIndex}`}
         wordData={wordData}
         isHarakatVisible={isHarakatVisible}
         isTranslationVisible={isTranslationVisible}
@@ -481,7 +573,11 @@ const LessonContent = ({
         isPegonVisible={isPegonVisible}
         nextHasPegon={nextHasPegon}
         onClick={() => handleWordClick(pIndex, wIndex, wordData)}
-        onDoubleClick={() => handleWordDoubleClick(wordData)}
+        onDoubleClick={() => handleWordDoubleClick(wordData, pIndex, wIndex)}
+        showFlashcardPopup={isFlashcardPopupEnabled && activeFlashcardWordId === wordId}
+        isInFlashcard={isInFlashcard}
+        canUseFlashcard={canUseFlashcard}
+        onToggleFlashcard={() => handleToggleFlashcard(pIndex, wIndex)}
       />
     );
   };
@@ -693,6 +789,64 @@ const LessonContent = ({
               )}
             </div>
           )}
+        </div>
+      )}
+      {/* Modal Eksklusif Flashcard VIP / Sewa Kitab */}
+      {flashcardPaywallOpen && (
+        <div
+          className="fixed inset-0 z-[160] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in"
+          onClick={() => setFlashcardPaywallOpen(false)}
+        >
+          <div
+            className="bg-card text-card-foreground border border-border rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setFlashcardPaywallOpen(false)}
+              className="absolute top-3 right-3 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 mx-auto flex items-center justify-center">
+              {user ? <Crown className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-bold text-foreground">
+                Flashcard Eksklusif VIP & Sewa Kitab
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {user
+                  ? `Fitur simpan & muroja'ah flashcard pada kitab "${bookData?.title || activeBookSlug}" khusus untuk pelanggan VIP atau penyewa/pembeli kitab ini.`
+                  : 'Masuk akun Google terlebih dahulu, lalu aktifkan paket VIP atau sewa/beli kitab ini untuk menggunakan fitur Flashcard.'}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 pt-1">
+              {!user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlashcardPaywallOpen(false);
+                    signInWithGoogle();
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors"
+                >
+                  Masuk dengan Google
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setFlashcardPaywallOpen(false);
+                  navigate('/katalog');
+                }}
+                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors"
+              >
+                Lihat Paket VIP & Sewa Kitab
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

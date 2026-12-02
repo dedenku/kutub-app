@@ -1,6 +1,14 @@
-import React, { createContext, useEffect } from 'react';
+import React, { createContext, useEffect, useState, useRef, useCallback } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { appConfig } from '../config/app-config';
+import { useAuth } from './AuthContext';
+import {
+  buildFlashcardPointer,
+  fetchUserFlashcards,
+  loadLocalFlashcards,
+  saveLocalFlashcards,
+  saveUserFlashcards,
+} from '../utils/flashcardService';
 
 export const AppContext = createContext();
 
@@ -60,12 +68,92 @@ const applySettingsToDOM = (settings) => {
 };
 
 export const AppProvider = ({ children }) => {
+  const { user } = useAuth();
   const [theme, setTheme] = useLocalStorage('theme', 'light');
   const [themeColor, setThemeColor] = useLocalStorage('themeColor', appConfig?.defaultFeatures?.themeColor || 'green');
   // completedLessons can be an object { [bookSlug]: [chapterIds] } or array for legacy
   const [completedLessonsData, setCompletedLessonsData] = useLocalStorage('completedLessonsMap', {});
   const [lastReadData, setLastReadData] = useLocalStorage('lastReadHistory', {});
   const [settings, setSettings] = useLocalStorage('kutubAppSettings', defaultSettings);
+  const [flashcards, setFlashcardsState] = useState([]);
+  const [isFlashcardsLoaded, setIsFlashcardsLoaded] = useState(false);
+  const syncTimerRef = useRef(null);
+
+  // Muat pointer flashcard per user.id (cache lokal instan + sinkronisasi Supabase)
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) {
+      setFlashcardsState([]);
+      setIsFlashcardsLoaded(false);
+      return;
+    }
+
+    const cached = loadLocalFlashcards(user.id);
+    setFlashcardsState(cached);
+
+    fetchUserFlashcards(user.id).then(({ cards }) => {
+      if (cancelled) return;
+      const resolved = Array.isArray(cards) ? cards : [];
+      setFlashcardsState(resolved);
+      setIsFlashcardsLoaded(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  // Bersihkan timer sync saat unmount
+  useEffect(() => {
+    return () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
+  }, []);
+
+  const persistFlashcards = useCallback((nextCards) => {
+    if (!user?.id) return;
+    saveLocalFlashcards(user.id, nextCards);
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      saveUserFlashcards(user.id, nextCards);
+    }, 600);
+  }, [user?.id]);
+
+  const setFlashcards = useCallback((updater) => {
+    setFlashcardsState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      const normalized = Array.isArray(next) ? next : [];
+      persistFlashcards(normalized);
+      return normalized;
+    });
+  }, [persistFlashcards]);
+
+  const addFlashcard = useCallback((pointerInput) => {
+    if (!user?.id || !pointerInput?.bookSlug || !pointerInput?.chapterSlug) return null;
+    const pointer = pointerInput.id ? pointerInput : buildFlashcardPointer(pointerInput);
+    setFlashcards((prev) => {
+      if (prev.some((c) => c.id === pointer.id)) return prev;
+      return [pointer, ...prev];
+    });
+    return pointer;
+  }, [user?.id, setFlashcards]);
+
+  const removeFlashcard = useCallback((cardId) => {
+    if (!cardId) return;
+    setFlashcards((prev) => prev.filter((c) => c.id !== cardId));
+  }, [setFlashcards]);
+
+  const updateFlashcard = useCallback((cardId, metrics) => {
+    if (!cardId) return;
+    setFlashcards((prev) =>
+      prev.map((c) => (c.id === cardId ? { ...c, ...metrics } : c))
+    );
+  }, [setFlashcards]);
+
+  const isWordInFlashcards = useCallback((cardId) => {
+    if (!cardId) return false;
+    return flashcards.some((c) => c.id === cardId);
+  }, [flashcards]);
 
   // Apply theme & accent color on initial load and when they change
   useEffect(() => {
@@ -248,6 +336,13 @@ export const AppProvider = ({ children }) => {
     updateSettings,
     resetSettings,
     lastReset,
+    flashcards,
+    isFlashcardsLoaded,
+    setFlashcards,
+    addFlashcard,
+    removeFlashcard,
+    updateFlashcard,
+    isWordInFlashcards,
   };
 
   return (

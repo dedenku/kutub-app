@@ -1,4 +1,5 @@
 import React, { useRef, useContext, useState, useLayoutEffect, useMemo } from 'react';
+import { Bookmark, BookmarkCheck, Lock } from 'lucide-react';
 import { AppContext } from '../../contexts/AppContext';
 import { appConfig } from '../../config/app-config';
 import { convertDigitsToArabic, convertDigitsToLatin, formatArabicNumerals } from '../../lib/utils';
@@ -45,12 +46,12 @@ export const getNgaLogatPositionStyle = (position, settings = {}) => {
   const cfg = appConfig.defaultTextSettings || {};
 
   // Jarak Vertikal (Atas & Bawah)
-  const offsetYTop = settings.simbolLogatOffsetYTop !== undefined 
-    ? settings.simbolLogatOffsetYTop 
+  const offsetYTop = settings.simbolLogatOffsetYTop !== undefined
+    ? settings.simbolLogatOffsetYTop
     : (cfg.simbolLogatOffsetYTop || settings.simbolLogatOffsetY || cfg.simbolLogatOffsetY || '1.3em');
 
-  const offsetYBottom = settings.simbolLogatOffsetYBottom !== undefined 
-    ? settings.simbolLogatOffsetYBottom 
+  const offsetYBottom = settings.simbolLogatOffsetYBottom !== undefined
+    ? settings.simbolLogatOffsetYBottom
     : (cfg.simbolLogatOffsetYBottom || settings.simbolLogatOffsetY || cfg.simbolLogatOffsetY || '0.65em');
 
   // Jarak Horizontal Bagian Atas (Top-Right & Top-Left)
@@ -486,7 +487,7 @@ const parseArabicTokensWithSymbols = (rawText) => {
   // Match [symbol:position] or {symbol:position} or <sup>...</sup> or <sub>...</sub> or ^...^ or ~...~
   const regex = /(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+}|<sup[^>]*>[\s\S]*?<\/sup>|<sub[^>]*>[\s\S]*?<\/sub>|\^[^\^\s]+?\^|~[^~\s]+?~)/gi;
   const rawParts = rawText.split(regex);
-  
+
   const tokens = [];
   for (let i = 0; i < rawParts.length; i++) {
     const part = rawParts[i];
@@ -554,7 +555,7 @@ const parseArabicTokensWithSymbols = (rawText) => {
       }
       continue;
     }
-    
+
     // Regular text part
     const pendingSymbols = [];
     while (tokens.length > 0 && tokens[tokens.length - 1].type === 'pending-prefix-symbol') {
@@ -645,11 +646,10 @@ export const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}, c
                 return (
                   <span
                     key={sIdx}
-                    className={`absolute whitespace-nowrap leading-none z-10 pointer-events-none select-none font-arabic font-bold ${logatClass} ${
-                      isBracketed
-                        ? 'inline-flex items-center justify-center rounded-full border text-center bg-transparent'
-                        : ''
-                    }`}
+                    className={`absolute whitespace-nowrap leading-none z-10 pointer-events-none select-none font-arabic font-bold ${logatClass} ${isBracketed
+                      ? 'inline-flex items-center justify-center rounded-full border text-center bg-transparent'
+                      : ''
+                      }`}
                     style={{
                       fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
                       lineHeight: '1',
@@ -690,11 +690,10 @@ export const renderArabicContent = (rawText, isNgaLogatVisible, settings = {}, c
                 return (
                   <span
                     key={sIdx}
-                    className={`absolute whitespace-nowrap leading-none z-10 pointer-events-none select-none font-arabic font-bold ${logatClass} ${
-                      isBracketed
-                        ? 'inline-flex items-center justify-center rounded-full border text-center bg-transparent'
-                        : ''
-                    }`}
+                    className={`absolute whitespace-nowrap leading-none z-10 pointer-events-none select-none font-arabic font-bold ${logatClass} ${isBracketed
+                      ? 'inline-flex items-center justify-center rounded-full border text-center bg-transparent'
+                      : ''
+                      }`}
                     style={{
                       fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
                       lineHeight: '1',
@@ -742,7 +741,24 @@ const renderLatinTranslationTokens = (text, settings = {}) => {
   return renderPegonFormattedText(cleanText, latinSettings);
 };
 
-const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogatVisible, isPegonVisible, nextHasPegon = true, onClick, onDoubleClick, settings: propSettings, translationLang: propTranslationLang }) => {
+const Word = ({
+  id,
+  dataWordId,
+  wordData,
+  isHarakatVisible,
+  isTranslationVisible,
+  isNgaLogatVisible,
+  isPegonVisible,
+  nextHasPegon = true,
+  onClick,
+  onDoubleClick,
+  settings: propSettings,
+  translationLang: propTranslationLang,
+  showFlashcardPopup = false,
+  isInFlashcard = false,
+  canUseFlashcard = false,
+  onToggleFlashcard,
+}) => {
   const { settings: contextSettings } = useContext(AppContext);
   const settings = propSettings ? { ...(contextSettings || {}), ...propSettings } : (contextSettings || {});
   const isPunctuation = /[.،؟:!()"«»]/.test(wordData.gundul) && wordData.gundul.length < 3;
@@ -796,7 +812,7 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
   }
 
   const wordRef = useRef(null);
-    const translationDisplayMode = settings.translationDisplayMode || appConfig.defaultTextSettings?.translationDisplayMode || 'inline';
+  const translationDisplayMode = settings.translationDisplayMode || appConfig.defaultTextSettings?.translationDisplayMode || 'inline';
   const isToastMode = translationDisplayMode === 'toast';
   const isAnimated = settings.translationAnimation !== undefined ? settings.translationAnimation : (appConfig.defaultTextSettings?.translationAnimation !== false);
 
@@ -1091,9 +1107,10 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
   return (
     <span
       id={id}
+      data-word-id={dataWordId}
       onClick={handleWordTap}
       onDoubleClick={() => !isPunctuation && onDoubleClick && onDoubleClick()}
-      className={`relative inline-flex flex-col justify-start items-center ${id === 'tour-first-word' ? 'scroll-mt-48' : ''} ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
+      className={`word-container relative inline-flex flex-col justify-start items-center ${id === 'tour-first-word' ? 'scroll-mt-48' : ''} ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
       style={{
         marginLeft: (shouldShowPegon && pegonStyle.leftOverflow) ? `calc(var(--word-spacing) + ${pegonStyle.leftOverflow})` : 'var(--word-spacing)',
         verticalAlign: 'top',
@@ -1101,11 +1118,56 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
         lineHeight: '1'
       }}
     >
-      {/* Custom hover background, positioned relative to the word text for visual balance */}
+      {/* Pop-up Ikon Flashcard Mengambang di Atas Kata (Non-Destruktif terhadap Layout & Hairline) */}
+      {showFlashcardPopup && !isPunctuation && onToggleFlashcard && (
+        <button
+          type="button"
+          data-flashcard-popup="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFlashcard();
+          }}
+          title={
+            !canUseFlashcard
+              ? 'Flashcard Eksklusif VIP / Sewa Kitab'
+              : isInFlashcard
+                ? 'Hapus dari Flashcard'
+                : 'Simpan ke Flashcard'
+          }
+          className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-30 pointer-events-auto flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-sans font-bold shadow-md border transition-all duration-150 whitespace-nowrap animate-in fade-in zoom-in-95 ${!canUseFlashcard
+            ? 'bg-card/95 text-amber-600 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/10'
+            : isInFlashcard
+              ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
+              : 'bg-card/95 text-primary border-primary/40 hover:bg-primary hover:text-primary-foreground'
+            }`}
+        >
+          {!canUseFlashcard ? (
+            <>
+              <Lock className="w-3 h-3" />
+              <span>VIP</span>
+            </>
+          ) : isInFlashcard ? (
+            <>
+              <BookmarkCheck className="w-3.5 h-3.5" />
+              {/* <span>Tersimpan</span> */}
+            </>
+          ) : (
+            <>
+              <Bookmark className="w-3.5 h-3.5" />
+              {/* <span>+ Kartu</span> */}
+            </>
+          )}
+        </button>
+      )}
+      {/* Custom hover & flashcard saved highlight, positioned relative to the word text for visual balance */}
       <span ref={wordRef} className="relative z-10" dir="rtl">
         {!isPunctuation && (
           <span
-            className="absolute left-[-4px] right-[-4px] bg-primary/10 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none -z-10"
+            aria-hidden="true"
+            className={`absolute left-[-4px] right-[-4px] rounded transition-all duration-200 pointer-events-none -z-10 ${isInFlashcard && canUseFlashcard
+              ? 'bg-primary/[0.12] group-hover:bg-primary/15 border-b border-dotted border-primary/40 opacity-100'
+              : 'bg-primary/10 opacity-0 group-hover:opacity-100'
+              }`}
             style={{ top: 'var(--word-hover-pt)', bottom: 'var(--word-hover-pb)' }}
           />
         )}
@@ -1140,11 +1202,10 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
           return (
             <span
               key={index}
-              className={`absolute whitespace-nowrap z-10 text-primary pointer-events-none select-none ${
-                isBracketed
-                  ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center bg-transparent'
-                  : 'leading-none'
-              }`}
+              className={`absolute whitespace-nowrap z-10 text-primary pointer-events-none select-none ${isBracketed
+                ? 'inline-flex items-center justify-center rounded-full border border-primary/50 font-bold text-center bg-transparent'
+                : 'leading-none'
+                }`}
               style={{
                 fontSize: isBracketed ? `calc(var(--ngalogat-font-size) * 0.85)` : `var(--ngalogat-font-size)`,
                 borderColor: isBracketed ? 'hsl(var(--primary) / 0.5)' : undefined,
@@ -1232,18 +1293,18 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
             style={{
               gridTemplateRows: shouldShowTranslation ? '1fr' : '0fr',
               opacity: shouldShowTranslation ? 1 : 0,
-              marginBottom: shouldShowTranslation 
-                ? (isToastMode ? 'var(--toast-margin-bottom)' : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.75rem)')) 
+              marginBottom: shouldShowTranslation
+                ? (isToastMode ? 'var(--toast-margin-bottom)' : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.75rem)'))
                 : '0px',
               maxWidth: shouldShowTranslation ? (isToastMode ? '224px' : '260px') : '0px'
             }}
           >
             <div
               className="overflow-hidden flex justify-center items-center min-h-0 w-full text-center"
-              style={{ 
-                paddingTop: isToastMode 
-                  ? 'var(--toast-padding-top)' 
-                  : (settings.translationMarginTop || 'var(--translation-margin-top, 0.75rem)') 
+              style={{
+                paddingTop: isToastMode
+                  ? 'var(--toast-padding-top)'
+                  : (settings.translationMarginTop || 'var(--translation-margin-top, 0.75rem)')
               }}
             >
               {isToastMode ? (
@@ -1292,11 +1353,11 @@ const Word = ({ id, wordData, isHarakatVisible, isTranslationVisible, isNgaLogat
             <div
               className="w-full flex justify-center items-center pointer-events-none text-center"
               style={{
-                marginTop: isToastMode 
-                  ? 'var(--toast-padding-top)' 
+                marginTop: isToastMode
+                  ? 'var(--toast-padding-top)'
                   : (settings.translationMarginTop || 'var(--translation-margin-top, 0.75rem)'),
-                marginBottom: isToastMode 
-                  ? 'var(--toast-margin-bottom)' 
+                marginBottom: isToastMode
+                  ? 'var(--toast-margin-bottom)'
                   : (settings.translationMarginBottom || 'var(--translation-margin-bottom, 0.75rem)'),
                 maxWidth: isToastMode ? '224px' : '260px'
               }}

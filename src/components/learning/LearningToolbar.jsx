@@ -1,9 +1,14 @@
 import { appConfig } from '../../config/app-config';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   BookOpen, FileText, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw,
-  Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2, Minus
+  Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2, Minus,
+  Bookmark, Lock
 } from 'lucide-react';
+import { AppContext } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
 
 const ARABIC_FONTS = [
   { id: '"Noto Naskh Arabic", serif', name: 'Naskh', label: 'Standar' },
@@ -33,8 +38,22 @@ const LearningToolbar = ({
   isAdvancedOpen: controlledAdvancedOpen,
   setIsAdvancedOpen: setControlledAdvancedOpen
 }) => {
+  const navigate = useNavigate();
+  const { flashcards = [] } = useContext(AppContext);
+  const { user, isAdmin, isPro, userPurchases } = useAuth();
   const [activeTab, setActiveTab] = useState('display'); // 'display' | 'practice'
   const [internalAdvancedOpen, setInternalAdvancedOpen] = useState(false);
+
+  const activeBookSlug = bookData?.slug || lessonData?.bookSlug || '';
+  const canUseFlashcard = canUseFlashcardForBook(activeBookSlug, { user, isAdmin, isPro, userPurchases });
+  const bookFlashcards = useMemo(() => {
+    if (!activeBookSlug) return [];
+    return flashcards.filter((c) => c.bookSlug === activeBookSlug);
+  }, [flashcards, activeBookSlug]);
+  const bookDueCount = useMemo(() => {
+    const now = new Date();
+    return bookFlashcards.filter((c) => new Date(c.nextReviewDate) <= now).length;
+  }, [bookFlashcards]);
 
   const isAdvancedOpen = controlledAdvancedOpen !== undefined ? controlledAdvancedOpen : internalAdvancedOpen;
   const setIsAdvancedOpen = setControlledAdvancedOpen !== undefined ? setControlledAdvancedOpen : setInternalAdvancedOpen;
@@ -611,6 +630,23 @@ const LearningToolbar = ({
                   />
                 </label>
 
+                {/* Pop-up Ikon Flashcard di Atas Kata */}
+                <label className="flex items-center justify-between cursor-pointer group">
+                  <div className="flex flex-col pr-2">
+                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                      <Bookmark className="w-3.5 h-3.5 text-primary" />
+                      <span>Ikon Flashcard di Atas Kata</span>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground ml-5.5">Tombol cepat simpan kata saat diketuk</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.enableFlashcardPopup !== false}
+                    onChange={(e) => updateSettings({ enableFlashcardPopup: e.target.checked })}
+                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
+                  />
+                </label>
+
                 {/* Tampilkan Semua Harakat */}
                 <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-border/60">
                   <span className="text-xs text-foreground">Buka Semua Harakat</span>
@@ -744,6 +780,40 @@ const LearningToolbar = ({
               </p>
             </div>
           )}
+
+          {/* Kartu Akses Flashcard Muroja'ah */}
+          <div className="p-4 rounded-2xl bg-card border border-border shadow-xs flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${
+                  canUseFlashcard
+                    ? 'bg-primary/15 text-primary border border-primary/25'
+                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25'
+                }`}>
+                  {canUseFlashcard ? <Bookmark className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="font-bold text-sm text-foreground truncate">Flashcard Muroja'ah</h4>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {canUseFlashcard
+                      ? `${bookFlashcards.length} kartu · ${bookDueCount} jatuh tempo`
+                      : 'Eksklusif VIP & Sewa/Beli Kitab'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(canUseFlashcard ? '/flashcard' : '/katalog')}
+              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer ${
+                canUseFlashcard
+                  ? 'bg-primary text-primary-foreground hover:opacity-90'
+                  : 'bg-amber-500 text-white hover:bg-amber-600'
+              }`}
+            >
+              <span>{canUseFlashcard ? 'Buka Pusat Menghafal' : 'Aktifkan VIP / Sewa Kitab'}</span>
+            </button>
+          </div>
         </div>
       )}
     </div>

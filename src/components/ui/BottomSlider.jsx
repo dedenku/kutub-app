@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { Flag, X, BookOpen } from 'lucide-react';
+import React, { useEffect, useState, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Flag, X, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react';
 import { appConfig } from '../../config/app-config';
 import ReportIssueModal from './ReportIssueModal';
 import DictionaryContent from './DictionaryContent';
 import { stripArabicMarkup } from '../../services/localDictionaryService';
+import { AppContext } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
+import { buildFlashcardId, buildFlashcardPointer } from '../../utils/flashcardService';
 
 const renderKamusContent = (kamus) => {
   if (!kamus) return null;
@@ -94,10 +99,49 @@ const renderKamusContent = (kamus) => {
 };
 
 const BottomSlider = ({ sliderState, onClose }) => {
+  const navigate = useNavigate();
+  const { addFlashcard, removeFlashcard, isWordInFlashcards } = useContext(AppContext);
+  const { user, isAdmin, isPro, userPurchases, signInWithGoogle } = useAuth();
   const { isOpen, title, content, type } = sliderState || {};
   const [isShowing, setIsShowing] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [showDictionary, setShowDictionary] = useState(false);
+
+  const hasPointerCoords = Boolean(
+    type === 'irab' &&
+    sliderState?.bookSlug &&
+    sliderState?.chapterSlug &&
+    sliderState?.pIndex !== undefined &&
+    sliderState?.wIndex !== undefined
+  );
+  const flashcardId = hasPointerCoords
+    ? buildFlashcardId(sliderState.bookSlug, sliderState.chapterSlug, sliderState.pIndex, sliderState.wIndex)
+    : '';
+  const isSavedInFlashcard = flashcardId ? isWordInFlashcards(flashcardId) : false;
+  const canUseFlashcard = canUseFlashcardForBook(sliderState?.bookSlug, { user, isAdmin, isPro, userPurchases });
+
+  const handleToggleFlashcardInSlider = () => {
+    if (!canUseFlashcard) {
+      handleClose();
+      if (!user) {
+        signInWithGoogle();
+      } else {
+        navigate('/katalog');
+      }
+      return;
+    }
+    if (!hasPointerCoords) return;
+    if (isSavedInFlashcard) {
+      removeFlashcard(flashcardId);
+    } else {
+      addFlashcard(buildFlashcardPointer({
+        bookSlug: sliderState.bookSlug,
+        chapterSlug: sliderState.chapterSlug,
+        pIndex: sliderState.pIndex,
+        wIndex: sliderState.wIndex,
+      }));
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -262,9 +306,9 @@ const BottomSlider = ({ sliderState, onClose }) => {
                 </div>
               )}
 
-              {/* Tombol Shortcut Buka Kamus di Bawah Penjelasan I'rab */}
+              {/* Tombol Shortcut Buka Kamus & Simpan Flashcard di Bawah Penjelasan I'rab */}
               {type === 'irab' && (
-                <div className="mt-6 pt-3 border-t border-border/40 font-sans">
+                <div className="mt-6 pt-3 border-t border-border/40 font-sans space-y-2.5">
                   <button
                     onClick={() => setShowDictionary(true)}
                     className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-primary/5 hover:bg-primary/10 border border-primary/20 text-primary transition-all font-semibold text-xs sm:text-sm group"
@@ -277,6 +321,46 @@ const BottomSlider = ({ sliderState, onClose }) => {
                       Lihat Makna →
                     </span>
                   </button>
+
+                  {hasPointerCoords && (
+                    <button
+                      type="button"
+                      onClick={handleToggleFlashcardInSlider}
+                      className={`w-full flex items-center justify-between p-3 rounded-2xl border transition-all font-semibold text-xs sm:text-sm cursor-pointer ${
+                        !canUseFlashcard
+                          ? 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                          : isSavedInFlashcard
+                            ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
+                            : 'bg-card hover:bg-muted/70 border-border text-foreground'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        {!canUseFlashcard ? (
+                          <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        ) : isSavedInFlashcard ? (
+                          <BookmarkCheck className="w-4 h-4" />
+                        ) : (
+                          <Bookmark className="w-4 h-4 text-primary" />
+                        )}
+                        <span>
+                          {!canUseFlashcard
+                            ? 'Simpan ke Flashcard (Eksklusif VIP / Sewa Kitab)'
+                            : isSavedInFlashcard
+                              ? 'Tersimpan di Flashcard'
+                              : 'Simpan Kata ke Flashcard'}
+                        </span>
+                      </span>
+                      <span className={`text-[11px] px-2.5 py-1 rounded-lg font-bold ${
+                        !canUseFlashcard
+                          ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                          : isSavedInFlashcard
+                            ? 'bg-white/20 text-primary-foreground'
+                            : 'bg-primary/10 text-primary'
+                      }`}>
+                        {!canUseFlashcard ? (user ? 'Aktifkan' : 'Masuk') : (isSavedInFlashcard ? 'Hapus' : '+ Simpan')}
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>

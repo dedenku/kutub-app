@@ -193,6 +193,7 @@ const DisplaySettings = ({ isOpen, settings, updateSettings, onReset, onClose, i
                     <div className="pt-2 border-t border-border space-y-3">
                         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider my-3">Preferensi</h3>
                         <SettingToggle label="Efek Suara" id="sound-enabled-toggle" isChecked={settings.isSoundEnabled} onChange={(e) => updateSettings({ isSoundEnabled: e.target.checked })} />
+                        <SettingToggle label="Ikon Flashcard di Atas Kata" id="flashcard-popup-toggle-inline" isChecked={settings.enableFlashcardPopup !== false} onChange={(e) => updateSettings({ enableFlashcardPopup: e.target.checked })} />
                         <SettingToggle label="Mode Fokus" id="focus-mode-toggle" isChecked={settings.isFocusMode} onChange={(e) => updateSettings({ isFocusMode: e.target.checked })} />
                         <SettingToggle label="Nomor Bab di Daftar Isi" id="show-chapter-numbers-toggle" isChecked={settings.showChapterNumbers !== false} onChange={(e) => updateSettings({ showChapterNumbers: e.target.checked })} />
                     </div>
@@ -343,6 +344,12 @@ const DisplaySettings = ({ isOpen, settings, updateSettings, onReset, onClose, i
                                 id="sound-enabled-toggle"
                                 isChecked={settings.isSoundEnabled}
                                 onChange={(e) => updateSettings({ isSoundEnabled: e.target.checked })}
+                            />
+                            <SettingToggle
+                                label="Ikon Flashcard di Atas Kata"
+                                id="flashcard-popup-toggle-desktop"
+                                isChecked={settings.enableFlashcardPopup !== false}
+                                onChange={(e) => updateSettings({ enableFlashcardPopup: e.target.checked })}
                             />
                             <SettingToggle
                                 label="Mode Fokus"

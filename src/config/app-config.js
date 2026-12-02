@@ -176,6 +176,12 @@ export const rawDefaultConfig = {
 
         isTasykilMode: false,          // true = Mode interaktif latihan kuis Tasykil aktif sejak awal.
         isSoundEnabled: true,          // true = Efek suara umpan balik interaksi tombol aktif.
+        enableFlashcardPopup: true,    // true = Tampilkan pop-up ikon flashcard di atas kata saat diketuk.
+        flashcardDefaultLang: 'indonesia', // Terjemah default sisi belakang flashcard: 'indonesia' | 'pegon_id' | 'pegon_su' | 'pegon_jv'
+        flashcardShowLogat: false,     // true = Tampilkan simbol logat pada kartu flashcard secara default.
+        flashcardShowHarakat: false,   // true = Tampilkan harakat sisi depan flashcard secara default.
+        flashcardContextLevel: 0,      // Jumlah kata konteks bertahap (0..5) pada flashcard.
+        flashcardShuffle: false,       // true = Acak urutan kartu pada sesi muroja'ah.
         includeRumuzLogatInBook: true, // true = Rumus Logat masuk ke naskah kitab & daftar isi akhir.
         showChapterNumbers: true,      // true = Tampilkan nomor bab/pasal pada daftar isi kitab & sidebar
         themeColor: "green",           // Preset warna aplikasi: neutral, blue, green, orange, red, rose, violet, yellow.
@@ -298,6 +304,13 @@ export const rawDefaultConfig = {
             { id: 'irab', label: 'Penjelasan I\'rab / Kamus', icon: '📚', desc: 'Kaidah tata bahasa atau penjelasan kamus perlu koreksi' },
             { id: 'lainnya', label: 'Lainnya / Masukan Redaksional', icon: '✍️', desc: 'Saran redaksional atau perbaikan lainnya' }
         ]
+    },
+    // ---------------------------------------------------------
+    // 10. KONFIGURASI FLASHCARD SRS (MUROJA'AH)
+    // ---------------------------------------------------------
+    flashcard: {
+        maxContextLevel: 5,
+        enable3DFlip: true
     }
 };
 
@@ -338,5 +351,9 @@ export const appConfig = {
     reportIssue: {
         ...rawDefaultConfig.reportIssue,
         ...(_cached?.reportIssue || {})
+    },
+    flashcard: {
+        ...rawDefaultConfig.flashcard,
+        ...(_cached?.flashcard || {})
     }
 };

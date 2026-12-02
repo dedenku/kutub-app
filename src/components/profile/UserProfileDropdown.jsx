@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useContext, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { 
     User, Crown, BookMarked, Sparkles, Receipt, 
-    SlidersHorizontal, LogOut, Phone 
+    SlidersHorizontal, LogOut, Phone, Bookmark, Lock 
 } from 'lucide-react';
 import UserAvatarWithCrown from './UserAvatarWithCrown';
+import { AppContext } from '../../contexts/AppContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { hasAnyFlashcardAccess, partitionFlashcardsByAccess } from '../../utils/flashcardAccess';
 
 export const UserProfileDropdown = ({
     isOpen,
@@ -25,6 +28,16 @@ export const UserProfileDropdown = ({
 
     const displayName = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Santri';
     const rawAvatar = profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture;
+
+    const { flashcards = [] } = useContext(AppContext);
+    const { userPurchases } = useAuth();
+    const hasFlashcardAccess = hasAnyFlashcardAccess({ user, isAdmin, isPro, userPurchases });
+    const dueFlashcardsCount = useMemo(() => {
+        if (!hasFlashcardAccess) return 0;
+        const { accessibleCards } = partitionFlashcardsByAccess(flashcards, { user, isAdmin, isPro, userPurchases });
+        const now = new Date();
+        return accessibleCards.filter((c) => new Date(c.nextReviewDate) <= now).length;
+    }, [hasFlashcardAccess, flashcards, user, isAdmin, isPro, userPurchases]);
 
     return (
         <div 
@@ -129,6 +142,35 @@ export const UserProfileDropdown = ({
                     {isPro ? 'VIP' : accessibleBooksCount}
                 </span>
             </button>
+
+            {/* Menu Pusat Menghafal (Flashcard) */}
+            <Link
+                to="/flashcard"
+                onClick={onClose}
+                className="w-full px-3 py-2 text-left text-xs font-semibold text-foreground hover:bg-muted/80 rounded-xl transition-colors flex items-center justify-between mb-1 cursor-pointer"
+            >
+                <div className="flex items-center gap-2.5">
+                    <div className={`w-6 h-6 rounded-lg flex items-center justify-center ${
+                        hasFlashcardAccess
+                            ? 'bg-primary/10 text-primary'
+                            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                    }`}>
+                        {hasFlashcardAccess ? <Bookmark className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                    </div>
+                    <span>Pusat Menghafal</span>
+                </div>
+                {hasFlashcardAccess ? (
+                    dueFlashcardsCount > 0 && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold">
+                            {dueFlashcardsCount > 99 ? '99+' : dueFlashcardsCount}
+                        </span>
+                    )
+                ) : (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
+                        VIP / Sewa
+                    </span>
+                )}
+            </Link>
 
             {/* Menu Khusus Admin: Sorogan Studio */}
             {isAdmin && (

@@ -11,6 +11,7 @@ const BookPage = React.lazy(() => import('./pages/BookPage'));
 const DaftarIsiPage = React.lazy(() => import('./pages/DaftarIsiPage'));
 const RumuzLogatPage = React.lazy(() => import('./pages/RumuzLogatPage'));
 const BookUpdatesPage = React.lazy(() => import('./pages/BookUpdatesPage'));
+const FlashcardPage = React.lazy(() => import('./pages/FlashcardPage'));
 
 // Lazy-loaded Halaman Informasi & Legalitas
 const AboutUsPage = React.lazy(() => import('./pages/AboutUsPage'));
@@ -102,6 +103,7 @@ function App() {
                 <Route path="/book/:bookSlug" element={<BookPage setSliderState={setSliderState} />} />
                 <Route path="/book" element={<Navigate to="/book/matan-taqrib" replace />} />
                 <Route path="/rumus-logat" element={<RumuzLogatPage />} />
+                <Route path="/flashcard" element={<FlashcardPage />} />
                 <Route path="/blog" element={<BlogListPage />} />
                 <Route path="/blog/:slug" element={<BlogPostPage />} />
 
