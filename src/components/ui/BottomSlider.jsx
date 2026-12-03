@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext } from 'react';
-import { Flag, X, BookOpen, Bookmark, BookmarkCheck, Lock } from 'lucide-react';
+import { Flag, X, BookOpen, Bookmark, BookmarkCheck, Lock, Sparkles } from 'lucide-react';
 import { appConfig } from '../../config/app-config';
 import ReportIssueModal from './ReportIssueModal';
 import DictionaryContent from './DictionaryContent';
@@ -140,9 +140,12 @@ const BottomSlider = ({ sliderState, onClose }) => {
 
   useEffect(() => {
     if (isOpen) {
-      // Pastikan slider selalu terbuka dan terlihat saat isOpen true
-      setIsShowing(true);
       setShowDictionary(false);
+      // Pastikan frame awal (translate-y-full) ter-commit lebih dulu agar animasi slide-up mulus
+      const rafId = requestAnimationFrame(() => {
+        setIsShowing(true);
+      });
+      return () => cancelAnimationFrame(rafId);
     } else {
       setIsShowing(false);
       setShowDictionary(false);
@@ -175,7 +178,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`w-full max-w-4xl ${type === 'irab' ? 'h-auto max-h-[85vh]' : 'h-[85vh] md:h-auto md:max-h-[85vh]'} overflow-y-auto overscroll-contain bg-card text-card-foreground border-t border-border rounded-t-3xl shadow-2xl p-6 transform transition-transform duration-300 ease-in-out flex flex-col ${isShowing ? 'translate-y-0' : 'translate-y-full'}`}
+          className={`w-full max-w-4xl ${type === 'irab' ? 'h-auto max-h-[85vh]' : 'h-[85vh] md:h-auto md:max-h-[85vh]'} overflow-y-auto overscroll-contain bg-card text-card-foreground border-t border-border rounded-t-3xl shadow-2xl p-6 transform will-change-transform transition-transform duration-300 ease-out flex flex-col ${isShowing ? 'translate-y-0' : 'translate-y-full'}`}
         >
           <div className="flex justify-between items-center mb-3 pb-2.5 border-b border-border/60 gap-2">
             {type === 'irab' ? (
@@ -277,6 +280,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
             >
+              <Sparkles className="w-4 h-4 shrink-0" />
               <span>الإعراب</span>
             </button>
             <button

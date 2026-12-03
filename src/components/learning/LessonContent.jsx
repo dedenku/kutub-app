@@ -9,6 +9,7 @@ import { AppContext } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
 import { buildFlashcardId, buildFlashcardPointer } from '../../utils/flashcardService';
+import { getGlobalFlashcardPopupKey, setGlobalFlashcardPopupKey, subscribeFlashcardPopup } from '../../utils/flashcardPopupBus';
 import { getChapterSlug, matchChapter } from '../../utils/chapterHierarchy';
 import { formatArabicNumerals } from '../../lib/utils';
 import { BookOpen, ChevronDown } from 'lucide-react';
@@ -233,23 +234,27 @@ const LessonContent = ({
 
   const activeBookSlug = bookData?.slug || lessonData?.bookSlug || '';
   const activeChapterSlug = getChapterSlug(lessonData) || lessonData?.chapterSlug || '';
+  const flashcardScope = activeChapterSlug || lessonData?.id || lessonData?._path || lessonData?.title || 'lesson';
   const canUseFlashcard = canUseFlashcardForBook(activeBookSlug, { user, isAdmin, isPro, userPurchases });
 
-  // Tutup pop-up ikon flashcard saat klik di luar area kata
+  // Berlangganan bus pop-up flashcard global agar hanya bab terkait yang render ulang
   useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (!e.target.closest('.word-container')) {
-        setActiveFlashcardWordId(null);
+    const prefix = `${flashcardScope}::`;
+    const syncFromGlobalKey = (nextKey) => {
+      if (nextKey && nextKey.startsWith(prefix)) {
+        setActiveFlashcardWordId(nextKey.slice(prefix.length));
+      } else {
+        setActiveFlashcardWordId((prev) => (prev !== null ? null : prev));
       }
     };
-    document.addEventListener('click', handleOutsideClick);
-    return () => document.removeEventListener('click', handleOutsideClick);
-  }, []);
+    syncFromGlobalKey(getGlobalFlashcardPopupKey());
+    return subscribeFlashcardPopup(syncFromGlobalKey);
+  }, [flashcardScope]);
 
   // Tutup pop-up ikon flashcard jika pengaturan dimatikan oleh user
   useEffect(() => {
     if (!isFlashcardPopupEnabled) {
-      setActiveFlashcardWordId(null);
+      setGlobalFlashcardPopupKey(null);
     }
   }, [isFlashcardPopupEnabled]);
 
@@ -304,66 +309,28 @@ const LessonContent = ({
     setPegonStates({});
   }, [settings.showAllPegon, settings.isPegonMode]);
 
-  const handleWordClick = (pIndex, wIndex, wordData) => {
-    const wordId = `${pIndex}-${wIndex}`;
-    const rawText = (wordData?.berharakat || wordData?.gundul || '').trim();
-    const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData?.isNewLine || wordData?.isShatrDivider || wordData?.isBaitDivider || wordData?.isTitle;
-
-    if (!isPunctuationOrSymbol && isFlashcardPopupEnabled) {
-      setActiveFlashcardWordId(wordId);
-    }
-
-    let hasModeToggle = false;
-    if (settings.isHarakatMode) {
-      setHarakatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
-    }
-    if (settings.isTranslationMode) {
-      setTranslationStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
-    }
-    if (isNgaLogatMode) {
-      setNgaLogatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
-    }
-    if (isPegonMode) {
-      setPegonStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
-    }
-
-    // Hanya buka bottom slider jika fitur irab aktif, kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
-    const isIrabEnabled = bookData?.features?.irab !== false;
-    if (!hasModeToggle && wordData && isIrabEnabled) {
-      const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
-
-      if (!isPunctuationOrSymbol && hasIrab) {
-        handleWordDoubleClick(wordData, pIndex, wIndex);
-      }
-    }
+  const latestCtxRef = useRef({});
+  latestCtxRef.current = {
+    settings,
+    isNgaLogatMode,
+    isPegonMode,
+    isFlashcardPopupEnabled,
+    flashcardScope,
+    bookData,
+    lessonData,
+    activeBookSlug,
+    activeChapterSlug,
+    canUseFlashcard,
+    isWordInFlashcards,
+    addFlashcard,
+    removeFlashcard,
+    setSliderState,
   };
 
-  const handleToggleFlashcard = (pIndex, wIndex) => {
-    if (!canUseFlashcard) {
-      setFlashcardPaywallOpen(true);
-      return;
-    }
-    if (!activeBookSlug || !activeChapterSlug) return;
-    const cardId = buildFlashcardId(activeBookSlug, activeChapterSlug, pIndex, wIndex);
-    if (isWordInFlashcards(cardId)) {
-      removeFlashcard(cardId);
-    } else {
-      addFlashcard(buildFlashcardPointer({
-        bookSlug: activeBookSlug,
-        chapterSlug: activeChapterSlug,
-        pIndex,
-        wIndex,
-      }));
-    }
-  };
-
-  const handleWordDoubleClick = (wordData, pIndex, wIndex) => {
+  const handleWordDoubleClick = useCallback((wordData, pIndex, wIndex) => {
     if (!wordData) return;
-    const isIrabEnabled = bookData?.features?.irab !== false;
+    const { bookData: curBook, lessonData: curLesson, activeBookSlug: bSlug, activeChapterSlug: cSlug, setSliderState: setSlider } = latestCtxRef.current;
+    const isIrabEnabled = curBook?.features?.irab !== false;
     if (!isIrabEnabled) return;
 
     const rawText = (wordData.berharakat || wordData.gundul || '').trim();
@@ -377,7 +344,7 @@ const LessonContent = ({
 
     const irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
 
-    setSliderState({
+    setSlider({
       isOpen: true,
       title: wordData.berharakat || wordData.gundul || '',
       content: irabContent,
@@ -385,18 +352,93 @@ const LessonContent = ({
       kamus: wordData.kamus,
       terjemahan: wordData.terjemahan,
       wordData: wordData,
-      bookData: bookData,
-      bookFeatures: bookData?.features || null,
-      bookTitle: bookData?.title || 'Kitab',
-      bookSlug: activeBookSlug,
-      chapterTitle: lessonData?.title || '',
-      chapterArabic: lessonData?.titleArabic || '',
-      chapterId: lessonData?.id || (lessonData?.title ? 'chapter-' + lessonData.title.toLowerCase().replace(/[^a-z0-9]/g, '-') : ''),
-      chapterSlug: activeChapterSlug,
+      bookData: curBook,
+      bookFeatures: curBook?.features || null,
+      bookTitle: curBook?.title || 'Kitab',
+      bookSlug: bSlug,
+      chapterTitle: curLesson?.title || '',
+      chapterArabic: curLesson?.titleArabic || '',
+      chapterId: curLesson?.id || (curLesson?.title ? 'chapter-' + curLesson.title.toLowerCase().replace(/[^a-z0-9]/g, '-') : ''),
+      chapterSlug: cSlug,
       pIndex,
       wIndex,
     });
-  };
+  }, []);
+
+  const handleWordClick = useCallback((pIndex, wIndex, wordData) => {
+    const {
+      settings: curSettings,
+      isNgaLogatMode: logatMode,
+      isPegonMode: pegonMode,
+      isFlashcardPopupEnabled: popupEnabled,
+      flashcardScope: scope,
+      bookData: curBook,
+    } = latestCtxRef.current;
+
+    const wordId = `${pIndex}-${wIndex}`;
+    const rawText = (wordData?.berharakat || wordData?.gundul || '').trim();
+    const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData?.isNewLine || wordData?.isShatrDivider || wordData?.isBaitDivider || wordData?.isTitle;
+
+    if (!isPunctuationOrSymbol && popupEnabled) {
+      setGlobalFlashcardPopupKey(`${scope}::${wordId}`);
+    }
+
+    let hasModeToggle = false;
+    if (curSettings.isHarakatMode) {
+      setHarakatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
+    }
+    if (curSettings.isTranslationMode) {
+      setTranslationStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
+    }
+    if (logatMode) {
+      setNgaLogatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
+    }
+    if (pegonMode) {
+      setPegonStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
+      hasModeToggle = true;
+    }
+
+    // Hanya buka bottom slider jika fitur irab aktif, kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
+    const isIrabEnabled = curBook?.features?.irab !== false;
+    if (!hasModeToggle && wordData && isIrabEnabled) {
+      const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
+
+      if (!isPunctuationOrSymbol && hasIrab) {
+        handleWordDoubleClick(wordData, pIndex, wIndex);
+      }
+    }
+  }, [handleWordDoubleClick]);
+
+  const handleToggleFlashcard = useCallback((pIndex, wIndex) => {
+    const {
+      canUseFlashcard: allowed,
+      activeBookSlug: bSlug,
+      activeChapterSlug: cSlug,
+      isWordInFlashcards: checkInFlashcards,
+      removeFlashcard: removeFn,
+      addFlashcard: addFn,
+    } = latestCtxRef.current;
+
+    if (!allowed) {
+      setFlashcardPaywallOpen(true);
+      return;
+    }
+    if (!bSlug || !cSlug) return;
+    const cardId = buildFlashcardId(bSlug, cSlug, pIndex, wIndex);
+    if (checkInFlashcards(cardId)) {
+      removeFn(cardId);
+    } else {
+      addFn(buildFlashcardPointer({
+        bookSlug: bSlug,
+        chapterSlug: cSlug,
+        pIndex,
+        wIndex,
+      }));
+    }
+  }, []);
 
   // Pemrosesan teks paragraf menjadi prosa & kelompok syair
   const processParagraphItems = (paragraph) => {
@@ -566,18 +608,20 @@ const LessonContent = ({
         key={wIndex}
         id={isTargetTutorialChapter && firstReadableWordKey === wordId ? "tour-first-word" : undefined}
         dataWordId={`word-${activeChapterSlug || 'ch'}-${pIndex}-${wIndex}`}
+        pIndex={pIndex}
+        wIndex={wIndex}
         wordData={wordData}
         isHarakatVisible={isHarakatVisible}
         isTranslationVisible={isTranslationVisible}
         isNgaLogatVisible={isNgaLogatVisible}
         isPegonVisible={isPegonVisible}
         nextHasPegon={nextHasPegon}
-        onClick={() => handleWordClick(pIndex, wIndex, wordData)}
-        onDoubleClick={() => handleWordDoubleClick(wordData, pIndex, wIndex)}
+        onClick={handleWordClick}
+        onDoubleClick={handleWordDoubleClick}
         showFlashcardPopup={isFlashcardPopupEnabled && activeFlashcardWordId === wordId}
         isInFlashcard={isInFlashcard}
         canUseFlashcard={canUseFlashcard}
-        onToggleFlashcard={() => handleToggleFlashcard(pIndex, wIndex)}
+        onToggleFlashcard={handleToggleFlashcard}
       />
     );
   };
@@ -796,10 +840,10 @@ const LessonContent = ({
         isOpen={flashcardPaywallOpen}
         onClose={() => setFlashcardPaywallOpen(false)}
         bookTitle={bookData?.title || activeBookSlug}
-        onDisablePopup={() => setActiveFlashcardWordId(null)}
+        onDisablePopup={() => setGlobalFlashcardPopupKey(null)}
       />
     </div>
   );
 };
 
-export default LessonContent;
+export default React.memo(LessonContent);

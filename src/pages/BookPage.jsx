@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { AppContext } from '../contexts/AppContext';
 import { appConfig } from '../config/app-config';
 import { formatArabicNumerals } from '../lib/utils';
+import { setGlobalFlashcardPopupKey } from '../utils/flashcardPopupBus';
 import { computeChapterNumbers, getChapterSlug, matchChapter } from '../utils/chapterHierarchy';
 import { useBookData } from '../hooks/useBookData';
 import { useLibrary } from '../hooks/useLibrary';
@@ -398,6 +399,21 @@ const BookPage = ({ setSliderState }) => {
     const [titleLanguageMode, setTitleLanguageMode] = useLocalStorage('kutub_titleLanguageMode', 'latin');
 
     const [globalFocusId, setGlobalFocusId] = useState(null);
+
+    // Tutup pop-up ikon flashcard saat pindah kitab atau klik di luar area kata
+    useEffect(() => {
+        setGlobalFlashcardPopupKey(null);
+    }, [bookSlug]);
+
+    useEffect(() => {
+        const handleOutsideClick = (e) => {
+            if (!e.target.closest('.word-container')) {
+                setGlobalFlashcardPopupKey(null);
+            }
+        };
+        document.addEventListener('click', handleOutsideClick);
+        return () => document.removeEventListener('click', handleOutsideClick);
+    }, []);
 
     // Desktop collapsible & resizable left sidebar
     const DEFAULT_LEFT_SIDEBAR_WIDTH = 290;

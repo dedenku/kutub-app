@@ -744,6 +744,8 @@ const renderLatinTranslationTokens = (text, settings = {}) => {
 const Word = ({
   id,
   dataWordId,
+  pIndex,
+  wIndex,
   wordData,
   isHarakatVisible,
   isTranslationVisible,
@@ -763,16 +765,16 @@ const Word = ({
   const settings = propSettings ? { ...(contextSettings || {}), ...propSettings } : (contextSettings || {});
   const isPunctuation = /[.،؟:!()"«»]/.test(wordData.gundul) && wordData.gundul.length < 3;
   const lastTapRef = useRef(0);
-  const handleWordTap = (e) => {
+  const handleWordTap = () => {
     if (isPunctuation) return;
     const now = Date.now();
     const DOUBLE_TAP_THRESHOLD = 320;
     if (now - lastTapRef.current < DOUBLE_TAP_THRESHOLD) {
       lastTapRef.current = 0;
-      if (onDoubleClick) onDoubleClick();
+      if (onDoubleClick) onDoubleClick(wordData, pIndex, wIndex);
     } else {
       lastTapRef.current = now;
-      if (onClick) onClick();
+      if (onClick) onClick(pIndex, wIndex, wordData);
     }
   };
   const displayText = isHarakatVisible ? wordData.berharakat : wordData.gundul;
@@ -1109,7 +1111,7 @@ const Word = ({
       id={id}
       data-word-id={dataWordId}
       onClick={handleWordTap}
-      onDoubleClick={() => !isPunctuation && onDoubleClick && onDoubleClick()}
+      onDoubleClick={() => !isPunctuation && onDoubleClick && onDoubleClick(wordData, pIndex, wIndex)}
       className={`word-container relative inline-flex flex-col justify-start items-center ${id === 'tour-first-word' ? 'scroll-mt-48' : ''} ${isAnimated ? 'transition-[min-width] duration-300 ease-in-out' : ''} px-1 group ${isPunctuation ? '' : 'cursor-pointer rounded'}`}
       style={{
         marginLeft: (shouldShowPegon && pegonStyle.leftOverflow) ? `calc(var(--word-spacing) + ${pegonStyle.leftOverflow})` : 'var(--word-spacing)',
@@ -1125,7 +1127,7 @@ const Word = ({
           data-flashcard-popup="true"
           onClick={(e) => {
             e.stopPropagation();
-            onToggleFlashcard();
+            onToggleFlashcard(pIndex, wIndex);
           }}
           title={
             !canUseFlashcard
@@ -1408,4 +1410,4 @@ const Word = ({
   );
 };
 
-export default Word;
+export default React.memo(Word);
