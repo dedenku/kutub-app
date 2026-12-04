@@ -519,24 +519,26 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
         if (!wordData) return;
         const rawText = (wordData.berharakat || wordData.gundul || '').trim();
         const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
-        const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
 
-        // Jangan buka bottom slider jika tidak memiliki penjelasan i'rab atau merupakan tanda baca / token
-        if (isPunctuationOrSymbol || !hasIrab) {
+        // Jangan buka bottom slider jika merupakan tanda baca / token / kosong
+        if (isPunctuationOrSymbol || !rawText) {
             return;
         }
 
-        // Bottomslider i'rab tidak bisa dibuka pada kata kuis yang jawabannya belum dipilih
+        // Bottomslider i'rab/kamus tidak bisa dibuka pada kata kuis yang jawabannya belum dipilih
         if (isInteractive && !wordResult) {
             return;
         }
 
-        const irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
+        const isIrabEnabled = bookData?.features?.irab !== false;
+        const hasIrab = isIrabEnabled && Boolean(wordData.irab && wordData.irab.trim());
+        const irabContent = hasIrab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null;
 
         setSliderState({
             isOpen: true,
             title: wordData.berharakat || wordData.gundul,
             content: irabContent,
+            hasIrab,
             type: 'irab',
             kamus: wordData.kamus,
             terjemahan: wordData.terjemahan,
@@ -913,8 +915,12 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                                             return null;
                                         }
 
-                                    if (wordData.isNewLine) {
-                                        const nlText = (wordData.berharakat || wordData.gundul || '').trim();
+                                    const wordId = `${pIndex}-${wIndex}`;
+                                    const wordOptions = normalizeTasykilOptions(wordData.tasykil_options);
+                                    const isQuizWord = wordOptions.length > 0;
+
+                                    if (wordData.isNewLine && !isQuizWord) {
+                                        const nlText = stripEmbeddedSimbolLogat((wordData.berharakat || wordData.gundul || '').trim());
                                         return (
                                             <React.Fragment key={wIndex}>
                                                 {nlText ? <span className="inline">{nlText}</span> : null}
@@ -923,9 +929,6 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                                         );
                                     }
 
-                                    const wordId = `${pIndex}-${wIndex}`;
-                                    const wordOptions = normalizeTasykilOptions(wordData.tasykil_options);
-                                    const isQuizWord = wordOptions.length > 0;
                                     const isInteractive = interactiveWords.some(w => w.id === wordId);
                                     const wordResult = results[wordId];
                                     const isActiveTarget = activeWord && activeWord.id === wordId;
@@ -988,9 +991,9 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                                         boxClass += "border-transparent text-foreground cursor-default ";
                                     }
 
-                                    return (
+                                    const wordNode = (
                                         <span
-                                            key={wIndex}
+                                            key={wordData.isNewLine ? undefined : wIndex}
                                             className="relative inline-block"
                                             style={style}
                                         >
@@ -1082,6 +1085,17 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                                             )}
                                         </span>
                                     );
+
+                                    if (wordData.isNewLine) {
+                                        return (
+                                            <React.Fragment key={wIndex}>
+                                                {wordNode}
+                                                <span className="block w-full h-0 pointer-events-none select-none"></span>
+                                            </React.Fragment>
+                                        );
+                                    }
+
+                                    return wordNode;
                                 })}
                             </p>
                         ));

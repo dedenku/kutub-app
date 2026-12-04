@@ -331,23 +331,23 @@ const LessonContent = ({
     if (!wordData) return;
     const { bookData: curBook, lessonData: curLesson, activeBookSlug: bSlug, activeChapterSlug: cSlug, setSliderState: setSlider } = latestCtxRef.current;
     const isIrabEnabled = curBook?.features?.irab !== false;
-    if (!isIrabEnabled) return;
 
     const rawText = (wordData.berharakat || wordData.gundul || '').trim();
     const isPunctuationOrSymbol = /^[s.,;:!?؟؛،«»()[\]{}—\-_/\\*❖⁕|]+$/.test(rawText) || rawText === '[SYAIR]' || rawText === '[/SYAIR]' || wordData.isNewLine || wordData.isShatrDivider || wordData.isBaitDivider;
-    const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
 
-    // Jangan buka bottom slider jika tidak memiliki penjelasan i'rab atau merupakan tanda baca / token
-    if (isPunctuationOrSymbol || !hasIrab) {
+    // Jangan buka bottom slider jika merupakan tanda baca / token / kosong
+    if (isPunctuationOrSymbol || !rawText) {
       return;
     }
 
-    const irabContent = <p className="text-right" dir="rtl">{wordData.irab}</p>;
+    const hasIrab = isIrabEnabled && Boolean(wordData.irab && wordData.irab.trim());
+    const irabContent = hasIrab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null;
 
     setSlider({
       isOpen: true,
       title: wordData.berharakat || wordData.gundul || '',
       content: irabContent,
+      hasIrab,
       type: 'irab',
       kamus: wordData.kamus,
       terjemahan: wordData.terjemahan,
@@ -372,7 +372,6 @@ const LessonContent = ({
       isPegonMode: pegonMode,
       isFlashcardPopupEnabled: popupEnabled,
       flashcardScope: scope,
-      bookData: curBook,
     } = latestCtxRef.current;
 
     const wordId = `${pIndex}-${wIndex}`;
@@ -383,34 +382,19 @@ const LessonContent = ({
       setGlobalFlashcardPopupKey(`${scope}::${wordId}`);
     }
 
-    let hasModeToggle = false;
     if (curSettings.isHarakatMode) {
       setHarakatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
     }
     if (curSettings.isTranslationMode) {
       setTranslationStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
     }
     if (logatMode) {
       setNgaLogatStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
     }
     if (pegonMode) {
       setPegonStates(prev => ({ ...prev, [wordId]: !prev[wordId] }));
-      hasModeToggle = true;
     }
-
-    // Hanya buka bottom slider jika fitur irab aktif, kata memiliki penjelasan i'rab dan bukan tanda baca / pemisah
-    const isIrabEnabled = curBook?.features?.irab !== false;
-    if (!hasModeToggle && wordData && isIrabEnabled) {
-      const hasIrab = Boolean(wordData.irab && wordData.irab.trim());
-
-      if (!isPunctuationOrSymbol && hasIrab) {
-        handleWordDoubleClick(wordData, pIndex, wIndex);
-      }
-    }
-  }, [handleWordDoubleClick]);
+  }, []);
 
   const handleToggleFlashcard = useCallback((pIndex, wIndex) => {
     const {
