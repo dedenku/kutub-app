@@ -637,6 +637,37 @@ export const batchUpdateChapterAccessInSupabase = async (bookSlug, chapterSlugs,
 };
 
 /**
+ * Memasukkan (atau melepas) beberapa bab sekaligus ke dalam satu Bab Induk di Supabase
+ * @param {string} bookSlug - Slug kitab
+ * @param {string[]} chapterSlugs - Daftar chapter_slug yang akan diubah
+ * @param {string|null} targetGroupId - groupId Bab Induk tujuan, atau null untuk menjadikan Bab Mandiri
+ */
+export const batchAssignParentChapterInSupabase = async (bookSlug, chapterSlugs, targetGroupId = null) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!bookSlug || !chapterSlugs || chapterSlugs.length === 0) return true;
+
+    const isAssigningToParent = Boolean(targetGroupId);
+
+    const { error } = await supabase
+        .from('book_chapters')
+        .update({
+            is_parent: false,
+            is_sub_chapter: isAssigningToParent,
+            group_id: isAssigningToParent ? targetGroupId : null,
+            updated_at: new Date().toISOString()
+        })
+        .eq('book_slug', bookSlug)
+        .in('chapter_slug', chapterSlugs);
+
+    if (error) {
+        console.error('Gagal mengatur induk batch bab:', error.message);
+        throw error;
+    }
+
+    return true;
+};
+
+/**
  * Menduplikasi (Kloning) Kitab Beserta Seluruh Babnya di Supabase
  * @param {string} sourceBookSlug - Slug kitab sumber yang akan disalin
  * @param {Object} cloneConfig - Opsi salinan { newTitle, newSlug, copyChapters, customFeatures, isDraft }

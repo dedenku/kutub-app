@@ -55,7 +55,8 @@ import {
     exportSingleBookBackup, 
     deleteBookFromSupabase, 
     updateChapterOrdersInSupabase,
-    batchUpdateChapterAccessInSupabase
+    batchUpdateChapterAccessInSupabase,
+    batchAssignParentChapterInSupabase
 } from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
 import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical, moveItemToOrder } from '../../utils/chapterHierarchy';
@@ -350,15 +351,24 @@ const StudioDashboard = ({
         });
     };
 
-    // Selection Handlers untuk Batch Ubah Akses
+    // Selection Handlers untuk Batch Ubah Akses & Induk Bab
     const toggleSelectChapter = (slug, e) => {
         if (e) e.stopPropagation();
+        const targetLesson = activeBookLessons.find(l => (l.chapterSlug || l.id) === slug);
+        const childSlugs = targetLesson?.isParent
+            ? activeBookLessons
+                .filter(l => l.isSubChapter && l.groupId === (targetLesson.groupId || targetLesson.chapterSlug || targetLesson.id))
+                .map(l => l.chapterSlug || l.id)
+            : [];
+
         setSelectedChapterSlugs(prev => {
             const next = new Set(prev);
             if (next.has(slug)) {
                 next.delete(slug);
+                childSlugs.forEach(cSlug => next.delete(cSlug));
             } else {
                 next.add(slug);
+                childSlugs.forEach(cSlug => next.add(cSlug));
             }
             return next;
         });
@@ -395,6 +405,39 @@ const StudioDashboard = ({
             if (onRefresh) onRefresh();
         } catch (err) {
             showToast('Gagal mengubah tingkat akses: ' + err.message, 'error');
+        } finally {
+            setIsUpdatingBatchAccess(false);
+        }
+    };
+
+    const handleBatchAssignParent = async (targetGroupId) => {
+        if (selectedChapterSlugs.size === 0 || !activeBookSlug) return;
+        const parentSlugSet = new Set(
+            activeBookLessons.filter(l => l.isParent).map(l => l.chapterSlug || l.id)
+        );
+        const slugsToAssign = Array.from(selectedChapterSlugs).filter(slug => !parentSlugSet.has(slug));
+
+        if (slugsToAssign.length === 0) {
+            showToast('Bab Induk tidak dapat dimasukkan sebagai sub-bab. Pilih bab mandiri atau pasal terlebih dahulu.', 'error');
+            return;
+        }
+
+        setIsUpdatingBatchAccess(true);
+        try {
+            const normalizedGroupId = targetGroupId || null;
+            await batchAssignParentChapterInSupabase(activeBookSlug, slugsToAssign, normalizedGroupId);
+            if (normalizedGroupId) {
+                const parentObj = activeBookLessons.find(
+                    l => l.isParent && (l.groupId || l.chapterSlug || l.id) === normalizedGroupId
+                );
+                showToast(`Berhasil memasukkan ${slugsToAssign.length} bab ke induk "${parentObj?.title || normalizedGroupId}"!`, 'success');
+            } else {
+                showToast(`Berhasil menjadikan ${slugsToAssign.length} bab sebagai Bab Mandiri!`, 'success');
+            }
+            setSelectedChapterSlugs(new Set());
+            if (onRefresh) onRefresh();
+        } catch (err) {
+            showToast('Gagal mengatur induk bab: ' + err.message, 'error');
         } finally {
             setIsUpdatingBatchAccess(false);
         }
@@ -1567,6 +1610,32 @@ const StudioDashboard = ({
                                 <Lock className="w-3.5 h-3.5" />
                                 <span>🔒 Santri Pro</span>
                             </button>
+
+                            {/* Pemilih Masukkan ke Bab Induk / Jadikan Mandiri */}
+                            <select
+                                value=""
+                                disabled={isUpdatingBatchAccess}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (!val) return;
+                                    handleBatchAssignParent(val === '__MANDIRI__' ? null : val);
+                                }}
+                                className="px-2.5 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 dark:text-indigo-300 border border-indigo-500/40 font-bold text-xs transition cursor-pointer disabled:opacity-50 focus:outline-none max-w-[190px]"
+                                title="Masukkan bab terpilih ke dalam satu Bab Induk atau jadikan Bab Mandiri"
+                            >
+                                <option value="" className="bg-slate-900 text-white">📁 Atur Induk Bab...</option>
+                                <option value="__MANDIRI__" className="bg-slate-900 text-white">🌿 Jadikan Bab Mandiri</option>
+                                {activeBookLessons
+                                    .filter(l => l.isParent && !selectedChapterSlugs.has(l.chapterSlug || l.id))
+                                    .map(parent => {
+                                        const gid = parent.groupId || parent.chapterSlug || parent.id;
+                                        return (
+                                            <option key={gid} value={gid} className="bg-slate-900 text-white">
+                                                ↳ {parent.title || gid}
+                                            </option>
+                                        );
+                                    })}
+                            </select>
                         </div>
 
                         {isUpdatingBatchAccess && (

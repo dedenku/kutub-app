@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { 
     X, ArrowUp, ArrowDown, ChevronsUp, ChevronsDown, Save, 
     Layers, BookOpen, FileText, CheckCircle2, RotateCcw,
-    Search, Hash, AlertCircle, HelpCircle
+    Search, Hash, AlertCircle, HelpCircle, CheckSquare, Square
 } from 'lucide-react';
 import { computeChapterNumbers, moveHierarchicalItem, canMoveHierarchical, moveItemToOrder } from '../../utils/chapterHierarchy';
 
@@ -20,6 +20,8 @@ const ReorderChaptersModal = ({
     const [searchQuery, setSearchQuery] = useState('');
     // State lokal untuk menampung teks yang sedang diketik pada input nomor urutan masing-masing item
     const [orderInputs, setOrderInputs] = useState({});
+    const [checkedKeys, setCheckedKeys] = useState(new Set());
+    const [batchTargetOrder, setBatchTargetOrder] = useState('');
 
     // Inisialisasi daftar bab terstruktur saat modal dibuka
     useEffect(() => {
@@ -36,6 +38,8 @@ const ReorderChaptersModal = ({
             setSelectedIdx(null);
             setSearchQuery('');
             setOrderInputs({});
+            setCheckedKeys(new Set());
+            setBatchTargetOrder('');
         }
     }, [isOpen, initialChapters]);
 
@@ -95,6 +99,121 @@ const ReorderChaptersModal = ({
         }
     };
 
+    const toggleCheckItem = (item, originalIdx, e) => {
+        if (e) e.stopPropagation();
+        const key = getItemKey(item, originalIdx);
+        const childKeys = item.isParent
+            ? chapters
+                .map((c, idx) => ({ c, idx }))
+                .filter(({ c }) => c.isSubChapter && c.groupId === (item.groupId || item.chapterSlug || item.id))
+                .map(({ c, idx }) => getItemKey(c, idx))
+            : [];
+
+        setCheckedKeys(prev => {
+            const next = new Set(prev);
+            if (next.has(key)) {
+                next.delete(key);
+                childKeys.forEach(k => next.delete(k));
+            } else {
+                next.add(key);
+                childKeys.forEach(k => next.add(k));
+            }
+            return next;
+        });
+    };
+
+    const moveCheckedItems = (mode, param = null) => {
+        if (checkedKeys.size === 0) return;
+
+        const checked = [];
+        const unchecked = [];
+        const checkedIndices = [];
+
+        chapters.forEach((chap, idx) => {
+            const key = getItemKey(chap, idx);
+            if (checkedKeys.has(key)) {
+                checked.push(chap);
+                checkedIndices.push(idx);
+            } else {
+                unchecked.push(chap);
+            }
+        });
+
+        if (checked.length === 0 || unchecked.length === 0) return;
+
+        let nextList = chapters;
+
+        if (mode === 'top') {
+            nextList = [...checked, ...unchecked];
+        } else if (mode === 'bottom') {
+            nextList = [...unchecked, ...checked];
+        } else if (mode === 'order') {
+            const parsed = parseInt(param, 10);
+            if (Number.isNaN(parsed)) return;
+            const insertIdx = Math.max(0, Math.min(unchecked.length, parsed - 1));
+            nextList = [
+                ...unchecked.slice(0, insertIdx),
+                ...checked,
+                ...unchecked.slice(insertIdx),
+            ];
+        } else if (mode === 'step') {
+            const direction = param; // -1 (naik) atau 1 (turun)
+            if (direction === -1) {
+                const firstIdx = checkedIndices[0];
+                if (firstIdx <= 0) return;
+                let anchorIdx = firstIdx - 1;
+                if (!chapters[firstIdx].isSubChapter && chapters[anchorIdx]?.isSubChapter) {
+                    const targetGid = chapters[anchorIdx].groupId;
+                    while (anchorIdx > 0 && chapters[anchorIdx].isSubChapter && chapters[anchorIdx].groupId === targetGid) {
+                        anchorIdx--;
+                    }
+                }
+                const anchorKey = getItemKey(chapters[anchorIdx], anchorIdx);
+                const insertIdx = unchecked.findIndex((c, i) => {
+                    const origIdx = chapters.indexOf(c);
+                    return getItemKey(c, origIdx !== -1 ? origIdx : i) === anchorKey;
+                });
+                if (insertIdx === -1) return;
+                nextList = [
+                    ...unchecked.slice(0, insertIdx),
+                    ...checked,
+                    ...unchecked.slice(insertIdx),
+                ];
+            } else if (direction === 1) {
+                const lastIdx = checkedIndices[checkedIndices.length - 1];
+                if (lastIdx >= chapters.length - 1) return;
+                let anchorIdx = lastIdx + 1;
+                if (!chapters[lastIdx].isSubChapter && chapters[anchorIdx]?.isParent) {
+                    const targetGid = chapters[anchorIdx].groupId || chapters[anchorIdx].chapterSlug || chapters[anchorIdx].id;
+                    while (
+                        anchorIdx + 1 < chapters.length &&
+                        chapters[anchorIdx + 1].isSubChapter &&
+                        chapters[anchorIdx + 1].groupId === targetGid
+                    ) {
+                        anchorIdx++;
+                    }
+                }
+                const anchorKey = getItemKey(chapters[anchorIdx], anchorIdx);
+                const foundIdx = unchecked.findIndex((c, i) => {
+                    const origIdx = chapters.indexOf(c);
+                    return getItemKey(c, origIdx !== -1 ? origIdx : i) === anchorKey;
+                });
+                if (foundIdx === -1) return;
+                const insertIdx = foundIdx + 1;
+                nextList = [
+                    ...unchecked.slice(0, insertIdx),
+                    ...checked,
+                    ...unchecked.slice(insertIdx),
+                ];
+            }
+        }
+
+        const renumbered = computeChapterNumbers(nextList);
+        setChapters(renumbered);
+        setOrderInputs({});
+        setBatchTargetOrder('');
+    };
+
     const handleSave = async () => {
         setIsSaving(true);
         try {
@@ -146,32 +265,141 @@ const ReorderChaptersModal = ({
                     </button>
                 </div>
 
-                {/* Sub-header: Search & Quick Guide */}
+                {/* Sub-header: Search, Select All & Quick Guide */}
                 <div className="px-4 py-3 bg-muted/20 border-b border-border flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between text-xs">
-                    <div className="relative flex-1">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <input
-                            type="text"
-                            placeholder="Cari judul bab, artikel, atau nomor urut..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-8.5 pr-8 py-1.5 rounded-xl bg-background border border-border text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition"
-                        />
-                        {searchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchQuery('')}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
-                            >
-                                <X size={12} />
-                            </button>
-                        )}
+                    <div className="flex items-center gap-2 flex-1">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const visibleKeys = filteredItemsWithOriginalIdx.map(({ item, originalIdx }) => getItemKey(item, originalIdx));
+                                const allChecked = visibleKeys.length > 0 && visibleKeys.every(k => checkedKeys.has(k));
+                                setCheckedKeys(prev => {
+                                    const next = new Set(prev);
+                                    if (allChecked) {
+                                        visibleKeys.forEach(k => next.delete(k));
+                                    } else {
+                                        visibleKeys.forEach(k => next.add(k));
+                                    }
+                                    return next;
+                                });
+                            }}
+                            className="p-1.5 rounded-lg bg-background border border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition cursor-pointer shrink-0 flex items-center gap-1.5"
+                            title="Centang / batal centang semua bab yang tampil"
+                        >
+                            {filteredItemsWithOriginalIdx.length > 0 && filteredItemsWithOriginalIdx.every(({ item, originalIdx }) => checkedKeys.has(getItemKey(item, originalIdx)))
+                                ? <CheckSquare size={15} className="text-primary" />
+                                : <Square size={15} />
+                            }
+                            <span className="hidden sm:inline text-[11px] font-semibold">Semua</span>
+                        </button>
+                        <div className="relative flex-1">
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="text"
+                                placeholder="Cari judul bab, artikel, atau nomor urut..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-8.5 pr-8 py-1.5 rounded-xl bg-background border border-border text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                                >
+                                    <X size={12} />
+                                </button>
+                            )}
+                        </div>
                     </div>
                     <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 shrink-0">
                         <HelpCircle size={13} className="text-primary shrink-0" />
                         <span>Ketik angka urutan langsung lalu tekan <strong>Enter</strong></span>
                     </div>
                 </div>
+
+                {/* Bar Aksi Geser Massal */}
+                {checkedKeys.size > 0 && (
+                    <div className="px-4 py-2.5 bg-primary/10 border-b border-primary/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md bg-primary text-primary-foreground font-bold text-[11px]">
+                                {checkedKeys.size}
+                            </span>
+                            <span className="font-semibold text-foreground">bab tercentang</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => moveCheckedItems('top')}
+                                className="px-2.5 py-1 rounded-lg bg-background hover:bg-muted text-foreground border border-border font-semibold flex items-center gap-1 transition cursor-pointer"
+                                title="Geser semua bab tercentang ke paling atas"
+                            >
+                                <ChevronsUp size={13} />
+                                <span className="hidden sm:inline">Atas</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => moveCheckedItems('step', -1)}
+                                className="px-2.5 py-1 rounded-lg bg-background hover:bg-muted text-foreground border border-border font-semibold flex items-center gap-1 transition cursor-pointer"
+                                title="Naikkan 1 langkah"
+                            >
+                                <ArrowUp size={13} />
+                                <span>Naik</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => moveCheckedItems('step', 1)}
+                                className="px-2.5 py-1 rounded-lg bg-background hover:bg-muted text-foreground border border-border font-semibold flex items-center gap-1 transition cursor-pointer"
+                                title="Turunkan 1 langkah"
+                            >
+                                <ArrowDown size={13} />
+                                <span>Turun</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => moveCheckedItems('bottom')}
+                                className="px-2.5 py-1 rounded-lg bg-background hover:bg-muted text-foreground border border-border font-semibold flex items-center gap-1 transition cursor-pointer"
+                                title="Geser semua bab tercentang ke paling bawah"
+                            >
+                                <ChevronsDown size={13} />
+                                <span className="hidden sm:inline">Bawah</span>
+                            </button>
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    if (batchTargetOrder) moveCheckedItems('order', batchTargetOrder);
+                                }}
+                                className="flex items-center gap-1 ml-1"
+                            >
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    placeholder="No."
+                                    value={batchTargetOrder}
+                                    onChange={(e) => setBatchTargetOrder(e.target.value.replace(/[^0-9]/g, ''))}
+                                    className="w-12 h-7 text-center text-xs font-bold rounded-lg bg-background border border-border focus:outline-none focus:ring-1 focus:ring-primary"
+                                    title="Ketik nomor tujuan lalu tekan Enter"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={!batchTargetOrder}
+                                    className="px-2 py-1 rounded-lg bg-primary text-primary-foreground font-bold text-[11px] hover:bg-primary/90 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition"
+                                >
+                                    Pindah
+                                </button>
+                            </form>
+                            <button
+                                type="button"
+                                onClick={() => setCheckedKeys(new Set())}
+                                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer ml-1"
+                                title="Batalkan semua centang"
+                            >
+                                <X size={14} />
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 {/* Chapter List Area */}
                 <div className="p-3 sm:p-5 overflow-y-auto flex-1 space-y-2">
@@ -184,6 +412,7 @@ const ReorderChaptersModal = ({
                             const isSelected = selectedIdx === originalIdx;
                             const isArt = Boolean(item.isArticle || item.chapterType === 'article' || item.chapterType === 'mdx');
                             const itemKey = getItemKey(item, originalIdx);
+                            const isChecked = checkedKeys.has(itemKey);
                             const currentInputVal = orderInputs[itemKey] !== undefined 
                                 ? orderInputs[itemKey] 
                                 : String(originalIdx + 1);
@@ -196,7 +425,9 @@ const ReorderChaptersModal = ({
                                     key={itemKey}
                                     onClick={() => setSelectedIdx(originalIdx)}
                                     className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border transition-all cursor-pointer ${
-                                        isSelected 
+                                        isChecked
+                                            ? 'bg-primary/10 border-primary/50 shadow-xs'
+                                            : isSelected 
                                             ? 'bg-primary/15 border-primary shadow-sm ring-2 ring-primary/20' 
                                             : item.isSubChapter
                                             ? 'bg-muted/20 border-border/80 pl-6 sm:pl-8 ml-2 sm:ml-3'
@@ -204,6 +435,18 @@ const ReorderChaptersModal = ({
                                     }`}
                                 >
                                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                        {/* Checkbox Multi-Seleksi */}
+                                        <button
+                                            type="button"
+                                            onClick={(e) => toggleCheckItem(item, originalIdx, e)}
+                                            className="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-primary transition cursor-pointer shrink-0"
+                                            title={isChecked ? 'Batalkan centang' : (item.isParent ? 'Centang bab induk & semua pasalnya' : 'Centang untuk geser serentak')}
+                                        >
+                                            {isChecked
+                                                ? <CheckSquare size={16} className="text-primary" />
+                                                : <Square size={16} />
+                                            }
+                                        </button>
                                         {/* Direct Number Input & Hierarchy Badge */}
                                         <div 
                                             className="flex items-center gap-1.5 shrink-0"
@@ -352,6 +595,8 @@ const ReorderChaptersModal = ({
                             setChapters(structured);
                             setOrderInputs({});
                             setSelectedIdx(null);
+                            setCheckedKeys(new Set());
+                            setBatchTargetOrder('');
                         }}
                         className="px-3 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                         title="Kembalikan urutan semula sebelum diedit"
