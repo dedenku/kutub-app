@@ -101,8 +101,9 @@ const ReorderChaptersModal = ({
 
     const toggleCheckItem = (item, originalIdx, e) => {
         if (e) e.stopPropagation();
+        const skipChildren = Boolean(e?.altKey);
         const key = getItemKey(item, originalIdx);
-        const childKeys = item.isParent
+        const childKeys = (!skipChildren && item.isParent)
             ? chapters
                 .map((c, idx) => ({ c, idx }))
                 .filter(({ c }) => c.isSubChapter && c.groupId === (item.groupId || item.chapterSlug || item.id))
@@ -440,7 +441,7 @@ const ReorderChaptersModal = ({
                                             type="button"
                                             onClick={(e) => toggleCheckItem(item, originalIdx, e)}
                                             className="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-primary transition cursor-pointer shrink-0"
-                                            title={isChecked ? 'Batalkan centang' : (item.isParent ? 'Centang bab induk & semua pasalnya' : 'Centang untuk geser serentak')}
+                                            title={isChecked ? 'Batalkan centang' : (item.isParent ? 'Klik: centang induk & pasal | Alt+Klik: induk saja' : 'Centang untuk geser serentak')}
                                         >
                                             {isChecked
                                                 ? <CheckSquare size={16} className="text-primary" />

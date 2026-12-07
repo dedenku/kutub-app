@@ -354,8 +354,9 @@ const StudioDashboard = ({
     // Selection Handlers untuk Batch Ubah Akses & Induk Bab
     const toggleSelectChapter = (slug, e) => {
         if (e) e.stopPropagation();
+        const skipChildren = Boolean(e?.altKey);
         const targetLesson = activeBookLessons.find(l => (l.chapterSlug || l.id) === slug);
-        const childSlugs = targetLesson?.isParent
+        const childSlugs = (!skipChildren && targetLesson?.isParent)
             ? activeBookLessons
                 .filter(l => l.isSubChapter && l.groupId === (targetLesson.groupId || targetLesson.chapterSlug || targetLesson.id))
                 .map(l => l.chapterSlug || l.id)
@@ -1354,7 +1355,13 @@ const StudioDashboard = ({
                                             <div
                                                 onClick={(e) => toggleSelectChapter(lesson.chapterSlug || lesson.id, e)}
                                                 className="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-primary transition cursor-pointer shrink-0"
-                                                title={isSelected ? "Batalkan centang bab ini" : "Centang bab ini untuk ubah akses serentak"}
+                                                title={
+                                                    isSelected
+                                                        ? 'Batalkan centang bab ini'
+                                                        : isParent
+                                                            ? 'Klik: centang induk & sub-bab | Alt+Klik: centang induk saja'
+                                                            : 'Centang bab ini untuk aksi serentak'
+                                                }
                                             >
                                                 {isSelected ? (
                                                     <CheckSquare className="w-4 h-4 text-primary" />
@@ -1573,6 +1580,28 @@ const StudioDashboard = ({
                                 {selectedChapterSlugs.size}
                             </span>
                             <span className="text-xs font-bold hidden sm:inline">Bab Terpilih</span>
+                            {activeBookLessons.some(l => l.isParent && selectedChapterSlugs.has(l.chapterSlug || l.id)) &&
+                             activeBookLessons.some(l => l.isSubChapter && selectedChapterSlugs.has(l.chapterSlug || l.id)) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const subSet = new Set(
+                                            activeBookLessons.filter(l => l.isSubChapter).map(l => l.chapterSlug || l.id)
+                                        );
+                                        setSelectedChapterSlugs(prev => {
+                                            const next = new Set();
+                                            prev.forEach(s => {
+                                                if (!subSet.has(s)) next.add(s);
+                                            });
+                                            return next;
+                                        });
+                                    }}
+                                    className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-muted dark:hover:bg-muted/80 text-[10px] font-bold text-slate-200 dark:text-foreground border border-slate-700 dark:border-border transition cursor-pointer"
+                                    title="Lepaskan centang semua sub-bab dan sisakan bab induknya saja"
+                                >
+                                    Hanya Induk
+                                </button>
+                            )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">

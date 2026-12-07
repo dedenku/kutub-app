@@ -617,20 +617,40 @@ export const batchUpdateChapterAccessInSupabase = async (bookSlug, chapterSlugs,
 
     const isFreePreview = newAccessLevel !== 'pro';
     const requiresLogin = newAccessLevel === 'pro' || newAccessLevel === 'login';
+    const nowIso = new Date().toISOString();
 
-    const { error } = await supabase
+    const { data: existingRows, error: fetchError } = await supabase
         .from('book_chapters')
-        .update({
-            is_free_preview: isFreePreview,
-            requires_login: requiresLogin,
-            updated_at: new Date().toISOString()
-        })
+        .select('chapter_slug, content_data')
         .eq('book_slug', bookSlug)
         .in('chapter_slug', chapterSlugs);
 
-    if (error) {
-        console.error('Gagal memperbarui akses batch bab:', error.message);
-        throw error;
+    if (fetchError) {
+        console.error('Gagal mengambil data bab untuk pembaruan akses:', fetchError.message);
+        throw fetchError;
+    }
+
+    for (const row of (existingRows || [])) {
+        const nextContentData = {
+            ...(row.content_data && typeof row.content_data === 'object' ? row.content_data : {}),
+            requiresLogin,
+            accessLevel: newAccessLevel,
+        };
+
+        const { error } = await supabase
+            .from('book_chapters')
+            .update({
+                is_free_preview: isFreePreview,
+                content_data: nextContentData,
+                updated_at: nowIso,
+            })
+            .eq('book_slug', bookSlug)
+            .eq('chapter_slug', row.chapter_slug);
+
+        if (error) {
+            console.error('Gagal memperbarui akses batch bab:', error.message);
+            throw error;
+        }
     }
 
     return true;
