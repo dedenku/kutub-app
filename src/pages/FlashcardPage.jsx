@@ -3,14 +3,23 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
     BookOpen, Bookmark, Crown, Lock, Search, Trash2, Shuffle,
     ExternalLink, Tag, Feather, Sparkles, CheckCircle2, ArrowRight,
-    SlidersHorizontal, X, Check, Undo2
+    SlidersHorizontal, X, Check, Undo2, Bell
 } from 'lucide-react';
 import { AppContext } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLibrary } from '../hooks/useLibrary';
 import { updateCardMetrics, formatIntervalPreview, RATING } from '../lib/srs';
 import { hasAnyFlashcardAccess, partitionFlashcardsByAccess } from '../utils/flashcardAccess';
-import { resolveFlashcardCards } from '../utils/flashcardService';
+import {
+    resolveFlashcardCards,
+    fetchFlashcardReminderPrefs,
+    saveFlashcardReminderPrefs,
+} from '../utils/flashcardService';
+import {
+    isPushNotificationSupported,
+    getPushPermissionState,
+    subscribeToPushNotification,
+} from '../utils/pushNotificationService';
 import { formatBookTitleLatin } from '../utils/accessMeta';
 import { formatArabicNumerals } from '../lib/utils';
 import { parseWordSimbolLogat, getNgaLogatPositionStyle } from '../components/learning/Word';
@@ -169,6 +178,78 @@ const FlashcardPage = () => {
     const [lastRatingSnapshot, setLastRatingSnapshot] = useState(null);
     const [shuffleOrderMap, setShuffleOrderMap] = useState({});
     const [sessionRequeueIds, setSessionRequeueIds] = useState([]);
+    const [reminderEnabled, setReminderEnabled] = useState(false);
+    const [reminderHour, setReminderHour] = useState(20);
+    const [isSavingReminder, setIsSavingReminder] = useState(false);
+    const [reminderFeedback, setReminderFeedback] = useState(null);
+
+    useEffect(() => {
+        if (!user?.id) return;
+        let cancelled = false;
+        fetchFlashcardReminderPrefs(user.id).then((prefs) => {
+            if (cancelled) return;
+            setReminderEnabled(Boolean(prefs.enabled));
+            setReminderHour(prefs.hour ?? 20);
+        });
+        return () => { cancelled = true; };
+    }, [user?.id]);
+
+    const handleToggleReminder = async (nextEnabled) => {
+        if (!user?.id) return;
+        setIsSavingReminder(true);
+        setReminderFeedback(null);
+        try {
+            if (nextEnabled) {
+                await subscribeToPushNotification(user.id);
+            }
+            const tzOffset = -new Date().getTimezoneOffset();
+            const ok = await saveFlashcardReminderPrefs(user.id, {
+                enabled: nextEnabled,
+                hour: reminderHour,
+                timezoneOffsetMinutes: tzOffset,
+            });
+            if (!ok) throw new Error('Gagal menyimpan preferensi pengingat ke server.');
+            setReminderEnabled(nextEnabled);
+            setReminderFeedback({
+                type: 'success',
+                text: nextEnabled
+                    ? `Pengingat harian aktif pukul ${String(reminderHour).padStart(2, '0')}:00.`
+                    : 'Pengingat harian dinonaktifkan.',
+            });
+        } catch (err) {
+            setReminderFeedback({
+                type: 'error',
+                text: err?.message || 'Gagal mengatur notifikasi push.',
+            });
+        } finally {
+            setIsSavingReminder(false);
+        }
+    };
+
+    const handleChangeReminderHour = async (nextHour) => {
+        const parsed = Math.max(0, Math.min(23, Number(nextHour)));
+        setReminderHour(parsed);
+        if (!user?.id || !reminderEnabled) return;
+        setIsSavingReminder(true);
+        setReminderFeedback(null);
+        try {
+            const tzOffset = -new Date().getTimezoneOffset();
+            const ok = await saveFlashcardReminderPrefs(user.id, {
+                enabled: true,
+                hour: parsed,
+                timezoneOffsetMinutes: tzOffset,
+            });
+            if (!ok) throw new Error('Gagal memperbarui jam pengingat.');
+            setReminderFeedback({
+                type: 'success',
+                text: `Jam pengingat diubah ke ${String(parsed).padStart(2, '0')}:00.`,
+            });
+        } catch (err) {
+            setReminderFeedback({ type: 'error', text: err?.message || 'Gagal memperbarui jam.' });
+        } finally {
+            setIsSavingReminder(false);
+        }
+    };
 
     const showHarakatOnFront = Boolean(settings?.flashcardShowHarakat);
     const contextLevel = Math.max(0, Number(settings?.flashcardContextLevel) || 0);
@@ -1557,6 +1638,64 @@ const FlashcardPage = () => {
                                 onChange={(e) => updateSettings({ enable3DFlashcard: e.target.checked })}
                                 className="w-4 h-4 rounded text-primary accent-primary cursor-pointer"
                             />
+                        </div>
+
+                        {/* Pengingat Harian Push Notification */}
+                        <div className="pt-3 border-t border-border space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-start gap-2">
+                                    <Bell className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                                    <div>
+                                        <div className="text-xs font-bold text-foreground">Pengingat Muroja&apos;ah Harian</div>
+                                        <div className="text-[11px] text-muted-foreground">
+                                            Notifikasi push jika ada kartu jatuh tempo (otomatis nonaktif jika masa akses habis)
+                                        </div>
+                                    </div>
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    disabled={isSavingReminder || !isPushNotificationSupported()}
+                                    checked={reminderEnabled}
+                                    onChange={(e) => handleToggleReminder(e.target.checked)}
+                                    className="w-4 h-4 rounded text-primary accent-primary cursor-pointer disabled:opacity-40"
+                                />
+                            </div>
+
+                            {reminderEnabled && (
+                                <div className="flex items-center justify-between gap-2 bg-muted/40 border border-border rounded-xl px-3 py-2">
+                                    <span className="text-[11px] font-semibold text-foreground">Jam Pengingat</span>
+                                    <select
+                                        value={reminderHour}
+                                        disabled={isSavingReminder}
+                                        onChange={(e) => handleChangeReminderHour(e.target.value)}
+                                        className="px-2.5 py-1 rounded-lg bg-background border border-border text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                                    >
+                                        {[5, 6, 8, 9, 12, 16, 18, 20, 21, 22].map((h) => (
+                                            <option key={h} value={h}>
+                                                {String(h).padStart(2, '0')}:00
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+
+                            {!isPushNotificationSupported() && (
+                                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                                    Browser/perangkat ini belum mendukung Web Push Notification.
+                                </p>
+                            )}
+
+                            {isPushNotificationSupported() && getPushPermissionState() === 'denied' && (
+                                <p className="text-[11px] text-destructive">
+                                    Izin notifikasi diblokir browser. Aktifkan izin notifikasi di pengaturan situs terlebih dahulu.
+                                </p>
+                            )}
+
+                            {reminderFeedback && (
+                                <p className={`text-[11px] font-medium ${reminderFeedback.type === 'error' ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                                    {reminderFeedback.text}
+                                </p>
+                            )}
                         </div>
 
                         <button

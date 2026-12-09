@@ -122,6 +122,74 @@ export const saveUserFlashcards = async (userId, cards) => {
     }
 };
 
+/**
+ * Mengambil preferensi pengingat push notification flashcard user.
+ */
+export const fetchFlashcardReminderPrefs = async (userId) => {
+    const defaultPrefs = {
+        enabled: false,
+        hour: 20,
+        timezoneOffsetMinutes: typeof window !== 'undefined' ? -new Date().getTimezoneOffset() : 420,
+    };
+    if (!userId || !isSupabaseConfigured || !supabase) return defaultPrefs;
+
+    try {
+        const { data, error } = await supabase
+            .from('user_flashcards')
+            .select('reminder_enabled, reminder_hour, timezone_offset_minutes')
+            .eq('user_id', userId)
+            .maybeSingle();
+
+        if (error || !data) return defaultPrefs;
+
+        return {
+            enabled: Boolean(data.reminder_enabled),
+            hour: Number.isInteger(data.reminder_hour) ? data.reminder_hour : 20,
+            timezoneOffsetMinutes: Number.isInteger(data.timezone_offset_minutes)
+                ? data.timezone_offset_minutes
+                : defaultPrefs.timezoneOffsetMinutes,
+        };
+    } catch (err) {
+        console.warn('Error fetchFlashcardReminderPrefs:', err);
+        return defaultPrefs;
+    }
+};
+
+/**
+ * Menyimpan preferensi pengingat push notification flashcard user.
+ */
+export const saveFlashcardReminderPrefs = async (userId, prefs = {}) => {
+    if (!userId || !isSupabaseConfigured || !supabase) return false;
+
+    const tzOffset = Number.isInteger(prefs.timezoneOffsetMinutes)
+        ? prefs.timezoneOffsetMinutes
+        : (typeof window !== 'undefined' ? -new Date().getTimezoneOffset() : 420);
+
+    try {
+        const { error } = await supabase
+            .from('user_flashcards')
+            .upsert(
+                {
+                    user_id: userId,
+                    reminder_enabled: Boolean(prefs.enabled),
+                    reminder_hour: Math.max(0, Math.min(23, Number(prefs.hour ?? 20))),
+                    timezone_offset_minutes: tzOffset,
+                    updated_at: new Date().toISOString(),
+                },
+                { onConflict: 'user_id' }
+            );
+
+        if (error) {
+            console.warn('Gagal menyimpan preferensi pengingat flashcard:', error.message);
+            return false;
+        }
+        return true;
+    } catch (err) {
+        console.warn('Error saveFlashcardReminderPrefs:', err);
+        return false;
+    }
+};
+
 const getBookChaptersCached = async (bookSlug) => {
     if (!bookSlug) return [];
     if (sessionChapterCache.has(bookSlug)) {
