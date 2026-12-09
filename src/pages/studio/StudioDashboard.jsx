@@ -56,7 +56,8 @@ import {
     deleteBookFromSupabase, 
     updateChapterOrdersInSupabase,
     batchUpdateChapterAccessInSupabase,
-    batchAssignParentChapterInSupabase
+    batchAssignParentChapterInSupabase,
+    batchDeleteChaptersFromSupabase
 } from '../../utils/supabaseBookService';
 import { getChapterCompleteness } from '../../utils/studioMetrics';
 import { computeChapterNumbers, getParentCandidates, moveHierarchicalItem, canMoveHierarchical, moveItemToOrder } from '../../utils/chapterHierarchy';
@@ -448,6 +449,20 @@ const StudioDashboard = ({
         if (deleteModal.type === 'lesson' && deleteModal.id) {
             onDelete(deleteModal.id);
             setDeleteModal({ isOpen: false, type: 'lesson', id: null, title: '' });
+        } else if (deleteModal.type === 'batch-lessons' && selectedChapterSlugs.size > 0 && activeBookSlug) {
+            const slugsArray = Array.from(selectedChapterSlugs);
+            setIsUpdatingBatchAccess(true);
+            try {
+                await batchDeleteChaptersFromSupabase(activeBookSlug, slugsArray);
+                showToast(`Berhasil menghapus ${slugsArray.length} bab dari Supabase!`, 'success');
+                setSelectedChapterSlugs(new Set());
+                if (onRefresh) onRefresh();
+            } catch (err) {
+                showToast(`Gagal menghapus bab terpilih: ${err.message}`, 'error');
+            } finally {
+                setIsUpdatingBatchAccess(false);
+            }
+            setDeleteModal({ isOpen: false, type: 'lesson', id: null, title: '' });
         } else if (deleteModal.type === 'book' && deleteModal.id) {
             try {
                 await deleteBookFromSupabase(deleteModal.id);
@@ -562,9 +577,25 @@ const StudioDashboard = ({
             {/* Confirmation Modal */}
             <ConfirmationModal
                 isOpen={deleteModal.isOpen}
-                title={deleteModal.type === 'book' ? "Hapus Kitab & Seluruh Babnya?" : "Hapus Bab dari Database?"}
-                message={`Apakah Anda yakin ingin menghapus "${deleteModal.title}" dari database Supabase? Tindakan ini tidak dapat dibatalkan.`}
-                confirmText={deleteModal.type === 'book' ? "Hapus Seluruh Kitab" : "Hapus Bab"}
+                title={
+                    deleteModal.type === 'book'
+                        ? "Hapus Kitab & Seluruh Babnya?"
+                        : deleteModal.type === 'batch-lessons'
+                            ? `Hapus ${deleteModal.count || 0} Bab Terpilih?`
+                            : "Hapus Bab dari Database?"
+                }
+                message={
+                    deleteModal.type === 'batch-lessons'
+                        ? `Apakah Anda yakin ingin menghapus ${deleteModal.count || 0} bab terpilih dari database Supabase? Tindakan ini tidak dapat dibatalkan.`
+                        : `Apakah Anda yakin ingin menghapus "${deleteModal.title}" dari database Supabase? Tindakan ini tidak dapat dibatalkan.`
+                }
+                confirmText={
+                    deleteModal.type === 'book'
+                        ? "Hapus Seluruh Kitab"
+                        : deleteModal.type === 'batch-lessons'
+                            ? `Hapus ${deleteModal.count || 0} Bab`
+                            : "Hapus Bab"
+                }
                 cancelText="Batal"
                 onConfirm={handleConfirmDelete}
                 onCancel={() => setDeleteModal({ isOpen: false, type: 'lesson', id: null, title: '' })}
@@ -1665,6 +1696,24 @@ const StudioDashboard = ({
                                         );
                                     })}
                             </select>
+
+                            {/* Tombol Hapus Massal */}
+                            <button
+                                type="button"
+                                disabled={isUpdatingBatchAccess}
+                                onClick={() => setDeleteModal({
+                                    isOpen: true,
+                                    type: 'batch-lessons',
+                                    id: null,
+                                    count: selectedChapterSlugs.size,
+                                    title: `${selectedChapterSlugs.size} bab terpilih`
+                                })}
+                                className="px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                title="Hapus semua bab yang tercentang dari database"
+                            >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus</span>
+                            </button>
                         </div>
 
                         {isUpdatingBatchAccess && (

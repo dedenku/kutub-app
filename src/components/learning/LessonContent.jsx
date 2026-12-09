@@ -542,15 +542,21 @@ const LessonContent = ({
       return null;
     }
 
-    if (wordData.isTitle) {
-      const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
-      const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
+    const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
+    const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
+    const isNgaLogatVisible = showAllNgaLogat || (isNgaLogatMode && ngaLogatStates[wordId]);
+    const isPegonVisible = showAllPegon || (isPegonMode && pegonStates[wordId]);
 
+    const flashcardId = activeBookSlug && activeChapterSlug
+      ? buildFlashcardId(activeBookSlug, activeChapterSlug, pIndex, wIndex)
+      : '';
+    const isInFlashcard = flashcardId ? isWordInFlashcards(flashcardId) : false;
+
+    if (wordData.isTitle) {
       return (
         <div
           key={wIndex}
-          className={`w-full text-center my-8 ${wordData.isDecoratedTitle ? 'py-6 relative flex flex-col justify-center items-center' : 'flex flex-col justify-center items-center'} ${settings.isHarakatMode || settings.isTranslationMode ? 'cursor-pointer' : ''}`}
-          onClick={() => handleWordClick(pIndex, wIndex, wordData)}
+          className={`w-full text-center my-8 ${wordData.isDecoratedTitle ? 'py-6 relative flex flex-col justify-center items-center' : 'flex flex-col justify-center items-center'}`}
         >
           {wordData.isDecoratedTitle && (
             <>
@@ -560,32 +566,34 @@ const LessonContent = ({
           )}
           <div className="flex items-center gap-4 justify-center">
             {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
-            <span className="text-3xl md:text-4xl font-bold text-primary px-4 font-arabic transition-all duration-300" style={{ lineHeight: '1.5' }}>
-              {formatArabicNumerals((isHarakatVisible ? wordData.berharakat : wordData.gundul)?.replace(/(\[[^\]:]+:[^\]]+\]|\{[^}:]+:[^}]+})/g, ''), settings?.arabicNumeralPreference || 'arabic')}
-            </span>
+            <Word
+              dataWordId={`word-${activeChapterSlug || 'ch'}-${pIndex}-${wIndex}`}
+              pIndex={pIndex}
+              wIndex={wIndex}
+              wordData={wordData}
+              isHarakatVisible={isHarakatVisible}
+              isTranslationVisible={isTranslationVisible}
+              isNgaLogatVisible={isNgaLogatVisible}
+              isPegonVisible={isPegonVisible}
+              nextHasPegon={false}
+              arabicClassName="text-3xl md:text-4xl font-bold text-primary px-2"
+              onClick={handleWordClick}
+              onDoubleClick={handleWordDoubleClick}
+              showFlashcardPopup={isFlashcardPopupEnabled && activeFlashcardWordId === wordId}
+              isInFlashcard={isInFlashcard}
+              canUseFlashcard={canUseFlashcard}
+              onToggleFlashcard={handleToggleFlashcard}
+            />
             {wordData.isDecoratedTitle && <span className="text-primary/30 text-xs md:text-sm">◆◆◆</span>}
           </div>
-          {isTranslationVisible && wordData.terjemahan && (
-            <span className="text-sm font-sans text-muted-foreground mt-2 font-medium">{formatArabicNumerals(wordData.terjemahan, 'latin')}</span>
-          )}
         </div>
       );
     }
-
-    const isHarakatVisible = settings.showAllHarakat || (settings.isHarakatMode && harakatStates[wordId]);
-    const isTranslationVisible = settings.showAllTranslations || (settings.isTranslationMode && translationStates[wordId]);
-    const isNgaLogatVisible = showAllNgaLogat || (isNgaLogatMode && ngaLogatStates[wordId]);
-    const isPegonVisible = showAllPegon || (isPegonMode && pegonStates[wordId]);
 
     const isNextPunctuation = /[.،؟:!()"«»]/.test(nextWord?.gundul || '') && (nextWord?.gundul || '').length < 3;
     const nextHasPegon = nextWord !== undefined
       ? Boolean(nextWord && !isNextPunctuation && (nextWord.pegon || nextWord.terjemahan))
       : true;
-
-    const flashcardId = activeBookSlug && activeChapterSlug
-      ? buildFlashcardId(activeBookSlug, activeChapterSlug, pIndex, wIndex)
-      : '';
-    const isInFlashcard = flashcardId ? isWordInFlashcards(flashcardId) : false;
 
     return (
       <Word

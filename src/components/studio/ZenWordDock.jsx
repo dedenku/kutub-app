@@ -28,7 +28,8 @@ import {
     Copy,
     Eraser,
     Columns2,
-    Columns4
+    Columns4,
+    SlidersHorizontal
 } from 'lucide-react';
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
@@ -37,6 +38,9 @@ import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
 import DictionaryPreviewModal from './DictionaryPreviewModal';
 import { getMemorizedLexicon, saveLexiconToMemory } from '../../services/lexiconMemoryService';
+import { removeHarakat, HARAKAT_OPTIONS } from '../../utils/studioUtils';
+
+const DEFAULT_KEEP_HARAKAT = Object.fromEntries(HARAKAT_OPTIONS.map(h => [h.id, h.defaultKeep]));
 
 const FLAG_CONFIG = {
     review: { label: 'Perlu Tinjau', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', dot: 'bg-amber-500', icon: '🟡' },
@@ -130,6 +134,11 @@ const ZenWordDock = ({
     const [activeFocusedField, setActiveFocusedField] = useState('terjemahan');
     const [isErabModalOpen, setIsErabModalOpen] = useState(false);
     const [flagDropdownOpen, setFlagDropdownOpen] = useState(false);
+    const [keepHarakat, setKeepHarakat] = useState(DEFAULT_KEEP_HARAKAT);
+    const [showGundulOptions, setShowGundulOptions] = useState(false);
+    const toggleKeepHarakat = (id) => {
+        setKeepHarakat(prev => ({ ...prev, [id]: !prev[id] }));
+    };
 
     // Palet Logat Tematik Terstruktur dari Data Terpadu & StudioRumuzEditor (wajib di top-level sebelum early return)
     const [logatGroups, setLogatGroups] = useState(() => getEffectivePaletteGroups());
@@ -930,25 +939,68 @@ const ZenWordDock = ({
                             {/* KOLOM 2: TEKS GUNDUL */}
                             <div className="p-4 bg-card border border-border rounded-2xl space-y-3 shadow-xs flex flex-col justify-between">
                                 <div className="space-y-2">
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex items-center justify-between gap-2">
                                         <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
                                             <span className="w-2 h-2 rounded-full bg-muted-foreground/60"></span>
                                             <span>Teks Gundul (Tanpa Harakat)</span>
                                         </label>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                const src = word.berharakat || word.arab || word.arabic || '';
-                                                const stripped = src.replace(/[\u0610-\u061A\u064B-\u065F\u0670]/g, '');
-                                                onUpdateWord('gundul', stripped);
-                                            }}
-                                            className="flex items-center gap-1 text-xs font-bold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer"
-                                            title="Hapus semua harakat dari teks berharakat lalu salin ke teks gundul"
-                                        >
-                                            <Eraser className="w-3.5 h-3.5" />
-                                            <span>Otomatis Gundul</span>
-                                        </button>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                title="Atur harakat yang dipertahankan saat Otomatis Gundul"
+                                                onClick={() => setShowGundulOptions(prev => !prev)}
+                                                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                                    showGundulOptions
+                                                        ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-700 dark:text-cyan-300'
+                                                        : 'bg-muted/50 border-border text-muted-foreground hover:text-foreground'
+                                                }`}
+                                            >
+                                                <SlidersHorizontal className="w-3 h-3" />
+                                                <span>Opsi</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const src = word.berharakat || word.arab || word.arabic || '';
+                                                    onUpdateWord('gundul', removeHarakat(src, keepHarakat));
+                                                }}
+                                                className="flex items-center gap-1 text-xs font-bold text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                                                title="Otomatis: hapus harakat sesuai pengaturan lalu salin ke teks gundul"
+                                            >
+                                                <Eraser className="w-3.5 h-3.5" />
+                                                <span>Otomatis Gundul</span>
+                                            </button>
+                                        </div>
                                     </div>
+                                    {showGundulOptions && (
+                                        <div className="bg-muted/30 border border-border rounded-2xl p-2.5 space-y-1.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[10px] font-bold text-foreground">Harakat yang dipertahankan:</span>
+                                                <span className="text-[10px] text-muted-foreground">Default: Tasydid dipertahankan</span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {HARAKAT_OPTIONS.map(h => (
+                                                    <button
+                                                        key={h.id}
+                                                        type="button"
+                                                        onClick={() => toggleKeepHarakat(h.id)}
+                                                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                                                            keepHarakat[h.id]
+                                                                ? 'bg-primary/10 border-primary/30 text-primary'
+                                                                : 'bg-card border-border text-muted-foreground hover:border-primary/20'
+                                                        }`}
+                                                    >
+                                                        <span className={`w-2.5 h-2.5 rounded-xs border flex items-center justify-center shrink-0 ${
+                                                            keepHarakat[h.id] ? 'bg-primary border-primary text-primary-foreground' : 'border-border'
+                                                        }`}>
+                                                            {keepHarakat[h.id] && <Check className="w-2 h-2" />}
+                                                        </span>
+                                                        <span>{h.label.replace(/\s*\([^)]*\)/, '')}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                     <input
                                         ref={inputRefs.gundul}
                                         type="text"

@@ -369,6 +369,27 @@ export const deleteChapterFromSupabase = async (bookSlug, chapterSlug) => {
 };
 
 /**
+ * Menghapus beberapa bab sekaligus dari Supabase berdasarkan daftar chapter_slug
+ */
+export const batchDeleteChaptersFromSupabase = async (bookSlug, chapterSlugs = []) => {
+    if (!supabase) throw new Error('Supabase client tidak tersedia');
+    if (!bookSlug || !chapterSlugs || chapterSlugs.length === 0) return true;
+
+    const { error } = await supabase
+        .from('book_chapters')
+        .delete()
+        .eq('book_slug', bookSlug)
+        .in('chapter_slug', chapterSlugs);
+
+    if (error) {
+        console.error('Gagal menghapus batch bab:', error.message);
+        throw error;
+    }
+
+    return true;
+};
+
+/**
  * Export Seluruh Kitab & Bab ke File JSON Backup (One-Click Backup)
  */
 export const exportAllBooksBackup = async () => {

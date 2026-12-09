@@ -753,7 +753,7 @@ const FlowingTextEditor = ({
                                 const isActiveMatchInSearch = activeMatchLoc?.pIndex === pIndex && activeMatchLoc?.wIndex === wIndex;
 
                                 const nextWord = paragraph[wIndex + 1];
-                                const cardOverflow = isPegonLang && isTransFilled && !isTitle
+                                const cardOverflow = isPegonLang && isTransFilled
                                     ? calcEditorWordOverflow(rawDisplayText, activeTrans, nextWord, editorArabicSize, editorPegonSize)
                                     : 0;
 
@@ -1062,13 +1062,13 @@ const FlowingTextEditor = ({
                                                         </div>
 
                                                         {/* Makna Pegon Miring: Diletakkan TEPAT di Bawah Teks Arab dan Sejajar Sisi Kanan Teks Arab */}
-                                                        {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && !isTitle && (
+                                                        {editorDisplayLang !== 'none' && isPegonLang && isTransFilled && (
                                                             <EditorPegonRenderer text={activeTrans} wrapMode={editorTranslationWrap} fontSize={editorPegonSize} arabicText={rawDisplayText} arabicSize={editorArabicSize} />
                                                         )}
                                                     </div>
 
                                                     {/* Sub-label Terjemahan Indonesia Latin / Tag (WYSIWYG Sejati) */}
-                                                    {editorDisplayLang !== 'none' && (!isPegonLang || !isTransFilled || isTitle) && (
+                                                    {editorDisplayLang !== 'none' && (isTitle || !isPegonLang || !isTransFilled) && (
                                                         <div className="mt-1 w-full flex items-center justify-center">
                                                             {isTitle ? (
                                                                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300">

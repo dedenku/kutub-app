@@ -760,6 +760,7 @@ const Word = ({
   isInFlashcard = false,
   canUseFlashcard = false,
   onToggleFlashcard,
+  arabicClassName = '',
 }) => {
   const { settings: contextSettings } = useContext(AppContext);
   const settings = propSettings ? { ...(contextSettings || {}), ...propSettings } : (contextSettings || {});
@@ -1162,7 +1163,7 @@ const Word = ({
         </button>
       )}
       {/* Custom hover & flashcard saved highlight, positioned relative to the word text for visual balance */}
-      <span ref={wordRef} className="relative z-10" dir="rtl">
+      <span ref={wordRef} className={`relative z-10 ${arabicClassName}`} dir="rtl">
         {!isPunctuation && (
           <span
             aria-hidden="true"
