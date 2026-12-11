@@ -903,35 +903,58 @@ const ZenWordDock = ({
                                     />
                                 </div>
 
-                                {/* Virtual Harakat Keyboard */}
-                                <div className="pt-2 border-t border-border/60">
-                                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                                        Sisip Harakat Cepat di Posisi Kursor:
-                                    </span>
-                                    <div className="flex flex-wrap gap-1" dir="rtl">
-                                        {[
-                                            { label: 'َ', name: 'Fathah', char: '\u064E' },
-                                            { label: 'ِ', name: 'Kasrah', char: '\u0650' },
-                                            { label: 'ُ', name: 'Dhammah', char: '\u064F' },
-                                            { label: 'ْ', name: 'Sukun', char: '\u0652' },
-                                            { label: 'ّ', name: 'Tasydid', char: '\u0651' },
-                                            { label: 'ً', name: 'Tanwin Fathah', char: '\u064B' },
-                                            { label: 'ٍ', name: 'Tanwin Kasrah', char: '\u064D' },
-                                            { label: 'ٌ', name: 'Tanwin Dhammah', char: '\u064C' },
-                                            { label: 'ٰ', name: 'Dagger Alif', char: '\u0670' },
-                                            { label: 'ٱ', name: 'Alif Washlah', char: '\u0671' },
-                                            { label: 'ـ', name: 'Tatwil', char: '\u0640' },
-                                        ].map(({ label, name, char }) => (
-                                            <button
-                                                key={char}
-                                                type="button"
-                                                title={name + ' (' + char + ')'}
-                                                onClick={() => handleInsertHarakatChar(char)}
-                                                className="w-8 h-8 bg-muted/60 hover:bg-cyan-500/10 hover:border-cyan-500/40 hover:text-cyan-700 dark:hover:text-cyan-300 border border-border rounded-xl text-sm font-arabic font-bold flex items-center justify-center transition cursor-pointer active:scale-95 shadow-2xs"
-                                            >
-                                                {'ف' + label}
-                                            </button>
-                                        ))}
+                                {/* Virtual Harakat Keyboard & Template Simbol Logat Internal */}
+                                <div className="pt-2 border-t border-border/60 space-y-2.5">
+                                    <div>
+                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                                            Sisip Harakat Cepat di Posisi Kursor:
+                                        </span>
+                                        <div className="flex flex-wrap gap-1" dir="rtl">
+                                            {[
+                                                { label: 'ّ', name: 'Tasydid', char: '\u0651' },
+                                                { label: 'ٰ', name: 'Dagger Alif', char: '\u0670' },
+                                                { label: 'ٱ', name: 'Alif Washlah', char: '\u0671' },
+                                                { label: 'ـ', name: 'Tatwil', char: '\u0640' },
+                                            ].map(({ label, name, char }) => (
+                                                <button
+                                                    key={char}
+                                                    type="button"
+                                                    title={name + ' (' + char + ')'}
+                                                    onClick={() => handleInsertHarakatChar(char)}
+                                                    className="w-8 h-8 bg-muted/60 hover:bg-cyan-500/10 hover:border-cyan-500/40 hover:text-cyan-700 dark:hover:text-cyan-300 border border-border rounded-xl text-sm font-arabic font-bold flex items-center justify-center transition cursor-pointer active:scale-95 shadow-2xs"
+                                                >
+                                                    {'ف' + label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="pt-2 border-t border-border/60">
+                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                                            Template Simbol Logat Internal (di Kursor):
+                                        </span>
+                                        <div className="flex flex-wrap gap-1" dir="ltr">
+                                            {[
+                                                { label: '[م:tr]', code: '[م:tr]', title: 'Kanan atas (contoh: [م:tr])' },
+                                                { label: '[ف:tl]', code: '[ف:tl]', title: 'Kiri atas (contoh: [ف:tl])' },
+                                                { label: '[ج:br]', code: '[ج:br]', title: 'Kanan bawah (contoh: [ج:br])' },
+                                                { label: '[خ:bl]', code: '[خ:bl]', title: 'Kiri bawah (contoh: [خ:bl])' },
+                                                { label: '[مت:t]', code: '[مت:t]', title: 'Tengah atas (contoh: [مت:t])' },
+                                                { label: '[صح:b]', code: '[صح:b]', title: 'Tengah bawah (contoh: [صح:b])' },
+                                                { label: '{[م]:tr}', code: '{[م]:tr}', title: 'Simbol kurung bulat (contoh: {[م]:tr})' },
+                                                { label: '[:tr]', code: '[:tr]', title: 'Template kosong (isi simbol sebelum titik dua)' },
+                                            ].map((tpl) => (
+                                                <button
+                                                    key={tpl.code}
+                                                    type="button"
+                                                    title={tpl.title}
+                                                    onClick={() => handleInsertHarakatChar(tpl.code)}
+                                                    className="px-2 py-1 bg-muted/60 hover:bg-emerald-500/10 hover:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 border border-border rounded-xl text-[11px] font-mono font-bold transition cursor-pointer active:scale-95 shadow-2xs"
+                                                >
+                                                    {tpl.label}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
                             </div>

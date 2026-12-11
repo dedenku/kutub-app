@@ -817,14 +817,21 @@ const StudioEditor = ({
         const trB = typeof wB.terjemahan === 'object' ? (wB.terjemahan?.indonesia || '') : (wB.terjemahan || '');
         const joinedTrans = [trA, trB].filter(Boolean).join(' ');
 
+        const irabA = (wA.irab || wA.erab || '').trim();
+        const irabB = (wB.irab || wB.erab || '').trim();
+        const joinedIrab = [irabA, irabB].filter(Boolean).join('\n');
+
         const merged = {
             ...wA,
             berharakat: joinedBerharakat,
             gundul: joinedGundul,
             terjemahan: joinedTrans,
+            irab: joinedIrab,
+            pegon: [wA.pegon, wB.pegon].filter(Boolean).join(' '),
             pegon_id: [wA.pegon_id, wB.pegon_id].filter(Boolean).join(' '),
             pegon_su: [wA.pegon_su, wB.pegon_su].filter(Boolean).join(' '),
             pegon_jv: [wA.pegon_jv, wB.pegon_jv].filter(Boolean).join(' '),
+            isNewLine: Boolean(wA.isNewLine || wB.isNewLine),
         };
 
         p.splice(aIdx, 2, merged);
