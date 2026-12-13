@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
   X, Copy, Download, Check, Sparkles, BookOpen, Layers, 
-  Plus, ShieldCheck, Clock, FileCode, CheckCircle2, Crown, Palette
+  Plus, ShieldCheck, Clock, FileCode, CheckCircle2, Crown, Palette, Eye
 } from 'lucide-react';
 import { copyToClipboard, downloadJSON } from '../../utils/studioUtils';
+import BookCover from '../book/BookCover';
+import { COVER_COLOR_PRESETS, COVER_STYLE_OPTIONS } from '../../utils/bookCoverThemes';
 
 const FAN_CATEGORIES = [
   { id: 'fiqh', label: 'Fikih (Fiqh)' },
@@ -35,6 +37,9 @@ const DEFAULT_MANIFEST = {
   freeChaptersCount: 0,
   isComingSoon: false,
   releaseInfo: '',
+  coverTheme: 'green',
+  accentColor: '#10b981',
+  coverUrl: '',
   pricing: {
     lifetime: { price: 89000, originalPrice: 149000 },
     oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30 },
@@ -49,6 +54,7 @@ const DEFAULT_MANIFEST = {
     pegon_jv: true,
     tasykil: true,
     quiz: true,
+    coverStyle: 'mihrab',
     dictionaries: {
       wasith: true,
       muhith: true,
@@ -62,6 +68,7 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
   const [selectedSlug, setSelectedSlug] = useState('new');
   const [formData, setFormData] = useState(DEFAULT_MANIFEST);
   const [toastMessage, setToastMessage] = useState('');
+  const [isCoverPreviewOpen, setIsCoverPreviewOpen] = useState(false);
 
   // When opening or book list changes
   useEffect(() => {
@@ -101,6 +108,9 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
         freeChaptersCount: Number(found.freeChaptersCount) || 0,
         isComingSoon: Boolean(found.isComingSoon),
         releaseInfo: found.releaseInfo || '',
+        coverTheme: found.coverTheme || 'green',
+        accentColor: found.accentColor || '#10b981',
+        coverUrl: found.coverUrl || '',
         pricing: found.pricing || found.pricing_data || {
           lifetime: { price: Number(found.price) || 89000, originalPrice: 149000 },
           oneMonth: { price: 25000, originalPrice: 40000, durationDays: 30 },
@@ -115,6 +125,7 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
           pegon_jv: (found.features?.pegon_jv ?? found.pricing?.features?.pegon_jv ?? found.pricing_data?.features?.pegon_jv) !== false,
           tasykil: (found.features?.tasykil ?? found.pricing?.features?.tasykil ?? found.pricing_data?.features?.tasykil) !== false,
           quiz: (found.features?.quiz ?? found.pricing?.features?.quiz ?? found.pricing_data?.features?.quiz) !== false,
+          coverStyle: found.features?.coverStyle || found.pricing?.features?.coverStyle || found.pricing_data?.features?.coverStyle || 'mihrab',
           dictionaries: {
             wasith: (found.features?.dictionaries?.wasith ?? found.pricing?.features?.dictionaries?.wasith) !== false,
             muhith: (found.features?.dictionaries?.muhith ?? found.pricing?.features?.dictionaries?.muhith) !== false,
@@ -266,12 +277,23 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsCoverPreviewOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 text-xs font-bold transition cursor-pointer"
+              title="Pratinjau sampul kitab ukuran penuh"
+            >
+              <Eye size={14} />
+              <span className="hidden sm:inline">Preview Sampul</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
         {/* Book Selector Tabs */}
@@ -434,10 +456,133 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-muted-foreground flex items-center gap-2">
-                    <Palette size={16} className="text-primary shrink-0" />
-                    <span>Warna cover & kartu kitab otomatis mengikuti tema aplikasi yang dipilih oleh pengguna.</span>
+                <div className="sm:col-span-2 space-y-4 pt-2 border-t border-border/60">
+                  <div className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                    <Palette size={14} />
+                    <span>Desain, Warna & Ornamen Sampul</span>
+                  </div>
+
+                  {/* Variasi Ornamen Sampul */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-muted-foreground">Variasi Ornamen Sampul</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {COVER_STYLE_OPTIONS.map((styleOpt) => {
+                        const activeStyle = formData.features?.coverStyle || 'mihrab';
+                        const isSelected = activeStyle === styleOpt.id;
+                        return (
+                          <button
+                            key={styleOpt.id}
+                            type="button"
+                            onClick={() => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                features: {
+                                  ...(prev.features || {}),
+                                  coverStyle: styleOpt.id,
+                                },
+                              }));
+                            }}
+                            className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-primary/10 border-primary ring-2 ring-primary/20'
+                                : 'bg-background border-border hover:bg-muted/40'
+                            }`}
+                          >
+                            <div className="text-[11px] font-bold text-foreground">{styleOpt.name}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">{styleOpt.desc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Daftar Warna Sampul Sesuai Tema Aplikasi */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-muted-foreground">Daftar Warna Cover (Tema Aplikasi)</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {COVER_COLOR_PRESETS.map((preset) => {
+                        const isSelected = formData.coverTheme === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                coverTheme: preset.id,
+                                accentColor: preset.hex,
+                              }));
+                            }}
+                            className={`p-2 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-primary/10 border-primary ring-2 ring-primary/20'
+                                : 'bg-background border-border hover:bg-muted/40'
+                            }`}
+                          >
+                            <span
+                              className="w-4 h-4 rounded-full shrink-0 border border-white/20 shadow-2xs"
+                              style={{ background: preset.gradient }}
+                            />
+                            <span className="text-[11px] font-bold text-foreground truncate">
+                              {preset.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Warna Cover Manual (Hex) */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-muted-foreground">Warna Cover Manual (Hex)</label>
+                      {formData.coverTheme === 'custom' && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                          Warna Manual Aktif
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={formData.accentColor || '#10b981'}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormData((prev) => ({
+                            ...prev,
+                            coverTheme: 'custom',
+                            accentColor: val,
+                          }));
+                        }}
+                        className="w-10 h-9 rounded-xl border border-border cursor-pointer p-0.5 bg-background shrink-0"
+                      />
+                      <input
+                        type="text"
+                        value={formData.accentColor || '#10b981'}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormData((prev) => ({
+                            ...prev,
+                            coverTheme: 'custom',
+                            accentColor: val,
+                          }));
+                        }}
+                        placeholder="#10b981"
+                        className="w-full px-3 py-2 bg-background border border-border rounded-xl font-mono text-xs uppercase font-bold text-foreground"
+                      />
+                    </div>
+                  </div>
+
+                  {/* URL Gambar Cover Kustom */}
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-muted-foreground">URL Gambar Cover Kustom (Opsional)</label>
+                    <input
+                      type="url"
+                      value={formData.coverUrl || ''}
+                      onChange={(e) => handleChange('coverUrl', e.target.value)}
+                      placeholder="https://domain.com/covers/nama-kitab.jpg"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-mono"
+                    />
                   </div>
                 </div>
               </div>
@@ -873,50 +1018,73 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
 
             {/* Simulated Home Book Card */}
             <div className="bg-card rounded-2xl border border-border hover:border-primary/50 shadow-md overflow-hidden flex flex-col justify-between transition-all">
-              <div className="p-5">
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                    {formData.fan || 'Fan Kitab'}
-                  </span>
+              <div className="p-5 space-y-4">
+                <div className="flex items-start gap-4">
+                  <BookCover
+                    book={{
+                      title: formData.title || 'Judul Kitab',
+                      titleArabic: formData.titleArabic || '',
+                      author: formData.author || 'Nama Pengarang',
+                      authorArabic: formData.authorArabic || '',
+                      fan: formData.fan || 'Fan Kitab',
+                      coverTheme: formData.coverTheme,
+                      accentColor: formData.accentColor,
+                      coverUrl: formData.coverUrl,
+                      coverStyle: formData.features?.coverStyle || 'mihrab',
+                      isComingSoon: formData.isComingSoon,
+                      isFree: formData.isFree,
+                      isRentalOnly: formData.isRentalOnly,
+                    }}
+                    size="sm"
+                    onClick={() => setIsCoverPreviewOpen(true)}
+                    className="shrink-0"
+                  />
 
-                  <div className="flex items-center gap-1.5">
-                    {formData.isComingSoon ? (
-                      <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1 animate-pulse">
-                        <Sparkles className="w-3 h-3" /> SEGERA HADIR
-                      </span>
-                    ) : formData.isFree === false ? (
-                      formData.isRentalOnly ? (
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 flex items-center gap-1">
-                          <Crown className="w-3 h-3" /> KHUSUS SEWA
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {formData.isComingSoon ? (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" /> SEGERA HADIR
                         </span>
+                      ) : formData.isFree === false ? (
+                        formData.isRentalOnly ? (
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 flex items-center gap-1">
+                            <Crown className="w-3 h-3" /> KHUSUS SEWA
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                            <Crown className="w-3 h-3" /> PRO
+                          </span>
+                        )
                       ) : (
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                          <Crown className="w-3 h-3" /> PRO
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                          GRATIS
                         </span>
-                      )
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                        GRATIS
-                      </span>
-                    )}
+                      )}
+                    </div>
+
+                    <h3 className="text-base font-bold text-foreground leading-snug line-clamp-2">
+                      {formData.title || 'Judul Kitab'}
+                    </h3>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {formData.author || 'Nama Pengarang'}
+                    </p>
+                    <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed pt-0.5">
+                      {formData.description || 'Deskripsi kitab akan muncul di sini...'}
+                    </p>
                   </div>
                 </div>
 
-                <div className="space-y-1 mb-3">
-                  <h4 className="text-xl font-bold font-arabic text-primary text-right" dir="rtl">
-                    {formData.titleArabic || 'العنوان بالعربية'}
-                  </h4>
-                  <h3 className="text-base font-bold text-foreground">
-                    {formData.title || 'Judul Kitab'}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Oleh: <span className="text-foreground/80 font-medium">{formData.author || 'Nama Pengarang'}</span>
-                  </p>
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setIsCoverPreviewOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted/50 hover:bg-muted border border-border text-[11px] font-bold text-foreground transition cursor-pointer"
+                  >
+                    <Eye size={13} className="text-primary" />
+                    <span>Preview Sampul Penuh</span>
+                  </button>
                 </div>
-
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mb-4">
-                  {formData.description || 'Deskripsi kitab akan muncul di sini...'}
-                </p>
 
                 {/* Progress / Status placeholder */}
                 {formData.isComingSoon ? (
@@ -1006,6 +1174,61 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
           </div>
         </div>
       </div>
+
+      {/* Modal Preview Sampul Ukuran Penuh */}
+      {isCoverPreviewOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setIsCoverPreviewOpen(false)}
+        >
+          <div
+            className="bg-card border border-border rounded-3xl shadow-2xl max-w-sm w-full p-6 flex flex-col items-center gap-4 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2">
+                <Eye size={16} className="text-primary" />
+                <h4 className="text-sm font-bold text-foreground">Preview Sampul Kitab</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCoverPreviewOpen(false)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                aria-label="Tutup Preview"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <BookCover
+              book={{
+                title: formData.title || 'Judul Kitab',
+                titleArabic: formData.titleArabic || '',
+                author: formData.author || 'Nama Pengarang',
+                authorArabic: formData.authorArabic || '',
+                fan: formData.fan || 'Fan Kitab',
+                coverTheme: formData.coverTheme,
+                accentColor: formData.accentColor,
+                coverUrl: formData.coverUrl,
+                coverStyle: formData.features?.coverStyle || 'mihrab',
+                isComingSoon: formData.isComingSoon,
+                isFree: formData.isFree,
+                isRentalOnly: formData.isRentalOnly,
+              }}
+              size="xl"
+              showStatusBadge
+            />
+
+            <div className="text-center space-y-1">
+              <div className="text-sm font-bold text-foreground">{formData.title || 'Judul Kitab'}</div>
+              <div className="text-xs text-muted-foreground">{formData.author || 'Nama Pengarang'}</div>
+              <p className="text-[11px] text-muted-foreground pt-1">
+                Arahkan kursor / sentuh sampul untuk melihat efek 3D
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

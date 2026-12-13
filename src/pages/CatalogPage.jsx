@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useAuth } from '../contexts/AuthContext';
 import { useDialog } from '../contexts/DialogContext';
 import { formatRupiah, getVIPPlan, getVIPPlans } from '../utils/pricing';
@@ -17,6 +18,7 @@ import {
 
 import { CheckoutModal } from '../components/checkout/CheckoutModal';
 import { UserOrdersModal } from '../components/orders/UserOrdersModal';
+import BookCover from '../components/book/BookCover';
 
 const CatalogPage = () => {
     const navigate = useNavigate();
@@ -25,6 +27,7 @@ const CatalogPage = () => {
 
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedFan, setSelectedFan] = useState('Semua Fan');
+    const [viewMode, setViewMode] = useLocalStorage('kutub_catalog_view_mode', 'detail');
     const [selectedPlans, setSelectedPlans] = useState({});
     const [checkoutData, setCheckoutData] = useState({ isOpen: false, book: null, plan: null });
     const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
@@ -107,11 +110,43 @@ const CatalogPage = () => {
                 onSelectFan={setSelectedFan}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
+                viewMode={viewMode}
+                onChangeViewMode={setViewMode}
             />
 
             {/* Grid Kartu Kitab & Pilihan Durasi Akses */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className={
+                viewMode === 'cover'
+                    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6'
+                    : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
+            }>
                 {filteredBooks.map(book => {
+                    if (viewMode === 'cover') {
+                        const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
+                        return (
+                            <div
+                                key={book.slug}
+                                onClick={() => !book.isComingSoon && navigate(`/book/${book.slug}`)}
+                                className={`bg-card rounded-2xl border border-border hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 p-3.5 sm:p-4 flex flex-col items-center text-center group ${!book.isComingSoon ? 'cursor-pointer hover:-translate-y-1' : 'opacity-90'}`}
+                            >
+                                <BookCover
+                                    book={book}
+                                    size="md"
+                                    interactive={!book.isComingSoon}
+                                    showStatusBadge
+                                    hasAccess={hasAccess}
+                                    className="mb-4"
+                                />
+                                <h4 className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                                    {book.title}
+                                </h4>
+                                <p className="text-[11px] text-muted-foreground mt-1 truncate max-w-full">
+                                    {book.author}
+                                </p>
+                            </div>
+                        );
+                    }
+
                     const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
                     const rentalStatus = getRentalStatus ? getRentalStatus(book.slug) : null;
 

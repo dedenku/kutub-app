@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, Save, Loader2, BookOpen, Sliders, Tag, Palette, DollarSign, 
   CheckCircle2, AlertTriangle, Info, Sparkles, Eye, ShieldAlert,
   HelpCircle, ChevronRight, BookMarked
 } from 'lucide-react';
 import { updateBookMetadataInSupabase, normalizeBookFeatures, DEFAULT_BOOK_DICTIONARIES } from '../../../utils/supabaseBookService';
+import BookCover from '../../book/BookCover';
+import { COVER_COLOR_PRESETS, COVER_STYLE_OPTIONS } from '../../../utils/bookCoverThemes';
 
 const FAN_OPTIONS = [
   { id: "Fikih Syafi'i", label: "Fikih (Fiqh)", category: 'fiqh' },
@@ -16,17 +18,6 @@ const FAN_OPTIONS = [
   { id: "Tarikh / Sirah Nabawiyah", label: "Tarikh & Sirah", category: 'sirah' },
   { id: "Ushul Fiqih & Qawaid Fiqhiyyah", label: "Ushul Fiqih", category: 'ushul' },
   { id: "Turats", label: "Turats Umum", category: 'lainnya' }
-];
-
-const THEME_PRESETS = [
-  { id: 'green', name: 'Hijau Emerald', bg: 'bg-emerald-600', border: 'border-emerald-500', hex: '#10b981' },
-  { id: 'blue', name: 'Biru Samudra', bg: 'bg-blue-600', border: 'border-blue-500', hex: '#3b82f6' },
-  { id: 'neutral', name: 'Batu Netral', bg: 'bg-stone-700', border: 'border-stone-500', hex: '#57534e' },
-  { id: 'orange', name: 'Oranye Senja', bg: 'bg-amber-600', border: 'border-amber-500', hex: '#f59e0b' },
-  { id: 'red', name: 'Merah Marun', bg: 'bg-red-700', border: 'border-red-500', hex: '#ef4444' },
-  { id: 'rose', name: 'Rose Elegan', bg: 'bg-rose-600', border: 'border-rose-500', hex: '#f43f5e' },
-  { id: 'violet', name: 'Ungu Ningrat', bg: 'bg-violet-700', border: 'border-violet-500', hex: '#8b5cf6' },
-  { id: 'yellow', name: 'Kuning Kitab', bg: 'bg-yellow-600', border: 'border-yellow-500', hex: '#eab308' }
 ];
 
 const DICTIONARY_META_ITEMS = [
@@ -74,6 +65,7 @@ export const BookMetadataEditorModal = ({
   const [activeTab, setActiveTab] = useState('info'); // 'info' | 'features' | 'pricing' | 'appearance'
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isCoverPreviewOpen, setIsCoverPreviewOpen] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -258,7 +250,17 @@ export const BookMetadataEditorModal = ({
     return discount > 0 ? `Hemat ${discount}%` : null;
   };
 
-  const selectedTheme = THEME_PRESETS.find(t => t.id === formData.coverTheme) || THEME_PRESETS[0];
+  const previewBookObj = {
+    title: formData.title || 'Judul Kitab',
+    titleArabic: formData.titleArabic || '',
+    author: formData.author || 'Nama Pengarang',
+    authorArabic: formData.authorArabic || '',
+    fan: formData.fan || 'Kitab Kuning',
+    coverTheme: formData.coverTheme,
+    accentColor: formData.accentColor,
+    coverUrl: formData.coverUrl,
+    coverStyle: formData.features?.coverStyle || 'mihrab',
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex justify-center items-start sm:items-center p-2.5 sm:p-5 animate-in fade-in duration-150">
@@ -284,14 +286,25 @@ export const BookMetadataEditorModal = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
-            title="Tutup Modal"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsCoverPreviewOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 text-xs font-bold transition cursor-pointer"
+              title="Pratinjau sampul kitab ukuran penuh"
+            >
+              <Eye size={14} />
+              <span className="hidden sm:inline">Preview Sampul</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
+              title="Tutup Modal"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Tab Navigation */}
@@ -967,13 +980,49 @@ export const BookMetadataEditorModal = ({
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                 {/* Form Pengaturan Visual (7 Kolom) */}
                 <div className="md:col-span-7 space-y-4">
-                  {/* Preset Tema Warna */}
+                  {/* Variasi Desain Ornamen Sampul */}
                   <div className="space-y-2">
                     <label className="font-bold text-foreground block">
-                      Preset Tema Warna Sampul
+                      Variasi Ornamen Sampul
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {THEME_PRESETS.map(preset => {
+                    <div className="grid grid-cols-2 gap-2">
+                      {COVER_STYLE_OPTIONS.map((styleOpt) => {
+                        const activeStyle = formData.features?.coverStyle || 'mihrab';
+                        const isSelected = activeStyle === styleOpt.id;
+                        return (
+                          <button
+                            key={styleOpt.id}
+                            type="button"
+                            onClick={() => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                features: {
+                                  ...(prev.features || {}),
+                                  coverStyle: styleOpt.id,
+                                },
+                              }));
+                            }}
+                            className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-primary/10 border-primary ring-2 ring-primary/20'
+                                : 'bg-background border-border hover:bg-muted/40'
+                            }`}
+                          >
+                            <div className="text-[11px] font-bold text-foreground">{styleOpt.name}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">{styleOpt.desc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Daftar Warna Sampul Sesuai Tema Aplikasi */}
+                  <div className="space-y-2">
+                    <label className="font-bold text-foreground block">
+                      Daftar Warna Sampul (Tema Aplikasi)
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {COVER_COLOR_PRESETS.map(preset => {
                         const isSelected = formData.coverTheme === preset.id;
                         return (
                           <button
@@ -986,13 +1035,16 @@ export const BookMetadataEditorModal = ({
                                 accentColor: preset.hex
                               }));
                             }}
-                            className={`p-2.5 rounded-2xl border text-left flex items-center gap-2 transition cursor-pointer ${
+                            className={`p-2 rounded-2xl border text-left flex items-center gap-2 transition cursor-pointer ${
                               isSelected
                                 ? 'bg-primary/10 border-primary ring-2 ring-primary/20'
                                 : 'bg-background border-border hover:bg-muted/40'
                             }`}
                           >
-                            <span className={`w-3.5 h-3.5 rounded-full ${preset.bg} shrink-0`} />
+                            <span
+                              className="w-4 h-4 rounded-full shrink-0 border border-white/20 shadow-2xs"
+                              style={{ background: preset.gradient }}
+                            />
                             <span className="text-[11px] font-bold text-foreground truncate">
                               {preset.name}
                             </span>
@@ -1002,22 +1054,43 @@ export const BookMetadataEditorModal = ({
                     </div>
                   </div>
 
-                  {/* Warna Aksen Kustom */}
+                  {/* Warna Cover Manual (Hex) */}
                   <div className="space-y-1.5">
-                    <label className="font-bold text-foreground block">
-                      Kode Warna Aksen (Hex)
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-foreground block">
+                        Warna Cover Manual (Hex)
+                      </label>
+                      {formData.coverTheme === 'custom' && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                          Warna Manual Aktif
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
                         value={formData.accentColor || '#10b981'}
-                        onChange={(e) => handleFieldChange('accentColor', e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormData(prev => ({
+                            ...prev,
+                            coverTheme: 'custom',
+                            accentColor: val,
+                          }));
+                        }}
                         className="w-10 h-10 rounded-xl border border-border cursor-pointer p-0.5 bg-background"
                       />
                       <input
                         type="text"
                         value={formData.accentColor || '#10b981'}
-                        onChange={(e) => handleFieldChange('accentColor', e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormData(prev => ({
+                            ...prev,
+                            coverTheme: 'custom',
+                            accentColor: val,
+                          }));
+                        }}
                         placeholder="#10b981"
                         className="w-full px-3 py-2 bg-background border border-border rounded-xl font-mono text-xs uppercase font-bold text-foreground"
                       />
@@ -1054,20 +1127,22 @@ export const BookMetadataEditorModal = ({
                     </span>
                   </div>
 
-                  {/* Miniatur Kartu Buku */}
-                  <div className="w-48 rounded-2xl overflow-hidden border border-border shadow-md bg-card flex flex-col">
-                    <div className={`h-24 ${selectedTheme.bg} p-3 flex flex-col justify-between text-white relative`}>
-                      <span className="text-[9px] font-mono uppercase tracking-wider opacity-80">
-                        {formData.fan}
-                      </span>
-                      <div className="text-right">
-                        <span className="font-amiri font-bold text-sm block leading-tight truncate">
-                          {formData.titleArabic || 'كتاب التراث'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="p-3 space-y-1.5 bg-card flex-1">
+                  {/* Miniatur Sampul Interaktif & Info */}
+                  <div className="w-full flex flex-col items-center gap-3">
+                    <BookCover
+                      book={previewBookObj}
+                      size="md"
+                      onClick={() => setIsCoverPreviewOpen(true)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIsCoverPreviewOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-background hover:bg-muted border border-border text-[11px] font-bold text-foreground transition cursor-pointer"
+                    >
+                      <Eye size={13} className="text-primary" />
+                      <span>Preview Sampul Penuh</span>
+                    </button>
+                    <div className="w-48 rounded-2xl border border-border bg-card p-3 space-y-1.5 shadow-xs">
                       <h5 className="font-bold text-xs text-foreground line-clamp-2 leading-snug">
                         {formData.title || 'Judul Kitab'}
                       </h5>
@@ -1132,6 +1207,44 @@ export const BookMetadataEditorModal = ({
           </div>
         </div>
       </div>
+
+      {/* Modal Preview Sampul Ukuran Penuh */}
+      {isCoverPreviewOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setIsCoverPreviewOpen(false)}
+        >
+          <div
+            className="bg-card border border-border rounded-3xl shadow-2xl max-w-sm w-full p-6 flex flex-col items-center gap-4 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2">
+                <Eye size={16} className="text-primary" />
+                <h4 className="text-sm font-bold text-foreground">Preview Sampul Kitab</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCoverPreviewOpen(false)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                aria-label="Tutup Preview"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <BookCover book={previewBookObj} size="xl" />
+
+            <div className="text-center space-y-1">
+              <div className="text-sm font-bold text-foreground">{previewBookObj.title}</div>
+              <div className="text-xs text-muted-foreground">{previewBookObj.author}</div>
+              <p className="text-[11px] text-muted-foreground pt-1">
+                Arahkan kursor / sentuh sampul untuk melihat efek 3D
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

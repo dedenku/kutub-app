@@ -4,6 +4,7 @@ import {
     ShieldCheck, Layers, LockOpen, RefreshCw 
 } from 'lucide-react';
 import { getBookPricing } from '../../utils/pricing';
+import BookCover from '../book/BookCover';
 
 const fanBadgeStyle = 'bg-primary/10 text-primary border-primary/25 dark:bg-primary/15 dark:text-primary dark:border-primary/30';
 
@@ -64,21 +65,28 @@ export const BookCatalogCard = ({
                     </div>
                 </div>
 
-                <div>
-                    <h3 className="text-2xl font-bold font-arabic text-primary mb-1 text-right" dir="rtl">
-                        {book.titleArabic || book.title}
-                    </h3>
-                    <h4 className="text-lg font-bold text-foreground">
-                        {book.title}
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                        Oleh: <span className="text-foreground/80 font-medium">{book.author}</span>
-                    </p>
+                <div className="flex items-start gap-4">
+                    <BookCover
+                        book={book}
+                        size="sm"
+                        onClick={() => onNavigateBook(book.slug)}
+                        className="shrink-0"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                        <h3 className="text-xl font-bold font-arabic text-primary text-right leading-snug" dir="rtl">
+                            {book.titleArabic || book.title}
+                        </h3>
+                        <h4 className="text-base font-bold text-foreground leading-snug line-clamp-2">
+                            {book.title}
+                        </h4>
+                        <p className="text-xs text-muted-foreground truncate">
+                            Oleh: <span className="text-foreground/80 font-medium">{book.author}</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed pt-0.5">
+                            {book.description}
+                        </p>
+                    </div>
                 </div>
-
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                    {book.description}
-                </p>
 
                 {/* Status Banner jika sudah punya akses */}
                 {hasAccess && !book.isFree && (

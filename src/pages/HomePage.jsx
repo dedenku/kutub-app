@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLibrary } from '../hooks/useLibrary';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useAuth } from '../contexts/AuthContext';
 import { AppContext } from '../contexts/AppContext';
 import {
@@ -9,9 +10,8 @@ import {
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
 import { canUserSeeBookInList } from '../utils/bookVisibility';
-
-// Warna badge fan harmonis mengikuti warna tema aktif aplikasi
-const fanBadgeStyle = 'bg-primary/10 text-primary border-primary/25 dark:bg-primary/15 dark:text-primary dark:border-primary/30';
+import BookCover from '../components/book/BookCover';
+import { FanFilterButton, BookViewModeToggle } from '../components/book/BookFilterControls';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -21,6 +21,7 @@ const HomePage = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFan, setSelectedFan] = useState('Semua Fan');
+  const [viewMode, setViewMode] = useLocalStorage('kutub_home_view_mode', 'detail');
 
   // Filter books based on search query, category, and visibility
   const filteredBooks = useMemo(() => {
@@ -141,41 +142,79 @@ const HomePage = () => {
         </section>
       )}
 
-      {/* --- FAN / CATEGORY FILTER CHIPS --- */}
+      {/* --- FAN FILTER DROPDOWN DIALOG & VIEW MODE TOGGLE --- */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Compass className="w-5 h-5 text-primary" />
-            <span>Koleksi Kitab</span>
-          </h2>
-          <span className="text-xs text-muted-foreground font-medium">
-            {filteredBooks.length} Kitab Tersedia
-          </span>
-        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+              <Compass className="w-5 h-5 text-primary" />
+              <span>Koleksi Kitab</span>
+            </h2>
+            <span className="text-xs text-muted-foreground font-medium">
+              {filteredBooks.length} Kitab Tersedia
+            </span>
+          </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-          {fanLabels.map((fan) => (
-            <button
-              key={fan}
-              onClick={() => setSelectedFan(fan)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${selectedFan === fan
-                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                  : 'bg-card text-foreground/80 border-border hover:bg-muted'
-                }`}
-            >
-              {fan}
-            </button>
-          ))}
+          <div className="flex items-center gap-2">
+            <FanFilterButton
+              fans={fanLabels}
+              selectedFan={selectedFan}
+              onSelectFan={setSelectedFan}
+            />
+            <BookViewModeToggle
+              viewMode={viewMode}
+              onChangeViewMode={setViewMode}
+            />
+          </div>
         </div>
       </section>
 
       {/* --- BOOK CARDS GRID --- */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section className={
+        viewMode === 'cover'
+          ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6'
+          : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
+      }>
         {filteredBooks.map((book) => {
-          const catStyle = { className: fanBadgeStyle };
           const completedList = Array.isArray(completedLessons[book.slug]) ? completedLessons[book.slug] : [];
           const completedCount = completedList.length;
           const progressPercent = book.totalChapters > 0 ? Math.round((completedCount / book.totalChapters) * 100) : 0;
+
+          const handleOpenBook = () => {
+            if (book.isComingSoon) return;
+            const lastRead = lastReadHistory?.[book.slug];
+            if (lastRead && lastRead.chapterId) {
+              navigate(`/book/${book.slug}#${lastRead.chapterId}`);
+            } else {
+              navigate(`/book/${book.slug}`);
+            }
+          };
+
+          if (viewMode === 'cover') {
+            const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
+            return (
+              <div
+                key={book.slug}
+                onClick={book.isComingSoon ? undefined : handleOpenBook}
+                className={`bg-card rounded-2xl border border-border hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 p-3.5 sm:p-4 flex flex-col items-center text-center group ${!book.isComingSoon ? 'cursor-pointer hover:-translate-y-1' : 'opacity-90'}`}
+              >
+                <BookCover
+                  book={book}
+                  size="md"
+                  interactive={!book.isComingSoon}
+                  showStatusBadge
+                  hasAccess={hasAccess}
+                  className="mb-4"
+                />
+                <h4 className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                  {book.title}
+                </h4>
+                <p className="text-[11px] text-muted-foreground mt-1 truncate max-w-full">
+                  {book.author}
+                </p>
+              </div>
+            );
+          }
 
           return (
             <div
@@ -183,46 +222,56 @@ const HomePage = () => {
               className="bg-card rounded-2xl border border-border hover:border-primary/50 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden group hover:-translate-y-1"
             >
               {/* Card Top / Header */}
-              <div className="p-6">
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${fanBadgeStyle} shadow-2xs`}>
-                    {book.fan || 'Kitab'}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {book.isComingSoon ? (
-                      <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                        ⏳ SEGERA HADIR
-                      </span>
-                    ) : book.isFree === false ? (
-                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                        <Crown className="w-3 h-3" /> PRO
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                        GRATIS
-                      </span>
-                    )}
+              <div className="p-5 space-y-4">
+                <div className="flex items-start gap-4">
+                  <BookCover
+                    book={book}
+                    size="sm"
+                    onClick={book.isComingSoon ? undefined : handleOpenBook}
+                    interactive={!book.isComingSoon}
+                    className="shrink-0"
+                  />
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      {book.isComingSoon ? (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                          ⏳ SEGERA HADIR
+                        </span>
+                      ) : book.isFree === false ? (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                          <Crown className="w-3 h-3" /> PRO
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                          GRATIS
+                        </span>
+                      )}
+
+                      {book.totalChapters > 0 && (
+                        <span className="text-[10px] font-semibold text-muted-foreground bg-muted/70 px-2 py-0.5 rounded-md">
+                          {book.totalChapters} Bab
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Latin Title & Author */}
+                    <h4
+                      onClick={book.isComingSoon ? undefined : handleOpenBook}
+                      className={`text-base font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors ${!book.isComingSoon ? 'cursor-pointer' : ''}`}
+                    >
+                      {book.title}
+                    </h4>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {book.author}
+                    </p>
+
+                    {/* Description */}
+                    <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed pt-0.5">
+                      {book.description}
+                    </p>
                   </div>
                 </div>
-
-                {/* Arabic Title */}
-                <h3 className="text-2xl font-bold font-arabic text-primary mb-2 line-clamp-1 leading-relaxed text-right" dir="rtl">
-                  {book.titleArabic || book.title}
-                </h3>
-
-                {/* Latin Title & Author */}
-                <h4 className="text-lg font-bold text-foreground mb-1 group-hover:text-primary transition-colors">
-                  {book.title}
-                </h4>
-                <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
-                  <span>Oleh:</span>
-                  <span className="font-medium text-foreground/80">{book.author}</span>
-                </p>
-
-                {/* Description */}
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mb-4">
-                  {book.description}
-                </p>
 
                 {/* Progress or Coming Soon notice (Opsi 3: Progress Pintar + Posisi Terakhir Dibaca) */}
                 {book.isComingSoon ? (
@@ -285,15 +334,8 @@ const HomePage = () => {
                 ) : (
                   <>
                     <button
-                      onClick={() => {
-                        const lastRead = lastReadHistory?.[book.slug];
-                        if (lastRead && lastRead.chapterId) {
-                          navigate(`/book/${book.slug}#${lastRead.chapterId}`);
-                        } else {
-                          navigate(`/book/${book.slug}`);
-                        }
-                      }}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm"
+                      onClick={handleOpenBook}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                     >
                       <BookOpen className="w-4 h-4" />
                       <span>{lastReadHistory?.[book.slug] ? 'Lanjutkan Baca' : 'Buka Kitab'}</span>
