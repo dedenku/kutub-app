@@ -16,6 +16,7 @@ export const BookCatalogCard = ({
     selectedPlanId,
     onSelectPlan,
     onOrder,
+    onQuickView,
     onNavigateBook,
     onNavigateDaftarIsi
 }) => {
@@ -69,7 +70,7 @@ export const BookCatalogCard = ({
                     <BookCover
                         book={book}
                         size="sm"
-                        onClick={() => onNavigateBook(book.slug)}
+                        onClick={onQuickView ? () => onQuickView(book) : undefined}
                         className="shrink-0"
                     />
                     <div className="min-w-0 flex-1 space-y-1.5">

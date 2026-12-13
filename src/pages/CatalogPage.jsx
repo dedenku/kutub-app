@@ -13,12 +13,13 @@ import {
     CatalogVipCard, 
     CatalogFilterBar, 
     BookCatalogCard, 
+    BookCompactCard,
+    BookQuickViewModal,
     CatalogFaq 
 } from '../components/catalog';
 
 import { CheckoutModal } from '../components/checkout/CheckoutModal';
 import { UserOrdersModal } from '../components/orders/UserOrdersModal';
-import BookCover from '../components/book/BookCover';
 
 const CatalogPage = () => {
     const navigate = useNavigate();
@@ -29,6 +30,7 @@ const CatalogPage = () => {
     const [selectedFan, setSelectedFan] = useState('Semua Fan');
     const [viewMode, setViewMode] = useLocalStorage('kutub_catalog_view_mode', 'detail');
     const [selectedPlans, setSelectedPlans] = useState({});
+    const [quickViewBook, setQuickViewBook] = useState(null);
     const [checkoutData, setCheckoutData] = useState({ isOpen: false, book: null, plan: null });
     const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
 
@@ -117,38 +119,27 @@ const CatalogPage = () => {
             {/* Grid Kartu Kitab & Pilihan Durasi Akses */}
             <div className={
                 viewMode === 'cover'
-                    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6'
+                    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-5'
                     : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
             }>
                 {filteredBooks.map(book => {
-                    if (viewMode === 'cover') {
-                        const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
-                        return (
-                            <div
-                                key={book.slug}
-                                onClick={() => !book.isComingSoon && navigate(`/book/${book.slug}`)}
-                                className={`bg-card rounded-2xl border border-border hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 p-3.5 sm:p-4 flex flex-col items-center text-center group ${!book.isComingSoon ? 'cursor-pointer hover:-translate-y-1' : 'opacity-90'}`}
-                            >
-                                <BookCover
-                                    book={book}
-                                    size="md"
-                                    interactive={!book.isComingSoon}
-                                    showStatusBadge
-                                    hasAccess={hasAccess}
-                                    className="mb-4"
-                                />
-                                <h4 className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-                                    {book.title}
-                                </h4>
-                                <p className="text-[11px] text-muted-foreground mt-1 truncate max-w-full">
-                                    {book.author}
-                                </p>
-                            </div>
-                        );
-                    }
-
                     const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
                     const rentalStatus = getRentalStatus ? getRentalStatus(book.slug) : null;
+
+                    if (viewMode === 'cover') {
+                        return (
+                            <BookCompactCard
+                                key={book.slug}
+                                book={book}
+                                isPro={isPro}
+                                hasAccess={hasAccess}
+                                rentalStatus={rentalStatus}
+                                onQuickView={(b) => setQuickViewBook(b)}
+                                onNavigateBook={(slug) => navigate(`/book/${slug}`)}
+                                onNavigateDaftarIsi={(slug) => navigate(`/book/${slug}/daftar-isi`)}
+                            />
+                        );
+                    }
 
                     return (
                         <BookCatalogCard
@@ -160,6 +151,7 @@ const CatalogPage = () => {
                             selectedPlanId={selectedPlans[book.slug]}
                             onSelectPlan={handleSelectPlan}
                             onOrder={handleOrderWhatsApp}
+                            onQuickView={(b) => setQuickViewBook(b)}
                             onNavigateBook={(slug) => navigate(`/book/${slug}`)}
                             onNavigateDaftarIsi={(slug) => navigate(`/book/${slug}/daftar-isi`)}
                         />
@@ -169,6 +161,21 @@ const CatalogPage = () => {
 
             {/* FAQ Accordion Section */}
             <CatalogFaq />
+
+            {/* Modal Quick View Kitab (Tanpa Navigasi Paksa ke /book/:slug saat Klik Cover) */}
+            <BookQuickViewModal
+                isOpen={Boolean(quickViewBook)}
+                book={quickViewBook}
+                isPro={isPro}
+                hasAccess={quickViewBook ? (hasBookAccess ? hasBookAccess(quickViewBook.slug, quickViewBook.isFree) : false) : false}
+                rentalStatus={quickViewBook && getRentalStatus ? getRentalStatus(quickViewBook.slug) : null}
+                selectedPlanId={quickViewBook ? selectedPlans[quickViewBook.slug] : null}
+                onSelectPlan={handleSelectPlan}
+                onOrder={handleOrderWhatsApp}
+                onNavigateBook={(slug) => navigate(`/book/${slug}`)}
+                onNavigateDaftarIsi={(slug) => navigate(`/book/${slug}/daftar-isi`)}
+                onClose={() => setQuickViewBook(null)}
+            />
 
             {/* Modal Checkout & Riwayat Pesanan */}
             <CheckoutModal

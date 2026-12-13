@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { AppContext } from '../contexts/AppContext';
 import {
   BookOpen, Search, Sparkles, Compass, CheckCircle2,
-  ArrowRight, Layers, GraduationCap, ChevronRight, Bookmark, Crown, Lock
+  ArrowRight, Layers, GraduationCap, ChevronRight, Bookmark, Crown, Lock, LockOpen
 } from 'lucide-react';
 import { appConfig } from '../config/app-config';
 import { canUserSeeBookInList } from '../utils/bookVisibility';
@@ -172,17 +172,18 @@ const HomePage = () => {
       {/* --- BOOK CARDS GRID --- */}
       <section className={
         viewMode === 'cover'
-          ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6'
+          ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-5'
           : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
       }>
         {filteredBooks.map((book) => {
           const completedList = Array.isArray(completedLessons[book.slug]) ? completedLessons[book.slug] : [];
           const completedCount = completedList.length;
           const progressPercent = book.totalChapters > 0 ? Math.round((completedCount / book.totalChapters) * 100) : 0;
+          const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
+          const lastRead = lastReadHistory?.[book.slug];
 
           const handleOpenBook = () => {
             if (book.isComingSoon) return;
-            const lastRead = lastReadHistory?.[book.slug];
             if (lastRead && lastRead.chapterId) {
               navigate(`/book/${book.slug}#${lastRead.chapterId}`);
             } else {
@@ -191,27 +192,104 @@ const HomePage = () => {
           };
 
           if (viewMode === 'cover') {
-            const hasAccess = hasBookAccess ? hasBookAccess(book.slug, book.isFree) : false;
             return (
               <div
                 key={book.slug}
-                onClick={book.isComingSoon ? undefined : handleOpenBook}
-                className={`bg-card rounded-2xl border border-border hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 p-3.5 sm:p-4 flex flex-col items-center text-center group ${!book.isComingSoon ? 'cursor-pointer hover:-translate-y-1' : 'opacity-90'}`}
+                className={`bg-card rounded-2xl border border-border hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 p-3.5 sm:p-4 flex flex-col h-full group ${!book.isComingSoon ? 'hover:-translate-y-0.5' : 'opacity-90'}`}
               >
-                <BookCover
-                  book={book}
-                  size="md"
-                  interactive={!book.isComingSoon}
-                  showStatusBadge
-                  hasAccess={hasAccess}
-                  className="mb-4"
-                />
-                <h4 className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-                  {book.title}
-                </h4>
-                <p className="text-[11px] text-muted-foreground mt-1 truncate max-w-full">
-                  {book.author}
-                </p>
+                <div className="flex justify-center mb-3">
+                  <BookCover
+                    book={book}
+                    size="md"
+                    interactive={!book.isComingSoon}
+                    showStatusBadge
+                    hasAccess={hasAccess}
+                    onClick={book.isComingSoon ? undefined : handleOpenBook}
+                  />
+                </div>
+
+                {/* Micro-tag Fan & Jumlah Bab */}
+                <div className="flex items-center justify-between gap-1.5 mb-1.5 min-h-[20px]">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 truncate max-w-[68%]">
+                    {book.fan || 'Kitab'}
+                  </span>
+                  {book.totalChapters > 0 && (
+                    <span className="text-[10px] font-semibold text-muted-foreground shrink-0">
+                      {book.totalChapters} Bab
+                    </span>
+                  )}
+                </div>
+
+                {/* Judul & Pengarang */}
+                <div
+                  onClick={book.isComingSoon ? undefined : handleOpenBook}
+                  className={`flex-1 ${!book.isComingSoon ? 'cursor-pointer' : ''}`}
+                >
+                  <h4 className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                    {book.title}
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground mt-1 truncate">
+                    {book.author}
+                  </p>
+                </div>
+
+                {/* Blok Progres & Aksi Cepat (Selalu Sejajar di Bawah) */}
+                <div className="mt-auto pt-2.5 border-t border-border/60 space-y-2">
+                  {book.isComingSoon ? (
+                    <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 text-center py-1 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                      ⏳ Segera Hadir
+                    </div>
+                  ) : (
+                    <>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                          {progressPercent >= 100 ? (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 truncate">
+                              <CheckCircle2 className="w-3 h-3 shrink-0" />
+                              <span className="truncate">Selesai</span>
+                            </span>
+                          ) : lastRead?.chapterTitle ? (
+                            <span className="text-muted-foreground flex items-center gap-1 truncate" title={lastRead.chapterTitle}>
+                              <Bookmark className="w-3 h-3 text-primary shrink-0" />
+                              <span className="truncate text-foreground/85 font-medium">{lastRead.chapterTitle}</span>
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground truncate">Belum Dimulai</span>
+                          )}
+                          <span className={`font-bold shrink-0 ${progressPercent > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                            {progressPercent}%
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${progressPercent >= 100 ? 'bg-emerald-500' : 'bg-primary'}`}
+                            style={{ width: `${progressPercent}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleOpenBook}
+                          className="flex-1 py-1.5 px-2.5 rounded-xl bg-primary text-primary-foreground text-[11px] font-bold hover:opacity-90 transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          <span>{lastRead?.chapterId || progressPercent > 0 ? 'Lanjutkan' : 'Mulai'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/book/${book.slug}/daftar-isi`)}
+                          title="Daftar Isi"
+                          aria-label="Daftar Isi"
+                          className="p-1.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground border border-border transition cursor-pointer"
+                        >
+                          <Layers className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             );
           }
@@ -238,13 +316,17 @@ const HomePage = () => {
                         <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1">
                           ⏳ SEGERA HADIR
                         </span>
-                      ) : book.isFree === false ? (
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                          <Crown className="w-3 h-3" /> PRO
-                        </span>
-                      ) : (
+                      ) : book.isFree !== false ? (
                         <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                           GRATIS
+                        </span>
+                      ) : hasAccess ? (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                          <LockOpen className="w-3 h-3" /> {isPro ? 'VIP AKTIF' : 'TERBUKA'}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                          <Crown className="w-3 h-3" /> PRO
                         </span>
                       )}
 
