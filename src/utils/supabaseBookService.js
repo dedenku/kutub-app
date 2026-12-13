@@ -15,6 +15,8 @@ export const DEFAULT_BOOK_DICTIONARIES = {
  */
 export const DEFAULT_BOOK_FEATURES = {
     irab: true,
+    irabDisplayMode: 'wizard',
+    irabProfileId: 'lengkap',
     latin_translation: true,
     pegon_id: true,
     pegon_su: true,
@@ -43,6 +45,8 @@ export const normalizeBookFeatures = (raw) => {
         ...DEFAULT_BOOK_FEATURES,
         ...raw,
         irab: raw.irab !== false,
+        irabDisplayMode: raw.irabDisplayMode || 'wizard',
+        irabProfileId: raw.irabProfileId || 'lengkap',
         latin_translation: raw.latin_translation !== false,
         pegon_id: raw.pegon_id !== false,
         pegon_su: raw.pegon_su !== false,

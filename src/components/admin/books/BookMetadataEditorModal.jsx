@@ -7,6 +7,7 @@ import {
 import { updateBookMetadataInSupabase, normalizeBookFeatures, DEFAULT_BOOK_DICTIONARIES } from '../../../utils/supabaseBookService';
 import BookCover from '../../book/BookCover';
 import { COVER_COLOR_PRESETS, COVER_STYLE_OPTIONS } from '../../../utils/bookCoverThemes';
+import { getErabProfiles } from '../../../lib/erab/profileManager';
 
 const FAN_OPTIONS = [
   { id: "Fikih Syafi'i", label: "Fikih (Fiqh)", category: 'fiqh' },
@@ -600,6 +601,106 @@ export const BookMetadataEditorModal = ({
                   </label>
                 </div>
               </div>
+
+              {/* Seksi A2: Sumber Tampilan & Gaya I'rab Pembaca */}
+              {formData.features.irab !== false && (() => {
+                const activeMode = formData.features?.irabDisplayMode || 'wizard';
+                const erabProfiles = getErabProfiles();
+                const activeProfileId = formData.features?.irabProfileId || 'lengkap';
+                const selectedProfile = erabProfiles.find((p) => p.id === activeProfileId) || erabProfiles[0];
+
+                return (
+                  <div className="p-3.5 rounded-2xl border border-border bg-background space-y-3.5">
+                    <div className="space-y-2">
+                      <div>
+                        <span className="text-xs font-bold text-foreground block">Sumber Tampilan I'rab Pembaca</span>
+                        <span className="text-[11px] text-muted-foreground block mt-0.5">
+                          Tentukan redaksi i'rab yang dilihat santri jika kata memiliki catatan manual (Kolom E) dan data terstruktur (Wizard).
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {[
+                          { id: 'wizard', label: 'Wizard (Default)', desc: 'Gunakan hasil Wizard jika tersedia, fallback ke manual' },
+                          { id: 'manual', label: 'Manual (Kolom E)', desc: 'Utamakan teks manual, fallback ke Wizard jika kosong' },
+                          { id: 'both', label: 'Tampilkan Keduanya', desc: 'Tampilkan hasil Wizard beserta teks manual di bawahnya' },
+                        ].map((opt) => {
+                          const isSelected = activeMode === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setFormData((prev) => ({
+                                ...prev,
+                                features: { ...prev.features, irabDisplayMode: opt.id },
+                              }))}
+                              className={`text-left p-2.5 rounded-xl border transition-colors ${
+                                isSelected
+                                  ? 'border-primary bg-primary/10 text-foreground'
+                                  : 'border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="text-xs font-bold text-foreground">{opt.label}</div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{opt.desc}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-border/60 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-bold text-foreground block">Gaya Redaksi I'rab (Wizard) Khusus Kitab Ini</span>
+                          <span className="text-[11px] text-muted-foreground block mt-0.5">
+                            Setiap kitab dapat memakai gaya redaksi i'rab berbeda (Madrasah, Pesantren Ringkas, Mufashshal, atau Kustom).
+                          </span>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {erabProfiles.map((prof) => {
+                          const isSelected = activeProfileId === prof.id;
+                          return (
+                            <button
+                              key={prof.id}
+                              type="button"
+                              onClick={() => setFormData((prev) => ({
+                                ...prev,
+                                features: {
+                                  ...prev.features,
+                                  irabProfileId: prof.id,
+                                  irabProfileData: prof.isSystem ? null : prof,
+                                },
+                              }))}
+                              className={`text-left p-2.5 rounded-xl border transition-colors ${
+                                isSelected
+                                  ? 'border-primary bg-primary/10 text-foreground'
+                                  : 'border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs font-bold text-foreground truncate">{prof.name}</span>
+                                {!prof.isSystem && (
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">
+                                    Kustom
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">
+                                {prof.description || 'Profil gaya redaksi i\'rab.'}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {selectedProfile?.description && (
+                        <p className="text-[10px] text-muted-foreground bg-muted/40 px-2.5 py-1.5 rounded-lg border border-border/50">
+                          <span className="font-semibold text-foreground">{selectedProfile.name}:</span> {selectedProfile.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Seksi B: Dukungan Makna Gandul Pegon */}
               <div className="space-y-3">

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext, useMemo, useRef, useLayoutEffec
 import { AppContext } from '../../contexts/AppContext';
 import useSoundEffect from '../../hooks/useSoundEffect';
 import ConfirmationModal from '../ui/ConfirmationModal';
+import { resolveWordIrabDisplay } from '../../utils/erabExcelUtils';
 import { ChevronLeft, ChevronRight, Flame, RotateCcw, CheckCircle2, XCircle, ArrowRight, Bookmark, ArrowUp } from 'lucide-react';
 
 const normalizeTasykilOptions = (options) => {
@@ -531,8 +532,21 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
         }
 
         const isIrabEnabled = bookData?.features?.irab !== false;
-        const hasIrab = isIrabEnabled && Boolean(wordData.irab && wordData.irab.trim());
-        const irabContent = hasIrab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null;
+        const irabResult = isIrabEnabled ? resolveWordIrabDisplay(wordData, bookData?.features) : { hasAny: false };
+        const hasIrab = irabResult.hasAny;
+        const irabContent = hasIrab ? (
+            <div className="space-y-2.5">
+                <p className="text-right" dir="rtl">{irabResult.primary}</p>
+                {irabResult.secondary && (
+                    <div className="pt-2 border-t border-border/50">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1 text-left">
+                            Redaksi Tambahan
+                        </span>
+                        <p className="text-right text-muted-foreground" dir="rtl">{irabResult.secondary}</p>
+                    </div>
+                )}
+            </div>
+        ) : null;
 
         setSliderState({
             isOpen: true,

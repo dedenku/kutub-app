@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { serializeStructuredErabForExcel } from './erabExcelUtils';
 
 /**
  * Daftar harakat Arab yang dapat dikontrol saat penghapusan.
@@ -83,7 +84,7 @@ export function exportLessonToXLSX(lessonData, fileName) {
 
         // 2. Sheet Materi (Naskah Per-Kata)
         const materiRows = [
-            ["Teks Arab", "Terjemahan", "Simbol Logat", "Pegon Indonesia", "I'rab", "Opsi Tasykil", "Kamus", "Pegon Sunda", "Pegon Jawa"]
+            ["Teks Arab", "Terjemahan", "Simbol Logat", "Pegon Indonesia", "I'rab", "Opsi Tasykil", "Kamus", "Pegon Sunda", "Pegon Jawa", "erab_data_json"]
         ];
 
         const textList = lessonData.textData || lessonData.content?.text || [];
@@ -160,7 +161,8 @@ export function exportLessonToXLSX(lessonData, fileName) {
                         tasykilStr,
                         kamus,
                         pegonSu,
-                        pegonJv
+                        pegonJv,
+                        ...serializeStructuredErabForExcel(word)
                     ]);
                 });
 

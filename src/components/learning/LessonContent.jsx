@@ -12,6 +12,7 @@ import { buildFlashcardId, buildFlashcardPointer } from '../../utils/flashcardSe
 import { getGlobalFlashcardPopupKey, setGlobalFlashcardPopupKey, subscribeFlashcardPopup } from '../../utils/flashcardPopupBus';
 import { getChapterSlug, matchChapter } from '../../utils/chapterHierarchy';
 import { formatArabicNumerals } from '../../lib/utils';
+import { resolveWordIrabDisplay } from '../../utils/erabExcelUtils';
 import { BookOpen, ChevronDown } from 'lucide-react';
 import FlashcardPaywallModal from '../ui/FlashcardPaywallModal';
 const MdxRenderer = React.lazy(() => import('../common/MdxRenderer'));
@@ -340,8 +341,21 @@ const LessonContent = ({
       return;
     }
 
-    const hasIrab = isIrabEnabled && Boolean(wordData.irab && wordData.irab.trim());
-    const irabContent = hasIrab ? <p className="text-right" dir="rtl">{wordData.irab}</p> : null;
+    const irabResult = isIrabEnabled ? resolveWordIrabDisplay(wordData, curBook?.features) : { hasAny: false };
+    const hasIrab = irabResult.hasAny;
+    const irabContent = hasIrab ? (
+      <div className="space-y-2.5">
+        <p className="text-right" dir="rtl">{irabResult.primary}</p>
+        {irabResult.secondary && (
+          <div className="pt-2 border-t border-border/50">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1 text-left">
+              Redaksi Tambahan
+            </span>
+            <p className="text-right text-muted-foreground" dir="rtl">{irabResult.secondary}</p>
+          </div>
+        )}
+      </div>
+    ) : null;
 
     setSlider({
       isOpen: true,

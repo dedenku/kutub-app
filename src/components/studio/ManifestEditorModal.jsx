@@ -6,6 +6,7 @@ import {
 import { copyToClipboard, downloadJSON } from '../../utils/studioUtils';
 import BookCover from '../book/BookCover';
 import { COVER_COLOR_PRESETS, COVER_STYLE_OPTIONS } from '../../utils/bookCoverThemes';
+import { getErabProfiles } from '../../lib/erab/profileManager';
 
 const FAN_CATEGORIES = [
   { id: 'fiqh', label: 'Fikih (Fiqh)' },
@@ -959,6 +960,91 @@ const ManifestEditorModal = ({ isOpen, onClose, availableBooks = [], initialBook
                   </div>
                 </label>
               </div>
+
+              {/* Pengaturan Sumber Tampilan & Gaya I'rab (Kontrol Studio) */}
+              {(formData.features?.irab ?? true) && (() => {
+                const activeMode = formData.features?.irabDisplayMode || 'wizard';
+                const erabProfiles = getErabProfiles();
+                const activeProfileId = formData.features?.irabProfileId || 'lengkap';
+
+                return (
+                  <div className="p-3.5 rounded-xl border border-border/80 bg-background space-y-3">
+                    <div className="space-y-2">
+                      <div>
+                        <span className="text-xs font-bold text-foreground block">Sumber Tampilan I'rab Pembaca</span>
+                        <span className="text-[10px] text-muted-foreground block mt-0.5">
+                          Pilih redaksi i'rab yang ditampilkan ke santri jika kata memiliki teks manual (Kolom E) dan data terstruktur (Wizard).
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {[
+                          { id: 'wizard', label: 'Wizard (Default)', desc: 'Gunakan hasil Wizard jika tersedia, fallback ke manual' },
+                          { id: 'manual', label: 'Manual (Kolom E)', desc: 'Utamakan teks manual, fallback ke Wizard jika kosong' },
+                          { id: 'both', label: 'Tampilkan Keduanya', desc: 'Tampilkan hasil Wizard beserta teks manual di bawahnya' },
+                        ].map((opt) => {
+                          const isSelected = activeMode === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setFormData((prev) => ({
+                                ...prev,
+                                features: { ...prev.features, irabDisplayMode: opt.id },
+                              }))}
+                              className={`text-left p-2.5 rounded-lg border transition-colors ${
+                                isSelected
+                                  ? 'border-primary bg-primary/10 text-foreground'
+                                  : 'border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="text-[11px] font-bold text-foreground">{opt.label}</div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{opt.desc}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-border/60 space-y-2">
+                      <div>
+                        <span className="text-xs font-bold text-foreground block">Gaya Redaksi I'rab (Wizard) Kitab Ini</span>
+                        <span className="text-[10px] text-muted-foreground block mt-0.5">
+                          Pilih profil gaya bahasa i'rab khusus untuk kitab ini agar dapat berbeda antar kitab.
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {erabProfiles.map((prof) => {
+                          const isSelected = activeProfileId === prof.id;
+                          return (
+                            <button
+                              key={prof.id}
+                              type="button"
+                              onClick={() => setFormData((prev) => ({
+                                ...prev,
+                                features: {
+                                  ...prev.features,
+                                  irabProfileId: prof.id,
+                                  irabProfileData: prof.isSystem ? null : prof,
+                                },
+                              }))}
+                              className={`text-left p-2.5 rounded-lg border transition-colors ${
+                                isSelected
+                                  ? 'border-primary bg-primary/10 text-foreground'
+                                  : 'border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="text-[11px] font-bold text-foreground truncate">{prof.name}</div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">
+                                {prof.description || 'Profil gaya redaksi i\'rab.'}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Seksi Leksikon Kamus Arab-Arab Aktif */}
               <div className="pt-4 border-t border-border/60 space-y-2.5">

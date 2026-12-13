@@ -6,6 +6,7 @@ import {
     Trash2, Plus, RefreshCw, Lock, Globe, UserCheck, ShieldCheck
 } from 'lucide-react';
 import { removeHarakat, HARAKAT_OPTIONS } from '../../utils/studioUtils';
+import { parseStructuredErabFromExcel, resolveIrabFromData } from '../../utils/erabExcelUtils';
 import { saveChapterToSupabase } from '../../utils/supabaseBookService';
 import ImportPreviewModal from './ImportPreviewModal';
 
@@ -69,6 +70,7 @@ const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defa
                 let headerRowIndex = 0;
                 let colArab = 0, colTrans = 1, colLogat = 2, colPegon = 3, colIrab = 4, colTasykil = 5, colKamus = 6;
                 let colPegonSu = -1, colPegonJv = -1;
+                let colErabJson = -1;
 
                 for (let i = 0; i < Math.min(5, materiRows.length); i++) {
                     const row = materiRows[i];
@@ -94,6 +96,8 @@ const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defa
                                 colPegonJv = cIdx;
                             } else if (c.includes('pegon') || c.includes('makna')) {
                                 colPegon = cIdx;
+                            } else if (c === 'erab_data_json' || c === 'erab_json' || c === 'json_irab' || c.includes('wizard') || (c.includes('json') && (c.includes('erab') || c.includes('irab')))) {
+                                colErabJson = cIdx;
                             } else if (c.includes('irab') || c.includes("i'rab") || c.includes('nahwu')) {
                                 colIrab = cIdx;
                             } else if (c.includes('kamus') || c.includes('catatan') || c.includes('penjelasan')) {
@@ -118,6 +122,12 @@ const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defa
                     const col8Header = String(materiRows[headerRowIndex][8] || '').toLowerCase();
                     if (col8Header.includes('jawa') || col8Header.includes('jv') || !col8Header) {
                         colPegonJv = 8;
+                    }
+                }
+                if (colErabJson === -1 && materiRows[headerRowIndex] && materiRows[headerRowIndex].length > 9) {
+                    const col9Header = String(materiRows[headerRowIndex][9] || '').toLowerCase();
+                    if (col9Header.includes('erab') || col9Header.includes('irab') || col9Header.includes('wizard') || col9Header.includes('json') || !col9Header) {
+                        colErabJson = 9;
                     }
                 }
 
@@ -236,6 +246,13 @@ const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defa
                     const tasykilRaw = colTasykil !== -1 ? String(row[colTasykil] || '').trim() : '';
                     const kamus = colKamus !== -1 ? String(row[colKamus] || '').trim() : '';
 
+                    const erabJson = colErabJson !== -1 ? String(row[colErabJson] || '').trim() : '';
+                    const parsedErabData = erabJson ? parseStructuredErabFromExcel(erabJson) : null;
+
+                    // Simpan kedua-duanya: pertahankan teks manual Kolom E jika ada;
+                    // jika Kolom E kosong namun data terstruktur ada, generate redaksi otomatis sebagai fallback
+                    const resolvedIrabText = irab || (parsedErabData ? resolveIrabFromData(parsedErabData, rawArab) : '');
+
                     let tasykilOptions = [];
                     if (tasykilRaw) {
                         tasykilOptions = tasykilRaw.split(/[,،;]/).map(s => s.trim()).filter(Boolean);
@@ -256,7 +273,8 @@ const parseSingleExcelFile = (file, keepHarakat, targetBook, activeBookObj, defa
                         pegon: pegon,
                         pegon_su: pegonSu,
                         pegon_jv: pegonJv,
-                        irab,
+                        irab: resolvedIrabText,
+                        ...(parsedErabData ? { erab_data: parsedErabData } : {}),
                         kamus,
                         tasykil: tasykilRaw,
                         tasykil_options: tasykilOptions
