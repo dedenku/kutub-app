@@ -1,4 +1,15 @@
 import { toArabicIndicDigits } from '../lib/utils';
+import { fromDb } from '../lib/logat/adapter';
+import { getPositionMeta } from '../lib/logat/positions';
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 /**
  * 20 Greek & Mathematical Selectable Unicode Symbols for Marji' & Ruju' Examples
@@ -55,7 +66,7 @@ function renderWordHTML(word) {
   // 1. Inline bracketed symbol like [اهـ], [الخ], [صلعم]
   if (isBracketedWord) {
     const rawContent = text.slice(1, -1);
-    const content = toArabicIndicDigits(rawContent);
+    const content = escapeHtml(toArabicIndicDigits(rawContent));
     return `<span class="inline-symbol">${content}</span>`;
   }
 
@@ -68,7 +79,7 @@ function renderWordHTML(word) {
     if (!raw) return;
     const isBracketed = raw.startsWith('[') && raw.endsWith(']') && raw.length > 2;
     const clean = isBracketed ? raw.slice(1, -1) : raw;
-    const display = toArabicIndicDigits(clean);
+    const display = escapeHtml(toArabicIndicDigits(clean));
 
     let posClass = 'sym-top-right';
     if (logat.position === 'bottom-right' || logat.position === 'tahtaha') posClass = 'sym-bottom-right';
@@ -89,13 +100,13 @@ function renderWordHTML(word) {
     const raw = logat.symbol || '';
     if (!raw) return;
     const clean = raw.startsWith('[') && raw.endsWith(']') ? raw.slice(1, -1) : raw;
-    const display = toArabicIndicDigits(clean);
+    const display = escapeHtml(toArabicIndicDigits(clean));
     inlineHTML += `<span class="inline-symbol">${display}</span>`;
   });
 
   return `
     <span class="word-unit">
-      <span class="word-text">${text}${floatingHTML}</span>
+      <span class="word-text">${escapeHtml(text)}${floatingHTML}</span>
       ${inlineHTML}
     </span>
   `;
@@ -105,8 +116,11 @@ function renderWordHTML(word) {
  * Generate complete standalone HTML string for A4 Print / PDF
  */
 export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
-  const { metadata, marjiGuide, rumuzList } = rumusLogatData;
-  const list = itemsToPrint && itemsToPrint.length > 0 ? itemsToPrint : rumuzList;
+  const { metadata = {}, marjiGuide = {}, rumuzList = [] } = rumusLogatData || {};
+  const rawList = Array.isArray(itemsToPrint)
+    ? itemsToPrint
+    : (rumuzList || []).filter((it) => it.show_in_table !== false && it.showInTable !== false);
+  const list = rawList.map((it, idx) => fromDb(it, idx));
 
   const rowsHTML = list.map((item) => {
     const maknaIndo = item.maknaPegonIndo || item.maknaIndo || '-';
@@ -126,25 +140,26 @@ export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
       }).join(' ');
     }
 
-    const posLabel = item.makanArab || (item.position === 'tahtaha' ? 'تَحْتَهَا' : item.position === 'hidzaaha' ? 'حِذَاءَهَا' : 'فَوْقَهَا');
-    const posClass = item.position === 'tahtaha' ? 'pos-tahtaha' : item.position === 'hidzaaha' ? 'pos-hidzaaha' : 'pos-fawqaha';
+    const posMeta = getPositionMeta(item.position || item.makanArab);
+    const posLabel = item.makanArab || posMeta.arab;
+    const posClass = posMeta.key === 'tahtaha' ? 'pos-tahtaha' : posMeta.key === 'hidzaaha' ? 'pos-hidzaaha' : 'pos-fawqaha';
 
     return `
       <tr>
-        <td class="col-no">${item.noArabic || item.no}</td>
+        <td class="col-no">${escapeHtml(item.noArabic || item.no)}</td>
         <td class="col-symbol">
-          <div class="symbol-circle">${item.symbol}</div>
+          <div class="symbol-circle">${escapeHtml(item.symbol)}</div>
         </td>
         <td class="col-makan">
-          <span class="pos-badge ${posClass}">${posLabel}</span>
+          <span class="pos-badge ${posClass}">${escapeHtml(posLabel)}</span>
         </td>
-        <td class="col-musyar">${item.alMusyarIlaih || item.kedudukan}</td>
-        <td class="col-irab"><span class="irab-badge">${item.alIrab || '-'}</span></td>
+        <td class="col-musyar">${escapeHtml(item.alMusyarIlaih || item.kedudukan)}</td>
+        <td class="col-irab"><span class="irab-badge">${escapeHtml(item.alIrab || '-')}</span></td>
         <td class="col-maani">
           <div class="maani-container">
-            <div class="maani-indo">${maknaIndo}</div>
+            <div class="maani-indo">${escapeHtml(maknaIndo)}</div>
             <div class="maani-divider"></div>
-            <div class="maani-sunda">${maknaSunda}</div>
+            <div class="maani-sunda">${escapeHtml(maknaSunda)}</div>
           </div>
         </td>
         <td class="col-contoh">
@@ -168,7 +183,7 @@ export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title></title>
+  <title>Rumus Logat</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -190,7 +205,7 @@ export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
         color: #64748b;
       }
       @bottom-right {
-        content: counter(pages) " / " counter(page);
+        content: counter(page) " / " counter(pages);
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 8.5px;
         color: #64748b;
@@ -588,7 +603,7 @@ export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
 </head>
 <body>
   <div class="header-box">
-    <div class="kitab-title">${metadata.title || 'رُمُوزُ الْمَعَانِي فِي مَعْرِفَةِ الضَّوَابِطِ السُّونْدَاوِيَّةِ'}</div>
+    <div class="kitab-title">${escapeHtml(metadata.title || 'رُمُوزُ الْمَعَانِي فِي مَعْرِفَةِ الضَّوَابِطِ السُّونْدَاوِيَّةِ')}</div>
     <div class="author-block">
       <div>رتّبها: <span class="author-name">ديدين كاعبال الأومام</span></div>
       <div class="author-sub">(طالب في معهد الحجازيّة الإسلامي)</div>
@@ -616,15 +631,15 @@ export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
   <div class="marji-box" dir="ltr">
     ${renderMarjiSymbolsTableHTML()}
     <div class="marji-desc" dir="ltr">
-      <div>${marjiGuide.description || ''}</div>
-      <div style="margin-top: 3px; color: #92400e;">${marjiGuide.descriptionIndo || ''}</div>
+      <div>${escapeHtml(marjiGuide.description || '')}</div>
+      <div style="margin-top: 3px; color: #92400e;">${escapeHtml(marjiGuide.descriptionIndo || '')}</div>
     </div>
     <div class="marji-contoh-row" dir="ltr">
       <div style="display: flex; align-items: center; gap: 8px;">
         <span class="marji-label">Contoh Marji' & Ruju':</span>
         <div class="contoh-sentence" dir="rtl">${marjiWordsHTML}</div>
       </div>
-      <div class="marji-explanation" dir="ltr">💡 ${marjiGuide.exampleExplanation || ''}</div>
+      <div class="marji-explanation" dir="ltr">💡 ${escapeHtml(marjiGuide.exampleExplanation || '')}</div>
     </div>
   </div>
 
@@ -632,16 +647,20 @@ export function generateRumuzPrintHTML(rumusLogatData, itemsToPrint = null) {
     <div class="footer-institute"><strong>Pondok Pesantren Al-Hijaziyyah</strong>: Kampung Urug Babakan, Desa Cikedokan, Kec. Bayongbong, Kab. Garut – Jawa Barat | ppalhijaziyyah@gmail.com</div>
     <div class="footer-app">Diterbitkan secara digital melalui <strong>Sorogan App</strong> — Media Interaktif Pembelajaran Membaca Teks Arab Gundul</div>
   </div>
-
-  <script>
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        window.print();
-      }, 400);
-    });
-  </script>
 </body>
 </html>`;
+}
+
+async function triggerPrintAfterFonts(targetWindow) {
+  try {
+    if (targetWindow?.document?.fonts?.ready) {
+      await targetWindow.document.fonts.ready;
+    }
+  } catch {
+    // ignore font readiness errors
+  }
+  targetWindow?.focus?.();
+  targetWindow?.print?.();
 }
 
 /**
@@ -653,7 +672,8 @@ export function exportRumuzTableToPDF(rumusLogatData, itemsToPrint = null) {
   const blobUrl = URL.createObjectURL(blob);
   const printWindow = window.open(blobUrl, '_blank');
   if (printWindow) {
-    printWindow.addEventListener('load', () => {
+    printWindow.addEventListener('load', async () => {
+      await triggerPrintAfterFonts(printWindow);
       setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
     });
   } else {
@@ -669,11 +689,11 @@ export function exportRumuzTableToPDF(rumusLogatData, itemsToPrint = null) {
     iframe.contentDocument.open();
     iframe.contentDocument.write(htmlContent);
     iframe.contentDocument.close();
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-    setTimeout(() => {
-      document.body.removeChild(iframe);
-      URL.revokeObjectURL(blobUrl);
-    }, 3000);
+    triggerPrintAfterFonts(iframe.contentWindow).finally(() => {
+      setTimeout(() => {
+        if (iframe.parentNode) document.body.removeChild(iframe);
+        URL.revokeObjectURL(blobUrl);
+      }, 3000);
+    });
   }
 }

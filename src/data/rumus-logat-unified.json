@@ -139,16 +139,16 @@
         {
           "label": "مف (مَفْعُول بِهِ)",
           "symbol": "مف",
-          "position": "bottom-right",
-          "val": "bottom-right:مف",
+          "position": "top-right",
+          "val": "top-right:مف",
           "name": "Maf'ul Bih",
           "maknaPegon": "إِيْڠْكَا / كَانَا"
         },
         {
           "label": "حا (حَال)",
           "symbol": "حا",
-          "position": "bottom-right",
-          "val": "bottom-right:حا",
+          "position": "top-right",
+          "val": "top-right:حا",
           "name": "Hal",
           "maknaPegon": "حَالَانْ / حَالَانَا"
         },
@@ -163,8 +163,8 @@
         {
           "label": "ظ (ظَرْف)",
           "symbol": "ظ",
-          "position": "bottom-right",
-          "val": "bottom-right:ظ",
+          "position": "top-right",
+          "val": "top-right:ظ",
           "name": "Zharf / Maf'ul Fih",
           "maknaPegon": "إِنْدَالَمْ / دِيْنَا"
         },
@@ -179,50 +179,34 @@
         {
           "label": "مل (مَفْعُول لِأَجْلِهِ)",
           "symbol": "مل",
-          "position": "bottom-right",
-          "val": "bottom-right:مل",
+          "position": "top-right",
+          "val": "top-right:مل",
           "name": "Maf'ul Li Ajlih",
           "maknaPegon": "كَرَانَا / كَرَانَا"
         },
         {
           "label": "مع (مَفْعُول مَعَهُ)",
           "symbol": "مع",
-          "position": "bottom-right",
-          "val": "bottom-right:مع",
+          "position": "top-right",
+          "val": "top-right:مع",
           "name": "Maf'ul Ma'ah",
           "maknaPegon": "سَرْتَا / سَرْتَا"
         },
         {
           "label": "خا (خَبَر كَانَ)",
           "symbol": "خا",
-          "position": "bottom-right",
-          "val": "bottom-right:خا",
+          "position": "top-right",
+          "val": "top-right:خا",
           "name": "Khabar Kaana",
           "maknaPegon": "إِيْكُو / نِيَااِيتَا"
         },
         {
           "label": "فإ (اِسْم إِنَّ)",
           "symbol": "فإ",
-          "position": "bottom-right",
-          "val": "bottom-right:فإ",
+          "position": "top-right",
+          "val": "top-right:فإ",
           "name": "Isim Inna",
           "maknaPegon": "سَتَمَنَّهُوْ / سَتَمَانَّا"
-        },
-        {
-          "label": "است (مُسْتَثْنَى)",
-          "symbol": "است",
-          "position": "top-right",
-          "val": "top-right:است",
-          "name": "Mustatsna",
-          "maknaPegon": "أَنْجَابِيْ"
-        },
-        {
-          "label": "ندا (مُنَادَى)",
-          "symbol": "ندا",
-          "position": "top-right",
-          "val": "top-right:ندا",
-          "name": "Munada",
-          "maknaPegon": "هِيْ / يَا"
         }
       ]
     },
@@ -243,8 +227,8 @@
         {
           "label": "ل (لِلْمِلْكِ)",
           "symbol": "ل",
-          "position": "bottom-right",
-          "val": "bottom-right:ل",
+          "position": "top-right",
+          "val": "top-right:ل",
           "name": "Lil Milki",
           "maknaPegon": "كَاكُوْڠَانْ / كَاݢُوْڠَان"
         }
@@ -263,14 +247,6 @@
           "val": "top-right:ن",
           "name": "Na'at / Sifat (ن)",
           "maknaPegon": "كَانْ / أَنُو"
-        },
-        {
-          "label": "ع (عَطْف)",
-          "symbol": "ع",
-          "position": "top-right",
-          "val": "top-right:ع",
-          "name": "'Athaf Nasaq",
-          "maknaPegon": "لَانْ / جَوْڠ"
         },
         {
           "label": "با (عَطْف بَيَان)",
@@ -299,59 +275,11 @@
       ]
     },
     {
-      "id": "fiil_mudhari",
-      "category": "Fi'il Mudhari' & Jazm",
-      "icon": "⚡",
-      "color": "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/30",
-      "items": [
-        {
-          "label": "فع (مُضَارِع مَرْفُوع)",
-          "symbol": "فع",
-          "position": "top-right",
-          "val": "top-right:فع",
-          "name": "Fi'il Mudhari' Marfu'",
-          "maknaPegon": "فِعْلٌ مُضَارِعٌ"
-        },
-        {
-          "label": "فص (مُضَارِع مَنْصُوب)",
-          "symbol": "فص",
-          "position": "top-right",
-          "val": "top-right:فص",
-          "name": "Fi'il Mudhari' Manshub",
-          "maknaPegon": "فِعْلٌ مَنْصُوبٌ"
-        },
-        {
-          "label": "فز (مُضَارِع مَجْزُوم)",
-          "symbol": "فز",
-          "position": "top-right",
-          "val": "top-right:فز",
-          "name": "Fi'il Mudhari' Majzum",
-          "maknaPegon": "فِعْلٌ مَجْزُومٌ"
-        },
-        {
-          "label": "جز (فِعْل مَجْزُوم)",
-          "symbol": "جز",
-          "position": "top-right",
-          "val": "top-right:جز",
-          "name": "Fi'il Majzum (جز)",
-          "maknaPegon": "مَجْزُوْم"
-        }
-      ]
-    },
-    {
       "id": "mutalliq_syarat",
       "category": "Muta'alliq, Shilah & Syarat",
       "icon": "🔗",
       "color": "text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30",
       "items": [
-        {
-          "label": "مت (مُتَعَلِّق)",
-          "symbol": "مت",
-          "position": "bottom",
-          "val": "bottom:مت",
-          "name": "Muta'alliq",
-          "maknaPegon": "تُمَانْكِيْ / تُمَالِي"
-        },
         {
           "label": "ص (صِلَة الْمَوْصُول)",
           "symbol": "ص",
@@ -1082,7 +1010,7 @@
       "order_index": 12
     },
     {
-      "id": "rumuz-15",
+      "id": "rumuz-14",
       "no": 14,
       "no_arabic": "١٤",
       "symbol": "ن",
@@ -1094,7 +1022,7 @@
       "al_irab": "تَابِعٌ",
       "kategori": "Tawabi'",
       "kategori_id": "lainnya",
-      "kedudukan_id": "tabi_marfu_naat",
+      "kedudukan_id": "group_naat",
       "show_in_table": true,
       "makna_pegon_indo": "ياڠ",
       "makna_indo_latin": "",
@@ -1127,7 +1055,7 @@
       "order_index": 13
     },
     {
-      "id": "rumuz-16",
+      "id": "rumuz-15",
       "no": 15,
       "no_arabic": "١٥",
       "symbol": "ص",
@@ -1174,7 +1102,7 @@
       "order_index": 14
     },
     {
-      "id": "rumuz-18",
+      "id": "rumuz-16",
       "no": 16,
       "no_arabic": "١٦",
       "symbol": "بد",
@@ -1272,7 +1200,7 @@
       "order_index": 16
     },
     {
-      "id": "rumuz-19",
+      "id": "rumuz-18",
       "no": 18,
       "no_arabic": "١٨",
       "symbol": "حا",
@@ -1317,7 +1245,7 @@
       "order_index": 17
     },
     {
-      "id": "rumuz-20",
+      "id": "rumuz-19",
       "no": 19,
       "no_arabic": "١٩",
       "symbol": "ش",
@@ -1368,7 +1296,7 @@
       "order_index": 18
     },
     {
-      "id": "rumuz-21",
+      "id": "rumuz-20",
       "no": 20,
       "no_arabic": "٢٠",
       "symbol": "ج",
@@ -1425,7 +1353,7 @@
       "order_index": 19
     },
     {
-      "id": "rumuz-22",
+      "id": "rumuz-21",
       "no": 21,
       "no_arabic": "٢١",
       "symbol": "س",
@@ -1470,7 +1398,7 @@
       "order_index": 20
     },
     {
-      "id": "rumuz-23",
+      "id": "rumuz-22",
       "no": 22,
       "no_arabic": "٢٢",
       "symbol": "ع",
@@ -1512,7 +1440,7 @@
       "order_index": 21
     },
     {
-      "id": "rumuz-24",
+      "id": "rumuz-23",
       "no": 23,
       "no_arabic": "٢٣",
       "symbol": "غ",
@@ -1560,7 +1488,7 @@
       "order_index": 22
     },
     {
-      "id": "rumuz-25",
+      "id": "rumuz-24",
       "no": 24,
       "no_arabic": "٢٤",
       "symbol": "ل",
@@ -1602,10 +1530,10 @@
       "order_index": 23
     },
     {
-      "id": "rumuz-26",
+      "id": "rumuz-25",
       "no": 25,
       "no_arabic": "٢٥",
-      "symbol": "خا",
+      "symbol": "خص",
       "position": "fawqaha",
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
@@ -1634,7 +1562,7 @@
           "text": "لِزَيْدٍ",
           "simbol_logat": [
             {
-              "symbol": "خا",
+              "symbol": "خص",
               "position": "top-right"
             }
           ]
@@ -1643,11 +1571,11 @@
       "keterangan": "",
       "is_in_palette": true,
       "palette_color": "",
-      "palette_label": "خا (اِخْتِصَاصٌ)",
+      "palette_label": "خص (اِخْتِصَاصٌ)",
       "order_index": 24
     },
     {
-      "id": "rumuz-27",
+      "id": "rumuz-26",
       "no": 26,
       "no_arabic": "٢٦",
       "symbol": "مظ",
@@ -1698,7 +1626,7 @@
       "order_index": 25
     },
     {
-      "id": "rumuz-28",
+      "id": "rumuz-27",
       "no": 27,
       "no_arabic": "٢٧",
       "symbol": "تم",
@@ -1743,7 +1671,7 @@
       "order_index": 26
     },
     {
-      "id": "rumuz-29",
+      "id": "rumuz-28",
       "no": 28,
       "no_arabic": "٢٨",
       "symbol": "مع",
@@ -1791,7 +1719,7 @@
       "order_index": 27
     },
     {
-      "id": "rumuz-30",
+      "id": "rumuz-29",
       "no": 29,
       "no_arabic": "٢٩",
       "symbol": "ج",
@@ -1833,7 +1761,7 @@
       "order_index": 28
     },
     {
-      "id": "rumuz-31",
+      "id": "rumuz-30",
       "no": 30,
       "no_arabic": "٣٠",
       "symbol": "نف",
@@ -1878,7 +1806,7 @@
       "order_index": 29
     },
     {
-      "id": "rumuz-32",
+      "id": "rumuz-31",
       "no": 31,
       "no_arabic": "٣١",
       "symbol": "نهـ",
@@ -1920,13 +1848,13 @@
       "order_index": 30
     },
     {
-      "id": "rumuz-33",
+      "id": "rumuz-32",
       "no": 32,
       "no_arabic": "٣٢",
       "symbol": "خم",
-      "position": "tahtaha",
-      "position_label": "Bawah (تحتها)",
-      "makan_arab": "تَحْتَهَا",
+      "position": "fawqaha",
+      "position_label": "Atas (فوقها)",
+      "makan_arab": "فَوْقَهَا",
       "al_musyar_ilaih": "خَبَرٌ مُطْلَقٌ",
       "al_musyar_ilaih_latin": "",
       "al_irab": "مَرْفُوعٌ",
@@ -1950,11 +1878,11 @@
           "simbol_logat": [
             {
               "symbol": "خم",
-              "position": "bottom-left"
+              "position": "top-right"
             }
           ],
           "simbol": "خم",
-          "position": "bottom-left"
+          "position": "top-right"
         },
         {
           "text": "إِلَّا"
@@ -1970,7 +1898,7 @@
       "order_index": 31
     },
     {
-      "id": "rumuz-34",
+      "id": "rumuz-33",
       "no": 33,
       "no_arabic": "٣٣",
       "symbol": "ما",
@@ -2018,7 +1946,7 @@
       "order_index": 32
     },
     {
-      "id": "rumuz-35",
+      "id": "rumuz-34",
       "no": 34,
       "no_arabic": "٣٤",
       "symbol": "شأ",
@@ -2074,7 +2002,7 @@
       "order_index": 33
     },
     {
-      "id": "rumuz-36",
+      "id": "rumuz-35",
       "no": 35,
       "no_arabic": "٣٥",
       "symbol": "ى",
@@ -2119,7 +2047,7 @@
       "order_index": 34
     },
     {
-      "id": "rumuz-38",
+      "id": "rumuz-36",
       "no": 36,
       "no_arabic": "٣٦",
       "symbol": "سف",
@@ -2164,7 +2092,7 @@
       "order_index": 35
     },
     {
-      "id": "rumuz-39",
+      "id": "rumuz-37",
       "no": 37,
       "no_arabic": "٣٧",
       "symbol": "نل",
@@ -2217,7 +2145,7 @@
       "order_index": 36
     },
     {
-      "id": "rumuz-40",
+      "id": "rumuz-38",
       "no": 38,
       "no_arabic": "٣٨",
       "symbol": "ص",
@@ -2262,7 +2190,7 @@
       "order_index": 37
     },
     {
-      "id": "rumuz-41",
+      "id": "rumuz-39",
       "no": 39,
       "no_arabic": "٣٩",
       "symbol": "شا",
@@ -2309,7 +2237,7 @@
       "order_index": 38
     },
     {
-      "id": "rumuz-42",
+      "id": "rumuz-40",
       "no": 40,
       "no_arabic": "٤٠",
       "symbol": "ش",
@@ -2356,7 +2284,7 @@
       "order_index": 39
     },
     {
-      "id": "rumuz-43",
+      "id": "rumuz-41",
       "no": 41,
       "no_arabic": "٤١",
       "symbol": "نا",
@@ -2404,7 +2332,7 @@
       "order_index": 40
     },
     {
-      "id": "rumuz-45",
+      "id": "rumuz-42",
       "no": 42,
       "no_arabic": "٤٢",
       "symbol": "د",
@@ -2460,7 +2388,7 @@
       "order_index": 41
     },
     {
-      "id": "rumuz-46",
+      "id": "rumuz-43",
       "no": 43,
       "no_arabic": "٤٣",
       "symbol": "ْا",
@@ -2513,7 +2441,7 @@
       "order_index": 42
     },
     {
-      "id": "rumuz-48",
+      "id": "rumuz-44",
       "no": 44,
       "no_arabic": "٤٤",
       "symbol": "من",
@@ -2563,7 +2491,7 @@
       "order_index": 43
     },
     {
-      "id": "rumuz-49",
+      "id": "rumuz-45",
       "no": 45,
       "no_arabic": "٤٥",
       "symbol": "با",
@@ -2611,7 +2539,7 @@
       "order_index": 44
     },
     {
-      "id": "rumuz-50",
+      "id": "rumuz-46",
       "no": 46,
       "no_arabic": "٤٦",
       "symbol": "اهـ",
@@ -2655,7 +2583,7 @@
       "positionLabel": "Samping (حذاءها)"
     },
     {
-      "id": "rumuz-51",
+      "id": "rumuz-47",
       "no": 47,
       "no_arabic": "٤٧",
       "symbol": "الخ",
@@ -2696,7 +2624,7 @@
       "positionLabel": "Samping (حذاءها)"
     },
     {
-      "id": "rumuz-52",
+      "id": "rumuz-48",
       "no": 48,
       "no_arabic": "٤٨",
       "symbol": "صلعم",
@@ -2737,107 +2665,10 @@
       "positionLabel": "Samping (حذاءها)"
     },
     {
-      "id": "rumuz-mustatsna",
-      "no": 51,
-      "no_arabic": "٥١",
-      "symbol": "است",
-      "position": "fawqaha",
-      "position_label": "Atas (فوقها)",
-      "makan_arab": "فَوْقَهَا",
-      "al_musyar_ilaih": "مُسْتَثْنَى",
-      "al_musyar_ilaih_latin": "Mustatsna",
-      "al_irab": "مَنْصُوبٌ",
-      "kategori": "Manshubat",
-      "kategori_id": "manshubat",
-      "kedudukan_id": "mustatsna",
-      "show_in_table": true,
-      "makna_pegon_indo": "أَنْجَابِي / كِجُوَالِي",
-      "makna_indo_latin": "angjaba / kejawali",
-      "makna_pegon_sunda": "anging / lian ti",
-      "makna_sunda_latin": "anging / lian ti",
-      "makna_pegon_jawa": "",
-      "makna_jawa_latin": "",
-      "contoh": "قَامَ الْقَوْمُ إِلَّا زَيْدًا[است]",
-      "contoh_words": [
-        {
-          "text": "قَامَ"
-        },
-        {
-          "text": "الْقَوْمُ"
-        },
-        {
-          "text": "إِلَّا"
-        },
-        {
-          "text": "زَيْدًا",
-          "simbol_logat": [
-            {
-              "symbol": "است",
-              "position": "top-right"
-            }
-          ],
-          "simbol": "است",
-          "position": "top-right"
-        }
-      ],
-      "keterangan": "اَلْمُسْتَثْنَى : هُوَ الِاسْمُ الْمَنْصُوبُ الْوَاقِعُ بَعْدَ أَدَاةِ الِاسْتِثْنَاءِ.;Isim yang dikecualikan dengan menggunakan huruf istitsna'.",
-      "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "است (مُسْتَثْنَى)",
-      "order_index": 50
-    },
-    {
-      "id": "rumuz-munada",
-      "no": 52,
-      "no_arabic": "٥٢",
-      "symbol": "ندا",
-      "position": "fawqaha",
-      "position_label": "Atas (فوقها)",
-      "makan_arab": "فَوْقَهَا",
-      "al_musyar_ilaih": "مُنَادَى",
-      "al_musyar_ilaih_latin": "Munada",
-      "al_irab": "مَنْصُوبٌ",
-      "kategori": "Manshubat",
-      "kategori_id": "manshubat",
-      "kedudukan_id": "munada",
-      "show_in_table": true,
-      "makna_pegon_indo": "هَيْ / وَهَايْ",
-      "makna_indo_latin": "hey / wahai",
-      "makna_pegon_sunda": "hé / yeuh",
-      "makna_sunda_latin": "he / yeuh",
-      "makna_pegon_jawa": "",
-      "makna_jawa_latin": "",
-      "contoh": "يَا عَبْدَ[ندا] اللهِ",
-      "contoh_words": [
-        {
-          "text": "يَا"
-        },
-        {
-          "text": "عَبْدَ",
-          "simbol_logat": [
-            {
-              "symbol": "ندا",
-              "position": "top-right"
-            }
-          ],
-          "simbol": "ندا",
-          "position": "top-right"
-        },
-        {
-          "text": "اللهِ"
-        }
-      ],
-      "keterangan": "اَلْمُنَادَى : هُوَ الِاسْمُ الْمَطْلُوبُ إِقْبَالُهُ بِحَرْفٍ مِنْ حُرُوفِ النِّدَاءِ.;Isim yang dipanggil dengan huruf nida'.",
-      "is_in_palette": true,
-      "palette_color": "text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30",
-      "palette_label": "ندا (مُنَادَى)",
-      "order_index": 51
-    },
-    {
-      "id": "rumuz-taukid",
-      "no": 53,
-      "no_arabic": "٥٣",
-      "symbol": "كد",
+      "id": "rumuz-49",
+      "no": 49,
+      "no_arabic": "٤٩",
+      "symbol": "ت",
       "position": "fawqaha",
       "position_label": "Atas (فوقها)",
       "makan_arab": "فَوْقَهَا",
@@ -2866,151 +2697,63 @@
           "text": "نَفْسُهُ",
           "simbol_logat": [
             {
-              "symbol": "كد",
+              "symbol": "ت",
               "position": "top-right"
             }
           ],
-          "simbol": "كد",
+          "simbol": "ت",
           "position": "top-right"
         }
       ],
       "keterangan": "اَلتَّوْكِيدُ : تَابِعٌ لِلْمُؤَكَّدِ فِي رَفْعِهِ وَنَصْبِهِ وَخَفْضِهِ وَتَعْرِيفِهِ.;Taukid adalah kata penguat yang mengikuti kata yang dikuatkan.",
       "is_in_palette": true,
       "palette_color": "text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30",
-      "palette_label": "كد (تَوْكِيد)",
-      "order_index": 52
+      "palette_label": "ت (تَوْكِيد)",
+      "order_index": 48
     },
     {
-      "id": "rumuz-mudhari-tajarrud",
-      "no": 54,
-      "no_arabic": "٥٤",
-      "symbol": "فع",
-      "position": "fawqaha",
-      "position_label": "Atas (فوقها)",
-      "makan_arab": "فَوْقَهَا",
-      "al_musyar_ilaih": "فِعْلٌ مُضَارِعٌ مَرْفُوعٌ",
-      "al_musyar_ilaih_latin": "Fi'il Mudhari' Marfu'",
-      "al_irab": "مَرْفُوعٌ",
-      "kategori": "Fi'il",
-      "kategori_id": "fiil_mudhari",
-      "kedudukan_id": "mudhari_tajarrud",
+      "id": "rumuz-50",
+      "no": 50,
+      "no_arabic": "٥٠",
+      "symbol": "مإ",
+      "position": "tahtaha",
+      "position_label": "Bawah (تحتها)",
+      "makan_arab": "تَحْتَهَا",
+      "al_musyar_ilaih": "مُضَافٌ إِلَيْهِ",
+      "al_musyar_ilaih_latin": "",
+      "al_irab": "مَجْرُورٌ",
+      "kategori": "Majrurat",
+      "kategori_id": "lainnya",
+      "kedudukan_id": "mudhaf_ilaih",
       "show_in_table": true,
-      "makna_pegon_indo": "لاَكِي / سِدَڠْ",
-      "makna_indo_latin": "lagi / sedang",
-      "makna_pegon_sunda": "keur / baris",
-      "makna_sunda_latin": "keur / baris",
+      "makna_pegon_indo": "سِيْڠْ",
+      "makna_indo_latin": "",
+      "makna_pegon_sunda": "نُو",
+      "makna_sunda_latin": "",
       "makna_pegon_jawa": "",
       "makna_jawa_latin": "",
-      "contoh": "يَضْرِبُ[فع] زَيْدٌ",
+      "contoh": "كِتَابُ اللّٰهِ[مإ:bottom-right]",
       "contoh_words": [
         {
-          "text": "يَضْرِبُ",
-          "simbol_logat": [
-            {
-              "symbol": "فع",
-              "position": "top-right"
-            }
-          ],
-          "simbol": "فع",
-          "position": "top-right"
+          "text": "كِتَابُ"
         },
         {
-          "text": "زَيْدٌ"
-        }
-      ],
-      "keterangan": "اَلْفِعْلُ الْمُضَارِعُ الْمَرْفُوعُ : هُوَ كُلُّ فِعْلٍ مُضَارِعٍ تَجَرَّدَ عَنِ النَّاصِبِ وَالْجَازِمِ.;Fi'il mudhari' yang dihukumi rafa' karena sunyi dari amil nashab dan jazm.",
-      "is_in_palette": true,
-      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
-      "palette_label": "فع (مُضَارِع)",
-      "order_index": 53
-    },
-    {
-      "id": "rumuz-mudhari-manshub",
-      "no": 55,
-      "no_arabic": "٥٥",
-      "symbol": "فص",
-      "position": "fawqaha",
-      "position_label": "Atas (فوقها)",
-      "makan_arab": "فَوْقَهَا",
-      "al_musyar_ilaih": "فِعْلٌ مُضَارِعٌ مَنْصُوبٌ",
-      "al_musyar_ilaih_latin": "Fi'il Mudhari' Manshub",
-      "al_irab": "مَنْصُوبٌ",
-      "kategori": "Fi'il",
-      "kategori_id": "fiil_mudhari",
-      "kedudukan_id": "mudhari_manshub",
-      "show_in_table": true,
-      "makna_pegon_indo": "يَنْ / أَنْ",
-      "makna_indo_latin": "yen / an",
-      "makna_pegon_sunda": "yén / panceg",
-      "makna_sunda_latin": "yen / panceg",
-      "makna_pegon_jawa": "",
-      "makna_jawa_latin": "",
-      "contoh": "لَنْ يَضْرِبَ[فص]",
-      "contoh_words": [
-        {
-          "text": "لَنْ"
-        },
-        {
-          "text": "يَضْرِبَ",
+          "text": "اللّٰهِ",
           "simbol_logat": [
             {
-              "symbol": "فص",
-              "position": "top-right"
+              "symbol": "مإ",
+              "position": "bottom-right"
             }
           ],
-          "simbol": "فص",
-          "position": "top-right"
+          "simbol": "مإ",
+          "position": "bottom-right"
         }
       ],
-      "keterangan": "اَلْفِعْلُ الْمُضَارِعُ الْمَنْصُوبُ : هُوَ كُلُّ فِعْلٍ مُضَارِعٍ دَخَلَ عَلَيْهِ حَرْفٌ مِنْ حُرُوفِ النَّصْبِ.;Fi'il mudhari' yang dinashabkan oleh amil nashab.",
+      "keterangan": "اَلْمُضَافُ إِلَيْهِ : هُوَ الِاسْمُ الْمَجْرُورُ الَّذِي يُنْسَبُ إِلَيْهِ مَا قَبْلَهُ.;Mudhaf Ilaih adalah isim majrur yang disandari oleh kata sebelumnya (mudhaf).",
       "is_in_palette": true,
-      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
-      "palette_label": "فص (مُضَارِع مَنْصُوب)",
-      "order_index": 54
-    },
-    {
-      "id": "rumuz-mudhari-majzum",
-      "no": 56,
-      "no_arabic": "٥٦",
-      "symbol": "فز",
-      "position": "fawqaha",
-      "position_label": "Atas (فوقها)",
-      "makan_arab": "فَوْقَهَا",
-      "al_musyar_ilaih": "فِعْلٌ مُضَارِعٌ مَجْزُومٌ",
-      "al_musyar_ilaih_latin": "Fi'il Mudhari' Majzum",
-      "al_irab": "مَجْزُومٌ",
-      "kategori": "Fi'il",
-      "kategori_id": "fiil_mudhari",
-      "kedudukan_id": "mudhari_majzum",
-      "show_in_table": true,
-      "makna_pegon_indo": "أُورَ / هِنْتَى",
-      "makna_indo_latin": "ora / henteu",
-      "makna_pegon_sunda": "henteu / can",
-      "makna_sunda_latin": "henteu / can",
-      "makna_pegon_jawa": "",
-      "makna_jawa_latin": "",
-      "contoh": "لَمْ يَضْرِبْ[فز]",
-      "contoh_words": [
-        {
-          "text": "لَمْ"
-        },
-        {
-          "text": "يَضْرِبْ",
-          "simbol_logat": [
-            {
-              "symbol": "فز",
-              "position": "top-right"
-            }
-          ],
-          "simbol": "فز",
-          "position": "top-right"
-        }
-      ],
-      "keterangan": "اَلْفِعْلُ الْمُضَارِعُ الْمَجْزُومُ : هُوَ كُلُّ فِعْلٍ مُضَارِعٍ دَخَلَ عَلَيْهِ حَرْفٌ مِنْ حُرُوفِ الْجَزْمِ.;Fi'il mudhari' yang dijazmkan oleh amil jazm.",
-      "is_in_palette": true,
-      "palette_color": "text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/30",
-      "palette_label": "فز (مُضَارِع مَجْزُوم)",
-      "order_index": 55
+      "palette_color": "",
+      "palette_label": "مإ (مُضَافٌ إِلَيْهِ)",
+      "order_index": 49
     }
   ],
   "totalCount": 56,

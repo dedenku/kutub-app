@@ -9,15 +9,57 @@
 
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import localUnifiedData from '../data/rumus-logat-unified.json';
+import { fromDb, toDb, toArabicDigits } from '../lib/logat/adapter';
+import { normalizeLogatPosition } from '../lib/logat/positions';
+import { setActiveRumuzList } from '../lib/logat/index';
 
 const CACHE_KEY = 'sorogan_rumus_logat_cache_v2';
 const CACHE_META_KEY = 'sorogan_rumus_metadata_cache_v2';
+const TTL_MS = 5 * 60 * 1000;
+const CACHE_VERSION = 3;
+
+function readCache(key) {
+    if (typeof window === 'undefined') return null;
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.version === CACHE_VERSION && parsed.data !== undefined) {
+            return parsed;
+        }
+        // Kompatibilitas cache lama (array atau objek langsung) -> anggap basi agar segera disegarkan
+        if (Array.isArray(parsed) || (parsed && typeof parsed === 'object' && parsed.title !== undefined)) {
+            return { data: parsed, savedAt: 0, version: 1 };
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+function writeCache(key, data) {
+    if (typeof window === 'undefined') return;
+    try {
+        localStorage.setItem(key, JSON.stringify({ data, savedAt: Date.now(), version: CACHE_VERSION }));
+    } catch {
+        // ignore quota exceeded
+    }
+}
+
+function invalidateRumusListCache() {
+    if (typeof window === 'undefined') return;
+    try {
+        localStorage.removeItem(CACHE_KEY);
+    } catch {
+        // ignore
+    }
+}
 
 /**
- * Mengambil daftar seluruh rumus logat (diurutkan berdasarkan order_index)
- * @param {Object} options - { forceRefresh: boolean, paletteOnly: boolean }
+ * Mengambil daftar seluruh rumus logat beserta sumber datanya ('cloud' | 'cache' | 'local')
+ * Menggunakan pola stale-while-revalidate dengan TTL 5 menit.
  */
-export async function fetchRumusLogatList(options = {}) {
+export async function fetchRumusLogatListWithSource(options = {}) {
     const { forceRefresh = false, paletteOnly = false, tableOnly = false } = options;
 
     const filterList = (list) => {
@@ -34,24 +76,8 @@ export async function fetchRumusLogatList(options = {}) {
 
     const fallbackList = localUnifiedData?.rumuzList || [];
 
-    // 1. Cek Memori / Local Cache (valid jika data tidak usang dan kolom terisi)
-    if (!forceRefresh) {
-        try {
-            const cached = localStorage.getItem(CACHE_KEY);
-            if (cached) {
-                const list = JSON.parse(cached);
-                const hasValidNames = Array.isArray(list) && list.some(item => (item.al_musyar_ilaih || item.alMusyarIlaih));
-                if (Array.isArray(list) && list.length === fallbackList.length && hasValidNames) {
-                    return filterList(list);
-                }
-            }
-        } catch (e) {
-            // ignore cache parse error
-        }
-    }
-
-    // 2. Coba fetch dari Supabase jika terkonfigurasi
-    if (isSupabaseConfigured && supabase) {
+    const fetchFromCloud = async () => {
+        if (!isSupabaseConfigured || !supabase) return null;
         try {
             let query = supabase
                 .from('rumus_logat')
@@ -66,43 +92,58 @@ export async function fetchRumusLogatList(options = {}) {
             }
 
             const { data, error } = await query;
-
             if (!error && Array.isArray(data) && data.length > 0) {
-                // Simpan ke cache jika fetch semua
                 if (!paletteOnly && !tableOnly) {
-                    try {
-                        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-                    } catch (err) {
-                        // ignore quota exceeded
-                    }
+                    writeCache(CACHE_KEY, data);
+                    setActiveRumuzList(data);
                 }
-                return filterList(data);
+                return data;
             }
         } catch (err) {
-            console.warn('⚠️ Gagal mengambil rumus logat dari Supabase, beralih ke data lokal:', err);
+            console.warn('⚠️ Gagal mengambil rumus logat dari Supabase:', err);
+        }
+        return null;
+    };
+
+    // 1. Cek Local Cache dengan TTL
+    if (!forceRefresh) {
+        const cached = readCache(CACHE_KEY);
+        if (cached && Array.isArray(cached.data) && cached.data.length > 0) {
+            const isFresh = (Date.now() - (cached.savedAt || 0)) < TTL_MS;
+            if (!isFresh && !paletteOnly && !tableOnly) {
+                // Stale-while-revalidate di latar belakang
+                fetchFromCloud().catch(() => {});
+            }
+            setActiveRumuzList(cached.data);
+            return { items: filterList(cached.data), source: 'cache' };
         }
     }
 
+    // 2. Fetch dari Supabase
+    const cloudData = await fetchFromCloud();
+    if (cloudData) {
+        return { items: filterList(cloudData), source: 'cloud' };
+    }
+
     // 3. Fallback ke file JSON lokal terpadu
-    return filterList(fallbackList);
+    return { items: filterList(fallbackList), source: 'local' };
+}
+
+/**
+ * Mengambil daftar seluruh rumus logat (diurutkan berdasarkan order_index)
+ * @param {Object} options - { forceRefresh: boolean, paletteOnly: boolean, tableOnly: boolean }
+ */
+export async function fetchRumusLogatList(options = {}) {
+    const { items } = await fetchRumusLogatListWithSource(options);
+    return items;
 }
 
 /**
  * Mengambil metadata panduan rujukan kitab (title, author, marjiGuide)
  */
 export async function fetchRumusLogatMetadata(forceRefresh = false) {
-    if (!forceRefresh) {
-        try {
-            const cached = localStorage.getItem(CACHE_META_KEY);
-            if (cached) {
-                return JSON.parse(cached);
-            }
-        } catch (e) {
-            // ignore
-        }
-    }
-
-    if (isSupabaseConfigured && supabase) {
+    const fetchCloudMeta = async () => {
+        if (!isSupabaseConfigured || !supabase) return null;
         try {
             const { data, error } = await supabase
                 .from('rumus_logat_metadata')
@@ -111,15 +152,28 @@ export async function fetchRumusLogatMetadata(forceRefresh = false) {
                 .single();
 
             if (!error && data) {
-                try {
-                    localStorage.setItem(CACHE_META_KEY, JSON.stringify(data));
-                } catch (e) { }
+                writeCache(CACHE_META_KEY, data);
                 return data;
             }
-        } catch (e) {
+        } catch {
             console.warn('⚠️ Gagal mengambil metadata dari Supabase, beralih ke data lokal');
         }
+        return null;
+    };
+
+    if (!forceRefresh) {
+        const cached = readCache(CACHE_META_KEY);
+        if (cached?.data) {
+            const isFresh = (Date.now() - (cached.savedAt || 0)) < TTL_MS;
+            if (!isFresh) {
+                fetchCloudMeta().catch(() => {});
+            }
+            return cached.data;
+        }
     }
+
+    const cloudMeta = await fetchCloudMeta();
+    if (cloudMeta) return cloudMeta;
 
     return {
         title: localUnifiedData?.metadata?.title,
@@ -140,6 +194,7 @@ export async function fetchRumusLogatMetadata(forceRefresh = false) {
 export async function saveRumusLogatMetadata(metadata) {
     const showPdfVal = metadata.show_download_pdf !== undefined ? metadata.show_download_pdf : (metadata.showDownloadPdf ?? true);
     const showSimbolVal = metadata.show_simbol_logat !== undefined ? metadata.show_simbol_logat : (metadata.showSimbolLogat ?? true);
+    const existingMarji = metadata.marji_guide || metadata.marjiGuide;
 
     const payload = {
         id: 'default',
@@ -151,49 +206,47 @@ export async function saveRumusLogatMetadata(metadata) {
         description: metadata.description,
         show_download_pdf: showPdfVal,
         show_simbol_logat: showSimbolVal,
-        marji_guide: {
-            ...(metadata.marji_guide || metadata.marjiGuide || {}),
-            showDownloadPdf: showPdfVal,
-            showSimbolLogat: showSimbolVal
-        }
     };
 
+    if (existingMarji && typeof existingMarji === 'object' && Object.keys(existingMarji).length > 0) {
+        payload.marji_guide = {
+            ...existingMarji,
+            showDownloadPdf: showPdfVal,
+            showSimbolLogat: showSimbolVal
+        };
+    }
+
     if (isSupabaseConfigured && supabase) {
-        try {
-            let { data, error } = await supabase
+        let { data, error } = await supabase
+            .from('rumus_logat_metadata')
+            .upsert(payload, { onConflict: 'id' })
+            .select()
+            .single();
+
+        // Jika kolom show_simbol_logat belum tersedia di schema tabel Supabase, simpan payload aman
+        if (error && error.message && error.message.includes('show_simbol_logat')) {
+            const safePayload = { ...payload };
+            delete safePayload.show_simbol_logat;
+            const retry = await supabase
                 .from('rumus_logat_metadata')
-                .upsert(payload, { onConflict: 'id' })
+                .upsert(safePayload, { onConflict: 'id' })
                 .select()
                 .single();
+            data = retry.data;
+            error = retry.error;
+        }
 
-            // Jika kolom show_simbol_logat belum tersedia di schema tabel Supabase, simpan payload aman
-            if (error && error.message && error.message.includes('show_simbol_logat')) {
-                const safePayload = { ...payload };
-                delete safePayload.show_simbol_logat;
-                const retry = await supabase
-                    .from('rumus_logat_metadata')
-                    .upsert(safePayload, { onConflict: 'id' })
-                    .select()
-                    .single();
-                data = retry.data;
-                error = retry.error;
-            }
+        if (error) {
+            throw error;
+        }
 
-            if (!error && data) {
-                try {
-                    localStorage.setItem(CACHE_META_KEY, JSON.stringify(data));
-                } catch (e) { }
-                return data;
-            }
-        } catch (e) {
-            console.warn('⚠️ Gagal menyimpan metadata ke Supabase:', e);
+        if (data) {
+            writeCache(CACHE_META_KEY, data);
+            return data;
         }
     }
 
-    try {
-        localStorage.setItem(CACHE_META_KEY, JSON.stringify(payload));
-    } catch (e) { }
-
+    writeCache(CACHE_META_KEY, payload);
     return payload;
 }
 
@@ -201,36 +254,12 @@ export async function saveRumusLogatMetadata(metadata) {
  * Menyimpan atau memperbarui 1 rumus logat ke Supabase
  */
 export async function saveRumusLogatItem(item) {
-    // Format payload database snake_case
-    const payload = {
-        id: item.id || `rumuz-${Date.now()}`,
-        no: Number(item.no || 1),
-        no_arabic: item.no_arabic || item.noArabic || '١',
-        symbol: item.symbol || '',
-        position: item.position || 'fawqaha',
-        position_label: item.position_label || item.positionLabel || (item.position === 'tahtaha' ? 'Bawah (تحتها)' : 'Atas (فوقها)'),
-        makan_arab: item.makan_arab || item.makanArab || (item.position === 'tahtaha' ? 'تَحْتَهَا' : 'فَوْقَهَا'),
-        al_musyar_ilaih: item.al_musyar_ilaih || item.alMusyarIlaih || item.kedudukan || '',
-        al_musyar_ilaih_latin: item.al_musyar_ilaih_latin || item.alMusyarIlaihLatin || item.kedudukanLatin || item.name || '',
-        al_irab: item.al_irab || item.alIrab || '',
-        kategori: item.kategori || 'Lainnya',
-        kategori_id: item.kategori_id || item.kategoriId || 'lainnya',
-        kedudukan_id: item.kedudukan_id || item.kedudukanId || null,
-        makna_pegon_indo: item.makna_pegon_indo || item.maknaPegonIndo || item.maknaIndo || '',
-        makna_indo_latin: item.makna_indo_latin || item.maknaIndoLatin || '',
-        makna_pegon_sunda: item.makna_pegon_sunda || item.maknaPegonSunda || item.maknaSundaPegon || '',
-        makna_sunda_latin: item.makna_sunda_latin || item.maknaSundaLatin || '',
-        makna_pegon_jawa: item.makna_pegon_jawa || item.maknaPegonJawa || '',
-        makna_jawa_latin: item.makna_jawa_latin || item.maknaJawaLatin || '',
-        contoh: item.contoh || '',
-        contoh_words: Array.isArray(item.contoh_words || item.contohWords) ? (item.contoh_words || item.contohWords) : [],
-        keterangan: item.keterangan || '',
-        is_in_palette: item.is_in_palette !== undefined ? item.is_in_palette : (item.isInPalette !== undefined ? item.isInPalette : true),
-        show_in_table: item.show_in_table !== undefined ? item.show_in_table : (item.showInTable !== undefined ? item.showInTable : true),
-        palette_color: item.palette_color || item.paletteColor || '',
-        palette_label: item.palette_label || item.paletteLabel || '',
-        order_index: item.order_index !== undefined ? item.order_index : (item.orderIndex || 0)
-    };
+    const canonical = fromDb(item, item?.orderIndex ?? item?.order_index ?? 0);
+    // Jika item sudah punya field camelCase dari editor, gunakan toDb langsung pada item agar editan menang
+    const source = item && (item.maknaPegonIndo !== undefined || item.alMusyarIlaih !== undefined)
+        ? { ...canonical, ...item }
+        : canonical;
+    const payload = toDb(source, source.orderIndex ?? 0);
 
     if (isSupabaseConfigured && supabase) {
         let { data, error } = await supabase
@@ -254,47 +283,113 @@ export async function saveRumusLogatItem(item) {
         }
 
         if (error) throw error;
+        invalidateRumusListCache();
         return data;
     }
 
     // Jika offline / tanpa supabase, update cache lokal saja
-    try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        let list = cached ? JSON.parse(cached) : [...(localUnifiedData?.rumuzList || [])];
-        const idx = list.findIndex(i => i.id === payload.id);
-        if (idx !== -1) {
-            list[idx] = payload;
-        } else {
-            list.push(payload);
-        }
-        localStorage.setItem(CACHE_KEY, JSON.stringify(list));
-    } catch (e) { }
+    const cached = readCache(CACHE_KEY);
+    const list = cached && Array.isArray(cached.data)
+        ? [...cached.data]
+        : [...(localUnifiedData?.rumuzList || [])];
+    const idx = list.findIndex(i => i.id === payload.id);
+    if (idx !== -1) {
+        list[idx] = payload;
+    } else {
+        list.push(payload);
+    }
+    writeCache(CACHE_KEY, list);
+    setActiveRumuzList(list);
 
     return payload;
+}
+
+/**
+ * Menyimpan seluruh daftar rumus logat (hasil reset master) ke Supabase secara batch
+ */
+export async function syncAllRumusLogatToCloud(rumuzList = [], metadata = null) {
+    const payloads = (rumuzList || []).map((item, idx) => {
+        const canonical = fromDb(item, idx);
+        const source = item && (item.maknaPegonIndo !== undefined || item.alMusyarIlaih !== undefined)
+            ? { ...canonical, ...item }
+            : canonical;
+        return toDb(source, idx);
+    });
+
+    const uniquePayloadsMap = new Map();
+    payloads.forEach((p, idx) => {
+        const key = p.id || `rumuz-${idx + 1}`;
+        uniquePayloadsMap.set(key, { ...p, id: key });
+    });
+    const dedupedPayloads = Array.from(uniquePayloadsMap.values());
+
+    if (isSupabaseConfigured && supabase && dedupedPayloads.length > 0) {
+        let { error } = await supabase
+            .from('rumus_logat')
+            .upsert(dedupedPayloads, { onConflict: 'id' });
+
+        if (error && error.message && (error.message.includes('show_in_table') || error.message.includes('kedudukan_id'))) {
+            const fallbackPayloads = dedupedPayloads.map(p => {
+                const copy = { ...p };
+                if (error.message.includes('show_in_table')) delete copy.show_in_table;
+                if (error.message.includes('kedudukan_id')) delete copy.kedudukan_id;
+                return copy;
+            });
+            const retry = await supabase
+                .from('rumus_logat')
+                .upsert(fallbackPayloads, { onConflict: 'id' });
+            error = retry.error;
+        }
+
+        if (error) throw error;
+
+        // Bersihkan baris lama di Supabase yang sudah tidak ada di daftar master (mis. ID lama sebelum penomoran dirapikan)
+        const { data: existingRows } = await supabase.from('rumus_logat').select('id');
+        if (Array.isArray(existingRows)) {
+            const validIds = new Set(dedupedPayloads.map(p => p.id));
+            const staleIds = existingRows.map(r => r.id).filter(id => !validIds.has(id));
+            if (staleIds.length > 0) {
+                await supabase.from('rumus_logat').delete().in('id', staleIds);
+            }
+        }
+    }
+
+    if (metadata) {
+        await saveRumusLogatMetadata(metadata);
+    }
+
+    writeCache(CACHE_KEY, dedupedPayloads);
+    setActiveRumuzList(dedupedPayloads);
+
+    return dedupedPayloads;
 }
 
 /**
  * Menyimpan urutan baru (reorder) ke Supabase
  */
 export async function reorderRumusLogat(orderedList) {
-    const updates = orderedList.map((item, idx) => ({
-        id: item.id,
-        no: idx + 1,
-        order_index: idx
-    }));
+    const updates = orderedList.map((item, idx) => {
+        const no = idx + 1;
+        return {
+            id: item.id,
+            no,
+            no_arabic: toArabicDigits(no),
+            order_index: idx
+        };
+    });
 
     if (isSupabaseConfigured && supabase) {
         for (const u of updates) {
-            await supabase
+            const { error } = await supabase
                 .from('rumus_logat')
-                .update({ no: u.no, order_index: u.order_index })
+                .update({ no: u.no, no_arabic: u.no_arabic, order_index: u.order_index })
                 .eq('id', u.id);
+            if (error) throw error;
         }
     }
 
-    try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(orderedList));
-    } catch (e) { }
+    writeCache(CACHE_KEY, orderedList);
+    setActiveRumuzList(orderedList);
 
     return orderedList;
 }
@@ -312,13 +407,12 @@ export async function deleteRumusLogatItem(id) {
         if (error) throw error;
     }
 
-    try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        if (cached) {
-            const list = JSON.parse(cached).filter(i => i.id !== id);
-            localStorage.setItem(CACHE_KEY, JSON.stringify(list));
-        }
-    } catch (e) { }
+    const cached = readCache(CACHE_KEY);
+    if (cached && Array.isArray(cached.data)) {
+        const nextList = cached.data.filter(i => i.id !== id);
+        writeCache(CACHE_KEY, nextList);
+        setActiveRumuzList(nextList);
+    }
 
     return true;
 }
@@ -339,29 +433,18 @@ export function getEffectivePaletteGroups() {
             }
         }
         if (!rumuzList && typeof window !== 'undefined') {
-            const cachedCloud = localStorage.getItem(CACHE_KEY);
-            if (cachedCloud) {
-                const parsed = JSON.parse(cachedCloud);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    rumuzList = parsed;
-                }
+            const cachedCloud = readCache(CACHE_KEY);
+            if (cachedCloud && Array.isArray(cachedCloud.data) && cachedCloud.data.length > 0) {
+                rumuzList = cachedCloud.data;
             }
         }
-    } catch (e) {
+    } catch {
         // fallback ke JSON master
     }
 
     if (!rumuzList) {
         rumuzList = localUnifiedData?.rumuzList || [];
     }
-
-    // Metadata warna & ikon per kategori — diambil dari paletteGroups JSON sebagai referensi visual
-    const categoryMeta = {};
-    (localUnifiedData?.paletteGroups || []).forEach(grp => {
-        // Petakan nama kategori paletteGroups ke nama kategori rumuzList
-        // Contoh: "Majrurat (Khafadh/Jar)" → cocok dengan rumuzList "Majrurat" atau "Majrurat & Tawabi'"
-        categoryMeta[grp.category] = { icon: grp.icon, color: grp.color };
-    });
 
     // Peta urutan tampilan kategori
     const CATEGORY_ORDER = [
@@ -373,6 +456,7 @@ export function getEffectivePaletteGroups() {
         "Fi'il",
         'Huruf, Amil & Syarat',
         'Istilah Kitab & Singkatan',
+        "Ruju' / Marji' (Kembalinya Dhamir)",
     ];
 
     // Metadata warna & ikon per kata kunci kategori
@@ -384,6 +468,7 @@ export function getEffectivePaletteGroups() {
         "fi'il":    { icon: '⚡', color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/30' },
         "huruf":    { icon: '🔗', color: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30' },
         "istilah":  { icon: '🎯', color: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 hover:bg-teal-500/20 border-teal-500/30' },
+        "ruju":     { icon: '🧭', color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border-indigo-500/30' },
     };
 
     const getCatStyle = (catName) => {
@@ -394,15 +479,9 @@ export function getEffectivePaletteGroups() {
         return { icon: '📋', color: 'text-slate-600 dark:text-slate-400 bg-slate-500/10 hover:bg-slate-500/20 border-slate-500/30' };
     };
 
-    // Konversi posisi rumuzList ke format palet
-    const toPos = (pos) => {
-        if (!pos) return 'top-right';
-        if (pos === 'tahtaha' || pos === 'bottom' || pos === 'bottom-right') return 'bottom-right';
-        return 'top-right';
-    };
+    const toPos = (pos) => normalizeLogatPosition(pos, 'top-right');
 
-    // Buat indeks kategori dari JSON master (by id, fallback by symbol+position)
-    // Dipakai untuk mengoreksi kategori lama di localStorage yang belum ter-update
+    // Indeks kategori master hanya dipakai untuk migrasi nama gabungan lama ("Majrurat & Tawabi'")
     const masterCatById = new Map();
     const masterCatByVal = new Map();
     (localUnifiedData?.rumuzList || []).forEach(masterItem => {
@@ -414,31 +493,24 @@ export function getEffectivePaletteGroups() {
         if (sym) masterCatByVal.set(`${pos}:${sym}`, cat);
     });
 
-    // Bangun grup LANGSUNG dari rumuzList yang ditandai aktif di RumuzEditor.
-    // Urutan dan keunikan data sepenuhnya dipercayakan ke admin melalui StudioRumuzEditor.
-    const groupMap = new Map(); // kategori → items[]
+    const LEGACY_CATEGORIES = new Set(["Majrurat & Tawabi'", "Lainnya", ""]);
+    const groupMap = new Map();
 
     rumuzList.forEach(item => {
         const sym = (item.symbol || '').trim();
         if (!sym) return;
 
-        // Cek status aktif: is_in_palette (snake_case dari DB/JSON) atau isInPalette (camelCase dari editor)
         const isActive = item.isInPalette !== undefined
             ? Boolean(item.isInPalette)
             : (item.is_in_palette !== undefined ? Boolean(item.is_in_palette) : true);
 
-        if (!isActive) return; // skip simbol yang dinonaktifkan
+        if (!isActive) return;
 
         const pos = toPos(item.position || item.makan_arab);
-
-        // Gunakan kategori dari item localStorage,
-        // tapi jika masih memakai nama gabungan lama ("Majrurat & Tawabi'"),
-        // coba ambil dari JSON master yang sudah diperbarui
         let cat = (item.kategori || 'Lainnya').trim();
-        const masterCat = masterCatById.get(item.id) || masterCatByVal.get(`${pos}:${sym}`);
-        if (masterCat && cat !== masterCat) {
-            // JSON master punya kategori lebih spesifik — pakai itu
-            cat = masterCat;
+        if (LEGACY_CATEGORIES.has(cat)) {
+            const masterCat = masterCatById.get(item.id) || masterCatByVal.get(`${pos}:${sym}`);
+            if (masterCat) cat = masterCat;
         }
 
         const paletItem = {
@@ -455,6 +527,28 @@ export function getEffectivePaletteGroups() {
         }
         groupMap.get(cat).push(paletItem);
     });
+
+    // Sertakan grup marji_ruju dari JSON master jika belum ada di rumuzList
+    const marjiGroup = (localUnifiedData?.paletteGroups || []).find(g => g.id === 'marji_ruju');
+    if (marjiGroup && Array.isArray(marjiGroup.items) && marjiGroup.items.length > 0) {
+        const marjiCat = marjiGroup.category || "Ruju' / Marji' (Kembalinya Dhamir)";
+        if (!groupMap.has(marjiCat)) {
+            groupMap.set(
+                marjiCat,
+                marjiGroup.items.map(it => {
+                    const pos = toPos(it.position);
+                    return {
+                        label: it.label || it.symbol,
+                        symbol: it.symbol,
+                        position: pos,
+                        val: `${pos}:${it.symbol}`,
+                        name: it.name || it.symbol,
+                        maknaPegon: it.maknaPegon || '',
+                    };
+                })
+            );
+        }
+    }
 
     if (groupMap.size === 0) return [];
 

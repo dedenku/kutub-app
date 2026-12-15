@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { POSITION_SHORTHAND_MAP as SHARED_POS_MAP, normalizeLogatPosition } from '../lib/logat/positions';
 import { serializeStructuredErabForExcel } from './erabExcelUtils';
 
 /**
@@ -256,17 +257,7 @@ export const sheetToJson = (sheet) => {
 // =============================================================================
 
 /** Tabel konversi shorthand posisi ke nama kanonik */
-export const POSITION_SHORTHAND_MAP = {
-    'tr': 'top-right',
-    'br': 'bottom-right',
-    'tl': 'top-left',
-    'bl': 'bottom-left',
-    'top': 'top',
-    'bottom': 'bottom',
-    'fawqaha': 'top-right',
-    'tahtaha': 'bottom-right',
-    'hidzaaha': 'top-right', // samping -> top-right sebagai visual default
-};
+export const POSITION_SHORTHAND_MAP = SHARED_POS_MAP;
 
 /** Tabel kebalikan: nama kanonik -> shorthand */
 export const POSITION_CANONICAL_MAP = {
@@ -276,6 +267,7 @@ export const POSITION_CANONICAL_MAP = {
     'bottom-left': 'bl',
     'top': 'top',
     'bottom': 'bottom',
+    'samping': 'samping',
 };
 
 /**
@@ -284,9 +276,7 @@ export const POSITION_CANONICAL_MAP = {
  * @returns {string} - Nama posisi kanonik
  */
 export function normalizePosition(pos) {
-    if (!pos) return 'top-right';
-    const lower = String(pos).toLowerCase().trim();
-    return POSITION_SHORTHAND_MAP[lower] || lower;
+    return normalizeLogatPosition(pos);
 }
 
 /**

@@ -1,27 +1,9 @@
 import React from 'react';
 import { toArabicIndicDigits } from '../../lib/utils';
 import { appConfig } from '../../config/app-config';
+import { normalizeLogatPosition } from '../../lib/logat/positions';
 
-// Normalisasi posisi simbol logat agar selaras dengan Word.jsx
-export const normalizeLogatPosition = (rawPos) => {
-  const p = (rawPos || 'top-right').trim().toLowerCase();
-  switch (p) {
-    case 'tr': return 'top-right';
-    case 'tl': return 'top-left';
-    case 'br': return 'bottom-right';
-    case 'bl': return 'bottom-left';
-    case 't': return 'top';
-    case 'b': return 'bottom';
-    case 'fawqaha': return 'top-right';
-    case 'tahtaha': return 'bottom-right';
-    case 'hidzaaha': return 'samping';
-    case 'atas': return 'top-right';
-    case 'bawah': return 'bottom-right';
-    case 'sup': return 'top-right';
-    case 'sub': return 'bottom-right';
-    default: return p;
-  }
-};
+export { normalizeLogatPosition };
 
 // Helper to get merged typography & layout settings from app-config.js specifically for Guide Table
 const getTextSettings = (custom = {}) => {

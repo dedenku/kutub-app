@@ -41,18 +41,23 @@ const parseLinksInText = (text) => {
     if (fullMatch.toLowerCase().startsWith('<a')) {
       const href = match[2];
       const label = match[3] || href;
-      parts.push(
-        <a
-          key={`html-${match.index}`}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline font-semibold hover:text-primary/80 transition-colors inline-flex items-center gap-1 mx-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span>{label}</span>
-        </a>
-      );
+      const isSafeHref = /^https?:\/\//i.test(href || '');
+      if (!isSafeHref) {
+        parts.push(label);
+      } else {
+        parts.push(
+          <a
+            key={`html-${match.index}`}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline font-semibold hover:text-primary/80 transition-colors inline-flex items-center gap-1 mx-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span>{label}</span>
+          </a>
+        );
+      }
     } else if (fullMatch.startsWith('[')) {
       const label = match[4];
       const href = match[5];
@@ -488,7 +493,8 @@ const RumuzLogatTable = () => {
                           words={contohWords}
                           fallbackText={item.contoh}
                           defaultSymbol={item.symbol}
-                          defaultPosition={item.position === 'tahtaha' || item.position === 'bottom' ? 'bottom-right' : 'top-right'}
+                          defaultPosition={item.position === 'tahtaha' || item.position === 'bottom' ? 'bottom-right' : item.position === 'hidzaaha' ? 'samping' : 'top-right'}
+                          showSimbolLogat={metadata.showSimbolLogat !== false && metadata.show_simbol_logat !== false}
                         />
                       </td>
                     </tr>
@@ -581,7 +587,7 @@ const RumuzLogatTable = () => {
                   <div className="bg-muted/40 p-2 rounded-xl flex flex-col justify-center">
                     <span className="text-[10px] font-sans text-muted-foreground block mb-0.5">المكـان</span>
                     <span className="font-bold text-primary">
-                      {item.makan_arab || item.makanArab || (item.position === 'tahtaha' ? 'تَحْتَهَا' : 'فَوْقَهَا')}
+                      {item.makan_arab || item.makanArab || (item.position === 'tahtaha' ? 'تَحْتَهَا' : item.position === 'hidzaaha' ? 'حِذَاءَهَا' : 'فَوْقَهَا')}
                     </span>
                   </div>
                   <div className="bg-muted/40 p-2 rounded-xl flex flex-col justify-center">
@@ -610,7 +616,8 @@ const RumuzLogatTable = () => {
                       words={contohWords}
                       fallbackText={item.contoh}
                       defaultSymbol={item.symbol}
-                      defaultPosition={item.position === 'tahtaha' || item.position === 'bottom' ? 'bottom-right' : 'top-right'}
+                      defaultPosition={item.position === 'tahtaha' || item.position === 'bottom' ? 'bottom-right' : item.position === 'hidzaaha' ? 'samping' : 'top-right'}
+                      showSimbolLogat={metadata.showSimbolLogat !== false && metadata.show_simbol_logat !== false}
                     />
                   </div>
                 </div>
@@ -707,6 +714,7 @@ const RumuzLogatTable = () => {
               <RumuzWordViewer
                 words={dynamicMarjiWords}
                 fallbackText={marjiGuide.exampleArabic || "اِشْتَرَيْتُ كِتَابًا وَقَرَأْتُهُ"}
+                showSimbolLogat={metadata.showSimbolLogat !== false && metadata.show_simbol_logat !== false}
                 className="!flex-nowrap !w-auto"
               />
             </div>
@@ -721,16 +729,28 @@ const RumuzLogatTable = () => {
 
       {/* Tombol Aksi: Download / Cetak PDF A4 di Bagian Paling Bawah */}
       {metadata.showDownloadPdf !== false && (metadata.show_download_pdf !== false) && (
-        <div className="flex justify-center pt-2 pb-2 no-print">
+        <div className="flex flex-wrap justify-center gap-2.5 pt-2 pb-2 no-print">
           <button
             type="button"
-            onClick={() => exportRumuzTableToPDF(rumusLogatData, filteredList)}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground shadow-md hover:shadow-lg transition-all select-none cursor-pointer"
-            title="Unduh dan cetak seluruh tabel panduan rumus logat sebagai format cetak PDF A4"
+            disabled={filteredList.length === 0}
+            onClick={() => exportRumuzTableToPDF({ metadata, marjiGuide, rumuzList }, filteredList)}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-primary hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground shadow-md hover:shadow-lg transition-all select-none cursor-pointer"
+            title="Unduh dan cetak daftar rumus logat sesuai tampilan filter saat ini (PDF A4)"
           >
             <Download className="w-4 h-4" />
-            <span>Unduh / Cetak PDF (A4)</span>
+            <span>Unduh / Cetak PDF ({filteredList.length} Rumus)</span>
           </button>
+          {(selectedCategory !== 'Semua' || searchQuery.trim() !== '') && (
+            <button
+              type="button"
+              onClick={() => exportRumuzTableToPDF({ metadata, marjiGuide, rumuzList }, null)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-sm font-bold bg-muted hover:bg-muted/80 text-foreground border border-border shadow-xs transition-all select-none cursor-pointer"
+              title="Unduh seluruh tabel rumus logat tanpa filter"
+            >
+              <Download className="w-4 h-4" />
+              <span>Cetak Semua Tabel</span>
+            </button>
+          )}
         </div>
       )}
     </div>

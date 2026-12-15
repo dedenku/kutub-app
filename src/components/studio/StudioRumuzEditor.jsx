@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { ReactSortable } from 'react-sortablejs';
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   ChevronDown,
   GripVertical,
   Check,
+  AlertTriangle,
   Sparkles,
   BookOpen,
   Palette,
@@ -32,13 +33,17 @@ import { copyToClipboard } from '../../utils/studioUtils';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import {
   fetchRumusLogatList,
+  fetchRumusLogatListWithSource,
   fetchRumusLogatMetadata,
   saveRumusLogatMetadata,
   saveRumusLogatItem,
+  syncAllRumusLogatToCloud,
   reorderRumusLogat,
   deleteRumusLogatItem
 } from '../../services/rumusLogatService';
 import { KEDUDUKAN_LIST, KEDUDUKAN_GROUPS } from '../../lib/erab/rules/grammaticalData';
+import { fromDb } from '../../lib/logat/adapter';
+import { getPositionMeta } from '../../lib/logat/positions';
 import { Printer } from 'lucide-react';
 
 // Helper membuat set simbol yang aktif di palet cepat studio bawaan
@@ -64,7 +69,7 @@ const StudioRumuzEditor = ({ onBack }) => {
       try {
         const parsed = JSON.parse(saved);
         const hasValidNames = Array.isArray(parsed?.rumuzList) && parsed.rumuzList.some(i => i.alMusyarIlaih || i.al_musyar_ilaih);
-        if (parsed && Array.isArray(parsed.rumuzList) && parsed.rumuzList.length === (unifiedLogatData?.rumuzList?.length || 0) && hasValidNames) {
+        if (parsed && Array.isArray(parsed.rumuzList) && parsed.rumuzList.length > 0 && hasValidNames) {
           return parsed;
         }
       } catch (e) {
@@ -89,6 +94,7 @@ const StudioRumuzEditor = ({ onBack }) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [hasPendingMasterReset, setHasPendingMasterReset] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [paletteFilter, setPaletteFilter] = useState('all'); // 'all' | 'palette_only' | 'not_palette'
@@ -101,45 +107,34 @@ const StudioRumuzEditor = ({ onBack }) => {
     return rumuzData?.metadata?.showDownloadPdf ?? rumuzData?.metadata?.show_download_pdf ?? true;
   });
   const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState('success');
+  const toastTimerRef = useRef(null);
   const [showSimbolLogat, setShowSimbolLogat] = useState(() => {
     return rumuzData?.metadata?.showSimbolLogat ?? rumuzData?.metadata?.show_simbol_logat ?? true;
   });
 
-  const showToast = (msg) => {
+  const showToast = (msg, type = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastType(type);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3000);
+    toastTimerRef.current = setTimeout(() => setToastMessage(''), 3500);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Muat data dari Supabase saat awal jika terkonfigurasi
   useEffect(() => {
+    if (!isSupabaseConfigured) return;
     let isMounted = true;
     const loadFromCloud = async () => {
       try {
-        const cloudList = await fetchRumusLogatList({ forceRefresh: true });
-        if (isMounted && Array.isArray(cloudList) && cloudList.length > 0) {
-          const mappedList = cloudList.map((item, idx) => ({
-            ...item,
-            id: item.id,
-            no: item.no || idx + 1,
-            noArabic: item.no_arabic || item.noArabic,
-            symbol: item.symbol,
-            position: item.position,
-            positionLabel: item.position_label || item.positionLabel,
-            alMusyarIlaih: item.al_musyar_ilaih || item.alMusyarIlaih || item.kedudukan,
-            kedudukanLatin: item.al_musyar_ilaih_latin || item.kedudukanLatin || item.name,
-            alIrab: item.al_irab || item.alIrab,
-            kategori: item.kategori,
-            maknaPegonIndo: item.makna_pegon_indo || item.maknaPegonIndo || item.maknaIndo,
-            maknaPegonSunda: item.makna_pegon_sunda || item.maknaPegonSunda || item.maknaSundaPegon,
-            contoh: item.contoh,
-            contohWords: item.contoh_words || item.contohWords,
-            keterangan: item.keterangan,
-            isInPalette: item.is_in_palette !== undefined ? item.is_in_palette : (item.isInPalette ?? true),
-            showInTable: item.show_in_table !== undefined ? item.show_in_table : (item.showInTable ?? true),
-            kedudukan_id: item.kedudukan_id || null,
-            paletteColor: item.palette_color || item.paletteColor,
-            paletteLabel: item.palette_label || item.paletteLabel
-          }));
+        const { items: cloudList, source } = await fetchRumusLogatListWithSource({ forceRefresh: true });
+        if (isMounted && source === 'cloud' && Array.isArray(cloudList) && cloudList.length > 0) {
+          const mappedList = cloudList.map((item, idx) => fromDb(item, idx));
           setRumuzData(prev => ({
             ...prev,
             rumuzList: mappedList
@@ -201,12 +196,17 @@ const StudioRumuzEditor = ({ onBack }) => {
     return list;
   }, [rumuzData?.rumuzList]);
 
-  // State staging untuk urutan yang belum tersimpan
-  const [pendingOrder, setPendingOrder] = useState(null); // null = tidak ada perubahan urutan
-  const hasPendingOrder = pendingOrder !== null;
+  // State staging untuk urutan yang belum tersimpan (berbasis ID agar edit lain tidak hilang)
+  const [pendingOrderIds, setPendingOrderIds] = useState(null); // null = tidak ada perubahan urutan
+  const hasPendingOrder = pendingOrderIds !== null;
 
-  // Daftar yang ditampilkan di tabel (pending jika ada, fallback ke rumuzData)
-  const displayList = pendingOrder ?? (rumuzData?.rumuzList || []);
+  // Daftar yang ditampilkan di tabel (turunkan dari rumuzData agar toggle/edit tetap sinkron)
+  const displayList = useMemo(() => {
+    const base = rumuzData?.rumuzList || [];
+    if (!pendingOrderIds) return base;
+    const byId = new Map(base.map(i => [i.id, i]));
+    return renumberList(pendingOrderIds.map(id => byId.get(id)).filter(Boolean));
+  }, [pendingOrderIds, rumuzData?.rumuzList]);
 
   // Filtered List berdasarkan pencarian, kategori, status palet, dan visibilitas tabel
   const filteredList = useMemo(() => {
@@ -296,22 +296,31 @@ const StudioRumuzEditor = ({ onBack }) => {
       return {
         ...item,
         no: newNo,
-        noArabic: newNoArabic
+        noArabic: newNoArabic,
+        no_arabic: newNoArabic,
+        order_index: idx,
+        orderIndex: idx,
       };
     });
   };
 
-  // Drag and drop sorting handler — hanya update staging lokal, tidak langsung sync
+  // Drag and drop sorting handler — hanya update staging ID lokal, buang properti react-sortablejs
   const handleSortableChange = (newList) => {
     if (!newList || newList.length === 0) return;
+    const clean = newList.map((item) => {
+      const rest = { ...item };
+      delete rest.chosen;
+      delete rest.selected;
+      return rest;
+    });
     const currentList = displayList;
-    const isSameOrder = newList.length === currentList.length &&
-      newList.every((item, idx) => item.id === currentList[idx]?.id);
+    const isSameOrder = clean.length === currentList.length &&
+      clean.every((item, idx) => item.id === currentList[idx]?.id);
     if (isSameOrder) return;
-    setPendingOrder(renumberList(newList));
+    setPendingOrderIds(clean.map(item => item.id));
   };
 
-  // Pindah 1 baris ke atas / bawah — hanya update staging lokal
+  // Pindah 1 baris ke atas / bawah — hanya update staging ID lokal
   const handleMoveItem = (id, direction) => {
     const list = [...displayList];
     const currentIndex = list.findIndex(i => i.id === id);
@@ -321,22 +330,23 @@ const StudioRumuzEditor = ({ onBack }) => {
 
     const [movedItem] = list.splice(currentIndex, 1);
     list.splice(targetIndex, 0, movedItem);
-    setPendingOrder(renumberList(list));
+    setPendingOrderIds(list.map(item => item.id));
   };
 
-  // Simpan urutan: commit pendingOrder ke rumuzData & Supabase
+  // Simpan urutan: commit pendingOrderIds ke rumuzData & Supabase
   const handleSaveOrder = async () => {
-    if (!pendingOrder) return;
-    saveToLocal({ ...rumuzData, rumuzList: pendingOrder });
-    setPendingOrder(null);
+    if (!pendingOrderIds) return;
+    const committed = renumberList(displayList);
+    saveToLocal({ ...rumuzData, rumuzList: committed });
+    setPendingOrderIds(null);
     if (isSupabaseConfigured) {
       setIsSyncing(true);
       try {
-        await reorderRumusLogat(pendingOrder);
+        await reorderRumusLogat(committed);
         showToast('Urutan rumus logat berhasil disimpan ke Supabase!');
       } catch (err) {
         console.warn('Gagal sync urutan ke Supabase:', err);
-        showToast('Urutan tersimpan di cache lokal browser');
+        showToast(`Gagal sync urutan ke Supabase: ${err.message || 'Tersimpan lokal'}`, 'error');
       } finally {
         setIsSyncing(false);
       }
@@ -347,61 +357,71 @@ const StudioRumuzEditor = ({ onBack }) => {
 
   // Batalkan perubahan urutan
   const handleCancelOrder = () => {
-    setPendingOrder(null);
+    setPendingOrderIds(null);
     showToast('Perubahan urutan dibatalkan');
   };
 
-  // Lompat cepat ke nomor baris tertentu — hanya update staging lokal
+  // Lompat cepat ke nomor baris tertentu — hanya update staging ID lokal
   const handleJumpToNumber = (id, currentNo) => {
     const list = [...displayList];
-    const item = list.find(i => i.id === id);
+    const currentIndex = list.findIndex(i => i.id === id);
+    if (currentIndex === -1) return;
+
+    const item = list[currentIndex];
+    const currentDisplayNo = currentIndex + 1;
     const promptText = `Pindahkan rumus '${item?.symbol || ''}' (${item?.alMusyarIlaih || item?.kedudukanLatin || ''}) ke nomor urut berapa? (1 - ${list.length})`;
-    const input = window.prompt(promptText, String(currentNo));
+    const input = window.prompt(promptText, String(currentDisplayNo || currentNo));
     if (input === null) return;
     const targetNo = parseInt(input.trim(), 10);
     if (isNaN(targetNo) || targetNo < 1 || targetNo > list.length) {
       alert(`Nomor tidak valid. Masukkan nomor antara 1 dan ${list.length}.`);
       return;
     }
-    if (targetNo === currentNo) return;
-
-    const currentIndex = list.findIndex(i => i.id === id);
-    if (currentIndex === -1) return;
+    if (targetNo === currentDisplayNo) return;
 
     const targetIndex = targetNo - 1;
     const [movedItem] = list.splice(currentIndex, 1);
     list.splice(targetIndex, 0, movedItem);
-    setPendingOrder(renumberList(list));
+    setPendingOrderIds(list.map(i => i.id));
   };
 
   // Toggle status masuk palet cepat studio
-  const handleTogglePalette = (id) => {
+  const handleTogglePalette = async (id) => {
+    const prevList = rumuzData?.rumuzList || [];
     let updatedItem = null;
-    const list = (rumuzData?.rumuzList || []).map(item => {
+    const list = prevList.map(item => {
       if (item.id === id) {
         const nextState = !item.isInPalette;
-        updatedItem = { ...item, isInPalette: nextState, is_in_palette: nextState };
+        updatedItem = { ...item, isInPalette: nextState };
         return updatedItem;
       }
       return item;
     });
     saveToLocal({ ...rumuzData, rumuzList: list });
     if (isSupabaseConfigured && updatedItem) {
-      saveRumusLogatItem(updatedItem).catch(err => console.warn('Gagal update palet ke Supabase:', err));
+      try {
+        await saveRumusLogatItem(updatedItem);
+        showToast(`Status palet cepat '${updatedItem?.symbol}' diperbarui`);
+      } catch (err) {
+        console.warn('Gagal update palet ke Supabase:', err);
+        saveToLocal({ ...rumuzData, rumuzList: prevList });
+        showToast(`Gagal memperbarui palet: ${err.message || 'Coba lagi'}`, 'error');
+      }
+    } else {
+      showToast(`Status palet cepat '${updatedItem?.symbol}' diperbarui`);
     }
-    showToast(`Status palet cepat '${updatedItem?.symbol}' diperbarui`);
   };
 
   // Toggle status tampil / sembunyi dari tabel publik /rumus-logat
-  const handleToggleShowInTable = (id) => {
+  const handleToggleShowInTable = async (id) => {
+    const prevList = rumuzData?.rumuzList || [];
     let updatedItem = null;
-    const list = (rumuzData?.rumuzList || []).map(item => {
+    const list = prevList.map(item => {
       if (item.id === id) {
         const nextVal = item.showInTable !== undefined ? !item.showInTable : false;
         updatedItem = {
           ...item,
-          showInTable: nextVal,
-          show_in_table: nextVal
+          showInTable: nextVal
         };
         return updatedItem;
       }
@@ -409,11 +429,19 @@ const StudioRumuzEditor = ({ onBack }) => {
     });
 
     saveToLocal({ ...rumuzData, rumuzList: list });
-    if (isSupabaseConfigured && updatedItem) {
-      saveRumusLogatItem(updatedItem).catch(err => console.warn('Gagal update status tabel publik ke Supabase:', err));
-    }
     const label = updatedItem?.alMusyarIlaih || updatedItem?.kedudukanLatin || updatedItem?.symbol || '';
-    showToast(`Rumus '${label}' ${updatedItem?.showInTable ? 'ditampilkan' : 'disembunyikan'} di tabel publik`);
+    if (isSupabaseConfigured && updatedItem) {
+      try {
+        await saveRumusLogatItem(updatedItem);
+        showToast(`Rumus '${label}' ${updatedItem?.showInTable ? 'ditampilkan' : 'disembunyikan'} di tabel publik`);
+      } catch (err) {
+        console.warn('Gagal update status tabel publik ke Supabase:', err);
+        saveToLocal({ ...rumuzData, rumuzList: prevList });
+        showToast(`Gagal mengubah visibilitas tabel: ${err.message || 'Coba lagi'}`, 'error');
+      }
+    } else {
+      showToast(`Rumus '${label}' ${updatedItem?.showInTable ? 'ditampilkan' : 'disembunyikan'} di tabel publik`);
+    }
   };
 
   // Simpan Item (Tambah atau Perbarui)
@@ -457,23 +485,26 @@ const StudioRumuzEditor = ({ onBack }) => {
     }
 
     const renumbered = renumberList(list);
+    const savedTarget = renumbered.find(i => i.id === targetItem.id) || targetItem;
     saveToLocal({ ...rumuzData, rumuzList: renumbered });
-    setEditingItem(null);
-    setIsCreatingNew(false);
 
     // Sync ke Supabase
     if (isSupabaseConfigured) {
       setIsSyncing(true);
       try {
-        await saveRumusLogatItem(targetItem);
+        await saveRumusLogatItem(savedTarget);
+        setEditingItem(null);
+        setIsCreatingNew(false);
         showToast('Rumus berhasil disimpan dan disinkronkan ke Supabase!');
       } catch (err) {
         console.error('Gagal simpan ke Supabase:', err);
-        showToast('Tersimpan di cache lokal browser');
+        showToast(`Gagal menyimpan ke Supabase: ${err.message || 'Coba lagi'}`, 'error');
       } finally {
         setIsSyncing(false);
       }
     } else {
+      setEditingItem(null);
+      setIsCreatingNew(false);
       showToast('Rumus berhasil disimpan di lokal browser');
     }
   };
@@ -488,10 +519,11 @@ const StudioRumuzEditor = ({ onBack }) => {
     if (isSupabaseConfigured) {
       try {
         await deleteRumusLogatItem(id);
+        await reorderRumusLogat(renumbered);
         showToast('Rumus logat dihapus dari Supabase');
       } catch (err) {
         console.error('Gagal hapus dari Supabase:', err);
-        showToast('Rumus dihapus dari lokal');
+        showToast(`Gagal hapus dari Supabase: ${err.message || 'Tersimpan lokal'}`, 'error');
       }
     } else {
       showToast('Rumus logat berhasil dihapus');
@@ -531,20 +563,38 @@ const StudioRumuzEditor = ({ onBack }) => {
     localStorage.removeItem('sorogan_rumus_metadata_cache');
     localStorage.removeItem('sorogan_rumus_metadata_cache_v2');
     const paletteSet = getInitialPaletteSymbolSet();
-    const mergedList = (unifiedLogatData?.rumuzList || []).map(item => ({
+    const mergedList = renumberList((unifiedLogatData?.rumuzList || []).map((item, idx) => fromDb({
       ...item,
-      isInPalette: paletteSet.has((item.symbol || '').trim()),
+      isInPalette: item.isInPalette !== undefined ? item.isInPalette : (item.is_in_palette !== undefined ? item.is_in_palette : paletteSet.has((item.symbol || '').trim())),
       showInTable: item.showInTable !== undefined ? item.showInTable : (item.show_in_table !== undefined ? item.show_in_table : true),
       kedudukan_id: item.kedudukan_id || null
-    }));
-    setRumuzData({
+    }, idx)));
+    const nextData = {
       ...unifiedLogatData,
+      metadata: rumuzData?.metadata || unifiedLogatData?.metadata,
+      marjiGuide: rumuzData?.marjiGuide || unifiedLogatData?.marjiGuide,
       rumuzList: mergedList
-    });
+    };
+    saveToLocal(nextData);
+    setHasPendingMasterReset(true);
     try {
       window.dispatchEvent(new CustomEvent('sorogan-palette-updated'));
     } catch (e) { }
-    showToast('Data berhasil dikembalikan ke data master terbaru');
+    showToast('Data berhasil dikembalikan ke data master. Klik "Simpan ke Cloud" untuk menerapkan ke Supabase.');
+  };
+
+  const handleSaveMasterToCloud = async () => {
+    setIsSyncing(true);
+    try {
+      await syncAllRumusLogatToCloud(rumuzData?.rumuzList || [], null);
+      setHasPendingMasterReset(false);
+      showToast('Seluruh data master rumus logat berhasil disimpan ke Supabase!');
+    } catch (err) {
+      console.error('Gagal menyimpan master rumus logat ke Supabase:', err);
+      showToast(`Gagal menyimpan ke Supabase: ${err.message || 'Terjadi kesalahan'}`, 'error');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   // Muat ulang paksa dari Supabase
@@ -559,29 +609,7 @@ const StudioRumuzEditor = ({ onBack }) => {
       localStorage.removeItem('sorogan_rumus_metadata_cache_v2');
       const cloudList = await fetchRumusLogatList({ forceRefresh: true });
       if (Array.isArray(cloudList) && cloudList.length > 0) {
-        const mappedList = cloudList.map((item, idx) => ({
-          ...item,
-          id: item.id,
-          no: item.no || idx + 1,
-          noArabic: item.no_arabic || item.noArabic,
-          symbol: item.symbol,
-          position: item.position,
-          positionLabel: item.position_label || item.positionLabel,
-          alMusyarIlaih: item.al_musyar_ilaih || item.alMusyarIlaih || item.kedudukan,
-          kedudukanLatin: item.al_musyar_ilaih_latin || item.kedudukanLatin || item.name,
-          alIrab: item.al_irab || item.alIrab,
-          kategori: item.kategori,
-          maknaPegonIndo: item.makna_pegon_indo || item.maknaPegonIndo || item.maknaIndo,
-          maknaPegonSunda: item.makna_pegon_sunda || item.maknaPegonSunda || item.maknaSundaPegon,
-          contoh: item.contoh,
-          contohWords: item.contoh_words || item.contohWords,
-          keterangan: item.keterangan,
-          isInPalette: item.is_in_palette !== undefined ? item.is_in_palette : (item.isInPalette ?? true),
-          showInTable: item.show_in_table !== undefined ? item.show_in_table : (item.showInTable ?? true),
-          kedudukan_id: item.kedudukan_id || null,
-          paletteColor: item.palette_color || item.paletteColor,
-          paletteLabel: item.palette_label || item.paletteLabel
-        }));
+        const mappedList = cloudList.map((item, idx) => fromDb(item, idx));
         setRumuzData(prev => ({ ...prev, rumuzList: mappedList }));
         try {
           window.dispatchEvent(new CustomEvent('sorogan-palette-updated'));
@@ -620,10 +648,43 @@ const StudioRumuzEditor = ({ onBack }) => {
         showToast(`Tombol Unduh PDF ${nextVal ? 'diaktifkan' : 'dinonaktifkan'} di halaman publik`);
       } catch (err) {
         console.warn('Gagal sinkron metadata ke Supabase:', err);
-        showToast(`Tersimpan di draft lokal browser (${nextVal ? 'Aktif' : 'Non-aktif'})`);
+        showToast(`Gagal sinkron metadata: ${err.message || 'Tersimpan lokal'}`, 'error');
       }
     } else {
       showToast(`Tombol Unduh PDF ${nextVal ? 'diaktifkan' : 'dinonaktifkan'}`);
+    }
+  };
+
+  // Toggle tampilkan simbol logat di halaman publik /rumus-logat
+  const handleToggleShowSimbolLogat = async () => {
+    const nextVal = !showSimbolLogat;
+    setShowSimbolLogat(nextVal);
+
+    const updatedMeta = {
+      ...(rumuzData?.metadata || unifiedLogatData?.metadata || {}),
+      showSimbolLogat: nextVal,
+      show_simbol_logat: nextVal,
+      marji_guide: {
+        ...(rumuzData?.metadata?.marji_guide || rumuzData?.marjiGuide || unifiedLogatData?.marjiGuide || {}),
+        showSimbolLogat: nextVal
+      }
+    };
+
+    saveToLocal({
+      ...rumuzData,
+      metadata: updatedMeta
+    });
+
+    if (isSupabaseConfigured) {
+      try {
+        await saveRumusLogatMetadata(updatedMeta);
+        showToast(`Tampilan Simbol Logat publik ${nextVal ? 'diaktifkan' : 'disembunyikan'}`);
+      } catch (err) {
+        console.warn('Gagal sinkron metadata simbol logat ke Supabase:', err);
+        showToast(`Gagal sinkron metadata: ${err.message || 'Tersimpan lokal'}`, 'error');
+      }
+    } else {
+      showToast(`Tampilan Simbol Logat publik ${nextVal ? 'diaktifkan' : 'disembunyikan'}`);
     }
   };
 
@@ -811,8 +872,19 @@ const StudioRumuzEditor = ({ onBack }) => {
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-foreground text-background px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3">
-          <Check className="w-4 h-4 text-emerald-500" />
+        <div
+          role={toastType === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 ${
+            toastType === 'error'
+              ? 'bg-destructive text-destructive-foreground'
+              : 'bg-foreground text-background'
+          }`}
+        >
+          {toastType === 'error' ? (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          ) : (
+            <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+          )}
           <span>{toastMessage}</span>
         </div>
       )}
@@ -915,6 +987,18 @@ const StudioRumuzEditor = ({ onBack }) => {
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Tombol PDF: {showDownloadPdf ? 'Aktif' : 'Non-aktif'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleShowSimbolLogat}
+            className={`flex-1 md:flex-none px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border shadow-2xs cursor-pointer ${showSimbolLogat
+              ? 'bg-primary/10 hover:bg-primary/20 text-primary border-primary/30'
+              : 'bg-muted hover:bg-card text-muted-foreground border-border'
+              }`}
+            title="Tampilkan / Sembunyikan badge Simbol Logat pada contoh kalimat di halaman publik /rumus-logat"
+          >
+            {showSimbolLogat ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            <span>Simbol Contoh: {showSimbolLogat ? 'Tampil' : 'Sembunyi'}</span>
           </button>
           <a
             href="/rumus-logat"
@@ -1064,6 +1148,34 @@ const StudioRumuzEditor = ({ onBack }) => {
         </div>
       </div>
 
+      {/* Sticky bar: Simpan hasil Reset Master ke Cloud Supabase */}
+      {hasPendingMasterReset && (
+        <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-amber-500/15 border border-amber-500/35 rounded-xl shadow-md text-xs font-bold text-amber-800 dark:text-amber-200 animate-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center gap-2">
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span>Data master lokal sudah dimuat. Klik <strong>Simpan ke Cloud</strong> agar perubahan tersimpan permanen di Supabase.</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setHasPendingMasterReset(false)}
+              className="px-3 py-1.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+            >
+              Tutup
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveMasterToCloud}
+              disabled={isSyncing}
+              className="px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition disabled:opacity-60 disabled:cursor-wait cursor-pointer flex items-center gap-1.5"
+            >
+              {isSyncing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              Simpan ke Cloud
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Sticky bar: Simpan / Batal urutan */}
       {hasPendingOrder && (
         <div className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 bg-primary/10 border border-primary/30 rounded-xl shadow-md text-xs font-bold text-primary animate-in slide-in-from-top-2 duration-200">
@@ -1099,7 +1211,7 @@ const StudioRumuzEditor = ({ onBack }) => {
             <div className="flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>
-                Mode <strong>Tarik & Lepas (Drag & Drop)</strong> aktif saat filter kategori <strong>Semua</strong> tanpa pencarian teks. Gunakan tombol panah atau klik nomor urut untuk memindahkan baris sekarang.
+                Mode <strong>Tarik & Lepas (Drag & Drop)</strong> aktif saat semua filter (kategori, palet, visibilitas tabel) disetel ke <strong>Semua</strong> tanpa pencarian teks. Gunakan tombol panah atau klik nomor urut untuk memindahkan baris sekarang.
               </span>
             </div>
             <button
@@ -1107,6 +1219,7 @@ const StudioRumuzEditor = ({ onBack }) => {
               onClick={() => {
                 setSelectedCategory('Semua');
                 setPaletteFilter('all');
+                setTableVisibilityFilter('all');
                 setSearchQuery('');
               }}
               className="text-primary underline font-bold hover:opacity-80 cursor-pointer"
@@ -1237,14 +1350,12 @@ const StudioRumuzEditor = ({ onBack }) => {
                 <select
                   value={editingItem.position || 'fawqaha'}
                   onChange={(e) => {
-                    const pos = e.target.value;
-                    let label = 'Atas (فوقها)';
-                    if (pos === 'tahtaha' || pos === 'bottom') label = 'Bawah (تحتها)';
-                    if (pos === 'hidzaaha') label = 'Samping (حذاءها)';
+                    const meta = getPositionMeta(e.target.value);
                     setEditingItem({
                       ...editingItem,
-                      position: pos,
-                      positionLabel: label
+                      position: meta.key,
+                      positionLabel: meta.label,
+                      makanArab: meta.arab
                     });
                   }}
                   className="w-full px-3 py-2 border border-border rounded-xl bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-xs"
