@@ -61,6 +61,24 @@ const getInitialPaletteSymbolSet = () => {
   return set;
 };
 
+const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+// Helper menomori ulang seluruh item secara urut (1..N & ١..N)
+const renumberList = (list) => {
+  return list.map((item, idx) => {
+    const newNo = idx + 1;
+    const newNoArabic = String(newNo).split('').map(d => arabicDigits[d] || d).join('');
+    return {
+      ...item,
+      no: newNo,
+      noArabic: newNoArabic,
+      no_arabic: newNoArabic,
+      order_index: idx,
+      orderIndex: idx,
+    };
+  });
+};
+
 const StudioRumuzEditor = ({ onBack }) => {
   const [rumuzData, setRumuzData] = useState(() => {
     // Prioritas: localStorage draft (jika valid & jumlahnya sama dengan data master terbaru serta kolom terisi) -> data terpadu
@@ -284,24 +302,6 @@ const StudioRumuzEditor = ({ onBack }) => {
     }
 
     return words;
-  };
-
-  const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-
-  // Helper menomori ulang seluruh item secara urut (1..N & ١..N)
-  const renumberList = (list) => {
-    return list.map((item, idx) => {
-      const newNo = idx + 1;
-      const newNoArabic = String(newNo).split('').map(d => arabicDigits[d] || d).join('');
-      return {
-        ...item,
-        no: newNo,
-        noArabic: newNoArabic,
-        no_arabic: newNoArabic,
-        order_index: idx,
-        orderIndex: idx,
-      };
-    });
   };
 
   // Drag and drop sorting handler — hanya update staging ID lokal, buang properti react-sortablejs
