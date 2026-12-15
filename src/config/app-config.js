@@ -189,6 +189,22 @@ export const rawDefaultConfig = {
         enableAds: false               // true = Menampilkan slot iklan Google AdSense pada aplikasi.
     },
 
+    // Pengaturan Global Kuis & Latihan I'rab
+    quizConfig: {
+        enableManualQuiz: true,
+        enableErabQuiz: true,
+        erabLevels: {
+            basic: true,
+            intermediate: true,
+            advanced: true
+        },
+        erabSubModes: {
+            basic: { mixed: true, jenis: true, status: true, tanda: true },
+            intermediate: { mixed: true, kedudukan: true, logat: true, segment: true },
+            advanced: { mixed: true, relation: true, builder: true, multi_wajh: true }
+        }
+    },
+
     // ---------------------------------------------------------
     // 5. SETELAN KHUSUS TABEL PANDUAN SIMBOL LOGAT (HALAMAN PANDUAN)
     // ---------------------------------------------------------

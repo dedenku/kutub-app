@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Palette, Bookmark, RotateCcw } from 'lucide-react';
+import { ShieldCheck, Palette, Bookmark, RotateCcw, HelpCircle } from 'lucide-react';
 
 const COLOR_PRESETS = [
   { id: 'green', name: 'Hijau Emerald', bg: 'bg-emerald-600' },
@@ -15,6 +15,55 @@ const COLOR_PRESETS = [
 export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
   const defaultFeatures = config?.defaultFeatures || {};
   const tutorial = config?.tutorial || {};
+  const quizConfig = config?.quizConfig || {
+    enableManualQuiz: true,
+    enableErabQuiz: true,
+    erabLevels: { basic: true, intermediate: true, advanced: true },
+    erabSubModes: {
+      basic: { mixed: true, jenis: true, status: true, tanda: true },
+      intermediate: { mixed: true, kedudukan: true, logat: true, segment: true },
+      advanced: { mixed: true, relation: true, builder: true, multi_wajh: true },
+    },
+  };
+
+  const handleUpdateQuizConfig = (field, value) => {
+    onChange({
+      ...config,
+      quizConfig: {
+        ...quizConfig,
+        [field]: value,
+      },
+    });
+  };
+
+  const handleUpdateQuizLevel = (levelKey, value) => {
+    onChange({
+      ...config,
+      quizConfig: {
+        ...quizConfig,
+        erabLevels: {
+          ...(quizConfig.erabLevels || {}),
+          [levelKey]: value,
+        },
+      },
+    });
+  };
+
+  const handleUpdateQuizSubMode = (levelKey, subModeKey, value) => {
+    onChange({
+      ...config,
+      quizConfig: {
+        ...quizConfig,
+        erabSubModes: {
+          ...(quizConfig.erabSubModes || {}),
+          [levelKey]: {
+            ...(quizConfig.erabSubModes?.[levelKey] || {}),
+            [subModeKey]: value,
+          },
+        },
+      },
+    });
+  };
 
   const handleUpdateRoot = (field, value) => {
     onChange({
@@ -158,6 +207,121 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
               className="w-4 h-4 accent-primary rounded cursor-pointer"
             />
           </label>
+        </div>
+
+        {/* Pengaturan Global Kuis & Latihan I'rab */}
+        <div className="pt-3 border-t border-border/80 space-y-3">
+          <div>
+            <h4 className="font-bold text-xs text-foreground flex items-center gap-1.5">
+              <HelpCircle size={14} className="text-primary" />
+              <span>Pengaturan Global Fitur Kuis</span>
+            </h4>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Aktifkan atau nonaktifkan jenis kuis dan level latihan i'rab secara global untuk seluruh kitab.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background cursor-pointer">
+              <div>
+                <span className="text-xs font-bold text-foreground block">Kuis Ujian Bab (Manual)</span>
+                <span className="text-[10px] text-muted-foreground">Soal pemahaman bab buatan penyusun</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={quizConfig.enableManualQuiz !== false}
+                onChange={(e) => handleUpdateQuizConfig('enableManualQuiz', e.target.checked)}
+                className="w-4 h-4 accent-primary rounded cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background cursor-pointer">
+              <div>
+                <span className="text-xs font-bold text-foreground block">Latihan I'rab Otomatis</span>
+                <span className="text-[10px] text-muted-foreground">Kuis otomatis dari data Wizard I'rab</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={quizConfig.enableErabQuiz !== false}
+                onChange={(e) => handleUpdateQuizConfig('enableErabQuiz', e.target.checked)}
+                className="w-4 h-4 accent-primary rounded cursor-pointer"
+              />
+            </label>
+          </div>
+
+          {quizConfig.enableErabQuiz !== false && (
+            <div className="p-3.5 rounded-2xl border border-border/80 bg-muted/20 space-y-3">
+              <span className="text-[11px] font-bold text-foreground block">Level & Sub-Kuis Latihan I'rab yang Diaktifkan:</span>
+              <div className="space-y-2.5">
+                {[
+                  {
+                    id: 'basic',
+                    label: "Dasar (Mubtadi')",
+                    subModes: [
+                      { id: 'mixed', label: 'Campuran' },
+                      { id: 'jenis', label: 'Jenis Kata' },
+                      { id: 'status', label: 'Status / Bina' },
+                      { id: 'tanda', label: 'Tanda & Alasan' },
+                    ],
+                  },
+                  {
+                    id: 'intermediate',
+                    label: 'Menengah (Mutawassith)',
+                    subModes: [
+                      { id: 'mixed', label: 'Campuran' },
+                      { id: 'kedudukan', label: 'Kedudukan (Tarkib)' },
+                      { id: 'logat', label: 'Logat ↔ I\'rab' },
+                      { id: 'segment', label: 'Bedah Segmen' },
+                    ],
+                  },
+                  {
+                    id: 'advanced',
+                    label: 'Lanjut (Mutaqaddim)',
+                    subModes: [
+                      { id: 'mixed', label: 'Campuran' },
+                      { id: 'relation', label: 'Relasi Sintaksis' },
+                      { id: 'builder', label: 'Susun I\'rab (Builder)' },
+                      { id: 'multi_wajh', label: 'Multi-Wajh' },
+                    ],
+                  },
+                ].map((lvl) => {
+                  const isLevelOn = quizConfig.erabLevels?.[lvl.id] !== false;
+                  return (
+                    <div key={lvl.id} className="p-3 rounded-2xl border border-border bg-background space-y-2.5">
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-xs font-bold text-foreground">{lvl.label}</span>
+                        <input
+                          type="checkbox"
+                          checked={isLevelOn}
+                          onChange={(e) => handleUpdateQuizLevel(lvl.id, e.target.checked)}
+                          className="w-4 h-4 accent-primary rounded cursor-pointer"
+                        />
+                      </label>
+
+                      {isLevelOn && (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-border/60">
+                          {lvl.subModes.map((sub) => (
+                            <label
+                              key={sub.id}
+                              className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border border-border/80 bg-muted/20 hover:bg-muted/40 cursor-pointer transition-colors"
+                            >
+                              <span className="text-[11px] font-medium text-foreground truncate">{sub.label}</span>
+                              <input
+                                type="checkbox"
+                                checked={quizConfig.erabSubModes?.[lvl.id]?.[sub.id] !== false}
+                                onChange={(e) => handleUpdateQuizSubMode(lvl.id, sub.id, e.target.checked)}
+                                className="w-3.5 h-3.5 accent-primary rounded cursor-pointer shrink-0"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Konfigurasi Tutorial Mulai */}

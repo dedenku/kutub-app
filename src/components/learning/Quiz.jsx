@@ -1,12 +1,18 @@
 import React, { useState, useEffect, useMemo, useContext } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { AppContext } from '../../contexts/AppContext';
 import ConfirmationModal from '../ui/ConfirmationModal';
 import useSoundEffect from '../../hooks/useSoundEffect';
 import ErabQuizSetup from './ErabQuizSetup';
 import QuizContextBanner from './QuizContextBanner';
+import ErabBuilderQuestion from './ErabBuilderQuestion';
+import ErabMultiSelectQuestion from './ErabMultiSelectQuestion';
 import {
   countErabWordsInLesson,
-  generateBasicErabQuiz,
+  countIntermediateCapabilities,
+  countAdvancedCapabilities,
+  extractChapterTokens,
+  generateErabQuiz,
   MIN_ERAB_QUIZ_WORDS,
 } from '../../utils/erabQuizGenerator';
 
@@ -17,14 +23,29 @@ const shuffleArray = (array) => {
 };
 
 const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
-  const { toggleLessonComplete } = useContext(AppContext);
+  const { toggleLessonComplete, systemConfig } = useContext(AppContext);
   const { playCorrect, playWrong } = useSoundEffect();
+
+  const globalQuizConfig = useMemo(() => systemConfig?.quizConfig || {
+    enableManualQuiz: true,
+    enableErabQuiz: true,
+    erabLevels: { basic: true, intermediate: true, advanced: true },
+  }, [systemConfig]);
+
+  const allowManualQuiz = globalQuizConfig.enableManualQuiz !== false;
+  const isLevelEnabled = (lvl) => {
+    if (globalQuizConfig.erabLevels?.[lvl] === false) return false;
+    const subCfg = globalQuizConfig.erabSubModes?.[lvl];
+    return !subCfg || Object.values(subCfg).some((v) => v !== false);
+  };
+  const allowErabQuiz = globalQuizConfig.enableErabQuiz !== false
+    && ['basic', 'intermediate', 'advanced'].some(isLevelEnabled);
 
   // --- State Management ---
   const [mode, setMode] = useState('in_progress'); // setup, in_progress, finished, review
   const [quizSource, setQuizSource] = useState('manual'); // manual | erab
   const [manualIsRandom, setManualIsRandom] = useState(false);
-  const [erabConfig, setErabConfig] = useState({ subMode: 'mixed', useGundul: true, limit: 10, isRandomOrder: false });
+  const [erabConfig, setErabConfig] = useState({ level: 'basic', subMode: 'mixed', useGundul: true, limit: 10, isRandomOrder: false });
   const [shuffledQuestions, setShuffledQuestions] = useState([]);
   const [userAnswers, setUserAnswers] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -48,7 +69,14 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
   }, [lessonData]);
 
   const erabWordCount = useMemo(() => countErabWordsInLesson(lessonData), [lessonData]);
-  const canUseErabQuiz = bookFeatures?.irab !== false && erabWordCount >= MIN_ERAB_QUIZ_WORDS;
+  const erabCapabilities = useMemo(() => countIntermediateCapabilities(lessonData), [lessonData]);
+  const advancedCapabilities = useMemo(() => countAdvancedCapabilities(lessonData), [lessonData]);
+  const chapterContextTokens = useMemo(
+    () => extractChapterTokens(lessonData, erabConfig.useGundul).tokens,
+    [lessonData, erabConfig.useGundul]
+  );
+  const canUseErabQuiz = allowErabQuiz && bookFeatures?.irab !== false && erabWordCount >= MIN_ERAB_QUIZ_WORDS;
+  const hasManual = allowManualQuiz && validManualQuestions.length > 0;
 
   // --- Initialization ---
   useEffect(() => {
@@ -63,10 +91,17 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
       return;
     }
 
+    if (hasManual) {
+      setQuizSource('manual');
+      setShuffledQuestions(shuffleArray(validManualQuestions));
+      setMode('in_progress');
+      return;
+    }
+
     setQuizSource('manual');
-    setShuffledQuestions(shuffleArray(validManualQuestions));
+    setShuffledQuestions([]);
     setMode('in_progress');
-  }, [lessonData, canUseErabQuiz, validManualQuestions]);
+  }, [lessonData, canUseErabQuiz, hasManual, validManualQuestions]);
 
   const handleStartManualQuiz = (isRandom = true) => {
     setQuizSource('manual');
@@ -80,7 +115,7 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
   };
 
   const handleStartErabQuiz = (config) => {
-    const generated = generateBasicErabQuiz(lessonData, {
+    const generated = generateErabQuiz(lessonData, {
       ...config,
       bookFeatures,
     });
@@ -136,6 +171,40 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
     }, 2000);
   };
 
+  const handleInteractiveComplete = ({ isCorrect, selectedSummary, correctSummary }) => {
+    if (selectedAnswer || !currentQuestion) return;
+    setSelectedAnswer(isCorrect ? '__CORRECT__' : '__WRONG__');
+
+    if (isCorrect) {
+      setScore(prev => prev + 1);
+      if (playCorrect) playCorrect();
+    } else {
+      if (playWrong) playWrong();
+    }
+
+    setUserAnswers(prev => [
+      ...prev,
+      {
+        ...currentQuestion,
+        selectedAnswer: selectedSummary,
+        correctAnswer: correctSummary,
+        isCorrect,
+      },
+    ]);
+
+    setTimeout(() => {
+      if (currentIndex < shuffledQuestions.length - 1) {
+        setCurrentIndex(prev => prev + 1);
+        setSelectedAnswer(null);
+      } else {
+        setMode('finished');
+        if (toggleLessonComplete && lessonId) {
+          toggleLessonComplete(lessonId);
+        }
+      }
+    }, 2000);
+  };
+
   const handleRestart = () => {
     if (quizSource === 'erab') {
       handleStartErabQuiz(erabConfig);
@@ -152,9 +221,12 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
   if (mode === 'setup') {
     return (
       <ErabQuizSetup
-        hasManualQuiz={validManualQuestions.length > 0}
+        hasManualQuiz={hasManual}
         manualCount={validManualQuestions.length}
         erabWordCount={erabWordCount}
+        capabilities={erabCapabilities}
+        advancedCapabilities={advancedCapabilities}
+        globalQuizConfig={globalQuizConfig}
         onStartManualQuiz={handleStartManualQuiz}
         onStartErabQuiz={handleStartErabQuiz}
         onClose={onFinishQuiz}
@@ -178,28 +250,51 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
       <div className="p-4 md:p-6 bg-card text-card-foreground rounded-2xl shadow-xl max-w-3xl mx-auto border border-border">
         <p className="text-center font-semibold mb-4 text-base text-muted-foreground">Meninjau Pertanyaan {currentIndex + 1} dari {userAnswers.length}</p>
         <h2 className="text-xl md:text-2xl font-bold mb-4 text-center min-h-[4rem] flex items-center justify-center text-foreground">{reviewItem.question}</h2>
-        <QuizContextBanner context={reviewItem.context} contextTokens={reviewItem.contextTokens} />
-        <div className="flex flex-col gap-3 md:gap-4">
-          {reviewItem.options.map((option, index) => {
-            let buttonClass = 'bg-muted/40 border-2 border-border text-muted-foreground opacity-60 grayscale';
-            let icon = '';
+        <QuizContextBanner
+          questionId={reviewItem.id || `rev-${currentIndex}`}
+          context={reviewItem.context}
+          contextTokens={reviewItem.contextTokens}
+          chapterTokens={chapterContextTokens}
+          globalTokenIndex={reviewItem.globalTokenIndex}
+          logatBadge={reviewItem.logatBadge}
+          segmentChips={reviewItem.segmentChips}
+        />
+        {reviewItem.type === 'builder' || reviewItem.type === 'multi_wajh' ? (
+          <div className="space-y-2.5 text-xs md:text-sm">
+            <div className={`p-3.5 rounded-xl border-2 ${reviewItem.isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-emerald-800 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-500 text-rose-800 dark:text-rose-200'}`}>
+              <span className="font-bold block mb-1">Jawaban Anda:</span>
+              <span>{reviewItem.selectedAnswer}</span>
+            </div>
+            {!reviewItem.isCorrect && (
+              <div className="p-3.5 rounded-xl border-2 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-emerald-800 dark:text-emerald-200">
+                <span className="font-bold block mb-1">Jawaban Benar:</span>
+                <span>{reviewItem.correctAnswer}</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 md:gap-4">
+            {reviewItem.options.map((option, index) => {
+              let buttonClass = 'bg-muted/40 border-2 border-border text-muted-foreground opacity-60 grayscale';
+              let icon = '';
 
-            if (option === reviewItem.correctAnswer) {
-              buttonClass = 'bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold';
-              icon = '✓';
-            } else if (option === reviewItem.selectedAnswer && !reviewItem.isCorrect) {
-              buttonClass = 'bg-rose-50 dark:bg-rose-950/30 border-2 border-rose-500 text-rose-700 dark:text-rose-300 font-bold opacity-80';
-              icon = '✗';
-            }
+              if (option === reviewItem.correctAnswer) {
+                buttonClass = 'bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold';
+                icon = '✓';
+              } else if (option === reviewItem.selectedAnswer && !reviewItem.isCorrect) {
+                buttonClass = 'bg-rose-50 dark:bg-rose-950/30 border-2 border-rose-500 text-rose-700 dark:text-rose-300 font-bold opacity-80';
+                icon = '✗';
+              }
 
-            return (
-              <button key={index} disabled className={`w-full p-4 rounded-xl flex items-center justify-between text-left min-h-[3.5rem] transition-all ${buttonClass}`}>
-                <span className="flex-grow text-sm md:text-base font-semibold">{option}</span>
-                <span className="text-xl font-bold">{icon}</span>
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button key={index} disabled className={`w-full p-4 rounded-xl flex items-center justify-between text-left min-h-[3.5rem] transition-all ${buttonClass}`}>
+                  <span className="flex-grow text-sm md:text-base font-semibold">{option}</span>
+                  <span className="text-xl font-bold">{icon}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {(reviewItem.explanationAr || reviewItem.explanation) && (
           <div className="mt-6 p-4 bg-amber-500/10 border-l-4 border-amber-500 rounded-r-xl space-y-2">
             <h4 className="font-bold text-sm text-amber-800 dark:text-amber-300">Penjelasan</h4>
@@ -213,10 +308,15 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
             )}
           </div>
         )}
-        <div className="flex justify-between items-center mt-6 gap-2">
-          <button onClick={() => setCurrentIndex(i => i - 1)} disabled={currentIndex === 0} className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl disabled:opacity-30">Sebelumnya</button>
-          <button onClick={() => setMode('finished')} className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl">Kembali ke Skor</button>
-          <button onClick={() => setCurrentIndex(i => i + 1)} disabled={currentIndex === userAnswers.length - 1} className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl disabled:opacity-30">Berikutnya</button>
+        <div className="flex flex-wrap justify-between items-center mt-6 gap-2">
+          <button onClick={() => setCurrentIndex(i => i - 1)} disabled={currentIndex === 0} className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl disabled:opacity-30 cursor-pointer">Sebelumnya</button>
+          <div className="flex items-center gap-2">
+            {onFinishQuiz && (
+              <button onClick={onFinishQuiz} className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl cursor-pointer">Kembali ke Materi</button>
+            )}
+            <button onClick={() => setMode('finished')} className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl cursor-pointer">Kembali ke Skor</button>
+          </div>
+          <button onClick={() => setCurrentIndex(i => i + 1)} disabled={currentIndex === userAnswers.length - 1} className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-xs font-bold rounded-xl disabled:opacity-30 cursor-pointer">Berikutnya</button>
         </div>
       </div>
     );
@@ -292,11 +392,16 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
               <button onClick={() => { setMode('review'); setCurrentIndex(0); }} className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-all shadow-sm active:scale-95">
                 Tinjau Jawaban
               </button>
-              <button onClick={handleRestart} className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl text-xs transition-all shadow-sm active:scale-95">
+              <button onClick={handleRestart} className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl text-xs transition-all shadow-sm active:scale-95 cursor-pointer">
                 Ulangi Kuis
               </button>
+              {canUseErabQuiz && (
+                <button onClick={() => setMode('setup')} className="w-full py-3 bg-secondary hover:bg-secondary/80 text-foreground font-bold rounded-xl text-xs transition-all active:scale-95 cursor-pointer">
+                  Ubah Pengaturan Kuis
+                </button>
+              )}
               {onFinishQuiz && (
-                <button onClick={onFinishQuiz} className="w-full py-3 bg-muted hover:bg-accent text-foreground font-bold rounded-xl text-xs transition-all active:scale-95">
+                <button onClick={onFinishQuiz} className="w-full py-3 bg-muted hover:bg-accent text-foreground font-bold rounded-xl text-xs transition-all active:scale-95 cursor-pointer">
                   Kembali ke Materi
                 </button>
               )}
@@ -306,53 +411,87 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
       )}
 
       <div className="p-4 md:p-6 bg-card text-card-foreground rounded-2xl shadow-xl max-w-3xl mx-auto border border-border">
-        <div className="flex justify-between items-center mb-4">
-          <p className="font-semibold text-xs md:text-sm text-muted-foreground">Pertanyaan {currentIndex + 1} dari {shuffledQuestions.length}</p>
+        <div className="flex justify-between items-center gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            {/* {(canUseErabQuiz || onFinishQuiz) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (canUseErabQuiz && userAnswers.length === 0) {
+                    setMode('setup');
+                  } else if (userAnswers.length === 0 && onFinishQuiz) {
+                    onFinishQuiz();
+                  } else {
+                    setIsExitModalOpen(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali</span>
+              </button>
+            )} */}
+            <p className="font-semibold text-xs md:text-sm text-muted-foreground">Pertanyaan {currentIndex + 1} dari {shuffledQuestions.length}</p>
+          </div>
           {onFinishQuiz && (
-            <button onClick={() => setIsExitModalOpen(true)} className="w-8 h-8 flex items-center justify-center text-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors">&times;</button>
+            <button onClick={() => setIsExitModalOpen(true)} aria-label="Tutup kuis" className="w-8 h-8 flex items-center justify-center text-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors cursor-pointer">&times;</button>
           )}
         </div>
-        
+
         {/* Context Ayat / Potongan Kalimat Arab */}
-        <QuizContextBanner context={currentQuestion.context} contextTokens={currentQuestion.contextTokens} />
+        <QuizContextBanner
+          questionId={currentQuestion.id || `q-${currentIndex}`}
+          context={currentQuestion.context}
+          contextTokens={currentQuestion.contextTokens}
+          chapterTokens={chapterContextTokens}
+          globalTokenIndex={currentQuestion.globalTokenIndex}
+          logatBadge={currentQuestion.logatBadge}
+          segmentChips={currentQuestion.segmentChips}
+        />
 
         <h2 className="text-lg md:text-xl font-bold mb-5 text-center min-h-[3rem] flex items-center justify-center text-foreground">
           {currentQuestion.question}
         </h2>
-        
-        <div className="flex flex-col gap-3">
-          {currentQuestion.shuffledOptions.map((option, index) => {
-            let buttonClass = 'bg-background border-2 border-border text-foreground hover:border-primary hover:bg-primary/5 cursor-pointer active:scale-[0.99]';
 
-            if (selectedAnswer) {
-              buttonClass = 'bg-muted/30 border-2 border-border/60 text-muted-foreground opacity-60 grayscale cursor-default';
+        {currentQuestion.type === 'builder' ? (
+          <ErabBuilderQuestion question={currentQuestion} onComplete={handleInteractiveComplete} />
+        ) : currentQuestion.type === 'multi_wajh' ? (
+          <ErabMultiSelectQuestion question={currentQuestion} onComplete={handleInteractiveComplete} />
+        ) : (
+          <div className="flex flex-col gap-3">
+            {currentQuestion.shuffledOptions.map((option, index) => {
+              let buttonClass = 'bg-background border-2 border-border text-foreground hover:border-primary hover:bg-primary/5 cursor-pointer active:scale-[0.99]';
 
-              if (option === correctAnswerText) {
-                buttonClass = 'bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold scale-[1.01] shadow-md z-10 cursor-default';
-              } else if (option === selectedAnswer) {
-                buttonClass = 'bg-rose-50 dark:bg-rose-950/30 border-2 border-rose-500 text-rose-700 dark:text-rose-300 font-bold opacity-80 cursor-default';
+              if (selectedAnswer) {
+                buttonClass = 'bg-muted/30 border-2 border-border/60 text-muted-foreground opacity-60 grayscale cursor-default';
+
+                if (option === correctAnswerText) {
+                  buttonClass = 'bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold scale-[1.01] shadow-md z-10 cursor-default';
+                } else if (option === selectedAnswer) {
+                  buttonClass = 'bg-rose-50 dark:bg-rose-950/30 border-2 border-rose-500 text-rose-700 dark:text-rose-300 font-bold opacity-80 cursor-default';
+                }
               }
-            }
 
-            return (
-              <button
-                key={index}
-                onClick={() => handleAnswer(option)}
-                disabled={!!selectedAnswer}
-                className={`w-full p-3.5 rounded-xl flex items-center justify-between text-left min-h-[3.5rem] transition-all duration-200 ${buttonClass}`}
-              >
-                <span className="flex-grow text-xs md:text-sm font-semibold">{option}</span>
-                {selectedAnswer && option === correctAnswerText && <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">✓</span>}
-                {selectedAnswer && option === selectedAnswer && option !== correctAnswerText && <span className="text-xl font-bold text-rose-600 dark:text-rose-400">✗</span>}
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={index}
+                  onClick={() => handleAnswer(option)}
+                  disabled={!!selectedAnswer}
+                  className={`w-full p-3.5 rounded-xl flex items-center justify-between text-left min-h-[3.5rem] transition-all duration-200 ${buttonClass}`}
+                >
+                  <span className="flex-grow text-xs md:text-sm font-semibold">{option}</span>
+                  {selectedAnswer && option === correctAnswerText && <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">✓</span>}
+                  {selectedAnswer && option === selectedAnswer && option !== correctAnswerText && <span className="text-xl font-bold text-rose-600 dark:text-rose-400">✗</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="mt-5 text-center font-bold h-6 text-sm md:text-base transition-all duration-300">
           {selectedAnswer && (
-            <span className={selectedAnswer === correctAnswerText ? 'text-emerald-500' : 'text-rose-500'}>
-              {selectedAnswer === correctAnswerText ? 'Jawaban Benar!' : 'Jawaban Kurang Tepat'}
+            <span className={(selectedAnswer === '__CORRECT__' || selectedAnswer === correctAnswerText) ? 'text-emerald-500' : 'text-rose-500'}>
+              {(selectedAnswer === '__CORRECT__' || selectedAnswer === correctAnswerText) ? 'Jawaban Benar!' : 'Jawaban Kurang Tepat'}
             </span>
           )}
         </div>

@@ -75,6 +75,7 @@ export const AppProvider = ({ children }) => {
   const [completedLessonsData, setCompletedLessonsData] = useLocalStorage('completedLessonsMap', {});
   const [lastReadData, setLastReadData] = useLocalStorage('lastReadHistory', {});
   const [settings, setSettings] = useLocalStorage('kutubAppSettings', defaultSettings);
+  const [systemConfig, setSystemConfig] = useState(appConfig);
   const [flashcards, setFlashcardsState] = useState([]);
   const [isFlashcardsLoaded, setIsFlashcardsLoaded] = useState(false);
   const syncTimerRef = useRef(null);
@@ -186,6 +187,32 @@ export const AppProvider = ({ children }) => {
     import('../utils/adminService').then(({ fetchSystemConfig }) => {
       fetchSystemConfig().then(cloudConfig => {
         if (cloudConfig) {
+          setSystemConfig(prev => ({
+            ...prev,
+            ...cloudConfig,
+            quizConfig: {
+              ...(prev.quizConfig || appConfig.quizConfig),
+              ...(cloudConfig.quizConfig || {}),
+              erabLevels: {
+                ...(prev.quizConfig?.erabLevels || appConfig.quizConfig?.erabLevels),
+                ...(cloudConfig.quizConfig?.erabLevels || {}),
+              },
+              erabSubModes: {
+                basic: {
+                  ...(prev.quizConfig?.erabSubModes?.basic || appConfig.quizConfig?.erabSubModes?.basic),
+                  ...(cloudConfig.quizConfig?.erabSubModes?.basic || {}),
+                },
+                intermediate: {
+                  ...(prev.quizConfig?.erabSubModes?.intermediate || appConfig.quizConfig?.erabSubModes?.intermediate),
+                  ...(cloudConfig.quizConfig?.erabSubModes?.intermediate || {}),
+                },
+                advanced: {
+                  ...(prev.quizConfig?.erabSubModes?.advanced || appConfig.quizConfig?.erabSubModes?.advanced),
+                  ...(cloudConfig.quizConfig?.erabSubModes?.advanced || {}),
+                },
+              },
+            },
+          }));
           if (cloudConfig.appName) {
             document.title = cloudConfig.appName;
           }
@@ -343,6 +370,7 @@ export const AppProvider = ({ children }) => {
     removeFlashcard,
     updateFlashcard,
     isWordInFlashcards,
+    systemConfig,
   };
 
   return (

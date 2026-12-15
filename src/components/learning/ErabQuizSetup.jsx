@@ -1,17 +1,34 @@
 import React, { useState } from 'react';
-import { Sparkles, BookOpenCheck, Play, X, Minus, Plus } from 'lucide-react';
+import { Sparkles, BookOpenCheck, Play, X, Minus, Plus, ArrowLeft } from 'lucide-react';
 
-const SUB_MODES = [
+const BASIC_SUB_MODES = [
   { id: 'mixed', label: 'Campuran', desc: 'Acak jenis, status & tanda' },
   { id: 'jenis', label: 'Jenis Kata', desc: 'Isim, Fi\'il, atau Huruf' },
   { id: 'status', label: 'Status / Bina', desc: 'Rafa\', Nashab, Jar, Jazm' },
   { id: 'tanda', label: 'Tanda & Alasan', desc: 'Alamat i\'rab & \'illat' },
 ];
 
+const INTERMEDIATE_SUB_MODES = [
+  { id: 'mixed', label: 'Campuran', desc: 'Acak tarkib, logat & segmen' },
+  { id: 'kedudukan', label: 'Kedudukan (Tarkib)', desc: 'Fa\'il, Maf\'ul, Mubtada\', dll.' },
+  { id: 'logat', label: 'Logat ↔ I\'rab', desc: 'Simbol logat pesantren 2 arah' },
+  { id: 'segment', label: 'Bedah Segmen', desc: 'Pecah kata majemuk / jar-majrur' },
+];
+
+const ADVANCED_SUB_MODES = [
+  { id: 'mixed', label: 'Campuran', desc: 'Acak relasi, builder & multi-wajh' },
+  { id: 'relation', label: 'Relasi Sintaksis', desc: 'Mustatir, ta\'alluq, tabi\' & mudhaf' },
+  { id: 'builder', label: 'Susun I\'rab (Builder)', desc: 'Susun analisis 4 langkah bertahap' },
+  { id: 'multi_wajh', label: 'Multi-Wajh', desc: 'Pilih semua kemungkinan i\'rab' },
+];
+
 const ErabQuizSetup = ({
   hasManualQuiz,
   manualCount,
   erabWordCount,
+  capabilities = { kedudukanCount: 0, logatCount: 0, segmentedCount: 0 },
+  advancedCapabilities = { relationCount: 0, builderCount: 0, multiWujuhCount: 0 },
+  globalQuizConfig = { enableManualQuiz: true, enableErabQuiz: true, erabLevels: { basic: true, intermediate: true, advanced: true } },
   onStartManualQuiz,
   onStartErabQuiz,
   onClose,
@@ -19,11 +36,57 @@ const ErabQuizSetup = ({
   const minQuestions = Math.min(5, Math.max(1, erabWordCount));
   const maxQuestions = Math.max(minQuestions, erabWordCount);
 
+  const allowManual = hasManualQuiz && globalQuizConfig?.enableManualQuiz !== false;
+  const erabLevels = globalQuizConfig?.erabLevels || { basic: true, intermediate: true, advanced: true };
+  const erabSubModes = globalQuizConfig?.erabSubModes || {};
+  const hasEnabledSubFor = (lvl) => {
+    const cfg = erabSubModes[lvl];
+    return !cfg || Object.values(cfg).some((v) => v !== false);
+  };
+  const allowBasic = erabLevels.basic !== false && hasEnabledSubFor('basic');
+  const allowIntermediate = erabLevels.intermediate !== false && hasEnabledSubFor('intermediate');
+  const allowAdvanced = erabLevels.advanced !== false && hasEnabledSubFor('advanced');
+
+  const initialLevel = allowBasic ? 'basic' : allowIntermediate ? 'intermediate' : 'advanced';
+
+  const getFirstEnabledSubMode = (lvl) => {
+    const list = lvl === 'advanced' ? ADVANCED_SUB_MODES : lvl === 'intermediate' ? INTERMEDIATE_SUB_MODES : BASIC_SUB_MODES;
+    const cfg = erabSubModes[lvl] || {};
+    const found = list.find((m) => cfg[m.id] !== false);
+    return found ? found.id : 'mixed';
+  };
+
   const [selectedTab, setSelectedTab] = useState('erab');
-  const [subMode, setSubMode] = useState('mixed');
+  const [level, setLevel] = useState(initialLevel);
+  const [subMode, setSubMode] = useState(() => getFirstEnabledSubMode(initialLevel));
   const [useGundul, setUseGundul] = useState(true);
   const [limit, setLimit] = useState(() => Math.min(10, maxQuestions));
   const [isRandomOrder, setIsRandomOrder] = useState(false);
+
+  const activeSubModes = level === 'advanced'
+    ? ADVANCED_SUB_MODES
+    : level === 'intermediate'
+      ? INTERMEDIATE_SUB_MODES
+      : BASIC_SUB_MODES;
+  const hasIntermediateData = allowIntermediate && (capabilities.kedudukanCount >= 2 || capabilities.logatCount >= 2 || capabilities.segmentedCount >= 2);
+  const hasAdvancedData = allowAdvanced && (advancedCapabilities.builderCount >= 1 || advancedCapabilities.relationCount >= 1 || advancedCapabilities.multiWujuhCount >= 1);
+
+  const isSubModeGloballyDisabled = (modeId, lvl = level) => erabSubModes?.[lvl]?.[modeId] === false;
+
+  const isSubModeDisabled = (modeId) => {
+    if (isSubModeGloballyDisabled(modeId)) return true;
+    if (level === 'intermediate') {
+      if (modeId === 'kedudukan') return capabilities.kedudukanCount < 2;
+      if (modeId === 'logat') return capabilities.logatCount < 2;
+      if (modeId === 'segment') return capabilities.segmentedCount < 2;
+    }
+    if (level === 'advanced') {
+      if (modeId === 'relation') return advancedCapabilities.relationCount < 1;
+      if (modeId === 'builder') return advancedCapabilities.builderCount < 1;
+      if (modeId === 'multi_wajh') return advancedCapabilities.multiWujuhCount < 1;
+    }
+    return false;
+  };
 
   const isAll = limit === Infinity;
   const numericLimit = isAll ? maxQuestions : Math.min(maxQuestions, Math.max(minQuestions, Number(limit) || minQuestions));
@@ -78,16 +141,15 @@ const ErabQuizSetup = ({
       </div>
 
       {/* Pilihan Jenis Kuis jika bab memiliki Kuis Manual */}
-      {hasManualQuiz && (
+      {allowManual && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => setSelectedTab('manual')}
-            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedTab === 'manual'
+            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${selectedTab === 'manual'
                 ? 'bg-primary/10 border-primary ring-1 ring-primary'
                 : 'bg-background border-border hover:bg-muted/40'
-            }`}
+              }`}
           >
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
               <BookOpenCheck className="w-4 h-4 text-primary" />
@@ -101,11 +163,10 @@ const ErabQuizSetup = ({
           <button
             type="button"
             onClick={() => setSelectedTab('erab')}
-            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedTab === 'erab'
+            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${selectedTab === 'erab'
                 ? 'bg-primary/10 border-primary ring-1 ring-primary'
                 : 'bg-background border-border hover:bg-muted/40'
-            }`}
+              }`}
           >
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
               <Sparkles className="w-4 h-4 text-primary" />
@@ -118,7 +179,7 @@ const ErabQuizSetup = ({
         </div>
       )}
 
-      {selectedTab === 'manual' && hasManualQuiz ? (
+      {selectedTab === 'manual' && allowManual ? (
         <div className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-foreground block">Urutan Soal</label>
@@ -126,22 +187,20 @@ const ErabQuizSetup = ({
               <button
                 type="button"
                 onClick={() => setIsRandomOrder(true)}
-                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  isRandomOrder
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${isRandomOrder
                     ? 'bg-primary/10 border-primary text-primary font-bold'
                     : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 Acak (Random)
               </button>
               <button
                 type="button"
                 onClick={() => setIsRandomOrder(false)}
-                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  !isRandomOrder
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${!isRandomOrder
                     ? 'bg-primary/10 border-primary text-primary font-bold'
                     : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 Berurutan
               </button>
@@ -159,34 +218,106 @@ const ErabQuizSetup = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {!hasManualQuiz && (
+          {!allowManual && (
             <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center gap-2.5 text-xs text-foreground">
               <Sparkles className="w-4 h-4 text-primary shrink-0" />
               <span>
-                <strong>Latihan I'rab Dasar:</strong> Soal otomatis dari {erabWordCount} kata berdata i'rab pada bab ini.
+                <strong>Latihan I'rab Otomatis:</strong> Soal otomatis dari {erabWordCount} kata berdata i'rab pada bab ini.
               </span>
             </div>
           )}
+
+          {/* Pemilih Level Latihan */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-foreground block">Level Latihan</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                disabled={!allowBasic}
+                onClick={() => {
+                  setLevel('basic');
+                  setSubMode(getFirstEnabledSubMode('basic'));
+                }}
+                className={`p-2.5 rounded-xl border text-left transition-all ${!allowBasic
+                    ? 'opacity-50 cursor-not-allowed bg-muted/30 border-border'
+                    : level === 'basic'
+                      ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary cursor-pointer'
+                      : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
+                  }`}
+              >
+                <div className="text-xs font-bold text-foreground">Dasar (Mubtadi')</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">
+                  {allowBasic ? 'Jenis, status & tanda' : 'Dinonaktifkan admin'}
+                </div>
+              </button>
+              <button
+                type="button"
+                disabled={!hasIntermediateData}
+                onClick={() => {
+                  setLevel('intermediate');
+                  setSubMode(getFirstEnabledSubMode('intermediate'));
+                }}
+                className={`p-2.5 rounded-xl border text-left transition-all ${!hasIntermediateData
+                    ? 'opacity-50 cursor-not-allowed bg-muted/30 border-border'
+                    : level === 'intermediate'
+                      ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary cursor-pointer'
+                      : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
+                  }`}
+              >
+                <div className="text-xs font-bold text-foreground">Menengah (Mutawassith)</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">
+                  {hasIntermediateData ? 'Tarkib, logat & segmen' : 'Data belum cukup'}
+                </div>
+              </button>
+              <button
+                type="button"
+                disabled={!hasAdvancedData}
+                onClick={() => {
+                  setLevel('advanced');
+                  setSubMode(getFirstEnabledSubMode('advanced'));
+                }}
+                className={`p-2.5 rounded-xl border text-left transition-all ${!hasAdvancedData
+                    ? 'opacity-50 cursor-not-allowed bg-muted/30 border-border'
+                    : level === 'advanced'
+                      ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary cursor-pointer'
+                      : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
+                  }`}
+              >
+                <div className="text-xs font-bold text-foreground">Lanjut (Mutaqaddim)</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">
+                  {hasAdvancedData ? 'Relasi, builder & wujuh' : 'Data belum cukup'}
+                </div>
+              </button>
+            </div>
+          </div>
 
           {/* Fokus Latihan */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-foreground block">Fokus Latihan</label>
             <div className="grid grid-cols-2 gap-2">
-              {SUB_MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setSubMode(m.id)}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                    subMode === m.id
-                      ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
-                      : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                  }`}
-                >
-                  <div className="text-xs font-bold text-foreground">{m.label}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">{m.desc}</div>
-                </button>
-              ))}
+              {activeSubModes.map((m) => {
+                const globallyDisabled = isSubModeGloballyDisabled(m.id);
+                const disabled = isSubModeDisabled(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setSubMode(m.id)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${disabled
+                        ? 'opacity-45 cursor-not-allowed bg-muted/30 border-border'
+                        : subMode === m.id
+                          ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary cursor-pointer'
+                          : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
+                      }`}
+                  >
+                    <div className="text-xs font-bold text-foreground">{m.label}</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {globallyDisabled ? 'Dinonaktifkan admin' : disabled ? 'Data bab belum mencukupi' : m.desc}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -198,22 +329,20 @@ const ErabQuizSetup = ({
                 <button
                   type="button"
                   onClick={() => setUseGundul(false)}
-                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    !useGundul
+                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${!useGundul
                       ? 'bg-primary/10 border-primary text-primary font-bold'
                       : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                  }`}
+                    }`}
                 >
                   Berharakat
                 </button>
                 <button
                   type="button"
                   onClick={() => setUseGundul(true)}
-                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    useGundul
+                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${useGundul
                       ? 'bg-primary/10 border-primary text-primary font-bold'
                       : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                  }`}
+                    }`}
                 >
                   Gundul
                 </button>
@@ -260,11 +389,10 @@ const ErabQuizSetup = ({
                 <button
                   type="button"
                   onClick={() => setLimit(isAll ? Math.min(10, maxQuestions) : Infinity)}
-                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer shrink-0 ${
-                    isAll
+                  className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer shrink-0 ${isAll
                       ? 'bg-primary/10 border-primary text-primary font-bold'
                       : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                  }`}
+                    }`}
                 >
                   Semua
                 </button>
@@ -278,22 +406,20 @@ const ErabQuizSetup = ({
               <button
                 type="button"
                 onClick={() => setIsRandomOrder(true)}
-                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  isRandomOrder
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${isRandomOrder
                     ? 'bg-primary/10 border-primary text-primary font-bold'
                     : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 Acak (Random)
               </button>
               <button
                 type="button"
                 onClick={() => setIsRandomOrder(false)}
-                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  !isRandomOrder
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${!isRandomOrder
                     ? 'bg-primary/10 border-primary text-primary font-bold'
                     : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 Berurutan (Sesuai Naskah)
               </button>
@@ -302,14 +428,32 @@ const ErabQuizSetup = ({
 
           <button
             type="button"
-            onClick={() => onStartErabQuiz({ subMode, useGundul, limit: isAll ? Infinity : numericLimit, isRandomOrder })}
+            onClick={() => onStartErabQuiz({
+              level,
+              subMode,
+              useGundul,
+              limit: isAll ? Infinity : numericLimit,
+              isRandomOrder,
+              allowedSubModes: erabSubModes?.[level] || null,
+            })}
             className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <Play className="w-4 h-4" />
-            <span>Mulai Latihan I'rab Dasar</span>
+            <span>Mulai Latihan I'rab {level === 'advanced' ? 'Lanjut' : level === 'intermediate' ? 'Menengah' : 'Dasar'}</span>
           </button>
         </div>
       )}
+
+      {/* {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full py-2.5 px-4 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-semibold text-xs border border-border transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Kembali ke Materi</span>
+        </button>
+      )} */}
     </div>
   );
 };

@@ -40,7 +40,7 @@ const LearningToolbar = ({
   setIsAdvancedOpen: setControlledAdvancedOpen
 }) => {
   const navigate = useNavigate();
-  const { flashcards = [] } = useContext(AppContext);
+  const { flashcards = [], systemConfig } = useContext(AppContext);
   const { user, isAdmin, isPro, userPurchases } = useAuth();
   const [activeTab, setActiveTab] = useState('display'); // 'display' | 'practice'
   const [internalAdvancedOpen, setInternalAdvancedOpen] = useState(false);
@@ -121,11 +121,21 @@ const LearningToolbar = ({
     );
   }, [lessonData, isTasykilEnabled]);
 
-  const manualQuizCount = lessonData?.quizData?.length || 0;
+  const globalQuizConfig = systemConfig?.quizConfig || {};
+  const allowManualQuiz = globalQuizConfig.enableManualQuiz !== false;
+  const isLevelEnabled = (lvl) => {
+    if (globalQuizConfig.erabLevels?.[lvl] === false) return false;
+    const subCfg = globalQuizConfig.erabSubModes?.[lvl];
+    return !subCfg || Object.values(subCfg).some((v) => v !== false);
+  };
+  const allowErabQuiz = globalQuizConfig.enableErabQuiz !== false
+    && ['basic', 'intermediate', 'advanced'].some(isLevelEnabled);
+
+  const manualQuizCount = allowManualQuiz ? (lessonData?.quizData?.length || 0) : 0;
   const erabQuizWordCount = useMemo(() => {
-    if (!isQuizEnabled || features.irab === false) return 0;
+    if (!isQuizEnabled || !allowErabQuiz || features.irab === false) return 0;
     return countErabWordsInLesson(lessonData);
-  }, [lessonData, isQuizEnabled, features.irab]);
+  }, [lessonData, isQuizEnabled, allowErabQuiz, features.irab]);
 
   const hasQuizData = useMemo(() => {
     if (!isQuizEnabled) return false;

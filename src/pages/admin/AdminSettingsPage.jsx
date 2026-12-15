@@ -140,6 +140,28 @@ const AdminSettingsPage = () => {
                         tutorial: {
                             ...rawDefaultConfig.tutorial,
                             ...(sysData.tutorial || {})
+                        },
+                        quizConfig: {
+                            ...rawDefaultConfig.quizConfig,
+                            ...(sysData.quizConfig || {}),
+                            erabLevels: {
+                                ...(rawDefaultConfig.quizConfig?.erabLevels || {}),
+                                ...(sysData.quizConfig?.erabLevels || {})
+                            },
+                            erabSubModes: {
+                                basic: {
+                                    ...(rawDefaultConfig.quizConfig?.erabSubModes?.basic || {}),
+                                    ...(sysData.quizConfig?.erabSubModes?.basic || {})
+                                },
+                                intermediate: {
+                                    ...(rawDefaultConfig.quizConfig?.erabSubModes?.intermediate || {}),
+                                    ...(sysData.quizConfig?.erabSubModes?.intermediate || {})
+                                },
+                                advanced: {
+                                    ...(rawDefaultConfig.quizConfig?.erabSubModes?.advanced || {}),
+                                    ...(sysData.quizConfig?.erabSubModes?.advanced || {})
+                                }
+                            }
                         }
                     });
                 }
@@ -331,7 +353,16 @@ const AdminSettingsPage = () => {
                     appLongName: rawDefaultConfig.appLongName,
                     tagline: rawDefaultConfig.tagline,
                     defaultFeatures: { ...rawDefaultConfig.defaultFeatures },
-                    tutorial: { ...rawDefaultConfig.tutorial }
+                    tutorial: { ...rawDefaultConfig.tutorial },
+                    quizConfig: {
+                        ...rawDefaultConfig.quizConfig,
+                        erabLevels: { ...(rawDefaultConfig.quizConfig?.erabLevels || {}) },
+                        erabSubModes: {
+                            basic: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.basic || {}) },
+                            intermediate: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.intermediate || {}) },
+                            advanced: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.advanced || {}) }
+                        }
+                    }
                 }));
                 break;
             default:
