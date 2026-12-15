@@ -808,116 +808,126 @@ export const cloneBookInSupabase = async (sourceBookSlug, cloneConfig = {}) => {
 
     // 4. Salin seluruh bab jika copyChapters = true
     if (copyChapters) {
-        const { data: sourceChapters, error: srcChapErr } = await supabase
-            .from('book_chapters')
-            .select('*')
-            .eq('book_slug', sourceBookSlug)
-            .order('chapter_index', { ascending: true });
+        try {
+            const { data: sourceChapters, error: srcChapErr } = await supabase
+                .from('book_chapters')
+                .select('*')
+                .eq('book_slug', sourceBookSlug)
+                .order('chapter_index', { ascending: true });
 
-        if (srcChapErr) throw new Error(`Kitab berhasil disalin namun gagal mengambil bab sumber: ${srcChapErr.message}`);
+            if (srcChapErr) throw new Error(`Gagal mengambil bab sumber: ${srcChapErr.message}`);
 
-        if (sourceChapters && sourceChapters.length > 0) {
-            const newChapters = sourceChapters.map(chap => {
-                let cleanContentData = chap.content_data;
+            if (sourceChapters && sourceChapters.length > 0) {
+                const newChapters = sourceChapters.map(chap => {
+                    let cleanContentData = chap.content_data
+                        ? JSON.parse(JSON.stringify(chap.content_data))
+                        : null;
 
-                // Jika opsi pembersihan aktif, pangkas data yang fiturnya dinonaktifkan secara permanen
-                if (stripDisabledFeatures && cleanContentData) {
-                    cleanContentData = JSON.parse(JSON.stringify(cleanContentData)); // deep clone
+                    if (cleanContentData && typeof cleanContentData === 'object' && cleanContentData.requiresLogin === undefined && chap.requires_login !== undefined) {
+                        cleanContentData.requiresLogin = Boolean(chap.requires_login);
+                    }
 
-                    // 1. Bersihkan per-kata di textData
-                    if (Array.isArray(cleanContentData.textData)) {
-                        cleanContentData.textData = cleanContentData.textData.map(paragraph => {
-                            if (!Array.isArray(paragraph)) return paragraph;
-                            return paragraph.map(word => {
-                                if (!word || typeof word !== 'object') return word;
-                                const w = { ...word };
+                    // Jika opsi pembersihan aktif, pangkas data yang fiturnya dinonaktifkan secara permanen
+                    if (stripDisabledFeatures && cleanContentData) {
+                        // 1. Bersihkan per-kata di textData
+                        if (Array.isArray(cleanContentData.textData)) {
+                            cleanContentData.textData = cleanContentData.textData.map(paragraph => {
+                                if (!Array.isArray(paragraph)) return paragraph;
+                                return paragraph.map(word => {
+                                    if (!word || typeof word !== 'object') return word;
+                                    const w = { ...word };
 
-                                // Jika i'rab dinonaktifkan
-                                if (featuresToUse.irab === false) {
-                                    delete w.irab;
-                                    delete w.kamus;
-                                }
-                                // Jika terjemah latin dinonaktifkan
-                                if (featuresToUse.latin_translation === false) {
-                                    delete w.terjemahan;
-                                }
-                                // Jika pegon ID dinonaktifkan
-                                if (featuresToUse.pegon_id === false) {
-                                    delete w.pegon_id;
-                                    delete w.pegon;
-                                }
-                                // Jika pegon SU dinonaktifkan
-                                if (featuresToUse.pegon_su === false) {
-                                    delete w.pegon_su;
-                                }
-                                // Jika pegon JV dinonaktifkan
-                                if (featuresToUse.pegon_jv === false) {
-                                    delete w.pegon_jv;
-                                }
-                                // Jika tasykil dinonaktifkan
-                                if (featuresToUse.tasykil === false) {
-                                    delete w.tasykil_options;
-                                    delete w.tasykil;
-                                }
+                                    // Jika i'rab dinonaktifkan
+                                    if (featuresToUse.irab === false) {
+                                        delete w.irab;
+                                        delete w.erab_data;
+                                        delete w.kamus;
+                                    }
+                                    // Jika terjemah latin dinonaktifkan
+                                    if (featuresToUse.latin_translation === false) {
+                                        delete w.terjemahan;
+                                    }
+                                    // Jika pegon ID dinonaktifkan
+                                    if (featuresToUse.pegon_id === false) {
+                                        delete w.pegon_id;
+                                        delete w.pegon;
+                                    }
+                                    // Jika pegon SU dinonaktifkan
+                                    if (featuresToUse.pegon_su === false) {
+                                        delete w.pegon_su;
+                                    }
+                                    // Jika pegon JV dinonaktifkan
+                                    if (featuresToUse.pegon_jv === false) {
+                                        delete w.pegon_jv;
+                                    }
+                                    // Jika tasykil dinonaktifkan
+                                    if (featuresToUse.tasykil === false) {
+                                        delete w.tasykil_options;
+                                        delete w.tasykil;
+                                    }
 
-                                return w;
+                                    return w;
+                                });
                             });
-                        });
+                        }
+
+                        // 2. Bersihkan fullTranslation jika terjemah latin dinonaktifkan
+                        if (featuresToUse.latin_translation === false) {
+                            delete cleanContentData.fullTranslation;
+                            delete cleanContentData.full_translation;
+                        }
+
+                        // 3. Bersihkan quizData jika kuis dinonaktifkan
+                        if (featuresToUse.quiz === false) {
+                            cleanContentData.quizData = [];
+                            cleanContentData.quiz = [];
+                        }
                     }
 
-                    // 2. Bersihkan fullTranslation jika terjemah latin dinonaktifkan
-                    if (featuresToUse.latin_translation === false) {
-                        delete cleanContentData.fullTranslation;
-                        delete cleanContentData.full_translation;
-                    }
+                    return {
+                        book_slug: newSlug,
+                        chapter_slug: chap.chapter_slug,
+                        chapter_index: chap.chapter_index,
+                        title: chap.title,
+                        title_arabic: chap.title_arabic || '',
+                        chapter_type: chap.chapter_type || 'json',
+                        is_free_preview: chap.is_free_preview,
+                        is_sub_chapter: chap.is_sub_chapter,
+                        is_parent: chap.is_parent,
+                        group_id: chap.group_id,
+                        content_data: cleanContentData,
+                        content_mdx: chap.content_mdx,
+                        created_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString()
+                    };
+                });
 
-                    // 3. Bersihkan quizData jika kuis dinonaktifkan
-                    if (featuresToUse.quiz === false) {
-                        cleanContentData.quizData = [];
-                        cleanContentData.quiz = [];
+                // Batch insert in chunks of 50
+                const CHUNK_SIZE = 50;
+                for (let i = 0; i < newChapters.length; i += CHUNK_SIZE) {
+                    const chunk = newChapters.slice(i, i + CHUNK_SIZE);
+                    const { error: batchErr } = await supabase
+                        .from('book_chapters')
+                        .insert(chunk);
+
+                    if (batchErr) {
+                        console.error('Gagal batch copy chapters:', batchErr.message);
+                        throw new Error(`Gagal menyalin bab ${i + 1}-${i + chunk.length}: ${batchErr.message}`);
                     }
                 }
 
-                return {
-                    book_slug: newSlug,
-                    chapter_slug: chap.chapter_slug,
-                    chapter_index: chap.chapter_index,
-                    title: chap.title,
-                    title_arabic: chap.title_arabic || '',
-                    chapter_type: chap.chapter_type || 'json',
-                    is_free_preview: chap.is_free_preview,
-                    requires_login: chap.requires_login,
-                    is_sub_chapter: chap.is_sub_chapter,
-                    is_parent: chap.is_parent,
-                    group_id: chap.group_id,
-                    content_data: cleanContentData,
-                    content_mdx: chap.content_mdx,
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                };
-            });
+                duplicatedChaptersCount = newChapters.length;
 
-            // Batch insert in chunks of 50
-            const CHUNK_SIZE = 50;
-            for (let i = 0; i < newChapters.length; i += CHUNK_SIZE) {
-                const chunk = newChapters.slice(i, i + CHUNK_SIZE);
-                const { error: batchErr } = await supabase
-                    .from('book_chapters')
-                    .insert(chunk);
-
-                if (batchErr) {
-                    console.error('Gagal batch copy chapters:', batchErr.message);
-                    throw new Error(`Gagal menyalin bab ${i + 1}-${i + chunk.length}: ${batchErr.message}`);
-                }
+                // Perbarui total_chapters di tabel books
+                await supabase
+                    .from('books')
+                    .update({ total_chapters: duplicatedChaptersCount })
+                    .eq('slug', newSlug);
             }
-
-            duplicatedChaptersCount = newChapters.length;
-
-            // Perbarui total_chapters di tabel books
-            await supabase
-                .from('books')
-                .update({ total_chapters: duplicatedChaptersCount })
-                .eq('slug', newSlug);
+        } catch (copyErr) {
+            // Rollback kitab baru agar tidak meninggalkan kitab kosong jika penyalinan bab gagal
+            await supabase.from('books').delete().eq('slug', newSlug);
+            throw copyErr;
         }
     }
 

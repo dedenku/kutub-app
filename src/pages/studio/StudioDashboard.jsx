@@ -706,7 +706,13 @@ const StudioDashboard = ({
                                                 )}
                                             </button>
                                             <button
-                                                onClick={() => setCloneModal({ isOpen: true, book })}
+                                                onClick={() => {
+                                                    const localCount = lessons.filter(l => (l.bookSlug || l.book_slug) === book.slug).length;
+                                                    setCloneModal({
+                                                        isOpen: true,
+                                                        book: localCount > 0 ? { ...book, chaptersCount: localCount } : book
+                                                    });
+                                                }}
                                                 className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-primary/10 transition cursor-pointer"
                                                 title={`Duplikasi Kitab "${book.title}" (Buat Salinan)`}
                                             >
@@ -912,7 +918,13 @@ const StudioDashboard = ({
 
                                 {/* Duplikasi Kitab */}
                                 <button
-                                    onClick={() => setCloneModal({ isOpen: true, book: activeBook })}
+                                    onClick={() => {
+                                        const localCount = lessons.filter(l => (l.bookSlug || l.book_slug) === activeBook?.slug).length;
+                                        setCloneModal({
+                                            isOpen: true,
+                                            book: localCount > 0 ? { ...activeBook, chaptersCount: localCount } : activeBook
+                                        });
+                                    }}
                                     className="flex items-center gap-1.5 bg-card border border-border hover:bg-muted text-foreground px-3.5 py-2.5 rounded-2xl font-bold text-xs transition cursor-pointer"
                                     title="Buat salinan kitab ini beserta seluruh babnya"
                                 >

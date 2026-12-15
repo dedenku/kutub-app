@@ -3,6 +3,7 @@ import {
   X, Copy, Loader2, CheckCircle2, AlertTriangle, Layers, BookOpen, ShieldCheck 
 } from 'lucide-react';
 import { cloneBookInSupabase } from '../../utils/supabaseBookService';
+import { supabase } from '../../lib/supabaseClient';
 
 const CloneBookModal = ({ isOpen, onClose, sourceBook, onSuccess }) => {
   const [newTitle, setNewTitle] = useState('');
@@ -21,9 +22,30 @@ const CloneBookModal = ({ isOpen, onClose, sourceBook, onSuccess }) => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [chapterCount, setChapterCount] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     if (isOpen && sourceBook) {
+      const initialCount = sourceBook.chapters?.length || sourceBook.totalChapters || sourceBook.chaptersCount || 0;
+      setChapterCount(initialCount);
+
+      if (supabase && sourceBook.slug) {
+        (async () => {
+          try {
+            const { count, error } = await supabase
+              .from('book_chapters')
+              .select('*', { count: 'exact', head: true })
+              .eq('book_slug', sourceBook.slug);
+            if (!cancelled && !error && typeof count === 'number') {
+              setChapterCount(count);
+            }
+          } catch {
+            // Abaikan jika gagal mengambil jumlah bab
+          }
+        })();
+      }
+
       const defaultTitle = `${sourceBook.title || 'Kitab'} (Salinan)`;
       const defaultSlug = `${sourceBook.slug || 'kitab'}-salinan`
         .toLowerCase()
@@ -49,6 +71,7 @@ const CloneBookModal = ({ isOpen, onClose, sourceBook, onSuccess }) => {
         quiz: srcFeatures.quiz !== false
       });
     }
+    return () => { cancelled = true; };
   }, [isOpen, sourceBook]);
 
   if (!isOpen || !sourceBook) return null;
@@ -155,7 +178,7 @@ const CloneBookModal = ({ isOpen, onClose, sourceBook, onSuccess }) => {
               </div>
             </div>
             <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
-              {sourceBook.totalChapters || sourceBook.chaptersCount || 0} Bab
+              {chapterCount} Bab
             </span>
           </div>
 
@@ -201,7 +224,7 @@ const CloneBookModal = ({ isOpen, onClose, sourceBook, onSuccess }) => {
               />
               <div className="flex-1">
                 <span className="text-xs font-bold text-foreground block">
-                  Salin Seluruh Bab Naskah ({sourceBook.totalChapters || sourceBook.chaptersCount || 0} Bab)
+                  Salin Seluruh Bab Naskah ({chapterCount} Bab)
                 </span>
                 <span className="text-[11px] text-muted-foreground block mt-0.5">
                   Jika dicentang, seluruh isi bab, teks Arab, makna pegon, dan latihan akan diduplikasi secara otomatis ke dalam kitab baru.
