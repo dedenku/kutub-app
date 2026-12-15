@@ -9,6 +9,7 @@ import {
 import { AppContext } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
+import { countErabWordsInLesson, MIN_ERAB_QUIZ_WORDS } from '../../utils/erabQuizGenerator';
 
 const ARABIC_FONTS = [
   { id: '"Noto Naskh Arabic", serif', name: 'Naskh', label: 'Standar' },
@@ -120,10 +121,16 @@ const LearningToolbar = ({
     );
   }, [lessonData, isTasykilEnabled]);
 
+  const manualQuizCount = lessonData?.quizData?.length || 0;
+  const erabQuizWordCount = useMemo(() => {
+    if (!isQuizEnabled || features.irab === false) return 0;
+    return countErabWordsInLesson(lessonData);
+  }, [lessonData, isQuizEnabled, features.irab]);
+
   const hasQuizData = useMemo(() => {
     if (!isQuizEnabled) return false;
-    return lessonData?.quizData && lessonData.quizData.length > 0;
-  }, [lessonData, isQuizEnabled]);
+    return manualQuizCount > 0 || erabQuizWordCount >= MIN_ERAB_QUIZ_WORDS;
+  }, [isQuizEnabled, manualQuizCount, erabQuizWordCount]);
 
   const hasFullTranslation = isLatinEnabled && (Boolean(lessonData?.fullTranslation) || allChapters?.some(c => Boolean(c.fullTranslation)));
 
@@ -753,7 +760,13 @@ const LearningToolbar = ({
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-foreground">Kuis Ujian Bab</h4>
-                  <p className="text-[11px] text-muted-foreground">{lessonData.quizData.length} Soal Pemahaman</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {manualQuizCount > 0 && erabQuizWordCount >= MIN_ERAB_QUIZ_WORDS
+                      ? `${manualQuizCount} Soal • Latihan I'rab Dasar`
+                      : manualQuizCount > 0
+                        ? `${manualQuizCount} Soal Pemahaman`
+                        : `Latihan I'rab Dasar (${erabQuizWordCount} kata)`}
+                  </p>
                 </div>
               </div>
               <button

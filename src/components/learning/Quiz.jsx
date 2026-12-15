@@ -2,6 +2,13 @@ import React, { useState, useEffect, useMemo, useContext } from 'react';
 import { AppContext } from '../../contexts/AppContext';
 import ConfirmationModal from '../ui/ConfirmationModal';
 import useSoundEffect from '../../hooks/useSoundEffect';
+import ErabQuizSetup from './ErabQuizSetup';
+import QuizContextBanner from './QuizContextBanner';
+import {
+  countErabWordsInLesson,
+  generateBasicErabQuiz,
+  MIN_ERAB_QUIZ_WORDS,
+} from '../../utils/erabQuizGenerator';
 
 // Helper function to shuffle an array
 const shuffleArray = (array) => {
@@ -9,12 +16,15 @@ const shuffleArray = (array) => {
   return [...array].sort(() => Math.random() - 0.5);
 };
 
-const Quiz = ({ lessonData, onFinishQuiz, lessonId }) => {
+const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookFeatures = null }) => {
   const { toggleLessonComplete } = useContext(AppContext);
   const { playCorrect, playWrong } = useSoundEffect();
 
   // --- State Management ---
-  const [mode, setMode] = useState('in_progress'); // in_progress, finished, review
+  const [mode, setMode] = useState('in_progress'); // setup, in_progress, finished, review
+  const [quizSource, setQuizSource] = useState('manual'); // manual | erab
+  const [manualIsRandom, setManualIsRandom] = useState(false);
+  const [erabConfig, setErabConfig] = useState({ subMode: 'mixed', useGundul: true, limit: 10, isRandomOrder: false });
   const [shuffledQuestions, setShuffledQuestions] = useState([]);
   const [userAnswers, setUserAnswers] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -31,26 +41,58 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId }) => {
     return [];
   };
 
+  const validManualQuestions = useMemo(() => {
+    const raw = getRawQuestions(lessonData);
+    const valid = raw.filter(q => q && (q.question || q.context) && Array.isArray(q.options) && q.options.some(opt => opt && String(opt).trim().length > 0));
+    return valid.length > 0 ? valid : raw;
+  }, [lessonData]);
+
+  const erabWordCount = useMemo(() => countErabWordsInLesson(lessonData), [lessonData]);
+  const canUseErabQuiz = bookFeatures?.irab !== false && erabWordCount >= MIN_ERAB_QUIZ_WORDS;
+
   // --- Initialization ---
   useEffect(() => {
-    const raw = getRawQuestions(lessonData);
-    // Filter valid questions with at least question/context and options array
-    const valid = raw.filter(q => q && (q.question || q.context) && Array.isArray(q.options) && q.options.some(opt => opt && String(opt).trim().length > 0));
-    
-    if (valid.length > 0) {
-      setShuffledQuestions(shuffleArray(valid));
-    } else if (raw.length > 0) {
-      setShuffledQuestions(shuffleArray(raw));
-    } else {
-      setShuffledQuestions([]);
-    }
-
     setCurrentIndex(0);
     setSelectedAnswer(null);
     setUserAnswers([]);
     setScore(0);
+
+    if (canUseErabQuiz) {
+      setShuffledQuestions([]);
+      setMode('setup');
+      return;
+    }
+
+    setQuizSource('manual');
+    setShuffledQuestions(shuffleArray(validManualQuestions));
     setMode('in_progress');
-  }, [lessonData]);
+  }, [lessonData, canUseErabQuiz, validManualQuestions]);
+
+  const handleStartManualQuiz = (isRandom = true) => {
+    setQuizSource('manual');
+    setManualIsRandom(Boolean(isRandom));
+    setShuffledQuestions(isRandom ? shuffleArray(validManualQuestions) : [...validManualQuestions]);
+    setUserAnswers([]);
+    setCurrentIndex(0);
+    setSelectedAnswer(null);
+    setScore(0);
+    setMode('in_progress');
+  };
+
+  const handleStartErabQuiz = (config) => {
+    const generated = generateBasicErabQuiz(lessonData, {
+      ...config,
+      bookFeatures,
+    });
+    setErabConfig(config);
+    setQuizSource('erab');
+    setShuffledQuestions(generated);
+    setUserAnswers([]);
+    setCurrentIndex(0);
+    setSelectedAnswer(null);
+    setScore(0);
+    setMode('in_progress');
+  };
 
   const currentQuestion = useMemo(() => {
     if (!shuffledQuestions || shuffledQuestions.length === 0 || !shuffledQuestions[currentIndex]) return null;
@@ -95,15 +137,30 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId }) => {
   };
 
   const handleRestart = () => {
-    const raw = getRawQuestions(lessonData);
-    const valid = raw.filter(q => q && (q.question || q.context) && Array.isArray(q.options) && q.options.some(opt => opt && String(opt).trim().length > 0));
-    setShuffledQuestions(shuffleArray(valid.length > 0 ? valid : raw));
+    if (quizSource === 'erab') {
+      handleStartErabQuiz(erabConfig);
+      return;
+    }
+    setShuffledQuestions(manualIsRandom ? shuffleArray(validManualQuestions) : [...validManualQuestions]);
     setUserAnswers([]);
     setCurrentIndex(0);
     setSelectedAnswer(null);
     setScore(0);
     setMode('in_progress');
   };
+
+  if (mode === 'setup') {
+    return (
+      <ErabQuizSetup
+        hasManualQuiz={validManualQuestions.length > 0}
+        manualCount={validManualQuestions.length}
+        erabWordCount={erabWordCount}
+        onStartManualQuiz={handleStartManualQuiz}
+        onStartErabQuiz={handleStartErabQuiz}
+        onClose={onFinishQuiz}
+      />
+    );
+  }
 
   if (mode === 'review') {
     const reviewItem = userAnswers[currentIndex];
@@ -121,7 +178,7 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId }) => {
       <div className="p-4 md:p-6 bg-card text-card-foreground rounded-2xl shadow-xl max-w-3xl mx-auto border border-border">
         <p className="text-center font-semibold mb-4 text-base text-muted-foreground">Meninjau Pertanyaan {currentIndex + 1} dari {userAnswers.length}</p>
         <h2 className="text-xl md:text-2xl font-bold mb-4 text-center min-h-[4rem] flex items-center justify-center text-foreground">{reviewItem.question}</h2>
-        {reviewItem.context && <p className="font-arabic text-2xl md:text-3xl text-center mb-6 text-primary font-bold" dir="rtl">{reviewItem.context}</p>}
+        <QuizContextBanner context={reviewItem.context} contextTokens={reviewItem.contextTokens} />
         <div className="flex flex-col gap-3 md:gap-4">
           {reviewItem.options.map((option, index) => {
             let buttonClass = 'bg-muted/40 border-2 border-border text-muted-foreground opacity-60 grayscale';
@@ -143,10 +200,17 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId }) => {
             );
           })}
         </div>
-        {reviewItem.explanation && (
-          <div className="mt-6 p-4 bg-amber-500/10 border-l-4 border-amber-500 rounded-r-xl">
-            <h4 className="font-bold text-sm mb-1 text-amber-800 dark:text-amber-300">Penjelasan</h4>
-            <p className="text-xs md:text-sm text-amber-900 dark:text-amber-200">{reviewItem.explanation}</p>
+        {(reviewItem.explanationAr || reviewItem.explanation) && (
+          <div className="mt-6 p-4 bg-amber-500/10 border-l-4 border-amber-500 rounded-r-xl space-y-2">
+            <h4 className="font-bold text-sm text-amber-800 dark:text-amber-300">Penjelasan</h4>
+            {reviewItem.explanationAr && (
+              <p className="font-arabic text-base md:text-lg text-right text-foreground font-semibold leading-relaxed" dir="rtl">
+                {reviewItem.explanationAr}
+              </p>
+            )}
+            {reviewItem.explanation && (
+              <p className="text-xs md:text-sm text-amber-900 dark:text-amber-200">{reviewItem.explanation}</p>
+            )}
           </div>
         )}
         <div className="flex justify-between items-center mt-6 gap-2">
@@ -250,13 +314,7 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId }) => {
         </div>
         
         {/* Context Ayat / Potongan Kalimat Arab */}
-        {currentQuestion.context && (
-          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 mb-4 text-center">
-            <p className="font-arabic text-2xl md:text-3xl text-primary font-bold leading-relaxed" dir="rtl">
-              {currentQuestion.context}
-            </p>
-          </div>
-        )}
+        <QuizContextBanner context={currentQuestion.context} contextTokens={currentQuestion.contextTokens} />
 
         <h2 className="text-lg md:text-xl font-bold mb-5 text-center min-h-[3rem] flex items-center justify-center text-foreground">
           {currentQuestion.question}

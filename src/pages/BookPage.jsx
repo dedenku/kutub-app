@@ -656,16 +656,22 @@ const BookPage = ({ setSliderState }) => {
     }
 
     if (isQuizMode && activeChapter) {
+        const chapterToReturn = activeChapter;
         return (
             <div className="fixed inset-0 z-[100] bg-background overflow-y-auto w-full h-full">
                 <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Kuis...</div>}>
                     <Quiz
-                        lessonData={activeChapter}
+                        lessonData={chapterToReturn}
+                        bookFeatures={currentBook?.features}
                         onFinishQuiz={() => {
+                            setIsRestoringScroll(true);
                             setQuizMode(false);
-                            window.scrollTo(0, 0);
+                            requestAnimationFrame(() => requestAnimationFrame(() => {
+                                scrollToChapter(chapterToReturn, { smooth: false });
+                                setTimeout(() => setIsRestoringScroll(false), 120);
+                            }));
                         }}
-                        lessonId={activeChapter.id || activeChapter.title}
+                        lessonId={chapterToReturn.id || chapterToReturn.title}
                     />
                 </Suspense>
             </div>
