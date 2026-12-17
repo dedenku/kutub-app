@@ -52,57 +52,66 @@ export function suggestSegmentation(rawWord) {
     const hasVowels = /[\u064B-\u0652]/.test(clean);
 
     // 1. Cek Suffix Dhamir (contoh: ضَرَبْتُ -> ضَرَبْ + تُ / كِتَابُهُ -> كِتَابُ + هُ)
-    for (const suf of SUFFIX_CLITICS) {
-        const cleanSuf = removeDiacritics(suf.suffix);
-        if (unvoweled.endsWith(cleanSuf) && unvoweled.length >= cleanSuf.length + 3) {
-            // Hindari false positive seperti نَبِيّ untuk suf 'ي'
-            if (suf.suffix === 'ي' && (clean.endsWith('يّ') || clean.endsWith('يٌّ') || clean.endsWith('يٍّ') || clean.endsWith('يًّ'))) {
-                continue;
-            }
-
-            // Untuk ta' fail ('تُ', 'تَ', 'تِ'): pada kata berharakat, harus didahului sukun atau fathah
-            const isFiilTa = ['تُ', 'تَ', 'تِ', 'تُمْ'].includes(suf.suffix);
-            if (isFiilTa && hasVowels) {
-                // Jangan pecah kata isim yang berakhiran ta' maftuhah seperti بَيْتُ / زَيْتُ
-                const beforeTa = clean.slice(0, clean.lastIndexOf(suf.suffix));
-                if (!beforeTa.endsWith('\u0652') && !beforeTa.endsWith('ا') && !beforeTa.endsWith('ى')) {
-                    // Jika tidak ada tanda sukun sebelum ta', kemungkinan isim mufrad berakhiran ta'
+    if (unvoweled !== 'الله') {
+        for (const suf of SUFFIX_CLITICS) {
+            const cleanSuf = removeDiacritics(suf.suffix);
+            if (unvoweled.endsWith(cleanSuf) && unvoweled.length >= cleanSuf.length + 3) {
+                // Hindari false positive pada isim nisbah (نَبِيّ) dan isim manqush (الْقَاضِي / قَاضِي)
+                if (suf.suffix === 'ي' && (
+                    clean.endsWith('يّ') ||
+                    clean.endsWith('يٌّ') ||
+                    clean.endsWith('يٍّ') ||
+                    clean.endsWith('يًّ') ||
+                    clean.endsWith('\u0650ي')
+                )) {
                     continue;
                 }
-            }
 
-            // Potong teks berharakat
-            const cutIndex = clean.lastIndexOf(suf.suffix);
-            if (cutIndex <= 0) continue;
-
-            const stem = clean.substring(0, cutIndex);
-            const clitic = clean.substring(cutIndex);
-
-            return [
-                {
-                    id: 'seg_1',
-                    text: isFiilTa ? (stem.endsWith('\u0652') ? stem : stem + '\u0652') : stem,
-                    pilihan: isFiilTa ? {
-                        jenis: 'fiil_madhi',
-                        bina: 'sukun'
-                    } : {
-                        jenis: 'isim_murab',
-                        kedudukan: 'mubtada',
-                        status: 'rafa',
-                        kategori: 'mufrad',
-                        isMudhaf: true
-                    }
-                },
-                {
-                    id: 'seg_2',
-                    text: clitic,
-                    pilihan: {
-                        ...suf.defaultPilihan,
-                        kedudukan: isFiilTa ? 'fail' : 'mudhaf_ilaih',
-                        status: isFiilTa ? 'rafa' : 'jar'
+                // Untuk ta' fail ('تُ', 'تَ', 'تِ'): pada kata berharakat, harus didahului sukun atau fathah
+                const isFiilTa = ['تُ', 'تَ', 'تِ', 'تُمْ'].includes(suf.suffix);
+                if (isFiilTa && hasVowels) {
+                    // Jangan pecah kata isim yang berakhiran ta' maftuhah seperti بَيْتُ / زَيْتُ
+                    const beforeTa = clean.slice(0, clean.lastIndexOf(suf.suffix));
+                    if (!beforeTa.endsWith('\u0652') && !beforeTa.endsWith('ا') && !beforeTa.endsWith('ى')) {
+                        // Jika tidak ada tanda sukun sebelum ta', kemungkinan isim mufrad berakhiran ta'
+                        continue;
                     }
                 }
-            ];
+
+                // Potong teks berharakat
+                const cutIndex = clean.lastIndexOf(suf.suffix);
+                if (cutIndex <= 0) continue;
+
+                const stem = clean.substring(0, cutIndex);
+                const clitic = clean.substring(cutIndex);
+                if (removeDiacritics(stem).length < 3) continue;
+
+                return [
+                    {
+                        id: 'seg_1',
+                        text: isFiilTa ? (stem.endsWith('\u0652') ? stem : stem + '\u0652') : stem,
+                        pilihan: isFiilTa ? {
+                            jenis: 'fiil_madhi',
+                            bina: 'sukun'
+                        } : {
+                            jenis: 'isim_murab',
+                            kedudukan: 'mubtada',
+                            status: 'rafa',
+                            kategori: 'mufrad',
+                            isMudhaf: true
+                        }
+                    },
+                    {
+                        id: 'seg_2',
+                        text: clitic,
+                        pilihan: {
+                            ...suf.defaultPilihan,
+                            kedudukan: isFiilTa ? 'fail' : 'mudhaf_ilaih',
+                            status: isFiilTa ? 'rafa' : 'jar'
+                        }
+                    }
+                ];
+            }
         }
     }
 
@@ -113,9 +122,19 @@ export function suggestSegmentation(rawWord) {
 
         if (hasVowels) {
             // Jika kata berharakat, cocokkan harakat persis (بِ, وَ, فَ, لِ, كَ, سَ)
+            // Wajibkan bukti struktural: sisa berawalan ال / لل (atau pola mudhari' untuk سَ)
             if (clean.startsWith(pref.harakatPref)) {
-                isMatch = true;
-                prefixLength = pref.harakatPref.length;
+                const candidateStem = clean.substring(pref.harakatPref.length);
+                const restUnvoweled = removeDiacritics(candidateStem);
+                if (pref.prefix === 'سَ') {
+                    if (/^(يَ|تَ|نَ|أَ)/.test(candidateStem)) {
+                        isMatch = true;
+                        prefixLength = pref.harakatPref.length;
+                    }
+                } else if (restUnvoweled.startsWith('ال') || restUnvoweled.startsWith('لل')) {
+                    isMatch = true;
+                    prefixLength = pref.harakatPref.length;
+                }
             }
         } else {
             // Jika gundul, HANYA pecah jika kata diikuti 'ال' (contoh: بالقلم, والشمس, فلله)

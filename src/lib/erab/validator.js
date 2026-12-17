@@ -1,6 +1,24 @@
 // Validator dan Pendeteksi Morfologi Cerdas untuk Mesin I'rab (Kutub App)
 import { removeDiacritics } from './segmenter.js';
 
+const normalizeHamzah = (s) => s.replace(/[أإآ]/g, 'ا');
+
+const NON_MUTSANNA_AN = new Set([
+    'انسان', 'رمضان', 'عثمان', 'سلطان', 'قران', 'شيطان',
+    'برهان', 'حيوان', 'ميزان', 'مرجان', 'ايمان', 'احسان',
+    'بنيان', 'اركان', 'رحمان', 'غفران', 'سبحان', 'شعبان'
+]);
+
+const NON_MAQSHUR_WORDS = new Set([
+    'هذا', 'هذه', 'ذا', 'لنا', 'ما', 'الى', 'على', 'حتى',
+    'متى', 'انا', 'لماذا', 'كلا', 'هنا', 'اينما', 'اذا',
+    'سوى', 'لا', 'يا', 'الا', 'انما', 'لما', 'بنا', 'بها', 'لها', 'لهم'
+]);
+
+const TAKSIR_AT_EXCEPTIONS = new Set([
+    'اصوات', 'ابيات', 'اوقات', 'اموات', 'اقوات', 'امات'
+]);
+
 /**
  * Mendeteksi indikasi morfologi awal dari bentuk tulisan Arab
  * @param {string} word - Kata Arab berharakat atau gundul
@@ -10,37 +28,45 @@ export function detectMorphologicalHints(word = '') {
     if (!word) return null;
     const clean = word.trim();
     const gundul = removeDiacritics(clean);
+    const bare = normalizeHamzah(gundul.replace(/^ال/, ''));
+
+    // Abaikan bentuk fi'il mudhari' berawalan يَ/تَ/نَ/أَ dengan akhiran af'alul khamsah
+    if (/^(يَ|تَ|نَ|أَ)/.test(clean) && /(ُونَ|ِينَ|َانِ)$/.test(clean)) {
+        return null;
+    }
 
     // 1. Mutsanna (Dual)
-    // Berakhiran انِ / ـان atau يْنِ
-    if (clean.endsWith('َانِ') || clean.endsWith('َان') || clean.endsWith('َيْنِ') || clean.endsWith('َيْن')) {
-        return {
-            kategori: 'mutsanna',
-            label: 'Mutsanna (Dua)',
-            alasan: 'Berakhiran alif-nun (ـانِ) atau ya-nun (ـيْنِ) ciri isim mutsanna.'
-        };
-    }
-    if ((gundul.endsWith('ان') || gundul.endsWith('ين')) && gundul.length >= 4) {
-        // Cek apakah bukan jamak mudzakkar
-        if (clean.includes('َ') && (clean.endsWith('ين') || clean.endsWith('ينِ'))) {
+    // Berakhiran انِ / ـان atau يْنِ (bukan kata dengan ان asli)
+    if (!NON_MUTSANNA_AN.has(bare)) {
+        if (clean.endsWith('َانِ') || clean.endsWith('َان') || clean.endsWith('َيْنِ') || clean.endsWith('َيْن')) {
             return {
                 kategori: 'mutsanna',
                 label: 'Mutsanna (Dua)',
-                alasan: 'Fathah sebelum ya-nun menandakan bentuk mutsanna.'
+                alasan: 'Berakhiran alif-nun (ـانِ) atau ya-nun (ـيْنِ) ciri isim mutsanna.'
             };
+        }
+        if ((gundul.endsWith('ان') || gundul.endsWith('ين')) && gundul.length >= 4) {
+            // Cek apakah bukan jamak mudzakkar
+            if (clean.includes('َ') && (clean.endsWith('ين') || clean.endsWith('ينِ'))) {
+                return {
+                    kategori: 'mutsanna',
+                    label: 'Mutsanna (Dua)',
+                    alasan: 'Fathah sebelum ya-nun menandakan bentuk mutsanna.'
+                };
+            }
         }
     }
 
     // 2. Jamak Mudzakkar Salim
     // Berakhiran وْنَ / ـونَ atau ـِينَ
-    if (clean.endsWith('ُونَ') || clean.endsWith('ُونَ') || clean.endsWith('ِينَ') || clean.endsWith('ِين')) {
+    if (clean.endsWith('ُونَ') || clean.endsWith('ِينَ') || clean.endsWith('ِين')) {
         return {
             kategori: 'jamak_mudzakkar_salim',
             label: 'Jamak Mudzakkar Salim',
             alasan: 'Berakhiran wawu-nun (ـونَ) atau kasrah sebelum ya-nun (ـِينَ).'
         };
     }
-    if (gundul.endsWith('ون') && gundul.length >= 4) {
+    if (gundul.endsWith('ون') && gundul.length >= 4 && !/^(ي|ت|ن|أ)/.test(bare)) {
         return {
             kategori: 'jamak_mudzakkar_salim',
             label: 'Jamak Mudzakkar Salim',
@@ -49,20 +75,22 @@ export function detectMorphologicalHints(word = '') {
     }
 
     // 3. Jamak Muannats Salim
-    // Berakhiran ات / ـاتٌ / ـاتٍ
-    if (clean.endsWith('َاتٌ') || clean.endsWith('َاتٍ') || clean.endsWith('َاتِ') || clean.endsWith('َاتَ') || clean.endsWith('َات') || gundul.endsWith('ات')) {
-        if (gundul.length >= 4) {
-            return {
-                kategori: 'jamak_muannats_salim',
-                label: 'Jamak Muannats Salim',
-                alasan: 'Berakhiran alif-ta\' (ـات) ciri jamak muannats salim.'
-            };
+    // Berakhiran ات / ـاتٌ / ـاتٍ (kecuali jamak taksir berakhiran ات seperti أَصْوَاتٌ)
+    if (!TAKSIR_AT_EXCEPTIONS.has(bare)) {
+        if (clean.endsWith('َاتٌ') || clean.endsWith('َاتٍ') || clean.endsWith('َاتِ') || clean.endsWith('َاتَ') || clean.endsWith('َات') || gundul.endsWith('ات')) {
+            if (gundul.length >= 4) {
+                return {
+                    kategori: 'jamak_muannats_salim',
+                    label: 'Jamak Muannats Salim',
+                    alasan: 'Berakhiran alif-ta\' (ـات) ciri jamak muannats salim.'
+                };
+            }
         }
     }
 
     // 4. Isim Maqshur (Alif Maqshurah)
-    // Berakhiran ى atau ا layyinah
-    if (clean.endsWith('َى') || clean.endsWith('ى') || clean.endsWith('َا')) {
+    // Berakhiran ى atau ا layyinah (kecuali dhamir, isyarah, dan huruf umum)
+    if ((clean.endsWith('َى') || clean.endsWith('ى') || clean.endsWith('َا')) && !NON_MAQSHUR_WORDS.has(normalizeHamzah(gundul))) {
         if (!clean.startsWith('يَ') && !clean.startsWith('تَ') && gundul.length >= 3) {
             return {
                 kategori: 'maqshur',
@@ -73,15 +101,22 @@ export function detectMorphologicalHints(word = '') {
     }
 
     // 5. Isim Manqush
-    // Berakhiran ـِي lazimah
+    // Berakhiran ـِي lazimah atau pola فاعٍ bertanwin kasr (قَاضٍ)
     if (clean.endsWith('ِي') || clean.endsWith('ِى')) {
-        if (clean.startsWith('ال') && gundul.length >= 5) {
+        if (gundul.length >= 4 && !NON_MAQSHUR_WORDS.has(normalizeHamzah(gundul))) {
             return {
                 kategori: 'manqush',
                 label: 'Isim Manqush',
                 alasan: 'Berakhiran ya\' lazimah yang didahului kasrah (ـِي).'
             };
         }
+    }
+    if (/^[\u0621-\u064A]\u064Eا[\u0621-\u064A]\u064D$/.test(clean) || (clean.startsWith('مُ') && clean.endsWith('\u064D') && gundul.length >= 3)) {
+        return {
+            kategori: 'manqush',
+            label: 'Isim Manqush',
+            alasan: 'Pola isim manqush bertanwin kasrah (seperti قَاضٍ / مُعْطٍ).'
+        };
     }
 
     return null;

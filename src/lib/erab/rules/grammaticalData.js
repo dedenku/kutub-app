@@ -49,6 +49,11 @@ export const HARAKAT_BINA = [
     { id: 'hadzf_nun', labelAr: 'حَذْف النُّون', shighatAr: 'حَذْفِ النُّونِ', namaId: 'Hadzf Nun' }
 ];
 
+export const BINA_OPTIONS_BY_JENIS = {
+    isim_mabni: ['fath', 'dhamm', 'kasr', 'sukun'],
+    harf:       ['fath', 'dhamm', 'kasr', 'sukun'],
+};
+
 export const JENIS_KATA = [
     {
         id: 'isim_murab',

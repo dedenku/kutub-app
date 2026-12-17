@@ -21,6 +21,7 @@ import { resolveIrab, resolveSegmentedWord, formatMultiWujuhArab } from '../../l
 import { getActiveProfile, getErabProfiles, setActiveProfileId } from '../../lib/erab/profileManager';
 import { getSuggestionFromLogat, getLogatFromErab, extractGrammarTaxonomy } from '../../lib/erab/rules/logatMapping';
 import { suggestSegmentation } from '../../lib/erab/segmenter';
+import { getPrimaryPilihan } from '../../lib/erab/wizardHelpers';
 
 const ErabComposerModal = ({
     isOpen,
@@ -69,10 +70,11 @@ const ErabComposerModal = ({
         kategori: 'mufrad'
     };
 
-    // Hitung simbol logat kandidat secara reaktif dari pilihan kedudukan aktif
+    // Hitung simbol logat kandidat secara reaktif dari pilihan kedudukan aktif (atau segmen utama bila bersegmen)
+    const primaryPilihan = React.useMemo(() => getPrimaryPilihan(currentWajh), [currentWajh]);
     const suggestedLogat = React.useMemo(() => {
-        return getLogatFromErab(currentWajh?.pilihan || pilihan);
-    }, [currentWajh?.pilihan, pilihan]);
+        return getLogatFromErab(primaryPilihan);
+    }, [primaryPilihan]);
 
     const suggestedSegs = (!isSegmented && rawArab) ? suggestSegmentation(rawArab) : null;
 
@@ -197,12 +199,13 @@ const ErabComposerModal = ({
         : activeResult.arabText;
 
     const handleApply = () => {
+        const activePrimary = getPrimaryPilihan(currentWajh);
         // Ekstrak taksonomi gramatikal (grammar_type, irab_status, irab_role)
         const taxonomy = extractGrammarTaxonomy({
             wujuh,
             activeWajhIndex,
-            pilihan,
-            ...pilihan
+            pilihan: activePrimary,
+            ...activePrimary
         });
 
         // Simpan data i'rab lengkap
@@ -213,7 +216,7 @@ const ErabComposerModal = ({
             isSegmented,
             segments: isSegmented ? segments : null,
             taxonomy,
-            ...pilihan
+            ...activePrimary
         };
 
         // Simbol logat yang diaplikasikan jika autoApplyLogat aktif
@@ -806,6 +809,7 @@ const ErabComposerModal = ({
                 onClose={() => setIsProfileModalOpen(false)}
                 activeProfile={activeProfile}
                 onProfileChange={handleProfileChange}
+                onProfilesChanged={() => setProfiles(getErabProfiles())}
             />
         </div>
     );

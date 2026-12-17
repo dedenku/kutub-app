@@ -11,6 +11,7 @@ import {
 import { TAALLUQ_TYPES, TABI_TYPES } from '../../lib/erab/rules/relationships';
 import { detectMorphologicalHints, validateGrammar } from '../../lib/erab/validator';
 import { Sparkles, Check, Link2, Anchor, Bookmark, UserCheck, AlertTriangle, Info } from 'lucide-react';
+import { DEFAULTS_BY_JENIS, nextKedudukanOnStatusChange, getBinaOptions } from '../../lib/erab/wizardHelpers';
 
 const ErabWizardForm = ({ 
     currentWord = '', 
@@ -35,50 +36,6 @@ const ErabWizardForm = ({
         tabi = { ada: false, tipe: 'naat', targetText: '' }
     } = pilihan;
 
-    const DEFAULTS_BY_JENIS = {
-        isim_murab: {
-            jenis: 'isim_murab',
-            kedudukan: 'mubtada',
-            status: 'rafa',
-            kategori: 'mufrad',
-            bina: 'fath',
-            isMudhaf: false
-        },
-        isim_mabni: {
-            jenis: 'isim_mabni',
-            subJenis: 'dhamir_muttashil',
-            bina: 'dhamm',
-            kedudukan: 'mubtada',
-            status: 'rafa',
-            isMudhaf: false
-        },
-        fiil_madhi: {
-            jenis: 'fiil_madhi',
-            bina: 'fath'
-        },
-        fiil_mudhari_murab: {
-            jenis: 'fiil_mudhari_murab',
-            kedudukan: 'mudhari_tajarrud',
-            status: 'rafa',
-            kategori: 'shahih_akhir'
-        },
-        fiil_mudhari_mabni: {
-            jenis: 'fiil_mudhari_mabni',
-            bina: 'sukun',
-            sababBinaMudhari: 'نُونِ النِّسْوَةِ',
-            status: 'rafa'
-        },
-        fiil_amr: {
-            jenis: 'fiil_amr',
-            bina: 'sukun'
-        },
-        harf: {
-            jenis: 'harf',
-            subJenis: 'harf_jar',
-            bina: 'sukun'
-        }
-    };
-
     const patchPilihan = (partial) => {
         onChangePilihan({ ...pilihan, ...partial });
     };
@@ -102,7 +59,7 @@ const ErabWizardForm = ({
                 next.status = foundKed.defaultStatus;
             }
 
-            // Otomatis aktifkan mode Tabi' jika kedudukan yang dipilih adalah tabi
+            // Otomatis aktifkan mode Tabi' jika kedudukan yang dipilih adalah tabi, dan matikan jika bukan tabi
             if (val.startsWith('tabi_')) {
                 const subType = val.includes('naat') ? 'naat' : val.includes('athaf') ? 'athaf' : val.includes('taukid') ? 'taukid' : 'badal';
                 next.tabi = {
@@ -110,22 +67,14 @@ const ErabWizardForm = ({
                     tipe: subType,
                     targetText: next.tabi?.targetText || (availableTargetWords[0]?.text || '')
                 };
+            } else {
+                next.tabi = { ada: false, tipe: 'naat', targetText: '' };
             }
         }
 
         // Otomatis sinkronisasi kedudukan jika status berubah pada Tabi' atau Fi'il Mudhari'
         if (key === 'status') {
-            const currentKed = pilihan.kedudukan || '';
-            if (currentKed.startsWith('tabi_')) {
-                const subType = currentKed.includes('naat') ? 'naat' : 
-                               currentKed.includes('athaf') ? 'athaf' : 
-                               currentKed.includes('taukid') ? 'taukid' : 'badal';
-                next.kedudukan = `tabi_${val}_${subType}`;
-            } else if (currentKed.startsWith('mudhari_')) {
-                if (val === 'rafa') next.kedudukan = 'mudhari_tajarrud';
-                else if (val === 'nashab') next.kedudukan = 'mudhari_manshub';
-                else if (val === 'jazm') next.kedudukan = 'mudhari_majzum';
-            }
+            next.kedudukan = nextKedudukanOnStatusChange(pilihan.kedudukan || '', val);
         }
 
         // Default subJenis jika ganti ke isim_mabni atau harf
@@ -450,7 +399,7 @@ const ErabWizardForm = ({
                                 onChange={(e) => handleFieldChange('bina', e.target.value)}
                                 className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-2xs"
                             >
-                                {HARAKAT_BINA.slice(0, 4).map(b => (
+                                {getBinaOptions('isim_mabni').map(b => (
                                     <option key={b.id} value={b.id}>
                                         {b.labelAr} ({b.namaId})
                                     </option>
@@ -738,7 +687,7 @@ const ErabWizardForm = ({
                                 onChange={(e) => handleFieldChange('bina', e.target.value)}
                                 className="w-full px-3.5 py-2.5 bg-background border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-2xs"
                             >
-                                {HARAKAT_BINA.slice(0, 4).map(b => (
+                                {getBinaOptions('harf').map(b => (
                                     <option key={b.id} value={b.id}>
                                         {b.labelAr} ({b.namaId})
                                     </option>

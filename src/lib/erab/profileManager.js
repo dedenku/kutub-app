@@ -1,7 +1,8 @@
 // Pengelola Profil Gaya I'rab (Storage, Tambah, Edit, Hapus, Pulihkan Default)
 import { DEFAULT_PROFILES } from './rules/defaultProfiles.js';
 
-const STORAGE_KEY = 'kutub_erab_profiles_v1';
+const LEGACY_STORAGE_KEY = 'kutub_erab_profiles_v1';
+const STORAGE_KEY = 'kutub_erab_profiles_v2';
 const ACTIVE_PROFILE_KEY = 'kutub_erab_active_profile_id';
 
 /**
@@ -20,19 +21,31 @@ export const withDefaults = (p) => {
 };
 
 /**
- * Mengambil semua profil yang tersimpan di localStorage atau mengembalikan default
+ * Mengambil semua profil (sistem selalu dari DEFAULT_PROFILES + profil kustom dari v2)
  */
 export function getErabProfiles() {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-            return DEFAULT_PROFILES;
+        const rawV2 = localStorage.getItem(STORAGE_KEY);
+        if (rawV2) {
+            const parsedV2 = JSON.parse(rawV2);
+            const customList = Array.isArray(parsedV2?.custom)
+                ? parsedV2.custom.filter(p => p && !p.isSystem)
+                : [];
+            return [...DEFAULT_PROFILES, ...customList.map(withDefaults)];
         }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-            return DEFAULT_PROFILES;
+
+        // Migrasi sekali jalan dari v1 jika v2 belum ada
+        const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (rawV1) {
+            const parsedV1 = JSON.parse(rawV1);
+            if (Array.isArray(parsedV1)) {
+                const customOnly = parsedV1.filter(p => p && p.isSystem !== true);
+                saveErabProfiles(customOnly);
+                return [...DEFAULT_PROFILES, ...customOnly.map(withDefaults)];
+            }
         }
-        return parsed.map(withDefaults);
+
+        return DEFAULT_PROFILES;
     } catch (e) {
         console.warn('Gagal memuat profil i\'rab dari storage, menggunakan default:', e);
         return DEFAULT_PROFILES;
@@ -40,11 +53,17 @@ export function getErabProfiles() {
 }
 
 /**
- * Menyimpan daftar profil ke localStorage
+ * Menyimpan hanya profil kustom (!isSystem) ke localStorage v2
  */
 export function saveErabProfiles(profiles) {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+        const customOnly = Array.isArray(profiles)
+            ? profiles.filter(p => p && !p.isSystem)
+            : [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            schemaVersion: 2,
+            custom: customOnly
+        }));
     } catch (e) {
         console.error('Gagal menyimpan profil i\'rab:', e);
     }
@@ -150,10 +169,12 @@ export function deleteErabProfile(profileId) {
 }
 
 /**
- * Mengembalikan seluruh profil ke default awal
+ * Mengembalikan profil aktif ke default awal (opsional hapus profil kustom)
  */
-export function resetProfilesToDefault() {
-    saveErabProfiles(DEFAULT_PROFILES);
+export function resetProfilesToDefault({ removeCustom = false } = {}) {
+    if (removeCustom) {
+        saveErabProfiles([]);
+    }
     setActiveProfileId(DEFAULT_PROFILES[0].id);
-    return DEFAULT_PROFILES;
+    return getErabProfiles();
 }

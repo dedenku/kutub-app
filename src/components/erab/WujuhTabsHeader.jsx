@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Layers, Plus, Trash2, Check, Sparkles, BookOpen, Star, HelpCircle } from 'lucide-react';
 import { PRESET_WUJUH_POPULER } from '../../lib/erab/rules/wujuhPresets';
+import { isGenericWajhLabel, getWajhDisplayLabel } from '../../lib/erab/engine';
 
 /**
  * Komponen Pengelola Tab Wajah I'rab (Jawaz al-Wajhain / Khilaf) - Tahap 4
@@ -102,8 +103,9 @@ const WujuhTabsHeader = ({
                 {wujuh.map((w, idx) => {
                     const isSelected = idx === activeWajhIndex;
                     const isPrimary = idx === 0;
-                    const isGenericLabel = !w.label || /^الْوَجْهُ\s/i.test(w.label.trim()) || /^Wajah\s*#/i.test(w.label.trim());
-                    const displayLabel = isGenericLabel ? (idx === 0 ? 'Wajah Utama' : `Wajah #${idx + 1}`) : w.label;
+                    const displayLabel = isGenericWajhLabel(w.label)
+                        ? (idx === 0 ? 'Wajah Utama' : `Wajah #${idx + 1}`)
+                        : getWajhDisplayLabel(w.label, idx);
 
                     return (
                         <div

@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
     X, 
     Plus, 
     Trash2, 
     RotateCcw, 
     Check, 
-    BookOpen, 
     Settings2, 
     FileText, 
     HelpCircle,
@@ -13,7 +12,7 @@ import {
 } from 'lucide-react';
 import { 
     getErabProfiles, 
-    saveErabProfiles, 
+    getActiveProfile,
     setActiveProfileId, 
     addErabProfile, 
     updateErabProfile, 
@@ -21,16 +20,17 @@ import {
     resetProfilesToDefault 
 } from '../../lib/erab/profileManager';
 
-const ProfileManagerModal = ({ isOpen, onClose, activeProfile, onProfileChange }) => {
+const ProfileManagerModal = ({ isOpen, onClose, activeProfile, onProfileChange, onProfilesChanged }) => {
     const [profiles, setProfiles] = useState(getErabProfiles);
     const [selectedProfileId, setSelectedProfileId] = useState(activeProfile?.id || 'lengkap');
     const [isCreatingNew, setIsCreatingNew] = useState(false);
     const [newProfileName, setNewProfileName] = useState('');
     const [newProfileDesc, setNewProfileDesc] = useState('');
-    const [editingTemplates, setEditingTemplates] = useState(null);
+    const [templateDrafts, setTemplateDrafts] = useState({});
     const [showHelp, setShowHelp] = useState(false);
+    const debounceTimerRef = useRef(null);
 
-    React.useEffect(() => {
+    useEffect(() => {
         if (isOpen) {
             const list = getErabProfiles();
             setProfiles(list);
@@ -38,11 +38,22 @@ const ProfileManagerModal = ({ isOpen, onClose, activeProfile, onProfileChange }
                 setSelectedProfileId(activeProfile.id);
             }
         }
+        return () => {
+            if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        };
     }, [isOpen, activeProfile?.id]);
 
-    if (!isOpen) return null;
-
     const currentSelected = profiles.find(p => p.id === selectedProfileId) || profiles[0];
+
+    useEffect(() => {
+        if (currentSelected?.templates) {
+            setTemplateDrafts(currentSelected.templates);
+        } else {
+            setTemplateDrafts({});
+        }
+    }, [currentSelected?.id, currentSelected?.templates]);
+
+    if (!isOpen) return null;
 
     const handleSelectActive = (pId) => {
         setActiveProfileId(pId);
@@ -71,6 +82,7 @@ const ProfileManagerModal = ({ isOpen, onClose, activeProfile, onProfileChange }
         setNewProfileName('');
         setNewProfileDesc('');
         handleSelectActive(created.id);
+        onProfilesChanged?.();
     };
 
     const handleDuplicateProfile = (sourceProfile) => {
@@ -87,41 +99,76 @@ const ProfileManagerModal = ({ isOpen, onClose, activeProfile, onProfileChange }
         setProfiles(refreshed);
         setSelectedProfileId(created.id);
         handleSelectActive(created.id);
+        onProfilesChanged?.();
     };
 
-    const handleSaveTemplateChange = (templateKey, newText) => {
-        if (!currentSelected || currentSelected.isSystem) return;
+    const commitTemplateChange = (targetProfile, templateKey, newText) => {
+        if (!targetProfile || targetProfile.isSystem) return;
+        const currentSaved = targetProfile.templates?.[templateKey] ?? '';
+        if (currentSaved === newText) return;
+
         const updatedTemplates = {
-            ...currentSelected.templates,
+            ...targetProfile.templates,
             [templateKey]: newText
         };
-        updateErabProfile(currentSelected.id, { templates: updatedTemplates });
+        updateErabProfile(targetProfile.id, { templates: updatedTemplates });
         const refreshed = getErabProfiles();
         setProfiles(refreshed);
-        if (currentSelected.id === activeProfile?.id && onProfileChange) {
-            onProfileChange(refreshed.find(p => p.id === currentSelected.id));
+        if (targetProfile.id === activeProfile?.id && onProfileChange) {
+            onProfileChange(refreshed.find(p => p.id === targetProfile.id));
+        }
+    };
+
+    const handleTemplateDraftChange = (templateKey, newText) => {
+        if (!currentSelected || currentSelected.isSystem) return;
+        setTemplateDrafts(prev => ({ ...prev, [templateKey]: newText }));
+        if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        const targetProfile = currentSelected;
+        debounceTimerRef.current = setTimeout(() => {
+            commitTemplateChange(targetProfile, templateKey, newText);
+        }, 600);
+    };
+
+    const handleTemplateBlur = (templateKey) => {
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+        const draftVal = templateDrafts[templateKey];
+        if (draftVal !== undefined) {
+            commitTemplateChange(currentSelected, templateKey, draftVal);
         }
     };
 
     const handleDelete = (pId) => {
         if (window.confirm('Yakin ingin menghapus profil gaya ini?')) {
+            const wasActive = activeProfile?.id === pId;
             deleteErabProfile(pId);
             const refreshed = getErabProfiles();
             setProfiles(refreshed);
-            if (refreshed.length > 0) {
-                const nextId = refreshed[0].id;
-                setSelectedProfileId(nextId);
-                handleSelectActive(nextId);
+            if (wasActive) {
+                const nextActive = getActiveProfile() || refreshed[0];
+                if (nextActive) {
+                    setSelectedProfileId(nextActive.id);
+                    onProfileChange?.(nextActive);
+                }
+            } else {
+                const fallbackId = activeProfile?.id && refreshed.some(p => p.id === activeProfile.id)
+                    ? activeProfile.id
+                    : refreshed[0]?.id;
+                if (fallbackId) setSelectedProfileId(fallbackId);
             }
+            onProfilesChanged?.();
         }
     };
 
     const handleResetAll = () => {
         if (window.confirm('Pulihkan semua profil gaya i\'rab ke pengaturan standar bawaan? Perubahan kustom akan dihapus.')) {
-            const restored = resetProfilesToDefault();
+            const restored = resetProfilesToDefault({ removeCustom: true });
             setProfiles(restored);
             setSelectedProfileId(restored[0].id);
             if (onProfileChange) onProfileChange(restored[0]);
+            onProfilesChanged?.();
         }
     };
 
@@ -413,9 +460,10 @@ const ProfileManagerModal = ({ isOpen, onClose, activeProfile, onProfileChange }
                                                 <input
                                                     type="text"
                                                     dir="rtl"
-                                                    value={val}
+                                                    value={templateDrafts[key] ?? val}
                                                     readOnly={currentSelected.isSystem}
-                                                    onChange={(e) => handleSaveTemplateChange(key, e.target.value)}
+                                                    onChange={(e) => handleTemplateDraftChange(key, e.target.value)}
+                                                    onBlur={() => handleTemplateBlur(key)}
                                                     className={`w-full px-3 py-2 bg-background border border-border rounded-xl text-sm font-arabic font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 text-right leading-loose ${
                                                         currentSelected.isSystem ? 'bg-muted/40 cursor-not-allowed text-muted-foreground' : ''
                                                     }`}

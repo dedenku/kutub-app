@@ -18,14 +18,20 @@ import {
 import { getActiveProfile } from './profileManager.js';
 
 /**
- * Helper membersihkan spasi ganda dan merapikan tanda baca Arab
+ * Helper membersihkan spasi ganda dan merapikan tanda baca Arab per baris (mempertahankan \n)
  */
-function cleanArabicText(text) {
+export function cleanArabicText(text) {
     if (!text) return '';
-    return text
-        .replace(/\s+/g, ' ')
-        .replace(/\s+([.،؛:])/g, '$1')
-        .replace(/([.،؛:])\1+/g, '$1')
+    return String(text)
+        .split('\n')
+        .map(line =>
+            line
+                .replace(/[ \t]+/g, ' ')
+                .replace(/[ \t]+([.،؛:])/g, '$1')
+                .replace(/([.،؛:])\1+/g, '$1')
+                .trim()
+        )
+        .join('\n')
         .trim();
 }
 
@@ -89,8 +95,9 @@ export function resolveIrab(pilihan = {}, kata = '', customProfile = null) {
         subJenis,
         bina = 'fath',
         sababMudhari = '',
-        sababBinaMudhari = 'نُونِ النِّسْوَةِ'
+        sababBinaMudhari: inputSababBinaMudhari
     } = pilihan;
+    const sababBinaMudhari = inputSababBinaMudhari || (bina === 'fath' ? 'نُونِ التَّوْكِيدِ' : 'نُونِ النِّسْوَةِ');
 
     const jejak = [];
     let arabText = '';
@@ -118,7 +125,7 @@ export function resolveIrab(pilihan = {}, kata = '', customProfile = null) {
     let finalKedudukanAr = kedudukanObj.namaAr;
     let finalKedudukanId = kedudukanObj.namaId;
 
-    if (pilihan.tabi?.ada && pilihan.tabi?.targetText) {
+    if (pilihan.tabi?.ada && pilihan.tabi?.targetText && kedudukan.startsWith('tabi_')) {
         const tTipe = pilihan.tabi.tipe || 'naat';
         const tTarget = pilihan.tabi.targetText;
         if (tTipe === 'naat') {
@@ -678,6 +685,39 @@ export function getWajhOrdinalAr(idx) {
     return ordinals[idx] || `الْوَجْهُ ${idx + 1}`;
 }
 
+function stripHarakatAndNormalizeHamzah(text = '') {
+    return String(text)
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .trim();
+}
+
+export function isGenericWajhLabel(label = '') {
+    const raw = String(label || '').trim();
+    if (!raw) return true;
+    const norm = stripHarakatAndNormalizeHamzah(raw);
+    if (!norm) return true;
+    if (/^الوجه\s+(الاول|الثاني|الثالث|الرابع|الخامس|\d+)$/.test(norm)) return true;
+    if (/^wajah\s*(#\d+|utama)$/i.test(norm)) return true;
+    return false;
+}
+
+export function getWajhDisplayLabel(label = '', idx = 0) {
+    const raw = String(label || '').trim();
+    if (isGenericWajhLabel(raw)) {
+        return getWajhOrdinalAr(idx);
+    }
+    const tokens = raw.split(/\s+/);
+    if (tokens.length >= 2) {
+        const prefixNorm = stripHarakatAndNormalizeHamzah(`${tokens[0]} ${tokens[1]}`);
+        if (/^الوجه\s+(الاول|الثاني|الثالث|الرابع|الخامس|\d+)$/.test(prefixNorm)) {
+            const rest = tokens.slice(2).join(' ').trim();
+            return rest ? `${getWajhOrdinalAr(idx)} ${rest}` : getWajhOrdinalAr(idx);
+        }
+    }
+    return raw;
+}
+
 /**
  * Menggabungkan analisis multi-wajah (Jawaz al-Wajhain / Khilaf) ke dalam shighat teks Arab baku
  * @param {Array} wujuhResults - Array objek [{ label, catatan, arabText }]
@@ -692,9 +732,7 @@ export function formatMultiWujuhArab(wujuhResults = [], rawWord = '') {
         : `يَجُوزُ فِيهِ ${wujuhResults.length === 2 ? 'وَجْهَانِ' : `${wujuhResults.length} أَوْجُهٍ`}:\n`;
     
     const wujuhLines = wujuhResults.map((wr, idx) => {
-        const defaultLabel = getWajhOrdinalAr(idx);
-        const isGenericOrdinal = !wr.label || /^الْوَجْهُ\s/i.test(wr.label.trim()) || /^Wajah\s*#/i.test(wr.label.trim());
-        const label = isGenericOrdinal ? defaultLabel : wr.label;
+        const label = getWajhDisplayLabel(wr.label, idx);
         const note = wr.catatan ? ` (${wr.catatan.trim()})` : '';
         const cleanText = (wr.arabText || '').replace(/[.،؛]+$/, '');
         return `• ${label}${note}: ${cleanText}.`;
