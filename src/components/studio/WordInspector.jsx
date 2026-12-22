@@ -31,6 +31,7 @@ import {
     SlidersHorizontal
 } from 'lucide-react';
 import ErabComposerModal from './ErabComposerModal';
+import ErabJsonPasteBox from './ErabJsonPasteBox';
 import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
@@ -1545,6 +1546,17 @@ const WordInspector = ({
                                 <Sparkles className="w-3.5 h-3.5" />
                                 <span>{word.irab ? "Edit I'rab dengan Wizard" : "✨ Susun I'rab Baku Interaktif"}</span>
                             </button>
+
+                            <ErabJsonPasteBox
+                                word={word}
+                                onApplyJson={(arabText, erabData, taxonomy) => {
+                                    onUpdateWord({
+                                        irab: arabText || word.irab || '',
+                                        erab_data: erabData,
+                                        ...(taxonomy || {}),
+                                    });
+                                }}
+                            />
 
                             {word.irab ? (
                                 <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-right" dir="rtl">

@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import Word from '../learning/Word';
 import ErabComposerModal from './ErabComposerModal';
+import ErabJsonPasteBox from './ErabJsonPasteBox';
 import QuickInsertHelper from './QuickInsertHelper';
 import unifiedLogatData from '../../data/rumus-logat-unified.json';
 import { getEffectivePaletteGroups } from '../../services/rumusLogatService';
@@ -1508,6 +1509,18 @@ const ZenWordDock = ({
                                     </div>
                                 </div>
                             </div>
+
+                            <ErabJsonPasteBox
+                                word={word}
+                                onApplyJson={(arabText, erabData, taxonomy) => {
+                                    onUpdateWord({
+                                        irab: arabText || word.irab || '',
+                                        erab: arabText || word.erab || '',
+                                        erab_data: erabData,
+                                        ...(taxonomy || {}),
+                                    });
+                                }}
+                            />
 
                             {/* Display Box Teks I'rab Aktif di Kitab (Jika Ada) */}
                             {(word.irab || word.erab) && (
