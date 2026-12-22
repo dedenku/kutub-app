@@ -48,8 +48,13 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
 
   return (
     <div className="space-y-3">
-      <p className="text-[11px] text-center font-semibold text-muted-foreground">
-        Pilih semua jawaban yang benar lalu tekan Periksa Jawaban
+      <p
+        dir={isArabic ? 'rtl' : undefined}
+        className={`text-center font-semibold text-muted-foreground ${isArabic ? 'font-arabic text-sm' : 'text-[11px]'}`}
+      >
+        {isArabic
+          ? 'اخْتَرْ جَمِيعَ الْإِجَابَاتِ الصَّحِيحَةِ ثُمَّ اضْغَطْ تَحَقَّقْ'
+          : 'Pilih semua jawaban yang benar lalu tekan Periksa Jawaban'}
       </p>
 
       <div className="flex flex-col gap-2.5">
@@ -108,11 +113,12 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
 
       <button
         type="button"
+        dir={isArabic ? 'rtl' : undefined}
         disabled={submitted || selected.length === 0}
         onClick={handleSubmit}
-        className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs md:text-sm hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer"
+        className={`w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer ${isArabic ? 'font-arabic text-sm md:text-base' : 'text-xs md:text-sm'}`}
       >
-        Periksa Jawaban
+        {isArabic ? 'تَحَقَّقْ مِنَ الْإِجَابَةِ' : 'Periksa Jawaban'}
       </button>
     </div>
   );

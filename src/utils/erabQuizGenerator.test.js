@@ -307,7 +307,8 @@ describe('erabQuizGenerator (Tahap 1 A1-A7)', () => {
     expect(errQs[0].type).toBe('error_spotting');
     expect(errQs[0].options).toHaveLength(4);
     expect(errQs[0].options.some((opt) => String(opt).includes('undefined'))).toBe(false);
-    expect(errQs[0].hints?.wordBerharakat).toBeTruthy();
+    expect(Array.isArray(errQs[0].hints)).toBe(true);
+    expect(errQs[0].hints.some((h) => h.label === 'Jenis Kata' || h.label === 'Kedudukan')).toBe(false);
 
     const jumlahLesson = {
       text: [

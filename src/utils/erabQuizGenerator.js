@@ -190,11 +190,9 @@ export const analyzeLesson = (lessonData, { useGundul = false } = {}) => {
           : (word.berharakat || word.gundul || '')
       );
       const wordBerharakat = stripEmbeddedSimbolLogat(word.berharakat || word.gundul || '');
-      const wordTranslation = String(word.translation || word.arti || word.meaning || '').trim();
-      const prevTok = wIndex > 0 ? para[wIndex - 1] : null;
-      const prevWordText = prevTok && isRealWordToken(prevTok)
-        ? stripEmbeddedSimbolLogat(useGundul ? (prevTok.gundul || prevTok.berharakat || '') : (prevTok.berharakat || prevTok.gundul || ''))
-        : '';
+      const wordTranslation = String(
+        word.translation || word.arti || word.meaning || word.makna_indo_latin || word.makna || ''
+      ).trim();
       const contextTokens = extractContextTokens(para, wIndex, useGundul);
       const contextStr = contextTokens.map((t) => t.text).join(' ');
 
@@ -212,7 +210,6 @@ export const analyzeLesson = (lessonData, { useGundul = false } = {}) => {
         displayWord,
         wordBerharakat,
         wordTranslation,
-        prevWordText,
         normalizedWord: normalizeForCompare(displayWord),
         contextTokens,
         contextStr,
@@ -1419,6 +1416,181 @@ export const gradeAnswer = (question, response) => {
   };
 };
 
+const buildJumlahHints = (jItem, questionType, lang = 'id') => {
+  const isAr = lang === 'ar';
+  const hints = [];
+  const strukturObj = JENIS_STRUKTUR_JUMLAH.find((s) => s.id === jItem.tipeStruktur);
+  if (questionType !== 'jumlah_struktur' && strukturObj) {
+    hints.push({
+      label: isAr ? 'تَرْكِيبُ الْجُمْلَةِ' : 'Struktur Jumlah',
+      text: isAr ? strukturObj.labelAr : strukturObj.labelId,
+      isArabic: isAr,
+    });
+  }
+  if (questionType === 'jumlah_kedudukan') {
+    const isLaha = jItem.kategoriMahall === 'laha_mahall';
+    hints.push({
+      label: isAr ? 'حُكْمُ الْمَحَلِّ' : 'Status Mahall',
+      text: isLaha
+        ? (isAr ? 'لَهَا مَحَلٌّ مِنَ الْإِعْرَابِ' : 'Memiliki Mahall')
+        : (isAr ? 'لَا مَحَلَّ لَهَا مِنَ الْإِعْرَابِ' : 'Tidak Memiliki Mahall'),
+      isArabic: isAr,
+    });
+  }
+  if (questionType === 'jumlah_struktur') {
+    const firstWord = (jItem.customText || '').split(/\s+/).filter(Boolean)[0];
+    if (firstWord) {
+      hints.push({
+        label: isAr ? 'أَوَّلُ الْجُمْلَةِ' : 'Kata Pembuka',
+        text: firstWord,
+        isArabic: true,
+      });
+    }
+  }
+  return hints.slice(0, 2);
+};
+
+const buildContextualHints = (item, question, lang = 'id') => {
+  const isAr = lang === 'ar';
+  const p = item.unit?.pilihan || {};
+  const qType = question?.type;
+  const jenisInfo = JENIS_KATA.find((j) => j.id === p.jenis);
+  const jenisLabel = getJenisDisplayLabel(p.jenis, lang);
+  const kedObj = KEDUDUKAN_LIST.find((k) => k.id === p.kedudukan);
+  const statusObj = STATUS_IRAB[p.status];
+  const katObj = KATEGORI_BENTUK.find((k) => k.id === p.kategori);
+  const hints = [];
+
+  const pushJenis = () => {
+    if (jenisLabel) {
+      hints.push({
+        label: isAr ? 'نَوْعُ الْكَلِمَةِ' : 'Jenis Kata',
+        text: jenisLabel,
+        isArabic: isAr,
+      });
+    }
+  };
+  const pushStatus = () => {
+    if (statusObj) {
+      hints.push({
+        label: isAr ? 'الْحَالَةُ' : "Status I'rab",
+        text: isAr ? `${statusObj.shighatAr} (${statusObj.namaAr})` : statusObj.namaId,
+        isArabic: isAr,
+      });
+    }
+  };
+  const pushKedudukan = () => {
+    if (kedObj) {
+      hints.push({
+        label: isAr ? 'الْمَوْقِعُ' : 'Kedudukan',
+        text: isAr ? kedObj.namaAr : kedObj.namaId,
+        isArabic: isAr,
+      });
+    }
+  };
+  const pushKategori = () => {
+    if (katObj) {
+      hints.push({
+        label: isAr ? 'صِيغَةُ الْكَلِمَةِ' : 'Bentuk Kata',
+        text: isAr ? katObj.namaAr : katObj.namaId,
+        isArabic: isAr,
+      });
+    }
+  };
+  const pushMeaning = () => {
+    if (!isAr && item.wordTranslation) {
+      hints.push({ label: 'Makna Kata', text: item.wordTranslation, isArabic: false });
+    }
+  };
+
+  if (qType === 'jenis') {
+    pushMeaning();
+    if (jenisInfo) {
+      hints.push({
+        label: isAr ? 'الْحُكْمُ' : 'Sifat Akhir Kata',
+        text: jenisInfo.isMabni
+          ? (isAr ? 'مَبْنِيٌّ (ثَابِتُ الْآخِرِ)' : 'Mabni (akhir kata tetap)')
+          : (isAr ? 'مُعْرَبٌ (تَتَغَيَّرُ حَرَكَةُ آخِرِهِ)' : "Mu'rab (akhir kata berubah)"),
+        isArabic: isAr,
+      });
+    }
+  } else if (qType === 'status') {
+    pushJenis();
+    pushKedudukan();
+  } else if (qType === 'tanda') {
+    pushKategori();
+    const matrixEntry = p.kategori && p.status ? TANDA_IRAB_MATRIX[`${p.kategori}_${p.status}`] : null;
+    if (matrixEntry?.jenis) {
+      const jenisTandaMap = {
+        asli: isAr ? 'عَلَامَةٌ أَصْلِيَّةٌ' : 'Tanda Asli (Harakat)',
+        niyabah: isAr ? 'عَلَامَةٌ فَرْعِيَّةٌ (نِيَابَةٌ)' : 'Tanda Niyabah (Pengganti)',
+        muqaddarah: isAr ? 'عَلَامَةٌ مُقَدَّرَةٌ' : 'Tanda Muqaddarah (Diperkirakan)',
+      };
+      if (jenisTandaMap[matrixEntry.jenis]) {
+        hints.push({
+          label: isAr ? 'نَوْعُ الْعَلَامَةِ' : 'Jenis Tanda',
+          text: jenisTandaMap[matrixEntry.jenis],
+          isArabic: isAr,
+        });
+      }
+    }
+  } else if (qType === 'kedudukan') {
+    pushJenis();
+    pushStatus();
+  } else if (qType === 'logat') {
+    pushStatus();
+    if (question?.logatBadge?.position) {
+      const isTop = question.logatBadge.position.startsWith('top');
+      hints.push({
+        label: isAr ? 'مَوْضِعُ الرَّمْزِ' : 'Posisi Simbol',
+        text: isTop
+          ? (isAr ? 'فَوْقَ الْكَلِمَةِ' : 'Di atas kata')
+          : (isAr ? 'تَحْتَ الْكَلِمَةِ' : 'Di bawah kata'),
+        isArabic: isAr,
+      });
+    } else {
+      pushKategori();
+    }
+  } else if (qType === 'segment') {
+    const segCount = Array.isArray(question?.segmentChips) ? question.segmentChips.length : 0;
+    if (segCount > 0) {
+      hints.push({
+        label: isAr ? 'عَدَدُ الْأَجْزَاءِ' : 'Jumlah Bagian',
+        text: isAr ? `${segCount} أَجْزَاءٍ` : `${segCount} segmen`,
+        isArabic: isAr,
+      });
+    }
+    pushMeaning();
+  } else if (qType === 'relation') {
+    pushKedudukan();
+    pushStatus();
+  } else if (qType === 'builder') {
+    pushMeaning();
+    if (item.useGundul && item.wordBerharakat) {
+      hints.push({
+        label: isAr ? 'الضَّبْطُ بِالشَّكْلِ' : 'Bentuk Berharakat',
+        text: item.wordBerharakat,
+        isArabic: true,
+      });
+    }
+  } else if (qType === 'multi_wajh') {
+    const wCount = Array.isArray(item.word?.erab_data?.wujuh) ? item.word.erab_data.wujuh.length : 0;
+    if (wCount >= 2) {
+      hints.push({
+        label: isAr ? 'عَدَدُ الْأَوْجُهِ' : 'Jumlah Kemungkinan',
+        text: isAr ? `${wCount} أَوْجُهٍ صَحِيحَةٍ` : `${wCount} analisis benar`,
+        isArabic: isAr,
+      });
+    }
+    pushMeaning();
+  } else if (qType === 'error_spotting') {
+    pushKategori();
+    pushMeaning();
+  }
+
+  return hints.slice(0, 2);
+};
+
 export const generateErabQuiz = (
   lessonData,
   {
@@ -1484,9 +1656,7 @@ export const generateErabQuiz = (
         targetRange: jItem.targetRange,
         explanationAr: resolved.arabText,
         explanation: effectiveLanguage === 'ar' ? '' : resolved.indoText,
-        hints: {
-          jenisLabel: (JENIS_STRUKTUR_JUMLAH.find((s) => s.id === jItem.tipeStruktur)?.[effectiveLanguage === 'ar' ? 'labelAr' : 'labelId']) || '',
-        },
+        hints: buildJumlahHints(jItem, built.type, effectiveLanguage),
         correctOptionId: optionItems.find((o) => o.isCorrect)?.id || 'opt_0',
         optionItems,
         shuffledOptions: optionItems.map((o) => o.text),
@@ -1579,12 +1749,7 @@ export const generateErabQuiz = (
       explanation: effectiveLanguage === 'ar' ? '' : explanation,
       explanationAr: q.explanationAr || explanationAr,
       manualNote,
-      hints: {
-        wordBerharakat: item.useGundul && item.wordBerharakat ? item.wordBerharakat : '',
-        wordTranslation: effectiveLanguage === 'ar' ? '' : (item.wordTranslation || ''),
-        prevWordText: item.prevWordText || '',
-        jenisLabel: getJenisDisplayLabel(item.unit?.pilihan?.jenis, effectiveLanguage) || '',
-      },
+      hints: buildContextualHints(item, q, effectiveLanguage),
       correctOptionId: optionItems ? (optionItems.find((o) => o.isCorrect)?.id || 'opt_0') : null,
       optionItems,
       shuffledOptions: optionItems ? optionItems.map((o) => o.text) : undefined,

@@ -42,6 +42,7 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
   }, [systemConfig]);
 
   const allowManualQuiz = globalQuizConfig.enableManualQuiz !== false;
+  const allowHints = globalQuizConfig.enableHints !== false;
   const isLevelEnabled = (lvl) => {
     if (globalQuizConfig.erabLevels?.[lvl] === false) return false;
     const subCfg = globalQuizConfig.erabSubModes?.[lvl];
@@ -238,17 +239,9 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
   }, [currentIndex, shuffledQuestions]);
 
   const availableHints = useMemo(() => {
-    if (!currentQuestion?.hints) return [];
-    const h = currentQuestion.hints;
-    const list = [];
-    if (h.wordBerharakat) list.push({ label: 'Harakat Kata', text: h.wordBerharakat, isArabic: true });
-    if (h.wordTranslation) list.push({ label: 'Arti Kata', text: h.wordTranslation, isArabic: false });
-    if (h.jenisLabel && currentQuestion.type !== 'jenis' && currentQuestion.type !== 'jumlah_struktur') {
-      list.push({ label: 'Jenis / Struktur', text: h.jenisLabel, isArabic: false });
-    }
-    if (h.prevWordText) list.push({ label: 'Kata Sebelumnya', text: h.prevWordText, isArabic: true });
-    return list.slice(0, 3);
-  }, [currentQuestion]);
+    if (!allowHints || !Array.isArray(currentQuestion?.hints)) return [];
+    return currentQuestion.hints;
+  }, [allowHints, currentQuestion]);
 
   // --- Event Handlers ---
   const handleAnswer = (option) => {
@@ -257,7 +250,7 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
     setSelectedAnswer(option);
     const graded = gradeAnswer(currentQuestion, option);
     const { isCorrect, selectedSummary, correctSummary } = graded;
-    const penalty = isCorrect && hintStep > 0 ? Math.min(0.45, hintStep * 0.15) : 0;
+    const penalty = isCorrect && hintStep > 1 ? Math.min(0.3, (hintStep - 1) * 0.1) : 0;
     const earned = isCorrect ? Math.max(0.5, Math.round((graded.score - penalty) * 100) / 100) : 0;
 
     const nextScore = isCorrect ? Math.round((score + earned) * 100) / 100 : score;
@@ -281,7 +274,7 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
     if (selectedAnswer || !currentQuestion) return;
     const graded = gradeAnswer(currentQuestion, response);
     const { isCorrect, score: rawEarned, selectedSummary, correctSummary } = graded;
-    const penalty = rawEarned > 0 && hintStep > 0 ? Math.min(0.45, hintStep * 0.15) : 0;
+    const penalty = rawEarned > 0 && hintStep > 1 ? Math.min(0.3, (hintStep - 1) * 0.1) : 0;
     const earned = rawEarned > 0 ? Math.max(0.5, Math.round((rawEarned - penalty) * 100) / 100) : 0;
     setSelectedAnswer(isCorrect ? '__CORRECT__' : '__WRONG__');
 
@@ -471,8 +464,42 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
 
     return (
       <div className="p-4 md:p-6 bg-card text-card-foreground rounded-2xl shadow-xl max-w-3xl mx-auto border border-border">
-        <p className="text-center font-semibold mb-4 text-base text-muted-foreground">Meninjau Pertanyaan {currentIndex + 1} dari {userAnswers.length}</p>
-        <h2 className="text-xl md:text-2xl font-bold mb-4 text-center min-h-[4rem] flex items-center justify-center text-foreground">{reviewItem.question}</h2>
+        <div className="flex flex-col items-center gap-2 mb-4">
+          <p className="text-center font-semibold text-sm md:text-base text-muted-foreground">
+            Meninjau Pertanyaan {currentIndex + 1} dari {userAnswers.length}
+          </p>
+          {userAnswers.length > 1 && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {userAnswers.map((ans, idx) => (
+                <button
+                  key={ans.id || idx}
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  aria-label={`Lihat soal ${idx + 1}`}
+                  className={`w-7 h-7 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    idx === currentIndex
+                      ? 'ring-2 ring-primary ring-offset-1 ring-offset-background '
+                      : ''
+                  }${
+                    ans.isCorrect
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <h2
+          dir={reviewItem.questionLang === 'ar' ? 'rtl' : undefined}
+          className={`font-bold mb-4 text-center min-h-[3.5rem] flex items-center justify-center text-foreground ${
+            reviewItem.questionLang === 'ar' ? 'font-arabic text-xl md:text-2xl leading-relaxed' : 'text-xl md:text-2xl'
+          }`}
+        >
+          {reviewItem.question}
+        </h2>
         <QuizContextBanner
           questionId={reviewItem.id || `rev-${currentIndex}`}
           context={reviewItem.context}
@@ -512,8 +539,17 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
               }
 
               return (
-                <button key={index} disabled className={`w-full p-4 rounded-xl flex items-center justify-between text-left min-h-[3.5rem] transition-all ${buttonClass}`}>
-                  <span className="flex-grow text-sm md:text-base font-semibold">{option}</span>
+                <button
+                  key={index}
+                  disabled
+                  dir={reviewItem.questionLang === 'ar' ? 'rtl' : undefined}
+                  className={`w-full p-4 rounded-xl flex items-center justify-between min-h-[3.5rem] transition-all ${
+                    reviewItem.questionLang === 'ar' ? 'text-right' : 'text-left'
+                  } ${buttonClass}`}
+                >
+                  <span className={`flex-grow font-semibold ${reviewItem.questionLang === 'ar' ? 'font-arabic text-lg md:text-xl' : 'text-sm md:text-base'}`}>
+                    <bdi>{option}</bdi>
+                  </span>
                   <span className="text-xl font-bold">{icon}</span>
                 </button>
               );
@@ -716,15 +752,19 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <label className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={autoAdvanceCorrect}
-                onChange={(e) => setAutoAdvanceCorrect(e.target.checked)}
-                className="rounded border-border"
-              />
-              <span>Lanjut otomatis (jika benar)</span>
-            </label>
+            <button
+              type="button"
+              onClick={() => setAutoAdvanceCorrect((v) => !v)}
+              aria-pressed={autoAdvanceCorrect}
+              title="Lanjut otomatis jika jawaban benar"
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                autoAdvanceCorrect
+                  ? 'bg-primary/10 border-primary/40 text-primary'
+                  : 'bg-muted/50 border-border text-muted-foreground'
+              }`}
+            >
+              Auto {autoAdvanceCorrect ? 'On' : 'Off'}
+            </button>
             {onFinishQuiz && (
               <button onClick={() => setIsExitModalOpen(true)} aria-label="Tutup kuis" className="w-8 h-8 flex items-center justify-center text-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors cursor-pointer">&times;</button>
             )}
@@ -752,8 +792,17 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
           segmentText={currentQuestion.segmentText}
         />
 
+        <h2
+          dir={currentQuestion.questionLang === 'ar' ? 'rtl' : undefined}
+          className={`font-bold mb-4 text-center min-h-[3rem] flex items-center justify-center text-foreground ${
+            currentQuestion.questionLang === 'ar' ? 'font-arabic text-xl md:text-2xl leading-relaxed' : 'text-lg md:text-xl'
+          }`}
+        >
+          {currentQuestion.question}
+        </h2>
+
         {quizSource === 'erab' && !selectedAnswer && availableHints.length > 0 && (
-          <div className="mb-4 space-y-2">
+          <div className="mb-4 space-y-2" dir={currentQuestion.questionLang === 'ar' ? 'rtl' : undefined}>
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -762,15 +811,19 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer"
               >
                 <Lightbulb className="w-3.5 h-3.5" />
-                <span>
-                  {hintStep < availableHints.length
-                    ? `Petunjuk (${hintStep}/${availableHints.length})`
-                    : `Semua Petunjuk Dibuka (${availableHints.length}/${availableHints.length})`}
+                <span className={currentQuestion.questionLang === 'ar' ? 'font-arabic text-sm' : ''}>
+                  {currentQuestion.questionLang === 'ar'
+                    ? (hintStep < availableHints.length
+                      ? `تَلْمِيحٌ (${hintStep}/${availableHints.length})`
+                      : `فُتِحَتْ كُلُّ التَّلْمِيحَاتِ (${availableHints.length}/${availableHints.length})`)
+                    : (hintStep < availableHints.length
+                      ? `Petunjuk (${hintStep}/${availableHints.length})`
+                      : `Semua Petunjuk Dibuka (${availableHints.length}/${availableHints.length})`)}
                 </span>
               </button>
-              {hintStep > 0 && (
+              {hintStep > 1 && (
                 <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                  -{Math.min(0.45, hintStep * 0.15).toFixed(2)} poin
+                  -{Math.min(0.3, (hintStep - 1) * 0.1).toFixed(2)} poin
                 </span>
               )}
             </div>
@@ -778,7 +831,9 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
               <div className="flex flex-wrap gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs">
                 {availableHints.slice(0, hintStep).map((h, i) => (
                   <span key={i} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background/90 border border-amber-500/30">
-                    <span className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">{h.label}:</span>
+                    <span className={`font-bold text-amber-700 dark:text-amber-300 ${currentQuestion.questionLang === 'ar' ? 'font-arabic text-xs' : 'text-[10px] uppercase'}`}>
+                      {h.label}:
+                    </span>
                     <span className={h.isArabic ? 'font-arabic text-base font-bold text-foreground' : 'font-semibold text-foreground'} dir={h.isArabic ? 'rtl' : undefined}>
                       {h.text}
                     </span>
@@ -788,15 +843,6 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
             )}
           </div>
         )}
-
-        <h2
-          dir={currentQuestion.questionLang === 'ar' ? 'rtl' : undefined}
-          className={`font-bold mb-5 text-center min-h-[3rem] flex items-center justify-center text-foreground ${
-            currentQuestion.questionLang === 'ar' ? 'font-arabic text-xl md:text-2xl leading-relaxed' : 'text-lg md:text-xl'
-          }`}
-        >
-          {currentQuestion.question}
-        </h2>
 
         {(() => {
           const InteractiveQuestion = INTERACTIVE_RENDERERS[currentQuestion.type];
@@ -837,6 +883,9 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
                       currentQuestion.questionLang === 'ar' ? 'text-right' : 'text-left'
                     } ${buttonClass}`}
                   >
+                    <span className="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md bg-muted/80 border border-border text-[11px] font-bold text-muted-foreground shrink-0 me-2.5">
+                      {index + 1}
+                    </span>
                     <span className={`flex-grow font-semibold ${currentQuestion.questionLang === 'ar' ? 'font-arabic text-lg md:text-xl' : 'text-sm md:text-base'}`}>
                       <bdi>{option}</bdi>
                     </span>

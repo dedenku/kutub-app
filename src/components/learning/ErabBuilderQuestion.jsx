@@ -53,7 +53,7 @@ const ErabBuilderQuestion = ({ question, onComplete }) => {
   return (
     <div className="space-y-4">
       {/* Breadcrumb Jalur Langkah */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-center gap-1.5" dir={isArabic ? 'rtl' : undefined}>
         {shuffledSteps.map((s, idx) => {
           const picked = selectedPerStep[idx];
           const isCurrent = idx === stepIdx && !isCompleted;
@@ -74,12 +74,12 @@ const ErabBuilderQuestion = ({ question, onComplete }) => {
                 }`}
               >
                 <Layers className="w-3 h-3 shrink-0" />
-                <span className="truncate max-w-[140px]">
-                  {picked ? picked : `Langkah ${idx + 1}`}
+                <span className={`truncate max-w-[140px] ${isArabic ? 'font-arabic text-xs' : ''}`}>
+                  {picked ? picked : isArabic ? `الْخُطْوَةُ ${idx + 1}` : `Langkah ${idx + 1}`}
                 </span>
               </span>
               {idx < shuffledSteps.length - 1 && (
-                <span className="text-xs text-muted-foreground">›</span>
+                <span className="text-xs text-muted-foreground">{isArabic ? '‹' : '›'}</span>
               )}
             </React.Fragment>
           );

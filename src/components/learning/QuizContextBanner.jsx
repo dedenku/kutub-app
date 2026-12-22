@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { stripEmbeddedSimbolLogat } from '../../utils/arabicText';
 
 const BADGE_POS_CLASS = {
@@ -95,15 +95,15 @@ const QuizContextBanner = ({
               disabled={!canExpandBefore}
               title="Tambah 3 kata sebelumnya (kanan)"
               aria-label="Tambah 3 kata sebelumnya"
-              className="min-w-[44px] min-h-[44px] px-2 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex flex-col items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-1.5 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex flex-col items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span className="text-[9px] font-bold leading-none mt-0.5">+3</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold leading-none mt-0.5">+3</span>
             </button>
           )}
 
           {/* Teks Arab Konteks */}
-          <div className="flex-1 min-w-0 max-h-48 overflow-y-auto sleek-scrollbar px-1">
+          <div className="flex-1 min-w-0 max-h-52 overflow-y-auto sleek-scrollbar px-1 py-1.5">
             <p className="font-arabic text-2xl md:text-3xl leading-loose flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2" dir="rtl">
               {visibleTokens.map((tok, idx) => {
                 const cleanTok = stripEmbeddedSimbolLogat(tok.text);
@@ -151,10 +151,10 @@ const QuizContextBanner = ({
               disabled={!canExpandAfter}
               title="Tambah 3 kata sesudahnya (kiri)"
               aria-label="Tambah 3 kata sesudahnya"
-              className="min-w-[44px] min-h-[44px] px-2 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex flex-col items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-1.5 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex flex-col items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span className="text-[9px] font-bold leading-none mt-0.5">+3</span>
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold leading-none mt-0.5">+3</span>
             </button>
           )}
         </div>

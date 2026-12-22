@@ -18,6 +18,7 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
   const quizConfig = config?.quizConfig || {
     enableManualQuiz: true,
     enableErabQuiz: true,
+    enableHints: true,
     erabLevels: { basic: true, intermediate: true, advanced: true, jumlah: true },
     erabSubModes: {
       basic: { mixed: true, jenis: true, status: true, tanda: true },
@@ -264,6 +265,19 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
                 type="checkbox"
                 checked={quizConfig.enableErabQuiz !== false}
                 onChange={(e) => handleUpdateQuizConfig('enableErabQuiz', e.target.checked)}
+                className="w-4 h-4 accent-primary rounded cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background cursor-pointer sm:col-span-2">
+              <div>
+                <span className="text-xs font-bold text-foreground block">Fitur Petunjuk Bertahap (Hint)</span>
+                <span className="text-[10px] text-muted-foreground">Tampilkan tombol petunjuk kontekstual saat mengerjakan Latihan I'rab</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={quizConfig.enableHints !== false}
+                onChange={(e) => handleUpdateQuizConfig('enableHints', e.target.checked)}
                 className="w-4 h-4 accent-primary rounded cursor-pointer"
               />
             </label>
