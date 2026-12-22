@@ -48,6 +48,7 @@ export const JUMLAH_LAHA_MAHALL = [
     },
     {
         id: 'khabar_inna',
+        kedudukanWordId: 'khabaru_inna',
         statusKey: 'rafa',
         statusMahallAr: 'رَفْعٍ',
         namaAr: 'خَبَرُ إِنَّ',
@@ -57,6 +58,7 @@ export const JUMLAH_LAHA_MAHALL = [
     },
     {
         id: 'khabar_kaana',
+        kedudukanWordId: 'khabaru_kana',
         statusKey: 'nashab',
         statusMahallAr: 'نَصْبٍ',
         namaAr: 'خَبَرُ كَانَ',

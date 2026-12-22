@@ -1,6 +1,6 @@
 # Panduan Pengisian Kolom J (`erab_data_json`) untuk Agen AI
 
-Dokumen ini adalah spesifikasi resmi pengisian **Kolom J (`erab_data_json`)** pada file Excel materi kitab untuk aplikasi **Sorogan / Kutub**. Data JSON pada kolom ini diproses oleh parser `parseStructuredErabFromExcel` (`src/utils/erabExcelUtils.js`) dan dirender oleh mesin nahwu (`src/lib/erab/engine.js`) menjadi redaksi i'rab Arab secara otomatis sesuai profil gaya kitab (Madrasah, Pesantren Ringkas, atau Mufashshal).
+Dokumen ini adalah spesifikasi resmi pengisian **Kolom J (`erab_data_json`)** pada file Excel materi kitab untuk aplikasi **Sorogan / Kutub**. Data JSON pada kolom ini diproses oleh parser `parseStructuredErabFromExcel` (`src/utils/erabExcelUtils.js`) dan dirender oleh mesin nahwu (`src/lib/erab/engine.js`) menjadi redaksi i'rab Arab secara otomatis sesuai profil gaya kitab (`lengkap` Standar Madrasah, `ringkas` Standar Pesantren, `talil` Mufashshal, atau profil kustom).
 
 ---
 
@@ -42,6 +42,8 @@ Gunakan format ini untuk kata gabungan dalam satu token spasi, seperti:
 - *Fi'il + Dhamir Fa'il / Maf'ul* (`ضَرَبْتُ`, `كَتَبَهُ`)
 - *Huruf 'Athaf / Istifham + Kata* (`وَكَتَبَ`, `فَقَالَ`)
 
+> **Catatan Segmen Utama:** Urutan `segments` ditulis alami dari kanan ke kiri (prefiks dulu, lalu kata pokok, lalu sufiks). Wizard & parser otomatis menentukan **segmen utama** (segmen pertama dengan `jenis` selain `harf` dan `isim_mabni`, atau segmen pertama jika semuanya `harf`/`isim_mabni`) untuk menghitung `taxonomy` dan rekomendasi simbol logat.
+
 Struktur:
 ```json
 {
@@ -57,6 +59,7 @@ Struktur:
 Gunakan format ini jika satu kata memiliki **lebih dari satu kemungkinan i'rab** (misalnya boleh dibaca *na'at* atau *badal*, atau dua kedudukan berbeda).
 - Jika `wujuh` berisi lebih dari 1 item, parser otomatis menyetel `includeAllWujuhInIrab: true` sehingga semua wajh ditampilkan, kecuali jika Anda secara eksplisit menulis `"includeAllWujuhInIrab": false`.
 - Setiap item di dalam `wujuh` boleh berupa analisis tunggal (`pilihan`) maupun analisis bersegmen (`isSegmented: true`, `segments: [...]`).
+- **`label` (opsional):** Jika dikosongkan atau hanya berisi ordinal generik (`"الْوَجْهُ الْأَوَّلُ"`, `"الْوَجْهُ الثَّانِي"`), engine otomatis menomori sesuai urutan. Jika diisi label bermakna seperti `"الْوَجْهُ الْأَوَّلُ (الْبَدَلِيَّةُ)"`, engine mempertahankan keterangan `(الْبَدَلِيَّةُ)` dan merender setiap wajh pada baris terpisah (`\n`).
 
 ```json
 {
@@ -88,7 +91,7 @@ Semua nilai string di bawah ini **case-sensitive** dan wajib menggunakan ID pers
 | `isim_mabni` | Isim Mabni (Dhamir, Isyarah, Maushul, dll.) | Mabni | `subJenis`, `bina`, `kedudukan`, `status` (mahall) |
 | `fiil_madhi` | Fi'il Madhi | Mabni | `bina` |
 | `fiil_mudhari_murab` | Fi'il Mudhari' Mu'rab | Mu'rab | `kedudukan`, `status`, `kategori` |
-| `fiil_mudhari_mabni` | Fi'il Mudhari' Mabni (Nun Taukid / Niswah) | Mabni | `bina` |
+| `fiil_mudhari_mabni` | Fi'il Mudhari' Mabni (Nun Taukid / Niswah) | Mabni | `bina` (opsional: `status` mahall, default `rafa`) |
 | `fiil_amr` | Fi'il Amr | Mabni | `bina` |
 | `harf` | Huruf (Mabni tanpa mahall i'rab) | Mabni | `subJenis`, `bina` |
 
@@ -103,15 +106,19 @@ Semua nilai string di bawah ini **case-sensitive** dan wajib menggunakan ID pers
 
 ### 3.3. `bina` (Untuk kata Mabni: `isim_mabni`, `fiil_madhi`, `fiil_mudhari_mabni`, `fiil_amr`, `harf`)
 
-| ID | Arti |
-| :--- | :--- |
-| `fath` | Mabni atas Fathah |
-| `fath_muqaddar` | Mabni atas Fathah Muqaddarah (Mu'tal Akhir) |
-| `dhamm` | Mabni atas Dhammah |
-| `kasr` | Mabni atas Kasrah |
-| `sukun` | Mabni atas Sukun |
-| `hadzf_harf` | Mabni atas Hadzf Harf 'Illat (Fi'il Amr Mu'tal) |
-| `hadzf_nun` | Mabni atas Hadzf Nun (Fi'il Amr Af'alul Khamsah) |
+| ID | Arti | Berlaku untuk `jenis` |
+| :--- | :--- | :--- |
+| `fath` | Mabni atas Fathah | `isim_mabni`, `harf`, `fiil_madhi`, `fiil_amr`, `fiil_mudhari_mabni` (otomatis sebab *Nun Taukid*) |
+| `fath_muqaddar` | Mabni atas Fathah Muqaddarah (Mu'tal Akhir) | `fiil_madhi` |
+| `dhamm` | Mabni atas Dhammah | `isim_mabni`, `harf`, `fiil_madhi` |
+| `kasr` | Mabni atas Kasrah | `isim_mabni`, `harf` |
+| `sukun` | Mabni atas Sukun | `isim_mabni`, `harf`, `fiil_madhi`, `fiil_amr`, `fiil_mudhari_mabni` (otomatis sebab *Nun Niswah*) |
+| `hadzf_harf` | Mabni atas Hadzf Harf 'Illat (Fi'il Amr Mu'tal) | `fiil_amr` |
+| `hadzf_nun` | Mabni atas Hadzf Nun (Fi'il Amr Af'alul Khamsah) | `fiil_amr` |
+
+> **Catatan `BINA_OPTIONS_BY_JENIS` & `fiil_mudhari_mabni`:**
+> - Untuk `isim_mabni` dan `harf`, wizard hanya mengizinkan 4 nilai `bina`: `fath`, `dhamm`, `kasr`, `sukun` (jangan pakai `fath_muqaddar` untuk huruf/isim mabni).
+> - Untuk `fiil_mudhari_mabni`, jika `sababBinaMudhari` tidak diisi, engine otomatis menurunkan `نُونِ التَّوْكِيدِ` saat `bina: "fath"` dan `نُونِ النِّسْوَةِ` saat `bina: "sukun"`. Anda tetap boleh mengisi `sababBinaMudhari` secara eksplisit jika perlu.
 
 ### 3.4. `kategori` (Khusus `isim_murab` dan `fiil_mudhari_murab`)
 
@@ -179,6 +186,8 @@ Semua nilai string di bawah ini **case-sensitive** dan wajib menggunakan ID pers
 - `mudhari_manshub` (`status: "nashab"`)
 - `mudhari_majzum` (`status: "jazm"`)
 
+> **Penting untuk `tabi_*`:** Wajib gunakan awalan status `marfu` / `manshub` / `majrur` (mis. `tabi_manshub_naat`), **bukan** `tabi_nashab_naat` atau `tabi_jar_naat`.
+
 ---
 
 ## 4. Opsi Relasi Tambahan (Opsional di dalam `pilihan`)
@@ -200,11 +209,18 @@ Tambahkan properti berikut di dalam objek `pilihan` bila relevan:
    ```json
    "taalluq": {"ada": true, "tipe": "mutaalliq_bil_fiil", "targetText": "أَبْدَأُ"}
    ```
-   - `tipe`: `"mutaalliq_bil_fiil"`, `"mutaalliq_bi_syibhil_fiil"`, `"khabar_muqaddar"`, `"hal_muqaddar"`, `"naat_muqaddar"`, `"shilah_maushul"`
-4. **Target Tabi' (`tabi`)** — opsional untuk menyebut kata yang diikuti (*matbu'*):
+   - `tipe` valid (`TAALLUQ_TYPES`):
+     - `"mutaalliq_bil_fiil"` — Muta'alliq ke Fi'il (`targetText` diisi kata fi'il target)
+     - `"mutaalliq_bis_shifah"` — Muta'alliq ke Isim Musytaq / Syibhul Fi'il (`targetText` diisi kata sifat/musytaq target)
+     - `"mustaqarr_khabar"` — Sebagai Khabar Syibhul Jumlah (*taqdir*: `مُسْتَقِرٌّ`)
+     - `"mustaqarr_hal"` — Sebagai Hal Syibhul Jumlah (*taqdir*: `مُسْتَقِرًّا`)
+     - `"mustaqarr_shifat"` — Sebagai Na'at Syibhul Jumlah (*taqdir*: `مُسْتَقِرٌّ`)
+     - `"shilah_maushul"` — Sebagai Shilah Maushul
+4. **Target Tabi' (`tabi`)** — opsional untuk menyebut kata yang diikuti (*matbu'*). **Hanya diproses oleh engine jika `kedudukan` berawalan `tabi_`** (`tabi_marfu_*`, `tabi_manshub_*`, `tabi_majrur_*`):
    ```json
    "tabi": {"ada": true, "tipe": "naat", "targetText": "اللَّهِ"}
    ```
+   - `tipe`: `"naat"`, `"athaf"`, `"taukid"`, atau `"badal"` (selaras dengan `kedudukan`).
 
 ---
 
@@ -228,7 +244,7 @@ Anda dapat menyalin prompt berikut saat meminta AI mengisi kolom J Excel:
 > Isi kolom J (`erab_data_json`) untuk setiap kata Arab pada kolom A berdasarkan konteks kalimatnya, mengikuti spesifikasi pada `docs/guides/panduan-kolom-j-erab-wizard-json.md`.
 > Aturan wajib:
 > 1. Output harus berupa JSON valid **satu baris** (minified, tanpa newline/markdown) per sel.
-> 2. Gunakan hanya ID valid: `status` memakai `rafa|nashab|jar|jazm` (gunakan `jar`, bukan `jarr`); `harf` memakai `harf_jar` (bukan `harf_jarr`).
+> 2. Gunakan hanya ID valid: `status` memakai `rafa|nashab|jar|jazm` (gunakan `jar`, bukan `jarr`); `harf` memakai `harf_jar` (bukan `harf_jarr`); `tabi_*` memakai `tabi_marfu_*|tabi_manshub_*|tabi_majrur_*`; `bina` untuk `isim_mabni`/`harf` hanya `fath|dhamm|kasr|sukun`; `taalluq.tipe` memakai `mutaalliq_bil_fiil|mutaalliq_bis_shifah|mustaqarr_khabar|mustaqarr_hal|mustaqarr_shifat|shilah_maushul`.
 > 3. Untuk kata gabungan (seperti *jar+majrur*, *isim+dhamir muttashil*, *fi'il+dhamir*, *huruf athaf+kata*), wajib gunakan `"isSegmented":true` dengan array `"segments"`.
-> 4. Untuk kata yang memiliki lebih dari satu kemungkinan i'rab yang kuat, gunakan array `"wujuh"` dengan `"includeAllWujuhInIrab":true`.
+> 4. Untuk kata yang memiliki lebih dari satu kemungkinan i'rab yang kuat, gunakan array `"wujuh"` dengan `"includeAllWujuhInIrab":true` (dan isi `label` bermakna bila perlu, mis. `"الْوَجْهُ الْأَوَّلُ (الْبَدَلِيَّةُ)"`).
 > 5. Jangan sertakan field `taxonomy`. Kosongkan sel untuk tanda baca atau token format.

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Plus, RotateCcw } from 'lucide-react';
-import { stripEmbeddedSimbolLogat } from '../../utils/erabQuizGenerator';
+import { stripEmbeddedSimbolLogat } from '../../utils/arabicText';
 
 const BADGE_POS_CLASS = {
   'top-right': '-top-2.5 -right-2',
@@ -18,8 +18,10 @@ const QuizContextBanner = ({
   contextTokens,
   chapterTokens = null,
   globalTokenIndex = null,
+  targetRange = null,
   logatBadge = null,
   segmentChips = null,
+  segmentText = '',
 }) => {
   const [beforeExtra, setBeforeExtra] = useState(0);
   const [afterExtra, setAfterExtra] = useState(0);
@@ -29,11 +31,20 @@ const QuizContextBanner = ({
     setAfterExtra(0);
   }, [questionId]);
 
-  const hasChapterContext = Array.isArray(chapterTokens)
+  const hasRangeTarget = Array.isArray(chapterTokens)
+    && chapterTokens.length > 0
+    && Array.isArray(targetRange)
+    && targetRange.length === 2
+    && typeof targetRange[0] === 'number'
+    && typeof targetRange[1] === 'number';
+
+  const hasSingleTarget = Array.isArray(chapterTokens)
     && chapterTokens.length > 0
     && typeof globalTokenIndex === 'number'
     && globalTokenIndex >= 0
     && globalTokenIndex < chapterTokens.length;
+
+  const hasChapterContext = hasRangeTarget || hasSingleTarget;
 
   const { visibleTokens, canExpandBefore, canExpandAfter, isModified } = useMemo(() => {
     if (!hasChapterContext) {
@@ -45,12 +56,22 @@ const QuizContextBanner = ({
       };
     }
 
-    const startIdx = Math.max(0, globalTokenIndex - (DEFAULT_WINDOW + beforeExtra));
-    const endIdx = Math.min(chapterTokens.length - 1, globalTokenIndex + (DEFAULT_WINDOW + afterExtra));
-    const slice = chapterTokens.slice(startIdx, endIdx + 1).map((tok, idx) => ({
-      text: tok.text,
-      isTarget: (startIdx + idx) === globalTokenIndex,
-    }));
+    const rangeStart = hasRangeTarget
+      ? Math.max(0, Math.min(targetRange[0], targetRange[1]))
+      : globalTokenIndex;
+    const rangeEnd = hasRangeTarget
+      ? Math.min(chapterTokens.length - 1, Math.max(targetRange[0], targetRange[1]))
+      : globalTokenIndex;
+
+    const startIdx = Math.max(0, rangeStart - (DEFAULT_WINDOW + beforeExtra));
+    const endIdx = Math.min(chapterTokens.length - 1, rangeEnd + (DEFAULT_WINDOW + afterExtra));
+    const slice = chapterTokens.slice(startIdx, endIdx + 1).map((tok, idx) => {
+      const absIdx = startIdx + idx;
+      return {
+        text: tok.text,
+        isTarget: absIdx >= rangeStart && absIdx <= rangeEnd,
+      };
+    });
 
     return {
       visibleTokens: slice,
@@ -58,7 +79,7 @@ const QuizContextBanner = ({
       canExpandAfter: endIdx < chapterTokens.length - 1,
       isModified: beforeExtra > 0 || afterExtra > 0,
     };
-  }, [hasChapterContext, chapterTokens, globalTokenIndex, beforeExtra, afterExtra, contextTokens]);
+  }, [hasChapterContext, hasRangeTarget, chapterTokens, globalTokenIndex, targetRange, beforeExtra, afterExtra, contextTokens]);
 
   if (visibleTokens.length > 0) {
     const badgePos = BADGE_POS_CLASS[logatBadge?.position] || BADGE_POS_CLASS['top-right'];
@@ -72,36 +93,53 @@ const QuizContextBanner = ({
               type="button"
               onClick={() => setBeforeExtra((v) => v + CONTEXT_STEP)}
               disabled={!canExpandBefore}
-              title="Tambah konteks sebelumnya (kanan)"
-              aria-label="Tambah konteks sebelumnya"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="Tambah 3 kata sebelumnya (kanan)"
+              aria-label="Tambah 3 kata sebelumnya"
+              className="min-w-[44px] min-h-[44px] px-2 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex flex-col items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               <Plus className="w-4 h-4" />
+              <span className="text-[9px] font-bold leading-none mt-0.5">+3</span>
             </button>
           )}
 
           {/* Teks Arab Konteks */}
           <div className="flex-1 min-w-0 max-h-48 overflow-y-auto sleek-scrollbar px-1">
             <p className="font-arabic text-2xl md:text-3xl leading-loose flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2" dir="rtl">
-              {visibleTokens.map((tok, idx) => (
-                <span
-                  key={idx}
-                  className={
-                    tok.isTarget
-                      ? 'relative inline-flex items-center px-2.5 py-0.5 rounded-xl bg-primary text-primary-foreground font-bold shadow-xs ring-2 ring-primary/30'
-                      : 'text-foreground/85 font-medium'
-                  }
-                >
-                  {stripEmbeddedSimbolLogat(tok.text)}
-                  {tok.isTarget && logatBadge?.symbol && (
-                    <span
-                      className={`absolute ${badgePos} px-1.5 py-0.5 rounded-md bg-amber-400 text-amber-950 font-arabic text-xs font-extrabold leading-none shadow-sm border border-amber-500`}
-                    >
-                      {logatBadge.symbol}
-                    </span>
-                  )}
-                </span>
-              ))}
+              {visibleTokens.map((tok, idx) => {
+                const cleanTok = stripEmbeddedSimbolLogat(tok.text);
+                const cleanSeg = tok.isTarget && segmentText ? stripEmbeddedSimbolLogat(segmentText).replace(/ـ/g, '') : '';
+                const segIdx = cleanSeg ? cleanTok.indexOf(cleanSeg) : -1;
+
+                return (
+                  <span
+                    key={idx}
+                    className={
+                      tok.isTarget
+                        ? 'relative inline-flex items-center px-2.5 py-0.5 rounded-xl bg-primary text-primary-foreground font-bold shadow-xs ring-2 ring-primary/30'
+                        : 'text-foreground/85 font-medium'
+                    }
+                  >
+                    {segIdx !== -1 ? (
+                      <>
+                        <span className="opacity-70">{cleanTok.slice(0, segIdx)}</span>
+                        <span className="underline decoration-amber-300 decoration-2 underline-offset-4 text-amber-200">
+                          {cleanTok.slice(segIdx, segIdx + cleanSeg.length)}
+                        </span>
+                        <span className="opacity-70">{cleanTok.slice(segIdx + cleanSeg.length)}</span>
+                      </>
+                    ) : (
+                      cleanTok
+                    )}
+                    {tok.isTarget && logatBadge?.symbol && (
+                      <span
+                        className={`absolute ${badgePos} px-1.5 py-0.5 rounded-md bg-amber-400 text-amber-950 font-arabic text-xs font-extrabold leading-none shadow-sm border border-amber-500`}
+                      >
+                        {logatBadge.symbol}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
             </p>
           </div>
 
@@ -111,11 +149,12 @@ const QuizContextBanner = ({
               type="button"
               onClick={() => setAfterExtra((v) => v + CONTEXT_STEP)}
               disabled={!canExpandAfter}
-              title="Tambah konteks sesudahnya (kiri)"
-              aria-label="Tambah konteks sesudahnya"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              title="Tambah 3 kata sesudahnya (kiri)"
+              aria-label="Tambah 3 kata sesudahnya"
+              className="min-w-[44px] min-h-[44px] px-2 rounded-xl bg-background/90 hover:bg-primary hover:text-primary-foreground border border-primary/25 text-primary shadow-2xs flex flex-col items-center justify-center shrink-0 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               <Plus className="w-4 h-4" />
+              <span className="text-[9px] font-bold leading-none mt-0.5">+3</span>
             </button>
           )}
         </div>

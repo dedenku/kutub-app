@@ -2,9 +2,9 @@
 
 Dokumen ini berisi hasil telaah 16 file: `engine.js`, `erabQuizGenerator.js`, `grammaticalData.js`, `logatMapping.js`, `relationships.js`, `Quiz.jsx`, `ErabQuizSetup.jsx`, `QuizContextBanner.jsx`, `ErabBuilderQuestion.jsx`, `ErabMultiSelectQuestion.jsx`, `jumlahRules.js`, `AppContext.jsx`, `profileManager.js`, `erabExcelUtils.js`, serta dua CSV materi (Muqaddimah dan Rukun Islam).
 
-**Revisi 2:** keempat file tambahan sudah dibaca dan hasilnya dimasukkan. Bagian baru diberi tanda **[baru]** dan bagian yang berubah diberi tanda **[diperbarui]**.
+**Revisi 3 (Sinkronisasi dengan pembaruan Rumuz Logat & Mesin I'rab P0):** Rencana disesuaikan dengan kondisi kode terkini setelah implementasi `perbaikan-rumuz-logat.md` (Tahap 1–3) dan `upgrade-irab-prompt.md` (`T0–T7`). Bagian yang sudah berubah atau selesai sebagian ditandai **[diperbarui]**.
 
-File yang belum saya lihat: `defaultProfiles.js`, `adminService`, `flashcardService`, `appConfig`, `useSoundEffect`, dan `ConfirmationModal`. Bagian yang bergantung padanya tetap saya tandai **perlu diverifikasi**.
+File yang belum ditelaah di dokumen ini: `adminService`, `flashcardService`, `appConfig`, `useSoundEffect`, dan `ConfirmationModal`. Bagian yang bergantung padanya tetap ditandai **perlu diverifikasi**.
 
 ---
 
@@ -19,9 +19,10 @@ CSV / editor materi
 
 Kamus & aturan
   grammaticalData.js  (jenis, status, kedudukan, tanda i'rab, kategori bentuk)
-  logatMapping.js     (kedudukan <-> simbol logat + posisi)
+  lib/logat/index.js  (satu sumber kebenaran logat dari rumus-logat-unified.json / Supabase)
+  logatMapping.js     (adapter kompatibilitas & ERAB_TO_LOGAT_MAP untuk kuis)
   relationships.js    (ta'alluq, tabi')
-  engine.js           (resolveIrab / resolveSegmentedWord -> teks penjelasan Arab + Indonesia)
+  engine.js           (resolveIrab / resolveSegmentedWord / formatMultiWujuhArab)
 
 Pembuat soal
   erabQuizGenerator.js
@@ -60,7 +61,7 @@ UI
 | File | Peran | Kaitan dengan kuis |
 |---|---|---|
 | `erabExcelUtils.js` | Impor `erab_data_json` dari Excel/CSV dan normalisasi ke bentuk `wujuh[]`; `resolveErabProfileForBook`; `resolveIrabFromData` dan `resolveWordIrabDisplay` (teks i'rab yang dilihat pembaca) | Generator memakai `resolveErabProfileForBook`, tetapi punya logika penjelasan sendiri (lihat A8) |
-| `profileManager.js` | Profil gaya i'rab di `localStorage` (tambah, ubah, hapus, aktif) | Menentukan template teks penjelasan |
+| `profileManager.js` | Profil gaya i'rab (`kutub_erab_profiles_v2`: profil sistem selalu dari `DEFAULT_PROFILES`, kustom di `localStorage`) | Menentukan template teks penjelasan |
 | `jumlahRules.js` | Taksonomi i'rab klausul (mahall / la mahalla laha) untuk `resolveJumlahIrab` | **Belum dipakai kuis** (lihat 5.9) |
 | `AppContext.jsx` | Tema, pengaturan tampilan, penyelesaian pelajaran, flashcard (localStorage + Supabase), `systemConfig` (konfigurasi kuis dari admin, dimuat async) | `toggleLessonComplete` dan `systemConfig.quizConfig` dipakai `Quiz.jsx` |
 
@@ -139,27 +140,18 @@ const pool = paragraphTokens
 
 Pertimbangkan juga mengecualikan kata yang secara nahwu masih mungkin menjadi matbu' (misalnya kata sebelumnya yang sama-sama marfu'), supaya tidak muncul jawaban kedua yang sebenarnya benar.
 
-### A3. Pemetaan logat tidak konsisten dengan data
+### A3. Pemetaan logat dan pengecoh simbol kembar **[diperbarui]**
 
-Saya membandingkan kolom `Rumus Logat` di CSV dengan `ERAB_TO_LOGAT_MAP`:
+Pemetaan logat kini sudah disatukan ke `src/lib/logat/index.js` (bersumber dari `rumus-logat-unified.json` / Supabase) dan `logatMapping.js` mendelegasikan ke indeks tersebut. Selain itu, entri `zharf_makan`, `majrur_bil_harf`, `mustatsna`, `munada`, dan `mudhari_*` sudah dihapus dari daftar simbol logat, dan `ن` (`rumuz-14`) sudah ditautkan ke `group_naat`.
 
-| Kedudukan | Di CSV | Di `ERAB_TO_LOGAT_MAP` | Jumlah baris |
-|---|---|---|---|
-| `mudhaf_ilaih` | `مإ:top-right` | `مض:bottom-right` | 10 |
-| `tabi_majrur_naat` | `ن:top-right` | `ن:bottom-right` | 6 |
-| `ismu_inna` | `مإ:top-right` | `فإ:bottom-right` | 1 |
-| `majrur_bil_harf` | `خ:top-right` | `ج:bottom-right` | 1 |
-| `tabi_majrur_badal` | `بد:top-right` | `بد:bottom-right` | 1 |
+Namun dua masalah di sisi kuis tetap ada:
 
-Artinya soal logat bisa **bertentangan dengan kitab itu sendiri**. Perlu diputuskan mana yang sumber kebenarannya: data kitab atau tabel mapping. Beberapa baris CSV mungkin salah isi, misalnya `ismu_inna` dan `majrur_bil_harf`.
+1. **Ketidaksesuaian data CSV lama vs `rumus-logat-unified.json`:** kolom `Rumus Logat` pada CSV lama masih memakai variasi berbeda (mis. `mudhaf_ilaih` memakai `مإ:top-right`, `tabi_majrur_naat` memakai `ن:top-right`). Soal logat dari generator membaca `getLogatFromErab` (sumber kebenaran aplikasi), sehingga bisa berbeda dengan kolom `Rumus Logat` CSV jika CSV belum disinkronkan.
+2. **Simbol+posisi kembar pada pengecoh `buildLogatQuestion`:** ada simbol+posisi yang dipakai lebih dari satu kedudukan:
+   - `ن` kanan-bawah dipakai oleh `tabi_manshub_naat` dan `tabi_majrur_naat`.
+   - Hal yang sama berlaku untuk `ع`, `بد`, `كد`, `خإ`, `خا`, dan `زم`.
 
-Masalah kedua: ada simbol+posisi yang dipakai lebih dari satu kedudukan.
-
-- `مض` kanan-atas dipakai oleh `mudhari_tajarrud`, `mudhari_manshub`, dan `mudhari_majzum`.
-- `ن` kanan-bawah dipakai oleh `tabi_manshub_naat` dan `tabi_majrur_naat`.
-- Hal yang sama berlaku untuk `ع`, `بد`, `كد`, `خإ`, `خا`, `زم`, dan `مك`.
-
-`buildLogatQuestion` mengambil pengecoh secara acak dari `KEDUDUKAN_LIST`. Soal "Simbol «مض» menandakan kedudukan apa?" bisa berisi dua opsi yang sama-sama benar.
+`buildLogatQuestion` mengambil pengecoh secara acak dari `KEDUDUKAN_LIST` tanpa memeriksa apakah simbol+posisi pengecoh identik dengan jawaban benar. Soal "Simbol «ن» (kanan bawah) menandakan kedudukan apa?" bisa berisi dua opsi yang sama-sama benar.
 
 **Perbaikan**
 
@@ -168,13 +160,11 @@ const sameLogat = (a, b) => a && b && a.symbol === b.symbol && a.position === b.
 
 const pool = KEDUDUKAN_LIST.filter((k) =>
   k.id !== kedudukanObj.id &&
-  !sameLogat(ERAB_TO_LOGAT_MAP[k.id], mapped)   // buang yang berlogat sama
+  !sameLogat(getErabToLogatMap()[k.id], mapped)   // buang yang berlogat sama
 );
 ```
 
-Arah sebaliknya (kedudukan → logat) sudah dideduplikasi lewat string. Itu tetap perlu dicek terhadap pasangan simbol sama dengan posisi sama.
-
-Untuk jangka panjang, jadikan `logat ↔ kedudukan` satu tabel dua arah yang divalidasi saat build (lihat bagian 6.3).
+Ubah juga `ERAB_TO_LOGAT_MAP` di `logatMapping.js` dari IIFE saat import menjadi fungsi `getErabToLogatMap()` agar selalu mengikuti data cloud terbaru. Arah sebaliknya (kedudukan → logat) sudah dideduplikasi lewat string, tetapi tetap perlu dicek terhadap pasangan simbol+posisi yang sama.
 
 ### A4. Penyelesaian pelajaran dan timer
 
@@ -312,7 +302,7 @@ return <Renderer key={q.id} question={q} onComplete={handleComplete} />;
 - `extractChapterTokens` dipanggil di `Quiz.jsx` dan lagi di generator.
 - Generator menghitung `buildExplanation` (yang menjalankan `resolveIrab` penuh) untuk **semua** kandidat, padahal hanya `limit` kata yang dipakai.
 
-Usulan: satu fungsi `analyzeLesson(lessonData, {useGundul})` di-`useMemo` sekali, menghasilkan `{ items, tokens, indexMap, counts }`. Generator menerima hasil itu, memilih kandidat, dan menghitung penjelasan **setelah** soal terpilih (lazy).
+Usulan: satu fungsi `analyzeLesson(lessonData, {useGundul})` di-`useMemo` sekali, menghasilkan `{ items, tokens, indexMap, counts }`. Selaraskan juga pemilihan segmen utama di `getTargetAnalysisUnit` dengan `getPrimaryPilihan` (`src/lib/erab/wizardHelpers.js`) yang mengecualikan `harf` dan `isim_mabni`. Generator menerima hasil analisis tersebut, memilih kandidat, dan menghitung penjelasan **setelah** soal terpilih (lazy).
 
 ### 4.4 Pengacakan (P1)
 
@@ -399,7 +389,7 @@ Sekarang setelah memilih jawaban hanya ada warna, ikon ✓/✗, dan teks "Jawaba
 **Multi-pilihan (`ErabMultiSelectQuestion`)**
 
 - Skor semua-atau-tidak sama sekali. Beri skor parsial: `max(0, (benarDipilih − salahDipilih) / jumlahBenar)`.
-- Di mode review, `explanationAr` untuk multi-wajh berisi `\n` antar wajah (`formatMultiWujuhArab`), tetapi dirender dalam `<p>` biasa sehingga baris menyatu. Tambahkan `whitespace-pre-line`.
+- Di mode review, `explanationAr` untuk multi-wajh sudah berisi `\n` antar wajah (karena `cleanArabicText` di `engine.js` kini merapikan spasi per baris dan mempertahankan `\n`), tetapi jika dirender dalam `<p>` biasa tanpa `whitespace-pre-line` baris tetap menyatu. Tambahkan `whitespace-pre-line`.
 - Tombol "Periksa Jawaban" tidak aktif sampai ada satu pilihan. Tambahkan pesan jelas bila jumlah pilihan tidak sama dengan jumlah jawaban benar.
 
 ### 5.5 Progres, hasil, dan motivasi
@@ -497,9 +487,13 @@ Buat skrip (dijalankan di CI atau saat impor CSV) yang memeriksa setiap `erab_da
 6. Jumlah soal tidak melebihi hasil `estimateAvailableQuestions`.
 7. Test regresi untuk setiap baris tanda di matriks lewat `getBiTandaAr` dan `resolveIrab`.
 
-### 6.3 Satu sumber kebenaran logat (P1)
+### 6.3 Satu sumber kebenaran logat (P1) **[diperbarui — sebagian besar selesai]**
 
-`LOGAT_TO_ERAB_MAP`, `POSITIONAL_LOGAT_MAP`, dan `ERAB_TO_LOGAT_MAP` ditulis tangan secara terpisah dengan banyak alias (`khabaru_inna`/`khabar_inna`, `naat`/`tabi_marfu_naat`, dan seterusnya). Definisikan satu tabel deklaratif `{ kedudukanId, symbol, position, aliases[] }`, lalu turunkan kedua arah secara otomatis dan deteksi konflik saat build.
+Fondasi satu sumber kebenaran logat sudah diimplementasikan di `src/lib/logat/index.js` (`buildLogatIndex`, `getActiveLogatIndex`) dan `src/lib/logat/positions.js` dengan `rumus-logat-unified.json` / Supabase sebagai acuan tunggal, sedangkan tabel statis `LOGAT_TO_ERAB_MAP` dan `POSITIONAL_LOGAT_MAP` di `logatMapping.js` sudah dihapus.
+
+Yang masih tersisa:
+- Ubah `ERAB_TO_LOGAT_MAP` di `logatMapping.js` dari IIFE saat import menjadi fungsi `getErabToLogatMap()` agar selalu sinkron ketika data Supabase dimuat asinkron.
+- Tambahkan validasi konflik saat build/test untuk pasangan `(symbol, position)` yang berbagi lebih dari satu `kedudukanId`.
 
 ---
 
@@ -509,7 +503,7 @@ Buat skrip (dijalankan di CI atau saat impor CSV) yang memeriksa setiap `erab_da
 
 - A1 format opsi seragam dan petunjuk jumlah jawaban.
 - A2 perbaikan soal matbu'.
-- A3 putuskan sumber kebenaran logat, perbaiki CSV atau mapping, dan saring pengecoh logat ambigu.
+- A3 pastikan data CSV/materi selaras dengan `rumus-logat-unified.json`, ubah `ERAB_TO_LOGAT_MAP` jadi `getErabToLogatMap()`, dan saring pengecoh logat ambigu.
 - A4 `markLessonComplete` idempoten dengan ambang skor dan bersihkan timer.
 - A5 `estimateAvailableQuestions`, pesan hasil kosong, dan informasi jumlah soal.
 - A6 audit matriks tanda dan fallback diam-diam (log peringatan).
@@ -550,13 +544,13 @@ Buat skrip (dijalankan di CI atau saat impor CSV) yang memeriksa setiap `erab_da
 **Sudah terjawab dari file tambahan**
 
 1. *Apakah `toggleLessonComplete` benar-benar toggle?* Ya. Selain itu, pemanggilan satu argumen jatuh ke `bookSlug = 'matan-taqrib'` (A4).
-2. *Apakah `resolveErabProfileForBook` bisa `null`?* Tidak. Namun hasilnya bisa berbeda antar perangkat karena bergantung pada `localStorage` (A8). Isi `defaultProfiles.js` belum saya lihat.
+2. *Apakah `resolveErabProfileForBook` bisa `null`?* Tidak. Namun untuk kitab tanpa `irabProfileId`/`irabProfileData`, ia jatuh ke `getActiveProfile()` yang bergantung pada `localStorage` perangkat (A8). `defaultProfiles.js` (`lengkap`, `ringkas`, `talil`) kini selalu dimuat dari kode via `kutub_erab_profiles_v2`.
 3. *Apakah ada rencana penyimpanan riwayat?* Infrastruktur sudah ada (`useLocalStorage` dan sinkronisasi Supabase untuk flashcard). Yang perlu diputuskan adalah apakah riwayat kuis memakai pola yang sama (5.9).
 
 **Masih terbuka**
 
-1. Mana yang benar untuk logat `mudhaf_ilaih` (`مإ` kanan-atas di CSV atau `مض` kanan-bawah di mapping) dan `tabi_majrur_naat` (kanan-atas atau kanan-bawah)? (A3)
+1. Apakah materi CSV lama perlu diselaraskan dengan `rumus-logat-unified.json` (`mudhaf_ilaih`: `مض` bawah vs `مإ` atas pada CSV; `tabi_majrur_naat`: `ن` bawah vs atas pada CSV)? (A3)
 2. Apakah data kata mencatat `ال` atau idhafah untuk isim ghairu munsharif? Di kode yang saya baca tidak ada penanda seperti itu, dan `kategori` tidak membawa kondisinya. (A6)
 3. Di mana data jumlah (klausul) disimpan pada `lessonData`? (5.9)
 4. Apakah kuis harus mengikuti `irabDisplayMode` per kitab (wizard, manual, atau keduanya), atau tetap hanya memakai teks wizard? (A8)
-5. Isi `defaultProfiles.js`, `adminService`, `flashcardService`, dan `appConfig.quizConfig` masih perlu dilihat bila ingin memverifikasi bagian yang bergantung padanya.
+5. Isi `adminService`, `flashcardService`, dan `appConfig.quizConfig` masih perlu dilihat bila ingin memverifikasi bagian yang bergantung padanya.

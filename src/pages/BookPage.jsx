@@ -662,6 +662,8 @@ const BookPage = ({ setSliderState }) => {
                 <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Kuis...</div>}>
                     <Quiz
                         lessonData={chapterToReturn}
+                        bookSlug={activeBookSlug}
+                        chapterSlug={chapterToReturn.slug || chapterToReturn.id || chapterToReturn.title}
                         bookFeatures={currentBook?.features}
                         onFinishQuiz={() => {
                             setIsRestoringScroll(true);

@@ -233,6 +233,27 @@ export const AppProvider = ({ children }) => {
     setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
   };
 
+  // Tandai pelajaran selesai secara idempoten (hanya menambah, tidak menghapus)
+  const markLessonComplete = (bookSlugOrLessonId, optionalLessonId) => {
+    let bookSlug = 'matan-taqrib';
+    let lessonId = bookSlugOrLessonId;
+
+    if (optionalLessonId) {
+      bookSlug = bookSlugOrLessonId;
+      lessonId = optionalLessonId;
+    }
+    if (!lessonId) return;
+
+    setCompletedLessonsData(prev => {
+      const currentList = Array.isArray(prev[bookSlug]) ? prev[bookSlug] : [];
+      if (currentList.includes(lessonId)) return prev;
+      return {
+        ...prev,
+        [bookSlug]: [...currentList, lessonId]
+      };
+    });
+  };
+
   // Multi-kitab compatible toggle lesson complete
   const toggleLessonComplete = (bookSlugOrLessonId, optionalLessonId) => {
     let bookSlug = 'matan-taqrib';
@@ -354,6 +375,7 @@ export const AppProvider = ({ children }) => {
     setRowDividerColor,
     completedLessons: completedLessonsData,
     toggleLessonComplete,
+    markLessonComplete,
     isLessonCompleted,
     saveLastRead,
     getLastRead,

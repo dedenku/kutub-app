@@ -24,7 +24,7 @@ export {
  * Dibangun dari daftar rumus logat aktif (rumus-logat-unified.json / Supabase)
  * agar tidak ada tabel statis terpisah yang bertabrakan.
  */
-export const ERAB_TO_LOGAT_MAP = (() => {
+export function getErabToLogatMap() {
   const { byKedudukan } = getActiveLogatIndex();
   const map = {};
   for (const [kedudukanId, item] of byKedudukan.entries()) {
@@ -36,7 +36,9 @@ export const ERAB_TO_LOGAT_MAP = (() => {
     };
   }
   return map;
-})();
+}
+
+export const ERAB_TO_LOGAT_MAP = getErabToLogatMap();
 
 /**
  * Ekstrak taksonomi gramatikal dari data i'rab (pilihan wizard).

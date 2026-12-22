@@ -1,23 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Check, CheckCircle2, XCircle } from 'lucide-react';
-
-const shuffle = (arr) => {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-};
+import { shuffle } from '../../utils/shuffle';
 
 const ErabMultiSelectQuestion = ({ question, onComplete }) => {
   const [selected, setSelected] = useState([]);
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    setSelected([]);
-    setSubmitted(false);
-  }, [question?.id]);
 
   const shuffledOptions = useMemo(
     () => shuffle(question?.options || []),
@@ -41,12 +28,18 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
     setSubmitted(true);
 
     const selectedSet = new Set(selected);
+    const rightCount = Array.from(selectedSet).filter((ans) => correctSet.has(ans)).length;
+    const wrongCount = Array.from(selectedSet).filter((ans) => !correctSet.has(ans)).length;
+    const partialScore = correctSet.size > 0
+      ? Math.max(0, (rightCount - wrongCount) / correctSet.size)
+      : 0;
     const isCorrect =
       selectedSet.size === correctSet.size &&
       Array.from(correctSet).every((ans) => selectedSet.has(ans));
 
     onComplete({
       isCorrect,
+      partialScore,
       selectedSummary: selected.join(' | '),
       correctSummary: Array.from(correctSet).join(' | '),
     });
@@ -55,7 +48,7 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
   return (
     <div className="space-y-3">
       <p className="text-[11px] text-center font-semibold text-muted-foreground">
-        Pilih {correctSet.size} jawaban yang benar lalu tekan Periksa Jawaban
+        Pilih semua jawaban yang benar lalu tekan Periksa Jawaban
       </p>
 
       <div className="flex flex-col gap-2.5">
@@ -83,9 +76,11 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
             <button
               key={idx}
               type="button"
+              role="checkbox"
+              aria-checked={isChecked}
               disabled={submitted}
               onClick={() => toggleOption(opt)}
-              className={`w-full p-3.5 rounded-xl flex items-center justify-between gap-3 text-left transition-all cursor-pointer disabled:cursor-default ${cls}`}
+              className={`w-full p-3.5 rounded-xl flex items-center justify-between gap-3 text-left transition-all motion-reduce:transition-none cursor-pointer disabled:cursor-default ${cls}`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
@@ -95,7 +90,7 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
                 >
                   {isChecked && <Check className="w-3 h-3" />}
                 </span>
-                <span className="text-xs md:text-sm font-semibold">{opt}</span>
+                <span className="text-sm md:text-base font-semibold"><bdi>{opt}</bdi></span>
               </div>
 
               {submitted && isAnswerCorrect && (

@@ -16,6 +16,7 @@ import {
     JUMLAH_LA_MAHALLA_LAHA
 } from './rules/jumlahRules.js';
 import { getActiveProfile } from './profileManager.js';
+import { TAALLUQ_TYPES, TABI_TYPES } from './rules/relationships.js';
 
 /**
  * Helper membersihkan spasi ganda dan merapikan tanda baca Arab per baris (mempertahankan \n)
@@ -128,19 +129,9 @@ export function resolveIrab(pilihan = {}, kata = '', customProfile = null) {
     if (pilihan.tabi?.ada && pilihan.tabi?.targetText && kedudukan.startsWith('tabi_')) {
         const tTipe = pilihan.tabi.tipe || 'naat';
         const tTarget = pilihan.tabi.targetText;
-        if (tTipe === 'naat') {
-            finalKedudukanAr = `نَعْتٌ لِـ«${tTarget}»`;
-            finalKedudukanId = `Na'at (sifat) dari «${tTarget}»`;
-        } else if (tTipe === 'athaf') {
-            finalKedudukanAr = `مَعْطُوفٌ عَلَى «${tTarget}»`;
-            finalKedudukanId = `Ma'thuf mengikuti «${tTarget}»`;
-        } else if (tTipe === 'taukid') {
-            finalKedudukanAr = `تَوْكِيدٌ لِـ«${tTarget}»`;
-            finalKedudukanId = `Taukid dari «${tTarget}»`;
-        } else if (tTipe === 'badal') {
-            finalKedudukanAr = `بَدَلٌ مِنْ «${tTarget}»`;
-            finalKedudukanId = `Badal dari «${tTarget}»`;
-        }
+        const tabiRule = TABI_TYPES.find((t) => t.id === tTipe) || TABI_TYPES[0];
+        finalKedudukanAr = tabiRule.prefixAr.replace('{target}', tTarget);
+        finalKedudukanId = tabiRule.prefixId.replace('{target}', tTarget);
 
         jejak.push({
             tahap: 'Hubungan Tabi\' (Mengikuti)',
@@ -444,28 +435,33 @@ export function resolveIrab(pilihan = {}, kata = '', customProfile = null) {
     if (pilihan.taalluq?.ada) {
         const tTipe = pilihan.taalluq.tipe || 'mutaalliq_bil_fiil';
         const tTarget = pilihan.taalluq.targetText || 'الْفِعْلِ';
-        let taalluqAr = '';
-        let taalluqId = '';
+        const taalluqRule = TAALLUQ_TYPES.find((t) => t.id === tTipe) || TAALLUQ_TYPES[0];
 
-        if (tTipe === 'mutaalliq_bil_fiil') {
-            taalluqAr = `وَشِبْهُ الْجُمْلَةِ مُتَعَلِّقٌ بِالْفِعْلِ «${tTarget}».`;
-            taalluqId = `Syibhul jumlah muta'alliq ke fi'il «${tTarget}».`;
-        } else if (tTipe === 'mutaalliq_bis_shifah') {
-            taalluqAr = `وَشِبْهُ الْجُمْلَةِ مُتَعَلِّقٌ بِشِبْهِ الْفِعْلِ «${tTarget}».`;
-            taalluqId = `Syibhul jumlah muta'alliq ke isim musytaq «${tTarget}».`;
-        } else if (tTipe === 'mustaqarr_khabar') {
-            taalluqAr = `وَشِبْهُ الْجُمْلَةِ فِي مَحَلِّ رَفْعٍ خَبَرُ الْمُبْتَدَأِ (مُتَعَلِّقٌ بِمَحْذُوفٍ تَقْدِيرُهُ: مُسْتَقِرٌّ).`;
-            taalluqId = `Syibhul jumlah menempati posisi rafa' sebagai khabar.`;
-        } else if (tTipe === 'mustaqarr_hal') {
-            taalluqAr = `وَشِبْهُ الْجُمْلَةِ فِي مَحَلِّ نَصْبٍ حَالٌ (مُتَعَلِّقٌ بِمَحْذُوفٍ تَقْدِيرُهُ: مُسْتَقِرًّا).`;
-            taalluqId = `Syibhul jumlah menempati posisi nashab sebagai hal.`;
-        } else if (tTipe === 'mustaqarr_shifat') {
-            taalluqAr = `وَشِبْهُ الْجُمْلَةِ فِي مَحَلِّ جَرٍّ نَعْتٌ (مُتَعَلِّقٌ بِمَحْذُوفٍ تَقْدِيرُهُ: مُسْتَقِرٌّ).`;
-            taalluqId = `Syibhul jumlah menempati posisi na'at/sifat.`;
-        } else if (tTipe === 'shilah_maushul') {
-            taalluqAr = `وَشِبْهُ الْجُمْلَةِ صِلَةُ الْمَوْصُولِ لَا مَحَلَّ لَهَا مِنَ الْإِعْرَابِ.`;
-            taalluqId = `Syibhul jumlah sebagai shilah maushul.`;
-        }
+        const isKhabarKana = kedudukan === 'khabaru_kana' || kedudukan === 'khabar_kaana';
+        const isKhabarInna = kedudukan === 'khabaru_inna' || kedudukan === 'khabar_inna';
+        const mahallKhabarAr = isKhabarKana
+            ? 'نَصْبٍ خَبَرُ كَانَ'
+            : isKhabarInna
+                ? 'رَفْعٍ خَبَرُ إِنَّ'
+                : 'رَفْعٍ خَبَرُ الْمُبْتَدَأِ';
+        const mahallKhabarId = isKhabarKana
+            ? 'nashab sebagai khabar kaana'
+            : isKhabarInna
+                ? 'rafa\' sebagai khabar inna'
+                : 'rafa\' sebagai khabar mubtada\'';
+
+        const effectiveStatus = statusKey || 'jar';
+        const statusMahallAr = effectiveStatus === 'rafa' ? 'رَفْعٍ' : effectiveStatus === 'nashab' ? 'نَصْبٍ' : 'جَرٍّ';
+        const statusMahallId = effectiveStatus === 'rafa' ? 'rafa\'' : effectiveStatus === 'nashab' ? 'nashab' : 'jar';
+
+        const taalluqAr = (taalluqRule.templateAr || '')
+            .replace('{target}', tTarget)
+            .replace('{mahall_khabar_ar}', mahallKhabarAr)
+            .replace('{status_mahall_ar}', statusMahallAr);
+        const taalluqId = (taalluqRule.templateId || taalluqRule.labelId || '')
+            .replace('{target}', tTarget)
+            .replace('{mahall_khabar_id}', mahallKhabarId)
+            .replace('{status_mahall_id}', statusMahallId);
 
         arabText = arabText.replace(/[.،؛]+$/, '') + '، ' + taalluqAr;
         indoText += '; ' + taalluqId;
@@ -568,8 +564,7 @@ export function resolveSegmentedWord(segments = [], wordText = '', customProfile
  * @param {Object} jumlahData - { tipeStruktur, kategoriMahall, kedudukanId, customText, targetText }
  * @param {Object} customProfile - Profil gaya i'rab opsional
  */
-export function resolveJumlahIrab(jumlahData = {}, customProfile = null) {
-    const profile = customProfile || getActiveProfile();
+export function resolveJumlahIrab(jumlahData = {}) {
     const {
         tipeStruktur = 'filiyyah',
         kategoriMahall = 'laha_mahall',
@@ -619,11 +614,14 @@ export function resolveJumlahIrab(jumlahData = {}, customProfile = null) {
                 : 'Klausul dianalisis berdasarkan unsur pembentuk awalnya.'
         });
 
+        const kategoriMahallObj = KATEGORI_MAHALL_JUMLAH.find((k) => k.id === 'laha_mahall');
         jejak.push({
             tahap: '2. Mahall I\'rab Jumlah',
-            ar: `فِي مَحَلِّ ${kedObj.statusMahallAr} ${kedObj.namaAr}`,
-            id: kedObj.labelId,
-            keterangan: 'Menempati kedudukan i\'rab dan dapat dita\'wil dengan isim mufrad.'
+            ar: kedObj.statusMahallAr
+                ? `فِي مَحَلِّ ${kedObj.statusMahallAr} ${kedObj.namaAr}`
+                : kedObj.namaAr,
+            id: `${kategoriMahallObj?.labelId ? kategoriMahallObj.labelId + ': ' : ''}${kedObj.labelId}`,
+            keterangan: kategoriMahallObj?.deskripsi || 'Menempati kedudukan i\'rab dan dapat dita\'wil dengan isim mufrad.'
         });
     } else {
         const kedObj = JUMLAH_LA_MAHALLA_LAHA.find(k => k.id === kedudukanId) || JUMLAH_LA_MAHALLA_LAHA[0];

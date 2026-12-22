@@ -196,12 +196,14 @@ export const rawDefaultConfig = {
         erabLevels: {
             basic: true,
             intermediate: true,
-            advanced: true
+            advanced: true,
+            jumlah: true
         },
         erabSubModes: {
             basic: { mixed: true, jenis: true, status: true, tanda: true },
             intermediate: { mixed: true, kedudukan: true, logat: true, segment: true },
-            advanced: { mixed: true, relation: true, builder: true, multi_wajh: true }
+            advanced: { mixed: true, relation: true, builder: true, multi_wajh: true, error_spotting: true },
+            jumlah: { mixed: true, jumlah_mahall: true, jumlah_kedudukan: true, jumlah_struktur: true }
         }
     },
 

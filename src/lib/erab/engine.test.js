@@ -5,6 +5,7 @@ import {
   isGenericWajhLabel,
   getWajhDisplayLabel,
   formatMultiWujuhArab,
+  resolveJumlahIrab,
 } from './engine.js';
 import { PRESET_WUJUH_POPULER } from './rules/wujuhPresets.js';
 
@@ -96,5 +97,41 @@ describe('erab engine', () => {
       'لَيَكْتُبَنَّ'
     );
     expect(customRes.arabText).toContain('XYZ');
+  });
+
+  it('A9: taalluq mustaqarr mengikuti status/kedudukan dan resolveJumlahIrab tanpa spasi ganda', () => {
+    const kanaRes = resolveIrab(
+      {
+        jenis: 'isim_murab',
+        kedudukan: 'khabaru_kana',
+        status: 'nashab',
+        kategori: 'mufrad',
+        taalluq: { ada: true, tipe: 'mustaqarr_khabar' },
+      },
+      'فِي الدَّارِ'
+    );
+    expect(kanaRes.arabText).toContain('نَصْبٍ خَبَرُ كَانَ');
+
+    const naatRafaRes = resolveIrab(
+      {
+        jenis: 'isim_murab',
+        kedudukan: 'tabi_marfu_naat',
+        status: 'rafa',
+        kategori: 'mufrad',
+        taalluq: { ada: true, tipe: 'mustaqarr_shifat' },
+      },
+      'فِي الدَّارِ'
+    );
+    expect(naatRafaRes.arabText).toContain('فِي مَحَلِّ رَفْعٍ نَعْتٌ');
+
+    const jumlahTabi = resolveJumlahIrab({
+      tipeStruktur: 'filiyyah',
+      kategoriMahall: 'laha_mahall',
+      kedudukanId: 'tabiah_laha_mahall',
+      customText: 'يَكْتُبُ',
+    });
+    const jejakMahall = jumlahTabi.jejak.find((j) => j.tahap.includes('Mahall'));
+    expect(jejakMahall?.ar).not.toContain('  ');
+    expect(jejakMahall?.ar).not.toMatch(/فِي مَحَلِّ\s+مَعْطُوفَةٌ/);
   });
 });

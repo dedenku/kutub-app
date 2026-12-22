@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Sparkles, BookOpenCheck, Play, X, Minus, Plus, ArrowLeft } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Sparkles, BookOpenCheck, Play, X, Minus, Plus, AlertCircle } from 'lucide-react';
 
 const BASIC_SUB_MODES = [
   { id: 'mixed', label: 'Campuran', desc: 'Acak jenis, status & tanda' },
@@ -16,29 +16,40 @@ const INTERMEDIATE_SUB_MODES = [
 ];
 
 const ADVANCED_SUB_MODES = [
-  { id: 'mixed', label: 'Campuran', desc: 'Acak relasi, builder & multi-wajh' },
+  { id: 'mixed', label: 'Campuran', desc: 'Acak relasi, builder, kesalahan & wujuh' },
   { id: 'relation', label: 'Relasi Sintaksis', desc: 'Mustatir, ta\'alluq, tabi\' & mudhaf' },
-  { id: 'builder', label: 'Susun I\'rab (Builder)', desc: 'Susun analisis 4 langkah bertahap' },
+  { id: 'builder', label: 'Susun I\'rab (Builder)', desc: 'Susun analisis 2–4 langkah bertahap' },
   { id: 'multi_wajh', label: 'Multi-Wajh', desc: 'Pilih semua kemungkinan i\'rab' },
+  { id: 'error_spotting', label: 'Temukan Kesalahan', desc: 'Identifikasi pernyataan i\'rab yang keliru' },
+];
+
+const JUMLAH_SUB_MODES = [
+  { id: 'mixed', label: 'Campuran', desc: 'Acak mahall, kedudukan & struktur' },
+  { id: 'jumlah_mahall', label: 'Status Mahall', desc: 'Laha mahall vs la mahalla laha' },
+  { id: 'jumlah_kedudukan', label: 'Kedudukan Jumlah', desc: 'Khabar, hal, na\'at, shilah, dll.' },
+  { id: 'jumlah_struktur', label: 'Struktur Jumlah', desc: 'Fi\'liyyah, Ismiyyah, Syibh Jumlah' },
 ];
 
 const ErabQuizSetup = ({
+  lessonData = null,
+  estimateAvailableQuestions = null,
   hasManualQuiz,
   manualCount,
   erabWordCount,
   capabilities = { kedudukanCount: 0, logatCount: 0, segmentedCount: 0 },
   advancedCapabilities = { relationCount: 0, builderCount: 0, multiWujuhCount: 0 },
-  globalQuizConfig = { enableManualQuiz: true, enableErabQuiz: true, erabLevels: { basic: true, intermediate: true, advanced: true } },
+  jumlahCount = 0,
+  globalQuizConfig = { enableManualQuiz: true, enableErabQuiz: true, erabLevels: { basic: true, intermediate: true, advanced: true, jumlah: true } },
+  setupError = '',
+  weakCount = 0,
+  onStartWeakQuiz = null,
   onStartManualQuiz,
   onStartErabQuiz,
   onClose,
 }) => {
-  const minQuestions = Math.min(5, Math.max(1, erabWordCount));
-  const maxQuestions = Math.max(minQuestions, erabWordCount);
-
   const allowManual = hasManualQuiz && globalQuizConfig?.enableManualQuiz !== false;
   const erabLevels = globalQuizConfig?.erabLevels || { basic: true, intermediate: true, advanced: true };
-  const erabSubModes = globalQuizConfig?.erabSubModes || {};
+  const erabSubModes = useMemo(() => globalQuizConfig?.erabSubModes || {}, [globalQuizConfig]);
   const hasEnabledSubFor = (lvl) => {
     const cfg = erabSubModes[lvl];
     return !cfg || Object.values(cfg).some((v) => v !== false);
@@ -46,11 +57,18 @@ const ErabQuizSetup = ({
   const allowBasic = erabLevels.basic !== false && hasEnabledSubFor('basic');
   const allowIntermediate = erabLevels.intermediate !== false && hasEnabledSubFor('intermediate');
   const allowAdvanced = erabLevels.advanced !== false && hasEnabledSubFor('advanced');
+  const allowJumlah = erabLevels.jumlah !== false && hasEnabledSubFor('jumlah');
 
-  const initialLevel = allowBasic ? 'basic' : allowIntermediate ? 'intermediate' : 'advanced';
+  const initialLevel = allowBasic ? 'basic' : allowIntermediate ? 'intermediate' : allowAdvanced ? 'advanced' : 'jumlah';
 
   const getFirstEnabledSubMode = (lvl) => {
-    const list = lvl === 'advanced' ? ADVANCED_SUB_MODES : lvl === 'intermediate' ? INTERMEDIATE_SUB_MODES : BASIC_SUB_MODES;
+    const list = lvl === 'jumlah'
+      ? JUMLAH_SUB_MODES
+      : lvl === 'advanced'
+        ? ADVANCED_SUB_MODES
+        : lvl === 'intermediate'
+          ? INTERMEDIATE_SUB_MODES
+          : BASIC_SUB_MODES;
     const cfg = erabSubModes[lvl] || {};
     const found = list.find((m) => cfg[m.id] !== false);
     return found ? found.id : 'mixed';
@@ -60,16 +78,57 @@ const ErabQuizSetup = ({
   const [level, setLevel] = useState(initialLevel);
   const [subMode, setSubMode] = useState(() => getFirstEnabledSubMode(initialLevel));
   const [useGundul, setUseGundul] = useState(true);
+
+  const availableCount = useMemo(() => {
+    if (typeof estimateAvailableQuestions === 'function' && lessonData) {
+      return estimateAvailableQuestions(lessonData, {
+        level,
+        subMode,
+        useGundul,
+        allowedSubModes: erabSubModes?.[level] || null,
+      });
+    }
+    return erabWordCount;
+  }, [estimateAvailableQuestions, lessonData, level, subMode, useGundul, erabSubModes, erabWordCount]);
+
+  const minQuestions = Math.min(5, Math.max(1, availableCount || erabWordCount));
+  const maxQuestions = Math.max(minQuestions, availableCount || erabWordCount);
+
   const [limit, setLimit] = useState(() => Math.min(10, maxQuestions));
+  const [limitInput, setLimitInput] = useState(() => String(Math.min(10, maxQuestions)));
   const [isRandomOrder, setIsRandomOrder] = useState(false);
 
-  const activeSubModes = level === 'advanced'
-    ? ADVANCED_SUB_MODES
-    : level === 'intermediate'
-      ? INTERMEDIATE_SUB_MODES
-      : BASIC_SUB_MODES;
+  useEffect(() => {
+    const levelAllowed =
+      (level === 'basic' && allowBasic) ||
+      (level === 'intermediate' && allowIntermediate) ||
+      (level === 'advanced' && allowAdvanced);
+    if (!levelAllowed) {
+      const fallback = allowBasic ? 'basic' : allowIntermediate ? 'intermediate' : 'advanced';
+      setLevel(fallback);
+      setSubMode(getFirstEnabledSubMode(fallback));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowBasic, allowIntermediate, allowAdvanced]);
+
+  useEffect(() => {
+    if (limit !== Infinity) {
+      const clamped = Math.min(maxQuestions, Math.max(minQuestions, Number(limit) || minQuestions));
+      setLimit(clamped);
+      setLimitInput(String(clamped));
+    }
+  }, [minQuestions, maxQuestions, limit]);
+
+  const activeSubModes = level === 'jumlah'
+    ? JUMLAH_SUB_MODES
+    : level === 'advanced'
+      ? ADVANCED_SUB_MODES
+      : level === 'intermediate'
+        ? INTERMEDIATE_SUB_MODES
+        : BASIC_SUB_MODES;
   const hasIntermediateData = allowIntermediate && (capabilities.kedudukanCount >= 2 || capabilities.logatCount >= 2 || capabilities.segmentedCount >= 2);
   const hasAdvancedData = allowAdvanced && (advancedCapabilities.builderCount >= 1 || advancedCapabilities.relationCount >= 1 || advancedCapabilities.multiWujuhCount >= 1);
+  const hasJumlahData = allowJumlah && jumlahCount >= 1;
 
   const isSubModeGloballyDisabled = (modeId, lvl = level) => erabSubModes?.[lvl]?.[modeId] === false;
 
@@ -93,20 +152,22 @@ const ErabQuizSetup = ({
 
   const handleDecrement = () => {
     const base = isAll ? maxQuestions : numericLimit;
-    setLimit(Math.max(minQuestions, base - 1));
+    const next = Math.max(minQuestions, base - 1);
+    setLimit(next);
+    setLimitInput(String(next));
   };
 
   const handleIncrement = () => {
     const base = isAll ? maxQuestions : numericLimit;
-    setLimit(Math.min(maxQuestions, base + 1));
+    const next = Math.min(maxQuestions, base + 1);
+    setLimit(next);
+    setLimitInput(String(next));
   };
 
   const handleInputChange = (e) => {
     const raw = e.target.value;
-    if (raw === '') {
-      setLimit(minQuestions);
-      return;
-    }
+    setLimitInput(raw);
+    if (raw === '') return;
     const parsed = parseInt(raw, 10);
     if (!Number.isNaN(parsed)) {
       setLimit(Math.min(maxQuestions, Math.max(1, parsed)));
@@ -115,7 +176,10 @@ const ErabQuizSetup = ({
 
   const handleInputBlur = () => {
     if (!isAll) {
-      setLimit(Math.min(maxQuestions, Math.max(minQuestions, Number(limit) || minQuestions)));
+      const parsed = parseInt(limitInput, 10);
+      const clamped = Math.min(maxQuestions, Math.max(minQuestions, Number.isNaN(parsed) ? minQuestions : parsed));
+      setLimit(clamped);
+      setLimitInput(String(clamped));
     }
   };
 
@@ -170,7 +234,7 @@ const ErabQuizSetup = ({
           >
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
               <Sparkles className="w-4 h-4 text-primary" />
-              <span>Latihan I'rab Dasar</span>
+              <span>Latihan I'rab Otomatis</span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
               Soal otomatis dari {erabWordCount} kata berdata i'rab pada bab ini.
@@ -230,7 +294,7 @@ const ErabQuizSetup = ({
           {/* Pemilih Level Latihan */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-foreground block">Level Latihan</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className={`grid grid-cols-1 ${jumlahCount >= 1 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'} gap-2`}>
               <button
                 type="button"
                 disabled={!allowBasic}
@@ -288,6 +352,27 @@ const ErabQuizSetup = ({
                   {hasAdvancedData ? 'Relasi, builder & wujuh' : 'Data belum cukup'}
                 </div>
               </button>
+              {jumlahCount >= 1 && (
+                <button
+                  type="button"
+                  disabled={!hasJumlahData}
+                  onClick={() => {
+                    setLevel('jumlah');
+                    setSubMode(getFirstEnabledSubMode('jumlah'));
+                  }}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${!hasJumlahData
+                      ? 'opacity-50 cursor-not-allowed bg-muted/30 border-border'
+                      : level === 'jumlah'
+                        ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary cursor-pointer'
+                        : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
+                    }`}
+                >
+                  <div className="text-xs font-bold text-foreground">I'rab Jumlah</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">
+                    {hasJumlahData ? `${jumlahCount} klausul bermahall` : 'Dinonaktifkan admin'}
+                  </div>
+                </button>
+              )}
             </div>
           </div>
 
@@ -368,7 +453,7 @@ const ErabQuizSetup = ({
                     type="number"
                     min={minQuestions}
                     max={maxQuestions}
-                    value={isAll ? maxQuestions : limit}
+                    value={isAll ? maxQuestions : limitInput}
                     onChange={handleInputChange}
                     onBlur={handleInputBlur}
                     disabled={isAll}
@@ -428,6 +513,7 @@ const ErabQuizSetup = ({
 
           <button
             type="button"
+            disabled={availableCount === 0}
             onClick={() => onStartErabQuiz({
               level,
               subMode,
@@ -436,11 +522,31 @@ const ErabQuizSetup = ({
               isRandomOrder,
               allowedSubModes: erabSubModes?.[level] || null,
             })}
-            className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <Play className="w-4 h-4" />
-            <span>Mulai Latihan I'rab {level === 'advanced' ? 'Lanjut' : level === 'intermediate' ? 'Menengah' : 'Dasar'}</span>
+            <span>
+              Mulai Latihan I'rab {level === 'advanced' ? 'Lanjut' : level === 'intermediate' ? 'Menengah' : 'Dasar'} ({availableCount} tersedia)
+            </span>
           </button>
+
+          {weakCount > 0 && onStartWeakQuiz && (
+            <button
+              type="button"
+              onClick={() => onStartWeakQuiz({ level, useGundul, limit: Math.min(10, maxQuestions) })}
+              className="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Latihan Titik Lemah ({weakCount} kata perlu diperkuat)</span>
+            </button>
+          )}
+
+          {setupError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{setupError}</span>
+            </div>
+          )}
         </div>
       )}
 
