@@ -3,6 +3,7 @@ import { Check, CheckCircle2, XCircle } from 'lucide-react';
 import { shuffle } from '../../utils/shuffle';
 
 const ErabMultiSelectQuestion = ({ question, onComplete }) => {
+  const isArabic = question?.questionLang === 'ar';
   const [selected, setSelected] = useState([]);
   const [submitted, setSubmitted] = useState(false);
 
@@ -78,9 +79,10 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
               type="button"
               role="checkbox"
               aria-checked={isChecked}
+              dir={isArabic ? 'rtl' : undefined}
               disabled={submitted}
               onClick={() => toggleOption(opt)}
-              className={`w-full p-3.5 rounded-xl flex items-center justify-between gap-3 text-left transition-all motion-reduce:transition-none cursor-pointer disabled:cursor-default ${cls}`}
+              className={`w-full p-3.5 rounded-xl flex items-center justify-between gap-3 transition-all motion-reduce:transition-none cursor-pointer disabled:cursor-default ${isArabic ? 'text-right' : 'text-left'} ${cls}`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
@@ -90,7 +92,7 @@ const ErabMultiSelectQuestion = ({ question, onComplete }) => {
                 >
                   {isChecked && <Check className="w-3 h-3" />}
                 </span>
-                <span className="text-sm md:text-base font-semibold"><bdi>{opt}</bdi></span>
+                <span className={`font-semibold ${isArabic ? 'font-arabic text-lg md:text-xl' : 'text-sm md:text-base'}`}><bdi>{opt}</bdi></span>
               </div>
 
               {submitted && isAnswerCorrect && (

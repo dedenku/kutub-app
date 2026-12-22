@@ -4,8 +4,11 @@ import {
   generateErabQuiz,
   estimateAvailableQuestions,
   gradeAnswer,
+  resolveErabQuizLanguage,
 } from './erabQuizGenerator';
 import { createSeededRng } from './shuffle';
+import { getErabToLogatMap } from '../lib/erab/rules/logatMapping';
+import { KEDUDUKAN_LIST } from '../lib/erab/rules/grammaticalData';
 
 const sampleLesson = {
   text: [
@@ -170,10 +173,16 @@ describe('erabQuizGenerator (Tahap 1 A1-A7)', () => {
     expect(logatQs.length).toBeGreaterThan(0);
     for (const q of logatQs) {
       expect(new Set(q.options).size).toBe(q.options.length);
-      if (q.logatBadge && q.options[0].includes("Na'at") && (q.options[0].includes('Manshub') || q.options[0].includes('Majrur'))) {
-        // tabi_manshub_naat & tabi_majrur_naat berbagi ن bawah; keduanya tidak boleh muncul bersamaan
-        const bottomNaat = q.options.filter((o) => o.includes("Na'at") && (o.includes('Manshub') || o.includes('Majrur')));
-        expect(bottomNaat.length).toBeLessThanOrEqual(1);
+      if (q.logatBadge) {
+        const erabLogatMap = getErabToLogatMap();
+        for (const dist of q.options.slice(1)) {
+          const matchedKed = KEDUDUKAN_LIST.find((k) => k.namaId === dist);
+          const distLogat = matchedKed ? erabLogatMap[matchedKed.id] : null;
+          if (distLogat) {
+            const isSame = distLogat.symbol === q.logatBadge.symbol && distLogat.position === q.logatBadge.position;
+            expect(isSame).toBe(false);
+          }
+        }
       }
     }
   });
@@ -297,6 +306,7 @@ describe('erabQuizGenerator (Tahap 1 A1-A7)', () => {
     expect(errQs.length).toBeGreaterThan(0);
     expect(errQs[0].type).toBe('error_spotting');
     expect(errQs[0].options).toHaveLength(4);
+    expect(errQs[0].options.some((opt) => String(opt).includes('undefined'))).toBe(false);
     expect(errQs[0].hints?.wordBerharakat).toBeTruthy();
 
     const jumlahLesson = {
@@ -333,5 +343,37 @@ describe('erabQuizGenerator (Tahap 1 A1-A7)', () => {
     expect(jQs[0].type).toBe('jumlah_kedudukan');
     expect(jQs[0].targetRange).toEqual([1, 2]);
     expect(jQs[0].explanationAr).toContain('خَبَرُ الْمُبْتَدَأِ');
+  });
+
+  it('Mode Arab penuh & kebijakan bahasa per level (advanced default ar_only)', () => {
+    expect(resolveErabQuizLanguage({}, 'advanced', 'id')).toBe('ar');
+    expect(resolveErabQuizLanguage({}, 'basic', 'id')).toBe('id');
+    expect(resolveErabQuizLanguage({ erabLanguagePolicy: { basic: 'ar_only' } }, 'basic', 'id')).toBe('ar');
+    expect(resolveErabQuizLanguage({ erabLanguagePolicy: { advanced: 'choice' } }, 'advanced', 'id')).toBe('id');
+
+    const arBasicQs = generateErabQuiz(sampleLesson, {
+      level: 'basic',
+      subMode: 'jenis',
+      useGundul: true,
+      language: 'ar',
+      rng: createSeededRng(21),
+    });
+    expect(arBasicQs.length).toBeGreaterThan(0);
+    expect(arBasicQs[0].questionLang).toBe('ar');
+    expect(arBasicQs[0].question).toContain('مَا نَوْعُ');
+    expect(arBasicQs[0].explanation).toBe('');
+    expect(arBasicQs[0].explanationAr).toBeTruthy();
+
+    const arErrQs = generateErabQuiz(sampleLesson, {
+      level: 'advanced',
+      subMode: 'error_spotting',
+      useGundul: true,
+      language: 'ar',
+      rng: createSeededRng(22),
+    });
+    expect(arErrQs.length).toBeGreaterThan(0);
+    expect(arErrQs[0].questionLang).toBe('ar');
+    expect(arErrQs[0].question).toContain('خَاطِئَةٌ');
+    expect(arErrQs[0].options.some((opt) => String(opt).includes('undefined'))).toBe(false);
   });
 });

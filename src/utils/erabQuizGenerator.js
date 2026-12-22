@@ -326,12 +326,14 @@ export const extractContextTokens = (paragraph, targetIndex, useGundul = false, 
   return tokens;
 };
 
-const getJenisDisplayLabel = (jenisId) => {
+const getJenisDisplayLabel = (jenisId, lang = 'id') => {
+  const isAr = lang === 'ar';
   if (jenisId === 'fiil_mudhari_murab' || jenisId === 'fiil_mudhari_mabni') {
-    return "Fi'il Mudhari'";
+    return isAr ? 'فِعْلٌ مُضَارِعٌ' : "Fi'il Mudhari'";
   }
   const found = JENIS_KATA.find((j) => j.id === jenisId);
   if (!found) return '';
+  if (isAr) return found.labelAr || found.labelId;
   if (jenisId === 'harf') return 'Huruf (Harf)';
   if (jenisId === 'isim_mabni') return 'Isim Mabni';
   if (jenisId === 'fiil_madhi') return "Fi'il Madhi";
@@ -347,6 +349,23 @@ const ALL_JENIS_LABELS = [
   "Fi'il Amr",
   'Huruf (Harf)',
 ];
+
+const ALL_JENIS_LABELS_AR = [
+  'اِسْمٌ مُعْرَبٌ',
+  'اِسْمٌ مَبْنِيٌّ',
+  'فِعْلٌ مَاضٍ',
+  'فِعْلٌ مُضَارِعٌ',
+  'فِعْلُ أَمْرٍ',
+  'حَرْفٌ',
+];
+
+export const resolveErabQuizLanguage = (globalQuizConfig, level = 'basic', preferredLanguage = 'id') => {
+  const defaultPolicy = level === 'advanced' ? 'ar_only' : 'choice';
+  const policy = globalQuizConfig?.erabLanguagePolicy?.[level] || defaultPolicy;
+  if (policy === 'ar_only') return 'ar';
+  if (policy === 'id_only') return 'id';
+  return preferredLanguage === 'ar' ? 'ar' : 'id';
+};
 
 const resolveQuizProfile = (bookFeatures = null) => {
   if (bookFeatures?.irabProfileData || bookFeatures?.irabProfileId) {
@@ -418,33 +437,46 @@ const buildExplanation = (word, profile, bookFeatures = null) => {
   };
 };
 
-const buildJenisQuestion = (item, base, rng = Math.random) => {
+const buildJenisQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
-  const correctLabel = getJenisDisplayLabel(unit.pilihan?.jenis);
+  const isAr = lang === 'ar';
+  const correctLabel = getJenisDisplayLabel(unit.pilihan?.jenis, lang);
   if (!correctLabel) return null;
 
-  const distractors = shuffle(ALL_JENIS_LABELS.filter((l) => l !== correctLabel), rng).slice(0, 3);
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const labelPool = isAr ? ALL_JENIS_LABELS_AR : ALL_JENIS_LABELS;
+  const distractors = shuffle(labelPool.filter((l) => l !== correctLabel), rng).slice(0, 3);
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
 
   return {
     ...base,
     type: 'jenis',
-    question: `Termasuk jenis kata apakah ${targetPhrase}?`,
+    question: isAr
+      ? `مَا نَوْعُ ${targetPhrase}؟`
+      : `Termasuk jenis kata apakah ${targetPhrase}?`,
     options: [correctLabel, ...distractors],
     correctAnswer: 0,
   };
 };
 
-const buildStatusQuestion = (item, base, rng = Math.random) => {
+const buildStatusQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const jenisInfo = JENIS_KATA.find((j) => j.id === unit.pilihan?.jenis);
   if (!jenisInfo) return null;
 
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
 
   if (!jenisInfo.isMabni) {
     const statusObj = STATUS_IRAB[unit.pilihan?.status];
@@ -452,46 +484,57 @@ const buildStatusQuestion = (item, base, rng = Math.random) => {
     const validStatusIds = unit.pilihan?.jenis === 'fiil_mudhari_murab'
       ? ['rafa', 'nashab', 'jazm']
       : ['rafa', 'nashab', 'jar'];
+    const getStatusLabel = (st) => (isAr ? `${st.shighatAr} (${st.namaAr})` : st.namaId);
     const distractors = shuffle(
       validStatusIds
         .filter((id) => id !== statusObj.id && STATUS_IRAB[id])
-        .map((id) => STATUS_IRAB[id].namaId),
+        .map((id) => getStatusLabel(STATUS_IRAB[id])),
       rng
     );
     if (distractors.length < 2) return null;
     return {
       ...base,
       type: 'status',
-      question: `Apa status i'rab ${targetPhrase} dalam kalimat ini?`,
-      options: [statusObj.namaId, ...distractors],
+      question: isAr
+        ? `مَا حَالَةُ إِعْرَابِ ${targetPhrase} فِي هَذِهِ الْجُمْلَةِ؟`
+        : `Apa status i'rab ${targetPhrase} dalam kalimat ini?`,
+      options: [getStatusLabel(statusObj), ...distractors],
       correctAnswer: 0,
     };
   }
 
   const binaObj = HARAKAT_BINA.find((b) => b.id === unit.pilihan?.bina);
   if (!binaObj) return null;
+  const getBinaLabel = (b) => (isAr ? `مَبْنِيٌّ عَلَى ${b.shighatAr || b.labelAr}` : `Mabni ${b.namaId}`);
   const distractors = shuffle(
-    HARAKAT_BINA.filter((b) => b.id !== binaObj.id).map((b) => `Mabni ${b.namaId}`),
+    HARAKAT_BINA.filter((b) => b.id !== binaObj.id).map(getBinaLabel),
     rng
   ).slice(0, 3);
 
   return {
     ...base,
     type: 'status',
-    question: `Atas harakat bina apakah ${targetPhrase} ini?`,
-    options: [`Mabni ${binaObj.namaId}`, ...distractors],
+    question: isAr
+      ? `عَلَى أَيِّ حَرَكَةٍ بُنِيَ ${targetPhrase}؟`
+      : `Atas harakat bina apakah ${targetPhrase} ini?`,
+    options: [getBinaLabel(binaObj), ...distractors],
     correctAnswer: 0,
   };
 };
 
-const formatTandaOption = (entry, kategoriId) => {
+const formatTandaOption = (entry, kategoriId, lang = 'id') => {
   const kat = KATEGORI_BENTUK.find((k) => k.id === kategoriId);
+  if (lang === 'ar') {
+    const reasonAr = entry.alasanAr || entry.sebabAr || (kat ? `لِأَنَّهُ ${kat.namaAr}` : '');
+    return reasonAr ? `${entry.tandaAr} — ${reasonAr}` : entry.tandaAr;
+  }
   const reason = entry.alasanId || (kat ? `karena ${kat.namaId}` : '');
   return reason ? `${entry.tandaAr} — ${reason}` : entry.tandaAr;
 };
 
-const buildTandaQuestion = (item, base, rng = Math.random) => {
+const buildTandaQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const statusId = unit.pilihan?.status;
   const kategoriId = unit.pilihan?.kategori;
   if (!statusId || !kategoriId) return null;
@@ -501,7 +544,7 @@ const buildTandaQuestion = (item, base, rng = Math.random) => {
   const statusObj = STATUS_IRAB[statusId];
   if (!entry || !statusObj) return null;
 
-  const correctOption = formatTandaOption(entry, kategoriId);
+  const correctOption = formatTandaOption(entry, kategoriId, lang);
   const targetKatObj = KATEGORI_BENTUK.find((k) => k.id === kategoriId);
   const targetDomain = targetKatObj?.untuk || (unit.pilihan?.jenis === 'fiil_mudhari_murab' ? 'fiil_mudhari' : 'isim');
   const domainKategoriIds = new Set(
@@ -515,7 +558,7 @@ const buildTandaQuestion = (item, base, rng = Math.random) => {
       const katPart = k.replace(`_${statusId}`, '');
       return domainKategoriIds.has(katPart);
     })
-    .map(([k, v]) => formatTandaOption(v, k.replace(`_${statusId}`, '')))
+    .map(([k, v]) => formatTandaOption(v, k.replace(`_${statusId}`, ''), lang))
     .filter((opt) => opt !== correctOption);
 
   const fallbackPool = Object.entries(TANDA_IRAB_MATRIX)
@@ -526,7 +569,7 @@ const buildTandaQuestion = (item, base, rng = Math.random) => {
     })
     .map(([k, v]) => {
       const katPart = k.replace(/_(rafa|nashab|jar|jazm)$/, '');
-      return formatTandaOption(v, katPart);
+      return formatTandaOption(v, katPart, lang);
     })
     .filter((opt) => opt !== correctOption);
 
@@ -537,14 +580,20 @@ const buildTandaQuestion = (item, base, rng = Math.random) => {
 
   if (distractors.length < 2) return null;
 
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
 
   return {
     ...base,
     type: 'tanda',
-    question: `${targetPhrase.charAt(0).toUpperCase() + targetPhrase.slice(1)} berstatus ${statusObj.labelId}. Apa tanda i'rabnya dan mengapa?`,
+    question: isAr
+      ? `حَالَةُ ${targetPhrase} هِيَ ${statusObj.namaAr}. مَا عَلَامَةُ إِعْرَابِهَا وَمَا السَّبَبُ؟`
+      : `${targetPhrase.charAt(0).toUpperCase() + targetPhrase.slice(1)} berstatus ${statusObj.labelId}. Apa tanda i'rabnya dan mengapa?`,
     options: [correctOption, ...distractors],
     correctAnswer: 0,
   };
@@ -559,13 +608,22 @@ const POSITION_LABEL_ID = {
   'bottom-left': 'kiri bawah',
 };
 
-const formatLogatOption = (mapped) => {
-  const posLabel = POSITION_LABEL_ID[mapped.position] || mapped.position;
+const POSITION_LABEL_AR = {
+  'top-right': 'أَعْلَى الْيَمِينِ',
+  'bottom-right': 'أَسْفَلَ الْيَمِينِ',
+  'top-left': 'أَعْلَى الْيَسَارِ',
+  'bottom-left': 'أَسْفَلَ الْيَسَارِ',
+};
+
+const formatLogatOption = (mapped, lang = 'id') => {
+  const posMap = lang === 'ar' ? POSITION_LABEL_AR : POSITION_LABEL_ID;
+  const posLabel = posMap[mapped.position] || mapped.position;
   return `«${mapped.symbol}» (${posLabel})`;
 };
 
-const buildKedudukanQuestion = (item, base, rng = Math.random) => {
+const buildKedudukanQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const kedudukanId = unit.pilihan?.kedudukan;
   const jenisId = unit.pilihan?.jenis;
   const statusId = unit.pilihan?.status;
@@ -579,6 +637,7 @@ const buildKedudukanQuestion = (item, base, rng = Math.random) => {
   );
   const fallbackPool = KEDUDUKAN_LIST.filter((k) => k.id !== kedudukanId);
   const pool = compatiblePool.length >= 3 ? compatiblePool : fallbackPool;
+  const getKedLabel = (k) => (isAr ? k.namaAr : k.namaId);
 
   // Pengecoh bertingkat: 2 pengecoh berstatus sama + 1 status berbeda agar tidak mudah ditebak dari harakat
   let distractors = [];
@@ -593,63 +652,78 @@ const buildKedudukanQuestion = (item, base, rng = Math.random) => {
       if (picked.length >= 3) break;
       picked.push(extra);
     }
-    distractors = picked.slice(0, 3).map((k) => k.namaId);
+    distractors = picked.slice(0, 3).map(getKedLabel);
   } else {
-    distractors = shuffle(pool, rng).slice(0, 3).map((k) => k.namaId);
+    distractors = shuffle(pool, rng).slice(0, 3).map(getKedLabel);
   }
   if (distractors.length < 2) return null;
 
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
 
   return {
     ...base,
     type: 'kedudukan',
-    question: `Apa kedudukan nahwu ${targetPhrase} dalam kalimat ini?`,
-    options: [kedudukanObj.namaId, ...distractors],
+    question: isAr
+      ? `مَا الْمَوْقِعُ الْإِعْرَابِيُّ لِـ${targetPhrase} فِي هَذِهِ الْجُمْلَةِ؟`
+      : `Apa kedudukan nahwu ${targetPhrase} dalam kalimat ini?`,
+    options: [getKedLabel(kedudukanObj), ...distractors],
     correctAnswer: 0,
   };
 };
 
 const sameLogatPair = (a, b) => Boolean(a && b && a.symbol === b.symbol && a.position === b.position);
 
-const buildLogatQuestion = (item, base, index = 0, rng = Math.random) => {
+const buildLogatQuestion = (item, base, index = 0, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const kedudukanId = unit.pilihan?.kedudukan;
   const kedudukanObj = KEDUDUKAN_LIST.find((k) => k.id === kedudukanId);
   const mapped = getLogatFromErab(unit.pilihan);
   if (!mapped || !kedudukanObj) return null;
 
   const erabLogatMap = getErabToLogatMap();
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
+  const getKedLabel = (k) => (isAr ? k.namaAr : k.namaId);
 
   // Rotasi 2 arah: genap = Logat -> Kedudukan, ganjil = Kedudukan -> Logat
   if (index % 2 === 0) {
-    const posLabel = POSITION_LABEL_ID[mapped.position] || mapped.position;
+    const posMap = isAr ? POSITION_LABEL_AR : POSITION_LABEL_ID;
+    const posLabel = posMap[mapped.position] || mapped.position;
     const distractors = shuffle(
       KEDUDUKAN_LIST.filter((k) => k.id !== kedudukanObj.id && !sameLogatPair(erabLogatMap[k.id], mapped)),
       rng
-    ).slice(0, 3).map((k) => k.namaId);
+    ).slice(0, 3).map(getKedLabel);
     if (distractors.length < 2) return null;
 
     return {
       ...base,
       type: 'logat',
       logatBadge: { symbol: mapped.symbol, position: mapped.position },
-      question: `Simbol logat «${mapped.symbol}» (${posLabel}) pada ${targetPhrase} menandakan kedudukan apa?`,
-      options: [kedudukanObj.namaId, ...distractors],
+      question: isAr
+        ? `عَلَامَ يَدُلُّ رَمْزُ «${mapped.symbol}» (${posLabel}) عَلَى ${targetPhrase}؟`
+        : `Simbol logat «${mapped.symbol}» (${posLabel}) pada ${targetPhrase} menandakan kedudukan apa?`,
+      options: [getKedLabel(kedudukanObj), ...distractors],
       correctAnswer: 0,
     };
   }
 
-  const correctOption = formatLogatOption(mapped);
+  const correctOption = formatLogatOption(mapped, lang);
   const uniqueLogatOptions = [];
   const seen = new Set([correctOption]);
   for (const entry of shuffle(Object.values(erabLogatMap), rng)) {
-    const formatted = formatLogatOption(entry);
+    const formatted = formatLogatOption(entry, lang);
     if (!seen.has(formatted)) {
       seen.add(formatted);
       uniqueLogatOptions.push(formatted);
@@ -661,13 +735,16 @@ const buildLogatQuestion = (item, base, index = 0, rng = Math.random) => {
   return {
     ...base,
     type: 'logat',
-    question: `Jika ${targetPhrase} berkedudukan sebagai ${kedudukanObj.namaId}, simbol logat mana yang tepat?`,
+    question: isAr
+      ? `إِذَا كَانَ مَوْقِعُ ${targetPhrase} «${getKedLabel(kedudukanObj)}»، فَمَا رَمْزُ اللُّغَةِ الصَّحِيحُ؟`
+      : `Jika ${targetPhrase} berkedudukan sebagai ${kedudukanObj.namaId}, simbol logat mana yang tepat?`,
     options: [correctOption, ...uniqueLogatOptions],
     correctAnswer: 0,
   };
 };
 
-const describeSegmentSummary = (seg, overrideRoleLabel = null) => {
+const describeSegmentSummary = (seg, overrideRoleLabel = null, lang = 'id') => {
+  const isAr = lang === 'ar';
   const p = seg?.pilihan || {};
   const text = stripEmbeddedSimbolLogat(seg?.text || '');
   if (overrideRoleLabel) {
@@ -675,47 +752,64 @@ const describeSegmentSummary = (seg, overrideRoleLabel = null) => {
   }
   if (p.jenis === 'harf') {
     const sub = SUB_HARF.find((h) => h.id === p.subJenis);
-    const label = sub ? sub.namaId.split('(')[0].trim() : 'Huruf';
+    const label = isAr
+      ? (sub?.namaAr || 'حَرْفٌ')
+      : (sub ? sub.namaId.split('(')[0].trim() : 'Huruf');
     return `${text} (${label})`;
   }
-  const kedudukan = KEDUDUKAN_LIST.find((k) => k.id === p.kedudukan)?.namaId?.split('(')[0]?.trim();
-  const status = STATUS_IRAB[p.status]?.labelId;
+  const kedObj = KEDUDUKAN_LIST.find((k) => k.id === p.kedudukan);
+  const kedudukan = isAr ? kedObj?.namaAr : kedObj?.namaId?.split('(')[0]?.trim();
+  const status = isAr ? STATUS_IRAB[p.status]?.shighatAr : STATUS_IRAB[p.status]?.labelId;
   if (p.jenis === 'isim_mabni') {
-    const sub = SUB_ISIM_MABNI.find((s) => s.id === p.subJenis)?.namaId?.split('(')[0]?.trim() || 'Isim Mabni';
+    const subObj = SUB_ISIM_MABNI.find((s) => s.id === p.subJenis);
+    const sub = isAr
+      ? (subObj?.namaAr || 'اِسْمٌ مَبْنِيٌّ')
+      : (subObj?.namaId?.split('(')[0]?.trim() || 'Isim Mabni');
     return kedudukan ? `${text} (${sub} • ${kedudukan})` : `${text} (${sub})`;
   }
   if (kedudukan && status) return `${text} (${kedudukan} • ${status})`;
   if (kedudukan) return `${text} (${kedudukan})`;
-  return `${text} (${getJenisDisplayLabel(p.jenis) || 'Kata'})`;
+  return `${text} (${getJenisDisplayLabel(p.jenis, lang) || (isAr ? 'كَلِمَةٌ' : 'Kata')})`;
 };
 
-const buildSegmentedQuestion = (item, base, rng = Math.random) => {
+const buildSegmentedQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { word, displayWord } = item;
+  const isAr = lang === 'ar';
   const activeWajh = getActiveWajh(word.erab_data);
   const isSeg = Boolean(activeWajh?.isSegmented || word.erab_data?.isSegmented);
   const segs = activeWajh?.isSegmented ? activeWajh.segments : word.erab_data?.segments;
   if (!isSeg || !Array.isArray(segs) || segs.length < 2) return null;
 
-  const correctSummary = segs.map((s) => describeSegmentSummary(s)).join(' + ');
+  const correctSummary = segs.map((s) => describeSegmentSummary(s, null, lang)).join(' + ');
   const segmentChips = segs.map((s) => stripEmbeddedSimbolLogat(s?.text || '')).filter(Boolean);
 
   // Buat pengecoh dengan memodifikasi peran salah satu segmen
-  const perturbRoles = [
-    "Fa'il • Rafa'",
-    "Maf'ul Bih • Nashab",
-    'Mudhaf Ilaih • Jar',
-    "Mubtada' • Rafa'",
-    'Khabar • Rafa\'',
-    'Majrur oleh Huruf Jar • Jar',
-    'Huruf Athaf',
-  ];
+  const perturbRoles = isAr
+    ? [
+      'فَاعِلٌ • مَرْفُوعٌ',
+      'مَفْعُولٌ بِهِ • مَنْصُوبٌ',
+      'مُضَافٌ إِلَيْهِ • مَجْرُورٌ',
+      'مُبْتَدَأٌ • مَرْفُوعٌ',
+      'خَبَرٌ • مَرْفُوعٌ',
+      'مَجْرُورٌ بِالْحَرْفِ • مَجْرُورٌ',
+      'حَرْفُ عَطْفٍ',
+    ]
+    : [
+      "Fa'il • Rafa'",
+      "Maf'ul Bih • Nashab",
+      'Mudhaf Ilaih • Jar',
+      "Mubtada' • Rafa'",
+      "Khabar • Rafa'",
+      'Majrur oleh Huruf Jar • Jar',
+      'Huruf Athaf',
+    ];
 
   const distractors = [];
   const used = new Set([correctSummary]);
   for (const role of shuffle(perturbRoles, rng)) {
     const targetSegIdx = segs.length - 1;
     const alt = segs
-      .map((s, idx) => (idx === targetSegIdx ? describeSegmentSummary(s, role) : describeSegmentSummary(s)))
+      .map((s, idx) => (idx === targetSegIdx ? describeSegmentSummary(s, role, lang) : describeSegmentSummary(s, null, lang)))
       .join(' + ');
     if (!used.has(alt)) {
       used.add(alt);
@@ -729,7 +823,9 @@ const buildSegmentedQuestion = (item, base, rng = Math.random) => {
     ...base,
     type: 'segment',
     segmentChips,
-    question: `Manakah rincian analisis segmen yang tepat untuk kata «${displayWord}»?`,
+    question: isAr
+      ? `مَا التَّحْلِيلُ الصَّحِيحُ لِأَجْزَاءِ كَلِمَةِ «${displayWord}»؟`
+      : `Manakah rincian analisis segmen yang tepat untuk kata «${displayWord}»?`,
     options: [correctSummary, ...distractors],
     correctAnswer: 0,
   };
@@ -739,12 +835,17 @@ const buildSegmentedQuestion = (item, base, rng = Math.random) => {
 
 const MUSTATIR_DHAMIR_POOL = ['هُوَ', 'هِيَ', 'أَنْتَ', 'أَنَا', 'نَحْنُ'];
 
-const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.random) => {
+const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const p = unit.pilihan || {};
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
 
   if (p.mustatir?.ada) {
     const dhamir = (p.mustatir.dhamir || 'هُوَ').trim();
@@ -752,7 +853,9 @@ const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.rando
     return {
       ...base,
       type: 'relation',
-      question: `Pada fi'il «${displayWord}», apa taqdir dhamir mustatir yang tersimpan di dalamnya?`,
+      question: isAr
+        ? `فِي الْفِعْلِ «${displayWord}»، مَا تَقْدِيرُ الضَّمِيرِ الْمُسْتَتِرِ؟`
+        : `Pada fi'il «${displayWord}», apa taqdir dhamir mustatir yang tersimpan di dalamnya?`,
       options: [`«${dhamir}»`, ...distractors.map((d) => `«${d}»`)],
       correctAnswer: 0,
     };
@@ -763,6 +866,7 @@ const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.rando
     const cleanTarget = p.taalluq.targetText
       ? stripEmbeddedSimbolLogat(item.useGundul ? removeHarakat(p.taalluq.targetText) : p.taalluq.targetText)
       : '';
+    const getTaalluqLabel = (t) => (isAr ? t.labelAr : t.labelId);
 
     if (cleanTarget) {
       const targetNorm = normalizeForCompare(cleanTarget);
@@ -783,28 +887,32 @@ const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.rando
       );
 
       if (fakeTargets.length >= 3) {
-        const correctOpt = `${tType.labelId} («${cleanTarget}»)`;
+        const correctOpt = `${getTaalluqLabel(tType)} («${cleanTarget}»)`;
         const distractors = shuffle(TAALLUQ_TYPES.filter((t) => t.id !== tType.id), rng)
           .slice(0, 3)
-          .map((t, idx) => `${t.labelId} («${fakeTargets[idx]}»)`);
+          .map((t, idx) => `${getTaalluqLabel(t)} («${fakeTargets[idx]}»)`);
         return {
           ...base,
           type: 'relation',
-          question: `Bagaimana hukum ta'alluq frasa pada ${targetPhrase}?`,
+          question: isAr
+            ? `مَا حُكْمُ تَعَلُّقِ شِبْهِ الْجُمْلَةِ فِي ${targetPhrase}؟`
+            : `Bagaimana hukum ta'alluq frasa pada ${targetPhrase}?`,
           options: [correctOpt, ...distractors],
           correctAnswer: 0,
         };
       }
     }
 
-    const correctOpt = tType.labelId;
+    const correctOpt = getTaalluqLabel(tType);
     const distractors = shuffle(TAALLUQ_TYPES.filter((t) => t.id !== tType.id), rng)
       .slice(0, 3)
-      .map((t) => t.labelId);
+      .map(getTaalluqLabel);
     return {
       ...base,
       type: 'relation',
-      question: `Bagaimana hukum ta'alluq frasa pada ${targetPhrase}?`,
+      question: isAr
+        ? `مَا حُكْمُ تَعَلُّقِ شِبْهِ الْجُمْلَةِ فِي ${targetPhrase}؟`
+        : `Bagaimana hukum ta'alluq frasa pada ${targetPhrase}?`,
       options: [correctOpt, ...distractors],
       correctAnswer: 0,
     };
@@ -831,7 +939,9 @@ const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.rando
       return {
         ...base,
         type: 'relation',
-        question: `Pada ${targetPhrase}, kata mana yang menjadi matbu' (yang diikuti)?`,
+        question: isAr
+          ? `فِي ${targetPhrase}، أَيُّ كَلِمَةٍ هِيَ الْمَتْبُوعُ؟`
+          : `Pada ${targetPhrase}, kata mana yang menjadi matbu' (yang diikuti)?`,
         options: [targetDisplay, ...uniqueOthers],
         correctAnswer: 0,
       };
@@ -842,13 +952,22 @@ const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.rando
     return {
       ...base,
       type: 'relation',
-      question: `Peran relasi tambahan apakah yang dimiliki ${targetPhrase} dalam susunan frasa ini?`,
-      options: [
-        'Mudhaf (disandarkan ke kata setelahnya)',
-        'Mudhaf Ilaih (kata yang disandari)',
-        'Na\'at (mengikuti kata sebelumnya)',
-        'Khabar (pelengkap mubtada\')',
-      ],
+      question: isAr
+        ? `مَا الْعَلَاقَةُ الْإِضَافِيَّةُ لِـ${targetPhrase} فِي هَذَا التَّرْكِيبِ؟`
+        : `Peran relasi tambahan apakah yang dimiliki ${targetPhrase} dalam susunan frasa ini?`,
+      options: isAr
+        ? [
+          'مُضَافٌ (مَنْسُوبٌ إِلَى مَا بَعْدَهُ)',
+          'مُضَافٌ إِلَيْهِ (مَجْرُورٌ بِالْإِضَافَةِ)',
+          'نَعْتٌ (تَابِعٌ لِلْمَنْعُوتِ)',
+          'خَبَرٌ (مُتَمِّمٌ لِلْمُبْتَدَأِ)',
+        ]
+        : [
+          'Mudhaf (disandarkan ke kata setelahnya)',
+          'Mudhaf Ilaih (kata yang disandari)',
+          "Na'at (mengikuti kata sebelumnya)",
+          "Khabar (pelengkap mubtada')",
+        ],
       correctAnswer: 0,
     };
   }
@@ -856,20 +975,22 @@ const buildRelationQuestion = (item, base, paragraphWords = [], rng = Math.rando
   return null;
 };
 
-const buildBuilderQuestion = (item, base, rng = Math.random) => {
+const buildBuilderQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const p = unit.pilihan || {};
-  const jenisLabel = getJenisDisplayLabel(p.jenis);
+  const jenisLabel = getJenisDisplayLabel(p.jenis, lang);
   const jenisInfo = JENIS_KATA.find((j) => j.id === p.jenis);
   if (!jenisLabel || !jenisInfo) return null;
 
   const steps = [];
+  const labelPool = isAr ? ALL_JENIS_LABELS_AR : ALL_JENIS_LABELS;
 
   // Langkah 1: Jenis Kata
   steps.push({
     id: 'jenis',
-    title: 'Langkah 1: Pilih Jenis Kata',
-    options: [jenisLabel, ...shuffle(ALL_JENIS_LABELS.filter((l) => l !== jenisLabel), rng).slice(0, 3)],
+    title: isAr ? 'الْخُطْوَةُ ١: اخْتَرْ نَوْعَ الْكَلِمَةِ' : 'Langkah 1: Pilih Jenis Kata',
+    options: [jenisLabel, ...shuffle(labelPool.filter((l) => l !== jenisLabel), rng).slice(0, 3)],
     correctAnswer: jenisLabel,
   });
 
@@ -880,14 +1001,15 @@ const buildBuilderQuestion = (item, base, rng = Math.random) => {
       const pool = KEDUDUKAN_LIST.filter(
         (k) => k.id !== kedObj.id && (!Array.isArray(k.bolehJenis) || k.bolehJenis.includes(p.jenis))
       );
+      const getKedLabel = (k) => (isAr ? k.namaAr : k.namaId);
       const distractors = shuffle(pool.length >= 3 ? pool : KEDUDUKAN_LIST.filter((k) => k.id !== kedObj.id), rng)
         .slice(0, 3)
-        .map((k) => k.namaId);
+        .map(getKedLabel);
       steps.push({
         id: 'kedudukan',
-        title: `Langkah ${steps.length + 1}: Pilih Kedudukan Nahwu`,
-        options: [kedObj.namaId, ...distractors],
-        correctAnswer: kedObj.namaId,
+        title: isAr ? `الْخُطْوَةُ ${steps.length + 1}: اخْتَرِ الْمَوْقِعَ الْإِعْرَابِيَّ` : `Langkah ${steps.length + 1}: Pilih Kedudukan Nahwu`,
+        options: [getKedLabel(kedObj), ...distractors],
+        correctAnswer: getKedLabel(kedObj),
       });
     }
   }
@@ -895,22 +1017,24 @@ const buildBuilderQuestion = (item, base, rng = Math.random) => {
   // Langkah 3: Status / Bina
   if (!jenisInfo.isMabni && p.status && STATUS_IRAB[p.status]) {
     const st = STATUS_IRAB[p.status];
-    const distractors = shuffle(Object.values(STATUS_IRAB).filter((s) => s.id !== st.id).map((s) => s.namaId), rng).slice(0, 3);
+    const getStLabel = (s) => (isAr ? `${s.shighatAr} (${s.namaAr})` : s.namaId);
+    const distractors = shuffle(Object.values(STATUS_IRAB).filter((s) => s.id !== st.id).map(getStLabel), rng).slice(0, 3);
     steps.push({
       id: 'status',
-      title: `Langkah ${steps.length + 1}: Pilih Status I'rab`,
-      options: [st.namaId, ...distractors],
-      correctAnswer: st.namaId,
+      title: isAr ? `الْخُطْوَةُ ${steps.length + 1}: اخْتَرْ حَالَةَ الْإِعْرَابِ` : `Langkah ${steps.length + 1}: Pilih Status I'rab`,
+      options: [getStLabel(st), ...distractors],
+      correctAnswer: getStLabel(st),
     });
   } else if (jenisInfo.isMabni && p.bina) {
     const bn = HARAKAT_BINA.find((b) => b.id === p.bina);
     if (bn) {
-      const distractors = shuffle(HARAKAT_BINA.filter((b) => b.id !== bn.id).map((b) => `Mabni ${b.namaId}`), rng).slice(0, 3);
+      const getBnLabel = (b) => (isAr ? `مَبْنِيٌّ عَلَى ${b.shighatAr || b.labelAr}` : `Mabni ${b.namaId}`);
+      const distractors = shuffle(HARAKAT_BINA.filter((b) => b.id !== bn.id).map(getBnLabel), rng).slice(0, 3);
       steps.push({
         id: 'bina',
-        title: `Langkah ${steps.length + 1}: Pilih Harakat Bina`,
-        options: [`Mabni ${bn.namaId}`, ...distractors],
-        correctAnswer: `Mabni ${bn.namaId}`,
+        title: isAr ? `الْخُطْوَةُ ${steps.length + 1}: اخْتَرْ حَرَكَةَ الْبِنَاءِ` : `Langkah ${steps.length + 1}: Pilih Harakat Bina`,
+        options: [getBnLabel(bn), ...distractors],
+        correctAnswer: getBnLabel(bn),
       });
     }
   }
@@ -920,69 +1044,81 @@ const buildBuilderQuestion = (item, base, rng = Math.random) => {
     const kat = KATEGORI_BENTUK.find((k) => k.id === p.kategori);
     if (kat) {
       const sameGroup = KATEGORI_BENTUK.filter((k) => k.id !== kat.id && k.untuk === kat.untuk);
+      const getKatLabel = (k) => (isAr ? k.namaAr : k.namaId);
       const distractors = shuffle(sameGroup.length >= 3 ? sameGroup : KATEGORI_BENTUK.filter((k) => k.id !== kat.id), rng)
         .slice(0, 3)
-        .map((k) => k.namaId);
+        .map(getKatLabel);
       steps.push({
         id: 'kategori',
-        title: `Langkah ${steps.length + 1}: Pilih Bentuk Kata`,
-        options: [kat.namaId, ...distractors],
-        correctAnswer: kat.namaId,
+        title: isAr ? `الْخُطْوَةُ ${steps.length + 1}: اخْتَرْ صِيغَةَ الْكَلِمَةِ` : `Langkah ${steps.length + 1}: Pilih Bentuk Kata`,
+        options: [getKatLabel(kat), ...distractors],
+        correctAnswer: getKatLabel(kat),
       });
     }
   } else if (p.subJenis) {
     const list = p.jenis === 'harf' ? SUB_HARF : SUB_ISIM_MABNI;
     const sub = list.find((s) => s.id === p.subJenis);
     if (sub) {
-      const distractors = shuffle(list.filter((s) => s.id !== sub.id).map((s) => s.namaId), rng).slice(0, 3);
+      const getSubLabel = (s) => (isAr ? s.namaAr : s.namaId);
+      const distractors = shuffle(list.filter((s) => s.id !== sub.id).map(getSubLabel), rng).slice(0, 3);
       steps.push({
         id: 'subJenis',
-        title: `Langkah ${steps.length + 1}: Pilih Sub-Jenis`,
-        options: [sub.namaId, ...distractors],
-        correctAnswer: sub.namaId,
+        title: isAr ? `الْخُطْوَةُ ${steps.length + 1}: اخْتَرِ النَّوْعَ الْفَرْعِيَّ` : `Langkah ${steps.length + 1}: Pilih Sub-Jenis`,
+        options: [getSubLabel(sub), ...distractors],
+        correctAnswer: getSubLabel(sub),
       });
     }
   }
 
   if (steps.length < 2) return null;
 
-  const targetPhrase = unit.isSegmented && unit.segmentText
-    ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
-    : `kata «${displayWord}»`;
+  const targetPhrase = isAr
+    ? (unit.isSegmented && unit.segmentText
+      ? `الْجُزْءِ «${unit.segmentText}» فِي كَلِمَةِ «${displayWord}»`
+      : `كَلِمَةِ «${displayWord}»`)
+    : (unit.isSegmented && unit.segmentText
+      ? `potongan «${unit.segmentText}» pada kata «${displayWord}»`
+      : `kata «${displayWord}»`);
 
   return {
     ...base,
     type: 'builder',
-    question: `Susun analisis i'rab bertahap untuk ${targetPhrase}:`,
+    question: isAr
+      ? `رَتِّبْ خُطُوَاتِ إِعْرَابِ ${targetPhrase}:`
+      : `Susun analisis i'rab bertahap untuk ${targetPhrase}:`,
     steps,
     options: [],
     correctAnswer: 0,
   };
 };
 
-const summarizeWajh = (wajh) => {
+const summarizeWajh = (wajh, lang = 'id') => {
   if (!wajh) return '';
+  const isAr = lang === 'ar';
   if (wajh.isSegmented && Array.isArray(wajh.segments) && wajh.segments.length > 0) {
-    return wajh.segments.map((s) => describeSegmentSummary(s)).join(' + ');
+    return wajh.segments.map((s) => describeSegmentSummary(s, null, lang)).join(' + ');
   }
   const p = wajh.pilihan || {};
-  const ked = KEDUDUKAN_LIST.find((k) => k.id === p.kedudukan)?.namaId;
-  const st = STATUS_IRAB[p.status]?.labelId;
-  const jenis = getJenisDisplayLabel(p.jenis);
-  return ked && st ? `${ked} (${st})` : (ked || jenis || 'Analisis I\'rab');
+  const kedObj = KEDUDUKAN_LIST.find((k) => k.id === p.kedudukan);
+  const ked = isAr ? kedObj?.namaAr : kedObj?.namaId;
+  const st = isAr ? STATUS_IRAB[p.status]?.shighatAr : STATUS_IRAB[p.status]?.labelId;
+  const jenis = getJenisDisplayLabel(p.jenis, lang);
+  return ked && st ? `${ked} (${st})` : (ked || jenis || (isAr ? 'تَحْلِيلٌ إِعْرَابِيٌّ' : "Analisis I'rab"));
 };
 
-const buildMultiWujuhQuestion = (item, base, profile, rng = Math.random) => {
+const buildMultiWujuhQuestion = (item, base, profile, rng = Math.random, lang = 'id') => {
   const { word, displayWord } = item;
+  const isAr = lang === 'ar';
   const wujuh = word.erab_data?.wujuh;
   if (!Array.isArray(wujuh) || wujuh.length < 2) return null;
 
-  const correctSummaries = Array.from(new Set(wujuh.map(summarizeWajh).filter(Boolean)));
+  const correctSummaries = Array.from(new Set(wujuh.map((w) => summarizeWajh(w, lang)).filter(Boolean)));
   if (correctSummaries.length < 2) return null;
 
   const distractorPool = KEDUDUKAN_LIST.map((k) => {
-    const st = STATUS_IRAB[k.defaultStatus]?.labelId || '';
-    return st ? `${k.namaId} (${st})` : k.namaId;
+    const ked = isAr ? k.namaAr : k.namaId;
+    const st = isAr ? (STATUS_IRAB[k.defaultStatus]?.shighatAr || '') : (STATUS_IRAB[k.defaultStatus]?.labelId || '');
+    return st ? `${ked} (${st})` : ked;
   }).filter((label) => !correctSummaries.some((c) => c.startsWith(label)));
 
   const distractors = shuffle(distractorPool, rng).slice(0, 3);
@@ -1002,15 +1138,18 @@ const buildMultiWujuhQuestion = (item, base, profile, rng = Math.random) => {
     ...base,
     type: 'multi_wajh',
     explanationAr: multiArab || base.explanationAr,
-    question: `Kata «${displayWord}» memiliki beberapa kemungkinan i'rab. Pilih semua analisis yang benar:`,
+    question: isAr
+      ? `لِكَلِمَةِ «${displayWord}» عِدَّةُ أَوْجُهٍ إِعْرَابِيَّةٍ. اخْتَرْ جَمِيعَ الْأَوْجُهِ الصَّحِيحَةِ:`
+      : `Kata «${displayWord}» memiliki beberapa kemungkinan i'rab. Pilih semua analisis yang benar:`,
     options: allOptions,
     correctAnswers: correctSummaries,
     correctAnswer: 0,
   };
 };
 
-const buildErrorSpottingQuestion = (item, base, rng = Math.random) => {
+const buildErrorSpottingQuestion = (item, base, rng = Math.random, lang = 'id') => {
   const { unit, displayWord } = item;
+  const isAr = lang === 'ar';
   const pilihan = unit.pilihan || {};
   const jenisInfo = JENIS_KATA.find((j) => j.id === pilihan.jenis);
   const kedObj = KEDUDUKAN_LIST.find((k) => k.id === pilihan.kedudukan);
@@ -1019,32 +1158,47 @@ const buildErrorSpottingQuestion = (item, base, rng = Math.random) => {
 
   const matrixKey = `${pilihan.kategori}_${pilihan.status}`;
   const tandaObj = TANDA_IRAB_MATRIX[matrixKey];
-  if (!tandaObj) return null;
+  if (!tandaObj?.tandaAr) return null;
 
-  const trueStatements = [
-    `Jenis katanya adalah ${getJenisDisplayLabel(pilihan.jenis)}.`,
-    `Kedudukannya adalah ${kedObj.namaId}.`,
-    `Status i'rabnya adalah ${statusObj.labelId}.`,
-    `Tanda i'rabnya berupa ${tandaObj.tandaId}.`,
-  ];
+  const trueStatements = isAr
+    ? [
+      `نَوْعُ الْكَلِمَةِ: ${getJenisDisplayLabel(pilihan.jenis, 'ar')}.`,
+      `الْمَوْقِعُ الْإِعْرَابِيُّ: ${kedObj.namaAr}.`,
+      `الْحَالَةُ الْإِعْرَابِيَّةُ: ${statusObj.shighatAr} (${statusObj.namaAr}).`,
+      `عَلَامَةُ الْإِعْرَابِ: ${tandaObj.tandaAr}${tandaObj.alasanAr ? ` (${tandaObj.alasanAr})` : ''}.`,
+    ]
+    : [
+      `Jenis katanya adalah ${getJenisDisplayLabel(pilihan.jenis)}.`,
+      `Kedudukannya adalah ${kedObj.namaId}.`,
+      `Status i'rabnya adalah ${statusObj.labelId}.`,
+      `Tanda i'rabnya berupa ${tandaObj.tandaAr}${tandaObj.alasanId ? ` (${tandaObj.alasanId})` : ''}.`,
+    ];
 
   const wrongChoices = [];
   const otherStatuses = Object.entries(STATUS_IRAB).filter(([k]) => k !== pilihan.status);
   if (otherStatuses.length > 0) {
     const [, wrongSt] = shuffle(otherStatuses, rng)[0];
-    wrongChoices.push(`Status i'rabnya adalah ${wrongSt.labelId}.`);
+    wrongChoices.push(
+      isAr
+        ? `الْحَالَةُ الْإِعْرَابِيَّةُ: ${wrongSt.shighatAr} (${wrongSt.namaAr}).`
+        : `Status i'rabnya adalah ${wrongSt.labelId}.`
+    );
   }
   const otherKed = KEDUDUKAN_LIST.filter((k) => k.id !== pilihan.kedudukan);
   if (otherKed.length > 0) {
     const wrongK = shuffle(otherKed, rng)[0];
-    wrongChoices.push(`Kedudukannya adalah ${wrongK.namaId}.`);
+    wrongChoices.push(
+      isAr
+        ? `الْمَوْقِعُ الْإِعْرَابِيُّ: ${wrongK.namaAr}.`
+        : `Kedudukannya adalah ${wrongK.namaId}.`
+    );
   }
   if (wrongChoices.length === 0) return null;
 
   const wrongStatement = shuffle(wrongChoices, rng)[0];
   const matchingTrue = trueStatements.filter((s) => {
-    if (wrongStatement.startsWith('Status') && s.startsWith('Status')) return false;
-    if (wrongStatement.startsWith('Kedudukan') && s.startsWith('Kedudukan')) return false;
+    if ((wrongStatement.startsWith('Status') || wrongStatement.startsWith('الْحَالَةُ')) && (s.startsWith('Status') || s.startsWith('الْحَالَةُ'))) return false;
+    if ((wrongStatement.startsWith('Kedudukan') || wrongStatement.startsWith('الْمَوْقِعُ')) && (s.startsWith('Kedudukan') || s.startsWith('الْمَوْقِعُ'))) return false;
     return true;
   });
 
@@ -1054,7 +1208,9 @@ const buildErrorSpottingQuestion = (item, base, rng = Math.random) => {
   return {
     ...base,
     type: 'error_spotting',
-    question: `Manakah pernyataan i'rab berikut yang KELIRU untuk kata «${displayWord}»?`,
+    question: isAr
+      ? `أَيُّ عِبَارَةٍ مِنَ الْإِعْرَابِ التَّالِيَةِ خَاطِئَةٌ لِكَلِمَةِ «${displayWord}»؟`
+      : `Manakah pernyataan i'rab berikut yang KELIRU untuk kata «${displayWord}»?`,
     options: [wrongStatement, ...threeTrue],
     correctAnswer: 0,
   };
@@ -1064,14 +1220,17 @@ const JUMLAH_BUILDERS = [
   {
     id: 'jumlah_mahall',
     canBuild: () => true,
-    build: (jItem) => {
+    build: (jItem, { language: lang = 'id' } = {}) => {
+      const isAr = lang === 'ar';
       const isLaha = jItem.kategoriMahall === 'laha_mahall';
-      const correctOpt = isLaha ? 'Memiliki Mahall (Fii Mahalli...)' : 'Tidak Memiliki Mahall (Laa Mahalla Laha)';
-      const wrongOpt = isLaha ? 'Tidak Memiliki Mahall (Laa Mahalla Laha)' : 'Memiliki Mahall (Fii Mahalli...)';
+      const optLaha = isAr ? 'لَهَا مَحَلٌّ مِنَ الْإِعْرَابِ' : 'Memiliki Mahall (Fii Mahalli...)';
+      const optLa = isAr ? 'لَا مَحَلَّ لَهَا مِنَ الْإِعْرَابِ' : 'Tidak Memiliki Mahall (Laa Mahalla Laha)';
       return {
         type: 'jumlah_mahall',
-        question: `Apakah jumlah «${jItem.customText}» memiliki tempat (mahall) i'rab?`,
-        options: [correctOpt, wrongOpt],
+        question: isAr
+          ? `هَلْ لِلْجُمْلَةِ «${jItem.customText}» مَحَلٌّ مِنَ الْإِعْرَابِ؟`
+          : `Apakah jumlah «${jItem.customText}» memiliki tempat (mahall) i'rab?`,
+        options: [isLaha ? optLaha : optLa, isLaha ? optLa : optLaha],
         correctAnswer: 0,
       };
     },
@@ -1079,7 +1238,8 @@ const JUMLAH_BUILDERS = [
   {
     id: 'jumlah_kedudukan',
     canBuild: () => true,
-    build: (jItem, rng = Math.random) => {
+    build: (jItem, { rng = Math.random, language: lang = 'id' } = {}) => {
+      const isAr = lang === 'ar';
       const isLaha = jItem.kategoriMahall === 'laha_mahall';
       const pool = isLaha ? JUMLAH_LAHA_MAHALL : JUMLAH_LA_MAHALLA_LAHA;
       const target = pool.find((k) => k.id === jItem.kedudukanId);
@@ -1098,10 +1258,17 @@ const JUMLAH_BUILDERS = [
       }
       if (distractors.length < 2) return null;
 
+      const getJKedLabel = (k) => {
+        if (!isAr) return k.labelId;
+        return k.statusMahallAr ? `فِي مَحَلِّ ${k.statusMahallAr} ${k.namaAr}` : k.namaAr;
+      };
+
       return {
         type: 'jumlah_kedudukan',
-        question: `Jumlah «${jItem.customText}» berkedudukan sebagai apa?`,
-        options: [target.labelId, ...distractors.map((d) => d.labelId)],
+        question: isAr
+          ? `مَا مَوْقِعُ الْجُمْلَةِ «${jItem.customText}» مِنَ الْإِعْرَابِ؟`
+          : `Jumlah «${jItem.customText}» berkedudukan sebagai apa?`,
+        options: [getJKedLabel(target), ...distractors.map(getJKedLabel)],
         correctAnswer: 0,
       };
     },
@@ -1109,14 +1276,18 @@ const JUMLAH_BUILDERS = [
   {
     id: 'jumlah_struktur',
     canBuild: () => true,
-    build: (jItem) => {
+    build: (jItem, { language: lang = 'id' } = {}) => {
+      const isAr = lang === 'ar';
       const target = JENIS_STRUKTUR_JUMLAH.find((s) => s.id === jItem.tipeStruktur);
       if (!target) return null;
       const others = JENIS_STRUKTUR_JUMLAH.filter((s) => s.id !== target.id);
+      const getStrLabel = (s) => (isAr ? s.labelAr : s.labelId);
       return {
         type: 'jumlah_struktur',
-        question: `Jumlah «${jItem.customText}» termasuk jenis struktur apa?`,
-        options: [target.labelId, ...others.map((o) => o.labelId)],
+        question: isAr
+          ? `مَا نَوْعُ تَرْكِيبِ الْجُمْلَةِ «${jItem.customText}»؟`
+          : `Jumlah «${jItem.customText}» termasuk jenis struktur apa?`,
+        options: [getStrLabel(target), ...others.map(getStrLabel)],
         correctAnswer: 0,
       };
     },
@@ -1128,7 +1299,7 @@ const BUILDERS = [
     id: 'jenis',
     level: 'basic',
     canBuild: (item) => !item.isMultiWajh && Boolean(getJenisDisplayLabel(item.unit?.pilihan?.jenis)),
-    build: (item, base, ctx) => buildJenisQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildJenisQuestion(item, base, ctx.rng, ctx.language),
   },
   {
     id: 'status',
@@ -1142,7 +1313,7 @@ const BUILDERS = [
         ? Boolean(HARAKAT_BINA.some((b) => b.id === p.bina))
         : Boolean(STATUS_IRAB[p.status]);
     },
-    build: (item, base, ctx) => buildStatusQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildStatusQuestion(item, base, ctx.rng, ctx.language),
   },
   {
     id: 'tanda',
@@ -1152,43 +1323,43 @@ const BUILDERS = [
       const p = item.unit?.pilihan || {};
       return Boolean(p.status && p.kategori && TANDA_IRAB_MATRIX[`${p.kategori}_${p.status}`] && STATUS_IRAB[p.status]);
     },
-    build: (item, base, ctx) => buildTandaQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildTandaQuestion(item, base, ctx.rng, ctx.language),
   },
   {
     id: 'kedudukan',
     level: 'intermediate',
     canBuild: (item) => !item.isMultiWajh && Boolean(item.unit?.pilihan?.kedudukan && KEDUDUKAN_LIST.some((k) => k.id === item.unit.pilihan.kedudukan)),
-    build: (item, base, ctx) => buildKedudukanQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildKedudukanQuestion(item, base, ctx.rng, ctx.language),
   },
   {
     id: 'logat',
     level: 'intermediate',
     canBuild: (item) => !item.isMultiWajh && Boolean(getLogatFromErab(item.unit?.pilihan) && KEDUDUKAN_LIST.some((k) => k.id === item.unit?.pilihan?.kedudukan)),
-    build: (item, base, ctx) => buildLogatQuestion(item, base, ctx.logatIndex, ctx.rng),
+    build: (item, base, ctx) => buildLogatQuestion(item, base, ctx.logatIndex, ctx.rng, ctx.language),
   },
   {
     id: 'segment',
     level: 'intermediate',
     canBuild: (item) => !item.isMultiWajh && Boolean(item.isSegmented),
-    build: (item, base, ctx) => buildSegmentedQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildSegmentedQuestion(item, base, ctx.rng, ctx.language),
   },
   {
     id: 'multi_wajh',
     level: 'advanced',
     canBuild: (item) => Boolean(item.isMultiWajh),
-    build: (item, base, ctx) => buildMultiWujuhQuestion(item, base, ctx.profile, ctx.rng),
+    build: (item, base, ctx) => buildMultiWujuhQuestion(item, base, ctx.profile, ctx.rng, ctx.language),
   },
   {
     id: 'relation',
     level: 'advanced',
     canBuild: (item) => !item.isMultiWajh && Boolean(item.hasRelation),
-    build: (item, base, ctx) => buildRelationQuestion(item, base, item.paragraphWords, ctx.rng),
+    build: (item, base, ctx) => buildRelationQuestion(item, base, item.paragraphWords, ctx.rng, ctx.language),
   },
   {
     id: 'builder',
     level: 'advanced',
     canBuild: (item) => !item.isMultiWajh && Boolean(item.unit?.pilihan?.jenis),
-    build: (item, base, ctx) => buildBuilderQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildBuilderQuestion(item, base, ctx.rng, ctx.language),
   },
   {
     id: 'error_spotting',
@@ -1198,7 +1369,7 @@ const BUILDERS = [
       const p = item.unit?.pilihan || {};
       return Boolean(p.jenis && p.kedudukan && p.status && TANDA_IRAB_MATRIX[`${p.kategori}_${p.status}`]);
     },
-    build: (item, base, ctx) => buildErrorSpottingQuestion(item, base, ctx.rng),
+    build: (item, base, ctx) => buildErrorSpottingQuestion(item, base, ctx.rng, ctx.language),
   },
 ];
 
@@ -1263,8 +1434,10 @@ export const generateErabQuiz = (
     sessionNonce = null,
     weakWords = null,
     weakOnly = false,
+    language = 'id',
   } = {}
 ) => {
+  const effectiveLanguage = language === 'ar' ? 'ar' : 'id';
   const analyzed = analysis || analyzeLesson(lessonData, { useGundul });
   const profile = resolveQuizProfile(bookFeatures);
   const nonce = sessionNonce || Math.random().toString(36).slice(2, 8);
@@ -1286,7 +1459,7 @@ export const generateErabQuiz = (
       let built = null;
       for (const jb of buildersToTry) {
         if (!jb.canBuild(jItem)) continue;
-        built = jb.build(jItem, rng);
+        built = jb.build(jItem, { rng, language: effectiveLanguage });
         if (built) break;
       }
       if (!built) continue;
@@ -1305,13 +1478,14 @@ export const generateErabQuiz = (
         ...built,
         id: `erab-${nonce}-${jItem.id}-jumlah-${built.type}`,
         concept: built.type,
+        questionLang: effectiveLanguage,
         context: jItem.contextStr,
         contextTokens: jItem.contextTokens,
         targetRange: jItem.targetRange,
         explanationAr: resolved.arabText,
-        explanation: resolved.indoText,
+        explanation: effectiveLanguage === 'ar' ? '' : resolved.indoText,
         hints: {
-          jenisLabel: (JENIS_STRUKTUR_JUMLAH.find((s) => s.id === jItem.tipeStruktur)?.labelId) || '',
+          jenisLabel: (JENIS_STRUKTUR_JUMLAH.find((s) => s.id === jItem.tipeStruktur)?.[effectiveLanguage === 'ar' ? 'labelAr' : 'labelId']) || '',
         },
         correctOptionId: optionItems.find((o) => o.isCorrect)?.id || 'opt_0',
         optionItems,
@@ -1364,7 +1538,7 @@ export const generateErabQuiz = (
     let q = null;
     for (const builder of buildersToTry) {
       if (!builder.canBuild(item)) continue;
-      const built = builder.build(item, base, { logatIndex, profile, rng });
+      const built = builder.build(item, base, { logatIndex, profile, rng, language: effectiveLanguage });
       if (built) {
         q = built;
         if (builder.id === 'logat') logatIndex += 1;
@@ -1401,14 +1575,15 @@ export const generateErabQuiz = (
       ...q,
       id: `erab-${nonceForWords}-${item.id}-${level}-${q.type}`,
       concept: q.type,
-      explanation,
+      questionLang: effectiveLanguage,
+      explanation: effectiveLanguage === 'ar' ? '' : explanation,
       explanationAr: q.explanationAr || explanationAr,
       manualNote,
       hints: {
         wordBerharakat: item.useGundul && item.wordBerharakat ? item.wordBerharakat : '',
-        wordTranslation: item.wordTranslation || '',
+        wordTranslation: effectiveLanguage === 'ar' ? '' : (item.wordTranslation || ''),
         prevWordText: item.prevWordText || '',
-        jenisLabel: getJenisDisplayLabel(item.unit?.pilihan?.jenis) || '',
+        jenisLabel: getJenisDisplayLabel(item.unit?.pilihan?.jenis, effectiveLanguage) || '',
       },
       correctOptionId: optionItems ? (optionItems.find((o) => o.isCorrect)?.id || 'opt_0') : null,
       optionItems,

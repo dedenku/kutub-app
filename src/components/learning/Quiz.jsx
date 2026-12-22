@@ -12,6 +12,7 @@ import {
   generateErabQuiz,
   estimateAvailableQuestions,
   gradeAnswer,
+  resolveErabQuizLanguage,
   MIN_ERAB_QUIZ_WORDS,
 } from '../../utils/erabQuizGenerator';
 import { shuffle as shuffleArray } from '../../utils/shuffle';
@@ -139,8 +140,10 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
 
   const handleStartErabQuiz = (config) => {
     const allowedSubModes = globalQuizConfig?.erabSubModes?.[config.level] || null;
+    const effectiveLanguage = resolveErabQuizLanguage(globalQuizConfig, config.level, config.language);
     const generated = generateErabQuiz(lessonData, {
       ...config,
+      language: effectiveLanguage,
       allowedSubModes,
       bookFeatures,
       analysis: config.useGundul === erabConfig.useGundul ? lessonAnalysis : null,
@@ -320,13 +323,15 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
     return lessonAnalysis.items.filter((it) => weakWordSet.has(it.normalizedWord)).length;
   }, [lessonAnalysis.items, weakWordSet]);
 
-  const handleStartWeakQuiz = ({ level = erabConfig.level, useGundul = erabConfig.useGundul, limit = 10 } = {}) => {
+  const handleStartWeakQuiz = ({ level = erabConfig.level, useGundul = erabConfig.useGundul, language = erabConfig.language, limit = 10 } = {}) => {
     const weakSet = getWeakWordSet();
     const allowedSubModes = globalQuizConfig?.erabSubModes?.[level] || null;
+    const effectiveLanguage = resolveErabQuizLanguage(globalQuizConfig, level, language);
     const generated = generateErabQuiz(lessonData, {
       level,
       subMode: 'mixed',
       useGundul,
+      language: effectiveLanguage,
       limit,
       isRandomOrder: true,
       allowedSubModes,
@@ -784,7 +789,12 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
           </div>
         )}
 
-        <h2 className="text-lg md:text-xl font-bold mb-5 text-center min-h-[3rem] flex items-center justify-center text-foreground">
+        <h2
+          dir={currentQuestion.questionLang === 'ar' ? 'rtl' : undefined}
+          className={`font-bold mb-5 text-center min-h-[3rem] flex items-center justify-center text-foreground ${
+            currentQuestion.questionLang === 'ar' ? 'font-arabic text-xl md:text-2xl leading-relaxed' : 'text-lg md:text-xl'
+          }`}
+        >
           {currentQuestion.question}
         </h2>
 
@@ -820,11 +830,16 @@ const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug
                     type="button"
                     role="radio"
                     aria-checked={selectedAnswer === option}
+                    dir={currentQuestion.questionLang === 'ar' ? 'rtl' : undefined}
                     onClick={() => handleAnswer(option)}
                     disabled={!!selectedAnswer}
-                    className={`w-full p-3.5 rounded-xl flex items-center justify-between text-left min-h-[3.5rem] transition-all duration-200 motion-reduce:transition-none ${buttonClass}`}
+                    className={`w-full p-3.5 rounded-xl flex items-center justify-between min-h-[3.5rem] transition-all duration-200 motion-reduce:transition-none ${
+                      currentQuestion.questionLang === 'ar' ? 'text-right' : 'text-left'
+                    } ${buttonClass}`}
                   >
-                    <span className="flex-grow text-sm md:text-base font-semibold"><bdi>{option}</bdi></span>
+                    <span className={`flex-grow font-semibold ${currentQuestion.questionLang === 'ar' ? 'font-arabic text-lg md:text-xl' : 'text-sm md:text-base'}`}>
+                      <bdi>{option}</bdi>
+                    </span>
                     {selectedAnswer && option === correctAnswerText && <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">✓</span>}
                     {selectedAnswer && option === selectedAnswer && option !== correctAnswerText && <span className="text-xl font-bold text-rose-600 dark:text-rose-400">✗</span>}
                   </button>

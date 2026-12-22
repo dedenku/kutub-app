@@ -204,6 +204,12 @@ export const rawDefaultConfig = {
             intermediate: { mixed: true, kedudukan: true, logat: true, segment: true },
             advanced: { mixed: true, relation: true, builder: true, multi_wajh: true, error_spotting: true },
             jumlah: { mixed: true, jumlah_mahall: true, jumlah_kedudukan: true, jumlah_struktur: true }
+        },
+        erabLanguagePolicy: {
+            basic: 'choice',
+            intermediate: 'choice',
+            advanced: 'ar_only',
+            jumlah: 'choice'
         }
     },
 

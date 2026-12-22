@@ -18,11 +18,18 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
   const quizConfig = config?.quizConfig || {
     enableManualQuiz: true,
     enableErabQuiz: true,
-    erabLevels: { basic: true, intermediate: true, advanced: true },
+    erabLevels: { basic: true, intermediate: true, advanced: true, jumlah: true },
     erabSubModes: {
       basic: { mixed: true, jenis: true, status: true, tanda: true },
       intermediate: { mixed: true, kedudukan: true, logat: true, segment: true },
-      advanced: { mixed: true, relation: true, builder: true, multi_wajh: true },
+      advanced: { mixed: true, relation: true, builder: true, multi_wajh: true, error_spotting: true },
+      jumlah: { mixed: true, jumlah_mahall: true, jumlah_kedudukan: true, jumlah_struktur: true },
+    },
+    erabLanguagePolicy: {
+      basic: 'choice',
+      intermediate: 'choice',
+      advanced: 'ar_only',
+      jumlah: 'choice',
     },
   };
 
@@ -44,6 +51,19 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
         erabLevels: {
           ...(quizConfig.erabLevels || {}),
           [levelKey]: value,
+        },
+      },
+    });
+  };
+
+  const handleUpdateQuizLanguagePolicy = (levelKey, policy) => {
+    onChange({
+      ...config,
+      quizConfig: {
+        ...quizConfig,
+        erabLanguagePolicy: {
+          ...(quizConfig.erabLanguagePolicy || {}),
+          [levelKey]: policy,
         },
       },
     });
@@ -282,21 +302,47 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
                       { id: 'relation', label: 'Relasi Sintaksis' },
                       { id: 'builder', label: 'Susun I\'rab (Builder)' },
                       { id: 'multi_wajh', label: 'Multi-Wajh' },
+                      { id: 'error_spotting', label: 'Temukan Kesalahan' },
+                    ],
+                  },
+                  {
+                    id: 'jumlah',
+                    label: "I'rab Jumlah (Mahall)",
+                    subModes: [
+                      { id: 'mixed', label: 'Campuran' },
+                      { id: 'jumlah_mahall', label: 'Status Mahall' },
+                      { id: 'jumlah_kedudukan', label: 'Kedudukan Jumlah' },
+                      { id: 'jumlah_struktur', label: 'Struktur Jumlah' },
                     ],
                   },
                 ].map((lvl) => {
                   const isLevelOn = quizConfig.erabLevels?.[lvl.id] !== false;
+                  const langPolicy = quizConfig.erabLanguagePolicy?.[lvl.id] || (lvl.id === 'advanced' ? 'ar_only' : 'choice');
                   return (
                     <div key={lvl.id} className="p-3 rounded-2xl border border-border bg-background space-y-2.5">
-                      <label className="flex items-center justify-between gap-2 cursor-pointer">
-                        <span className="text-xs font-bold text-foreground">{lvl.label}</span>
-                        <input
-                          type="checkbox"
-                          checked={isLevelOn}
-                          onChange={(e) => handleUpdateQuizLevel(lvl.id, e.target.checked)}
-                          className="w-4 h-4 accent-primary rounded cursor-pointer"
-                        />
-                      </label>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={isLevelOn}
+                            onChange={(e) => handleUpdateQuizLevel(lvl.id, e.target.checked)}
+                            className="w-4 h-4 accent-primary rounded cursor-pointer"
+                          />
+                          <span className="text-xs font-bold text-foreground">{lvl.label}</span>
+                        </label>
+                        {isLevelOn && (
+                          <select
+                            value={langPolicy}
+                            onChange={(e) => handleUpdateQuizLanguagePolicy(lvl.id, e.target.value)}
+                            aria-label={`Bahasa soal dan jawaban untuk ${lvl.label}`}
+                            className="px-2.5 py-1 rounded-lg border border-border bg-muted/30 text-[11px] font-semibold text-foreground cursor-pointer"
+                          >
+                            <option value="choice">Bahasa: Pilihan User (ID / AR)</option>
+                            <option value="id_only">Bahasa: Indonesia Saja</option>
+                            <option value="ar_only">Bahasa: Arab Penuh Saja</option>
+                          </select>
+                        )}
+                      </div>
 
                       {isLevelOn && (
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-border/60">

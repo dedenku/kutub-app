@@ -210,6 +210,14 @@ export const AppProvider = ({ children }) => {
                   ...(prev.quizConfig?.erabSubModes?.advanced || appConfig.quizConfig?.erabSubModes?.advanced),
                   ...(cloudConfig.quizConfig?.erabSubModes?.advanced || {}),
                 },
+                jumlah: {
+                  ...(prev.quizConfig?.erabSubModes?.jumlah || appConfig.quizConfig?.erabSubModes?.jumlah),
+                  ...(cloudConfig.quizConfig?.erabSubModes?.jumlah || {}),
+                },
+              },
+              erabLanguagePolicy: {
+                ...(prev.quizConfig?.erabLanguagePolicy || appConfig.quizConfig?.erabLanguagePolicy),
+                ...(cloudConfig.quizConfig?.erabLanguagePolicy || {}),
               },
             },
           }));

@@ -160,7 +160,15 @@ const AdminSettingsPage = () => {
                                 advanced: {
                                     ...(rawDefaultConfig.quizConfig?.erabSubModes?.advanced || {}),
                                     ...(sysData.quizConfig?.erabSubModes?.advanced || {})
+                                },
+                                jumlah: {
+                                    ...(rawDefaultConfig.quizConfig?.erabSubModes?.jumlah || {}),
+                                    ...(sysData.quizConfig?.erabSubModes?.jumlah || {})
                                 }
+                            },
+                            erabLanguagePolicy: {
+                                ...(rawDefaultConfig.quizConfig?.erabLanguagePolicy || {}),
+                                ...(sysData.quizConfig?.erabLanguagePolicy || {})
                             }
                         }
                     });
@@ -360,8 +368,10 @@ const AdminSettingsPage = () => {
                         erabSubModes: {
                             basic: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.basic || {}) },
                             intermediate: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.intermediate || {}) },
-                            advanced: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.advanced || {}) }
-                        }
+                            advanced: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.advanced || {}) },
+                            jumlah: { ...(rawDefaultConfig.quizConfig?.erabSubModes?.jumlah || {}) }
+                        },
+                        erabLanguagePolicy: { ...(rawDefaultConfig.quizConfig?.erabLanguagePolicy || {}) }
                     }
                 }));
                 break;

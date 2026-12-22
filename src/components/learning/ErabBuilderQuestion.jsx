@@ -3,6 +3,7 @@ import { CheckCircle2, XCircle, Layers } from 'lucide-react';
 import { shuffle } from '../../utils/shuffle';
 
 const ErabBuilderQuestion = ({ question, onComplete }) => {
+  const isArabic = question?.questionLang === 'ar';
   const steps = useMemo(() => question?.steps || [], [question]);
   const [stepIdx, setStepIdx] = useState(0);
   const [selectedPerStep, setSelectedPerStep] = useState({});
@@ -85,13 +86,23 @@ const ErabBuilderQuestion = ({ question, onComplete }) => {
         })}
       </div>
 
-      <div className="text-center text-sm font-bold text-primary">
+      <div
+        dir={isArabic ? 'rtl' : undefined}
+        className={`text-center font-bold text-primary ${isArabic ? 'font-arabic text-lg' : 'text-sm'}`}
+      >
         {currentStep.title}
       </div>
 
       {currentSelection && currentSelection !== currentStep.correctAnswer && (
-        <div className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium text-center">
-          Kurang tepat — yang benar: <strong>{currentStep.correctAnswer}</strong>
+        <div
+          dir={isArabic ? 'rtl' : undefined}
+          className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium text-center"
+        >
+          {isArabic ? (
+            <span className="font-arabic text-sm">الصَّوَابُ: <strong>{currentStep.correctAnswer}</strong></span>
+          ) : (
+            <>Kurang tepat — yang benar: <strong>{currentStep.correctAnswer}</strong></>
+          )}
         </div>
       )}
 
@@ -112,11 +123,12 @@ const ErabBuilderQuestion = ({ question, onComplete }) => {
             <button
               key={idx}
               type="button"
+              dir={isArabic ? 'rtl' : undefined}
               disabled={Boolean(currentSelection)}
               onClick={() => handlePickStepOption(opt)}
-              className={`w-full p-3.5 rounded-xl flex items-center justify-between text-left transition-all ${cls}`}
+              className={`w-full p-3.5 rounded-xl flex items-center justify-between transition-all ${isArabic ? 'text-right' : 'text-left'} ${cls}`}
             >
-              <span className="text-sm md:text-base font-semibold"><bdi>{opt}</bdi></span>
+              <span className={`font-semibold ${isArabic ? 'font-arabic text-lg md:text-xl' : 'text-sm md:text-base'}`}><bdi>{opt}</bdi></span>
               {currentSelection && opt === currentStep.correctAnswer && (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               )}
