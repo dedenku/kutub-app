@@ -3,11 +3,17 @@ import * as XLSX from 'xlsx';
 import { 
     FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, 
     X, Download, Eye, Sparkles, BookOpen, Check, Info, Scan,
-    Trash2, Plus, RefreshCw, Lock, Globe, UserCheck, ShieldCheck
+    Trash2, Plus, RefreshCw, Lock, Globe, UserCheck, ShieldCheck, GitMerge
 } from 'lucide-react';
 import { removeHarakat, HARAKAT_OPTIONS } from '../../utils/studioUtils';
 import { parseStructuredErabFromExcel, resolveIrabFromData } from '../../utils/erabExcelUtils';
-import { saveChapterToSupabase } from '../../utils/supabaseBookService';
+import { saveChapterToSupabase, fetchChaptersFromSupabase } from '../../utils/supabaseBookService';
+import {
+    EXCEL_COLUMN_DEFS,
+    DEFAULT_MERGE_COLUMNS,
+    mergeChapterColumns,
+    normalizeChapterSlug
+} from '../../utils/excelMergeUtils';
 import ImportPreviewModal from './ImportPreviewModal';
 
 // Default keepOptions: tasydid true, sisanya false
@@ -346,7 +352,14 @@ export const ImportExcelModal = ({
     // State Pratinjau Individual
     const [previewItem, setPreviewItem] = useState(null);
 
-    // Reset state saat modal dibuka
+    // State Mode Timpa Kolom Opsional (A-J)
+    const [existingChaptersMap, setExistingChaptersMap] = useState({});
+    const [isLoadingExisting, setIsLoadingExisting] = useState(false);
+    const [importMode, setImportMode] = useState('overwrite_all'); // 'overwrite_all' | 'merge_columns'
+    const [selectedColumns, setSelectedColumns] = useState(DEFAULT_MERGE_COLUMNS);
+    const [fillEmptyOnly, setFillEmptyOnly] = useState(false);
+
+    // Reset state saat modal dibuka & muat daftar bab eksisting untuk deteksi merge
     useEffect(() => {
         if (isOpen) {
             setFileQueue([]);
@@ -357,11 +370,71 @@ export const ImportExcelModal = ({
             setSaveProgress({ current: 0, total: 0, currentTitle: '' });
             setSaveSummary(null);
             setPreviewItem(null);
+            setImportMode('overwrite_all');
+            setSelectedColumns(DEFAULT_MERGE_COLUMNS);
+            setFillEmptyOnly(false);
+
+            let cancelled = false;
+            setIsLoadingExisting(true);
+            fetchChaptersFromSupabase(targetBook)
+                .then((chapters) => {
+                    if (cancelled) return;
+                    const map = {};
+                    (chapters || []).forEach((ch) => {
+                        const slug = ch.slug || ch.chapterSlug || normalizeChapterSlug(ch.title);
+                        if (slug) map[slug] = ch;
+                    });
+                    setExistingChaptersMap(map);
+                })
+                .catch(() => {
+                    if (!cancelled) setExistingChaptersMap({});
+                })
+                .finally(() => {
+                    if (!cancelled) setIsLoadingExisting(false);
+                });
+
+            return () => {
+                cancelled = true;
+            };
         }
     }, [isOpen, targetBook]);
 
     const toggleKeep = (id) => {
         setKeepHarakat(prev => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    const toggleMergeColumn = (colId) => {
+        setSelectedColumns(prev => ({ ...prev, [colId]: !prev[colId] }));
+    };
+
+    const applyColumnPreset = (colsArray) => {
+        const next = { ...DEFAULT_MERGE_COLUMNS };
+        colsArray.forEach((c) => { next[c] = true; });
+        setSelectedColumns(next);
+    };
+
+    const getExistingChapterForItem = (item) => {
+        const title = item?.parsedData?.title || item?.title || '';
+        const slug = normalizeChapterSlug(title);
+        return slug ? existingChaptersMap[slug] || null : null;
+    };
+
+    const buildEffectivePayload = (item) => {
+        const chapterSlug = normalizeChapterSlug(item.parsedData.title) || `bab-${Date.now()}`;
+        const existingChapter = getExistingChapterForItem(item);
+        const baseData = (importMode === 'merge_columns' && existingChapter)
+            ? mergeChapterColumns(existingChapter, item.parsedData, selectedColumns, { fillEmptyOnly })
+            : item.parsedData;
+
+        return {
+            ...baseData,
+            accessLevel: item.accessLevel,
+            isPremium: item.accessLevel === 'pro',
+            requiresLogin: item.accessLevel === 'pro' || item.accessLevel === 'login',
+            isFree: item.accessLevel === 'public',
+            chapterSlug,
+            bookSlug: targetBook
+        };
     };
 
     if (!isOpen) return null;
@@ -539,16 +612,7 @@ export const ImportExcelModal = ({
             setFileQueue(prev => prev.map(f => f.id === item.id ? { ...f, status: 'saving' } : f));
 
             try {
-                const chapterSlug = item.parsedData.title.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || `bab-${Date.now()}`;
-                const payload = {
-                    ...item.parsedData,
-                    accessLevel: item.accessLevel,
-                    isPremium: item.accessLevel === 'pro',
-                    requiresLogin: item.accessLevel === 'pro' || item.accessLevel === 'login',
-                    isFree: item.accessLevel === 'public',
-                    chapterSlug,
-                    bookSlug: targetBook
-                };
+                const payload = buildEffectivePayload(item);
 
                 await saveChapterToSupabase(payload);
                 successCount++;
@@ -576,6 +640,7 @@ export const ImportExcelModal = ({
 
     const validCount = fileQueue.filter(f => f.status === 'ready').length;
     const errorCount = fileQueue.filter(f => f.status === 'error').length;
+    const selectedColumnCount = Object.values(selectedColumns).filter(Boolean).length;
     const progressPercent = saveProgress.total > 0 ? Math.round((saveProgress.current / saveProgress.total) * 100) : 0;
 
     return (
@@ -789,6 +854,133 @@ export const ImportExcelModal = ({
                         </div>
                     </div>
 
+                    {/* Panel Mode Pembaruan & Timpa Kolom Opsional (A-J) */}
+                    <div className="bg-muted/30 border border-border rounded-2xl p-3.5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <GitMerge className="w-4 h-4 text-primary shrink-0" />
+                                <div>
+                                    <h4 className="text-xs font-bold text-foreground">Mode Pembaruan Bab yang Sudah Ada</h4>
+                                    <p className="text-[10px] text-muted-foreground">
+                                        {isLoadingExisting
+                                            ? 'Memeriksa daftar bab di cloud...'
+                                            : `${Object.keys(existingChaptersMap).length} bab sudah ada di kitab ini`}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+                                <button
+                                    type="button"
+                                    onClick={() => setImportMode('overwrite_all')}
+                                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                                        importMode === 'overwrite_all'
+                                            ? 'bg-primary/10 border-primary text-primary'
+                                            : 'bg-card border-border text-muted-foreground hover:bg-muted/40'
+                                    }`}
+                                >
+                                    Timpa Penuh
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setImportMode('merge_columns')}
+                                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                                        importMode === 'merge_columns'
+                                            ? 'bg-primary/10 border-primary text-primary'
+                                            : 'bg-card border-border text-muted-foreground hover:bg-muted/40'
+                                    }`}
+                                >
+                                    Timpa Kolom Terpilih (A–J)
+                                </button>
+                            </div>
+                        </div>
+
+                        {importMode === 'merge_columns' && (
+                            <div className="space-y-2.5 pt-2 border-t border-border/60 animate-in fade-in">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] font-semibold text-foreground">
+                                        Pilih kolom yang akan menimpa data lama ({selectedColumnCount}/10 dipilih):
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => applyColumnPreset(['J'])}
+                                            className="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10px] font-bold hover:bg-emerald-500/20 transition cursor-pointer"
+                                        >
+                                            Hanya Kolom J (Wizard)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => applyColumnPreset(['B', 'D', 'H', 'I'])}
+                                            className="px-2 py-1 rounded-lg bg-card border border-border text-[10px] font-bold text-foreground hover:bg-muted transition cursor-pointer"
+                                        >
+                                            Terjemah & Pegon
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => applyColumnPreset(EXCEL_COLUMN_DEFS.map(c => c.id))}
+                                            className="px-2 py-1 rounded-lg bg-card border border-border text-[10px] font-bold text-foreground hover:bg-muted transition cursor-pointer"
+                                        >
+                                            Pilih Semua
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => applyColumnPreset([])}
+                                            className="px-2 py-1 rounded-lg bg-card border border-border text-[10px] font-bold text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
+                                        >
+                                            Kosongkan
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                                    {EXCEL_COLUMN_DEFS.map((col) => {
+                                        const isOn = Boolean(selectedColumns[col.id]);
+                                        return (
+                                            <button
+                                                key={col.id}
+                                                type="button"
+                                                onClick={() => toggleMergeColumn(col.id)}
+                                                title={col.desc}
+                                                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-left transition cursor-pointer ${
+                                                    isOn
+                                                        ? 'bg-primary/10 border-primary/40 text-foreground ring-1 ring-primary/20'
+                                                        : 'bg-card border-border text-muted-foreground hover:bg-muted/40'
+                                                }`}
+                                            >
+                                                <span className={`w-3.5 h-3.5 rounded-xs border flex items-center justify-center shrink-0 ${
+                                                    isOn ? 'bg-primary border-primary text-primary-foreground' : 'border-border'
+                                                }`}>
+                                                    {isOn && <Check className="w-2.5 h-2.5" />}
+                                                </span>
+                                                <span className="text-[11px] font-bold truncate">
+                                                    {col.id}: {col.label}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-foreground cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            checked={fillEmptyOnly}
+                                            onChange={(e) => setFillEmptyOnly(e.target.checked)}
+                                            className="w-3.5 h-3.5 accent-primary rounded cursor-pointer"
+                                        />
+                                        <span>Hanya isi jika data lama masih kosong (tidak menimpa isi yang sudah ada)</span>
+                                    </label>
+                                    {selectedColumnCount === 0 && (
+                                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                            Pilih minimal 1 kolom untuk mode timpa kolom.
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                     {/* Panel Opsi Harakat */}
                     <div className="bg-muted/30 border border-border rounded-2xl p-3 space-y-2">
                         <div className="flex items-center justify-between">
@@ -908,17 +1100,27 @@ export const ImportExcelModal = ({
                                                 const isErr = item.status === 'error';
                                                 const isSav = item.status === 'saving';
                                                 const isSuc = item.status === 'success';
+                                                const existingCh = item.parsedData ? getExistingChapterForItem(item) : null;
 
                                                 return (
                                                     <tr key={item.id} className="hover:bg-muted/30 transition">
                                                         <td className="p-2.5 text-center font-mono text-muted-foreground">{idx + 1}</td>
                                                         <td className="p-2.5">
                                                             <div className="space-y-0.5">
-                                                                <div className="flex items-center gap-1.5">
+                                                                <div className="flex items-center gap-1.5 flex-wrap">
                                                                     <span className="font-bold text-foreground text-xs">{item.title}</span>
                                                                     {item.titleArabic && (
                                                                         <span className="font-arabic text-primary text-xs font-bold" dir="rtl">
                                                                             ({item.titleArabic})
+                                                                        </span>
+                                                                    )}
+                                                                    {item.parsedData && (
+                                                                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                                                            existingCh
+                                                                                ? 'bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-300'
+                                                                                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                                                                        }`}>
+                                                                            {existingCh ? (importMode === 'merge_columns' ? 'Siap Merge' : 'Bab Sudah Ada') : 'Bab Baru'}
                                                                         </span>
                                                                     )}
                                                                 </div>
@@ -986,7 +1188,7 @@ export const ImportExcelModal = ({
                                                                 {item.parsedData && (
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => setPreviewItem(item.parsedData)}
+                                                                        onClick={() => setPreviewItem(buildEffectivePayload(item))}
                                                                         className="p-1 rounded-lg text-muted-foreground hover:text-primary hover:bg-muted transition cursor-pointer"
                                                                         title="Lihat Pratinjau Naskah"
                                                                     >
@@ -1036,7 +1238,7 @@ export const ImportExcelModal = ({
                         <button
                             type="button"
                             onClick={handleExecuteBatchSave}
-                            disabled={isBatchSaving || validCount === 0}
+                            disabled={isBatchSaving || validCount === 0 || (importMode === 'merge_columns' && selectedColumnCount === 0)}
                             className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isBatchSaving ? (
