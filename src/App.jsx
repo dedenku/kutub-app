@@ -82,8 +82,14 @@ function App() {
   return (
     <div className={`font-sans`}>
       <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-primary focus:text-primary-foreground focus:text-xs focus:font-bold focus:shadow-lg"
+        >
+          Lewati ke konten utama
+        </a>
         {!isStudioPage && !isAdminPage && !isErabPage && <Header />}
-        <main className={isStudioPage || isAdminPage || isErabPage ? "p-0" : isBookPage ? "pb-8" : "px-4 py-8"}>
+        <main id="main-content" tabIndex={-1} className={`${isStudioPage || isAdminPage || isErabPage ? "p-0" : isBookPage ? "pb-8" : "px-4 py-8"} focus:outline-none`}>
           <Suspense fallback={
             <div className="min-h-[50vh] flex flex-col items-center justify-center py-16 px-4 space-y-3">
               <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin"></div>

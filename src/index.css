@@ -1,4 +1,5 @@
-:root {
+﻿:root {
+  color-scheme: light;
   --arabic-font-size: 1.875rem;
   --tooltip-font-size: 0.875rem;
   --arabic-line-height: 2.5;
@@ -13,6 +14,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --text-color-ngalogat-default: #34D399;
   /* Tailwind green-400 or similar for dark mode */
 }
@@ -24,6 +26,7 @@
 
 body {
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* 2. Gaya kustom untuk komponen, ditulis sebagai CSS biasa */
@@ -577,6 +580,15 @@ body {
 
 .animate-calm-breathe {
   animation: calmFadePulse 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-calm-breathe {
+    animation: none !important;
+  }
+  .paragraph-unfocused {
+    transition: none !important;
+  }
 }
 
 /* Utilitas untuk mematikan animasi sesaat demi menjaga posisi scroll saat Toggle Massal */

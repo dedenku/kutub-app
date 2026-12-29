@@ -735,7 +735,7 @@ const BookPage = ({ setSliderState }) => {
             {/* KIRI: Daftar Isi Sidebar (Desktop - Resizable & Collapsible) */}
             <div
                 style={{ width: isLeftSidebarCollapsed ? 0 : `${leftSidebarWidth || 290}px` }}
-                className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] top-4 relative overflow-visible z-20 ${isDraggingLeft ? '' : 'transition-[width] duration-300 ease-in-out'
+                className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] supports-[height:100dvh]:h-[calc(100dvh-2rem)] top-4 relative overflow-visible z-20 ${isDraggingLeft ? '' : 'transition-[width] duration-300 ease-in-out'
                     } ${isLeftSidebarCollapsed ? 'border-transparent' : 'px-4 border-r border-border'}`}
             >
                 {/* Collapse / Expand Toggle Button (Highly Visible) */}
@@ -995,7 +995,7 @@ const BookPage = ({ setSliderState }) => {
             </main>
 
             {/* KANAN: Bilah Toolbar Pengaturan Baca (Desktop) */}
-            <div className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] top-4 relative overflow-visible z-20 transition-all duration-300 ease-in-out ${isRightSidebarCollapsed
+            <div className={`hidden md:flex flex-col shrink-0 sticky self-start h-[calc(100vh-2rem)] supports-[height:100dvh]:h-[calc(100dvh-2rem)] top-4 relative overflow-visible z-20 transition-all duration-300 ease-in-out ${isRightSidebarCollapsed
                 ? 'w-0 border-transparent px-0'
                 : 'w-80 px-4 border-l border-border'
                 }`}>

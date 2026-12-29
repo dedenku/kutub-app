@@ -9,6 +9,7 @@ import { AppContext } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
 import { buildFlashcardId, buildFlashcardPointer } from '../../utils/flashcardService';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const renderKamusContent = (kamus) => {
   if (!kamus) return null;
@@ -17,7 +18,7 @@ const renderKamusContent = (kamus) => {
   let bodyContent = null;
 
   if (typeof kamus === 'string') {
-    bodyContent = <div className="text-sm font-sans" dangerouslySetInnerHTML={{ __html: kamus }} />;
+    bodyContent = <div className="text-sm font-sans" dangerouslySetInnerHTML={{ __html: sanitizeHtml(kamus) }} />;
   } else if (typeof kamus === 'object') {
     const { arab, latin, arti, makna, wazan, asal_kata, jenis_kata, contoh } = kamus;
 
@@ -80,8 +81,8 @@ const renderKamusContent = (kamus) => {
           style={{ fontSize: 'var(--accordion-title-size, 16px)' }}
         >
           <span className="flex items-center gap-2 text-xs sm:text-sm">
-            <span>📖</span>
-            {/* <span>Penjelasan Kamus</span> */}
+            <span aria-hidden="true">📖</span>
+            <span className="sr-only">Penjelasan Kamus</span>
           </span>
           <svg className="w-4 h-4 text-primary transform transition-transform duration-200 group-open:-rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
@@ -177,6 +178,9 @@ const BottomSlider = ({ sliderState, onClose }) => {
     <>
       <div
         onClick={handleClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label={cleanTitle || 'Detail Kata'}
         className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-[150] flex justify-center items-end transition-opacity duration-300 ease-in-out ${isShowing ? 'opacity-100' : 'opacity-0'}`}
       >
         <div
@@ -333,7 +337,7 @@ const BottomSlider = ({ sliderState, onClose }) => {
                         <div
                           className="px-4 py-3.5 text-muted-foreground border-t border-primary/20 bg-card/60 leading-relaxed"
                           style={{ fontSize: 'var(--accordion-content-size, 14px)' }}
-                          dangerouslySetInnerHTML={{ __html: sliderState.link }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtml(sliderState.link) }}
                         />
                       </details>
                     </div>
