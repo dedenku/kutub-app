@@ -193,6 +193,7 @@ export const rawDefaultConfig = {
     quizConfig: {
         enableManualQuiz: true,
         enableErabQuiz: true,
+        enableArcadeQuiz: true,
         enableHints: true,
         erabLevels: {
             basic: true,

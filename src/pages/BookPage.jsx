@@ -27,6 +27,8 @@ import DisplaySettings from '../components/ui/DisplaySettings';
 import LessonSkeleton from '../components/skeletons/LessonSkeleton';
 const Tutorial = React.lazy(() => import('../components/ui/Tutorial'));
 const Quiz = React.lazy(() => import('../components/learning/Quiz'));
+const GerbangIrabGame = React.lazy(() => import('../components/arcade/GerbangIrabGame'));
+import { buildGerbangPoolFromLesson, buildGerbangPoolFromBook } from '../utils/gerbangIrabAdapter';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdBanner from '../components/ui/AdBanner';
 const RumuzLogatTable = React.lazy(() => import('../components/rumuz/RumuzLogatTable'));
@@ -396,6 +398,7 @@ const BookPage = ({ setSliderState }) => {
         }
     }, [activeChapter?.title, currentBook?.title]);
     const [isQuizMode, setQuizMode] = useState(false);
+    const [arcadeLaunchConfig, setArcadeLaunchConfig] = useState(null); // null | { scope, enabledLevels }
     const [titleLanguageMode, setTitleLanguageMode] = useLocalStorage('kutub_titleLanguageMode', 'latin');
 
     const [globalFocusId, setGlobalFocusId] = useState(null);
@@ -655,6 +658,42 @@ const BookPage = ({ setSliderState }) => {
         return <LessonSkeleton />;
     }
 
+    const arcadePool = useMemo(() => {
+        if (!arcadeLaunchConfig || !allChapters || allChapters.length === 0) return [];
+        const targetChapter = activeChapter || allChapters[0];
+        if (arcadeLaunchConfig.scope === 'book') {
+            return buildGerbangPoolFromBook(allChapters, {
+                bookSlug: activeBookSlug,
+                bookFeatures: currentBook?.features,
+                canAccessChapter: (ch) => {
+                    if (!ch || ch.isRumuzLogat) return false;
+                    if (isAdmin || isPro || hasBookAccess(activeBookSlug)) return true;
+                    return Boolean(ch.isFree);
+                },
+            });
+        }
+        return buildGerbangPoolFromLesson(targetChapter, {
+            bookSlug: activeBookSlug,
+            chapterSlug: targetChapter?.slug || targetChapter?.id || targetChapter?.title,
+            bookFeatures: currentBook?.features,
+        });
+    }, [arcadeLaunchConfig, allChapters, activeChapter, activeBookSlug, currentBook?.features, isAdmin, isPro, hasBookAccess]);
+
+    if (arcadeLaunchConfig && allChapters && allChapters.length > 0) {
+        const targetChapter = activeChapter || allChapters[0];
+        return (
+            <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Gerbang I&apos;rab 3D...</div>}>
+                <GerbangIrabGame
+                    pool={arcadePool}
+                    title={arcadeLaunchConfig.scope === 'book' ? "Gerbang I'rab — Seluruh Kitab" : `Gerbang I'rab — ${targetChapter?.title || 'Bab Ini'}`}
+                    subtitle={arcadeLaunchConfig.scope === 'book' ? 'Soal gabungan dari seluruh bab yang dapat diakses pada kitab ini.' : "Soal diambil langsung dari kata berdata i'rab pada bab ini."}
+                    initialEnabledLevels={arcadeLaunchConfig.enabledLevels}
+                    onExit={() => setArcadeLaunchConfig(null)}
+                />
+            </Suspense>
+        );
+    }
+
     if (isQuizMode && activeChapter) {
         const chapterToReturn = activeChapter;
         return (
@@ -879,6 +918,10 @@ const BookPage = ({ setSliderState }) => {
                                             setIsToolbarOpen(false);
                                             setQuizMode(true);
                                         }}
+                                        onStartArcade={(cfg) => {
+                                            setIsToolbarOpen(false);
+                                            setArcadeLaunchConfig(cfg);
+                                        }}
                                     />
                                 </div>
                             </SheetContent>
@@ -1041,6 +1084,7 @@ const BookPage = ({ setSliderState }) => {
                             setShowFullTranslation={setShowFullTranslation}
                             onStartTasykil={() => updateSettings({ isTasykilMode: true })}
                             onStartQuiz={() => setQuizMode(true)}
+                            onStartArcade={(cfg) => setArcadeLaunchConfig(cfg)}
                             isAdvancedOpen={isAdvancedOpen}
                             setIsAdvancedOpen={setIsAdvancedOpen}
                         />

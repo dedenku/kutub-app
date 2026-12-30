@@ -34,6 +34,7 @@ import {
     Save,
     Loader2,
     Palette,
+    Gamepad2,
     CheckSquare,
     Square,
     Globe,
@@ -630,6 +631,18 @@ const StudioDashboard = ({
                                 >
                                     <Palette className="w-3.5 h-3.5" />
                                     <span>Editor Rumus Logat</span>
+                                </Link>
+                            )}
+
+                            {/* Tombol Pengelola Soal Arcade 3D (Khusus Super Admin & Admin Studio) */}
+                            {(isSuperAdmin || isAdminStudio) && (
+                                <Link
+                                    to="/studio/arcade"
+                                    className="px-3.5 py-2 rounded-xl bg-card border border-amber-500/30 hover:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                                    title="Kelola Bank Soal Halaman Arcade 3D (/arcade)"
+                                >
+                                    <Gamepad2 className="w-3.5 h-3.5" />
+                                    <span>Soal Arcade 3D</span>
                                 </Link>
                             )}
 

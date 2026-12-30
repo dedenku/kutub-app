@@ -18,6 +18,7 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
   const quizConfig = config?.quizConfig || {
     enableManualQuiz: true,
     enableErabQuiz: true,
+    enableArcadeQuiz: true,
     enableHints: true,
     erabLevels: { basic: true, intermediate: true, advanced: true, jumlah: true },
     erabSubModes: {
@@ -269,7 +270,20 @@ export const IdentitySettingsTab = ({ config, onChange, onResetTab }) => {
               />
             </label>
 
-            <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background cursor-pointer sm:col-span-2">
+            <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background cursor-pointer">
+              <div>
+                <span className="text-xs font-bold text-foreground block">Game Arcade 3D (Gerbang I'rab)</span>
+                <span className="text-[10px] text-muted-foreground">Aktifkan mode Arcade 3D di /arcade dan setup kuis kitab</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={quizConfig.enableArcadeQuiz !== false}
+                onChange={(e) => handleUpdateQuizConfig('enableArcadeQuiz', e.target.checked)}
+                className="w-4 h-4 accent-primary rounded cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between p-3.5 rounded-2xl border border-border bg-background cursor-pointer">
               <div>
                 <span className="text-xs font-bold text-foreground block">Fitur Petunjuk Bertahap (Hint)</span>
                 <span className="text-[10px] text-muted-foreground">Tampilkan tombol petunjuk kontekstual saat mengerjakan Latihan I'rab</span>

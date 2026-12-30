@@ -95,6 +95,9 @@ export default defineConfig({
             if (id.includes('@radix-ui') || id.includes('clsx') || id.includes('tailwind-merge') || id.includes('class-variance-authority')) {
               return 'vendor-ui';
             }
+            if (id.includes(`${'/'}three${'/'}`) || id.includes('\\three\\')) {
+              return 'vendor-three';
+            }
           }
         }
       }

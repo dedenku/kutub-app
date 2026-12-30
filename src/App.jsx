@@ -12,6 +12,7 @@ const DaftarIsiPage = React.lazy(() => import('./pages/DaftarIsiPage'));
 const RumuzLogatPage = React.lazy(() => import('./pages/RumuzLogatPage'));
 const BookUpdatesPage = React.lazy(() => import('./pages/BookUpdatesPage'));
 const FlashcardPage = React.lazy(() => import('./pages/FlashcardPage'));
+const ArcadePage = React.lazy(() => import('./pages/ArcadePage'));
 
 // Lazy-loaded Halaman Informasi & Legalitas
 const AboutUsPage = React.lazy(() => import('./pages/AboutUsPage'));
@@ -37,6 +38,7 @@ const AdminLayout = React.lazy(() => import('./components/admin/AdminLayout'));
 
 const StudioPage = React.lazy(() => import('./pages/studio/StudioPage'));
 const StudioRumuzPage = React.lazy(() => import('./pages/studio/StudioRumuzPage'));
+const StudioArcadePage = React.lazy(() => import('./pages/studio/StudioArcadePage'));
 const ErabPage = React.lazy(() => import('./pages/erab/ErabPage'));
 const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminOrdersPage = React.lazy(() => import('./pages/admin/AdminOrdersPage'));
@@ -110,12 +112,14 @@ function App() {
                 <Route path="/book" element={<Navigate to="/book/matan-taqrib" replace />} />
                 <Route path="/rumus-logat" element={<RumuzLogatPage />} />
                 <Route path="/flashcard" element={<FlashcardPage />} />
+                <Route path="/arcade" element={<ArcadePage />} />
                 <Route path="/blog" element={<BlogListPage />} />
                 <Route path="/blog/:slug" element={<BlogPostPage />} />
 
                 {/* Rute Studio Redaksi Kitab */}
                 <Route path="/studio" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/rumus" element={<AdminRoute><StudioRumuzPage /></AdminRoute>} />
+                <Route path="/studio/arcade" element={<AdminRoute><StudioArcadePage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug/new" element={<AdminRoute><StudioPage /></AdminRoute>} />
                 <Route path="/studio/:bookSlug/:chapterSlug" element={<AdminRoute><StudioPage /></AdminRoute>} />

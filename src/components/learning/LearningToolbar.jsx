@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   BookOpen, FileText, Sparkles, Sliders, ChevronDown, ChevronUp, RotateCcw,
   Volume2, VolumeX, Eye, Check, PlayCircle, Layers, CheckCircle2, Minus,
-  Bookmark, Lock
+  Bookmark, Lock, Gamepad2
 } from 'lucide-react';
 import { AppContext } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -36,6 +36,7 @@ const LearningToolbar = ({
   setShowFullTranslation,
   onStartTasykil,
   onStartQuiz,
+  onStartArcade,
   isAdvancedOpen: controlledAdvancedOpen,
   setIsAdvancedOpen: setControlledAdvancedOpen
 }) => {
@@ -44,6 +45,8 @@ const LearningToolbar = ({
   const { user, isAdmin, isPro, userPurchases } = useAuth();
   const [activeTab, setActiveTab] = useState('display'); // 'display' | 'practice'
   const [internalAdvancedOpen, setInternalAdvancedOpen] = useState(false);
+  const [arcadeScope, setArcadeScope] = useState('chapter'); // 'chapter' | 'book'
+  const [arcadeTypes, setArcadeTypes] = useState([1, 2, 3]); // fokus 1, 2, atau 3 tipe soal
 
   const activeBookSlug = bookData?.slug || lessonData?.bookSlug || '';
   const canUseFlashcard = canUseFlashcardForBook(activeBookSlug, { user, isAdmin, isPro, userPurchases });
@@ -130,12 +133,35 @@ const LearningToolbar = ({
   };
   const allowErabQuiz = globalQuizConfig.enableErabQuiz !== false
     && ['basic', 'intermediate', 'advanced'].some(isLevelEnabled);
+  const allowArcadeQuiz = globalQuizConfig.enableArcadeQuiz !== false;
 
   const manualQuizCount = allowManualQuiz ? (lessonData?.quizData?.length || 0) : 0;
+  const rawErabWordCount = useMemo(() => {
+    if (features.irab === false) return 0;
+    return countErabWordsInLesson(lessonData);
+  }, [lessonData, features.irab]);
+
   const erabQuizWordCount = useMemo(() => {
     if (!isQuizEnabled || !allowErabQuiz || features.irab === false) return 0;
-    return countErabWordsInLesson(lessonData);
-  }, [lessonData, isQuizEnabled, allowErabQuiz, features.irab]);
+    return rawErabWordCount;
+  }, [isQuizEnabled, allowErabQuiz, features.irab, rawErabWordCount]);
+
+  const hasFullBookArcade = Array.isArray(allChapters) && allChapters.length > 1;
+  const canUseArcade = useMemo(() => {
+    if (!isQuizEnabled || !allowArcadeQuiz || features.irab === false || !onStartArcade) return false;
+    if (rawErabWordCount >= MIN_ERAB_QUIZ_WORDS) return true;
+    return Array.isArray(allChapters) && allChapters.some((ch) => countErabWordsInLesson(ch) >= MIN_ERAB_QUIZ_WORDS);
+  }, [isQuizEnabled, allowArcadeQuiz, features.irab, onStartArcade, rawErabWordCount, allChapters]);
+
+  const handleToggleArcadeType = (lvl) => {
+    setArcadeTypes((prev) => {
+      if (prev.includes(lvl)) {
+        if (prev.length <= 1) return prev;
+        return prev.filter((item) => item !== lvl);
+      }
+      return [...prev, lvl].sort((a, b) => a - b);
+    });
+  };
 
   const hasQuizData = useMemo(() => {
     if (!isQuizEnabled) return false;
@@ -205,7 +231,7 @@ const LearningToolbar = ({
     }
   };
 
-  const hasPractice = hasTasykilData || hasQuizData;
+  const hasPractice = hasTasykilData || hasQuizData || canUseArcade;
 
   return (
     <div className="flex flex-col gap-3 w-full text-foreground select-none no-scrollbar">
@@ -786,6 +812,91 @@ const LearningToolbar = ({
               >
                 <PlayCircle className="w-3.5 h-3.5" />
                 <span>Mulai Ujian Pemahaman</span>
+              </button>
+            </div>
+          )}
+
+          {canUseArcade && (
+            <div className="p-4 rounded-2xl bg-teal-500/5 border border-teal-500/25 shadow-xs flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <Gamepad2 className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-foreground truncate">Arcade 3D (Gerbang I&apos;rab)</h4>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      Fokus: {arcadeTypes.length} tipe soal
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {hasFullBookArcade && (
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-background border border-border text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setArcadeScope('chapter')}
+                    className={`py-1.5 px-2 rounded-lg transition cursor-pointer ${
+                      arcadeScope === 'chapter'
+                        ? 'bg-primary text-primary-foreground shadow-2xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Bab Ini Saja
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArcadeScope('book')}
+                    className={`py-1.5 px-2 rounded-lg transition cursor-pointer ${
+                      arcadeScope === 'book'
+                        ? 'bg-primary text-primary-foreground shadow-2xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Seluruh Kitab
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  Pilih Fokus Tipe Soal (1–3)
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: 1, label: 'Jenis Kata' },
+                    { id: 2, label: 'Kedudukan' },
+                    { id: 3, label: "I'rab" },
+                  ].map((item) => {
+                    const isSelected = arcadeTypes.includes(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleToggleArcadeType(item.id)}
+                        className={`py-1.5 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-teal-600/15 border-teal-600 text-teal-700 dark:text-teal-300'
+                            : 'bg-background border-border text-muted-foreground hover:bg-muted/40'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onStartArcade({ scope: arcadeScope, enabledLevels: arcadeTypes })}
+                className="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+              >
+                <Gamepad2 className="w-3.5 h-3.5" />
+                <span>
+                  Mainkan Arcade ({arcadeScope === 'book' ? 'Seluruh Kitab' : 'Bab Ini'})
+                </span>
               </button>
             </div>
           )}

@@ -24,7 +24,14 @@ const INTERACTIVE_RENDERERS = {
   multi_wajh: ErabMultiSelectQuestion,
 };
 
-const Quiz = ({ lessonData, onFinishQuiz, lessonId, bookSlug = null, chapterSlug = null, bookFeatures = null }) => {
+const Quiz = ({
+  lessonData,
+  onFinishQuiz,
+  lessonId,
+  bookSlug = null,
+  chapterSlug = null,
+  bookFeatures = null,
+}) => {
   const { markLessonComplete, toggleLessonComplete, systemConfig, addFlashcard, isWordInFlashcards } = useContext(AppContext);
   const { playCorrect, playWrong } = useSoundEffect();
 

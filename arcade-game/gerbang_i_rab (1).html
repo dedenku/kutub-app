@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Gerbang I’rab</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap">
+    <style>
+        :root {
+            --bg: #0a0f24;
+            --panel: rgba(12, 18, 40, .88);
+            --fg: #eef2ff;
+            --mut: #a3aed0;
+            --ok: #34d399;
+            --bad: #fb7185;
+            --acc: #fbbf24;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #c, canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+        .ar {
+            font-family: "Noto Naskh Arabic", "Traditional Arabic", serif;
+        }
+
+        /* HUD Atas */
+        #hud {
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: 0;
+            padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hud-pill {
+            background: var(--panel);
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, .14);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        #mute-btn {
+            background: var(--panel);
+            color: var(--fg);
+            border: 1px solid rgba(255, 255, 255, .2);
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+
+        /* Kartu Soal di Atas Tengah */
+        #q {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            top: calc(env(safe-area-inset-top, 0px) + 52px);
+            width: min(580px, calc(100% - 24px));
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 18px;
+            padding: 10px 16px 12px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+        }
+        #qt {
+            font-size: 13px;
+            color: var(--mut);
+            margin-bottom: 2px;
+            font-weight: 600;
+        }
+        #qs {
+            direction: rtl;
+            font-size: clamp(24px, 6.2vw, 34px);
+            line-height: 1.75;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+            justify-content: center;
+        }
+        #qs mark {
+            background: var(--acc);
+            color: #1b1300;
+            border-radius: 10px;
+            padding: 0 10px;
+            font-weight: 700;
+        }
+
+        /* Legenda Opsi 3 Gerbang */
+        #lg {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+            display: flex;
+            gap: 8px;
+            padding: 0 12px;
+            justify-content: center;
+            pointer-events: none;
+            visibility: hidden;
+            z-index: 10;
+        }
+        .lc {
+            flex: 1;
+            max-width: 190px;
+            border-radius: 14px;
+            padding: 6px 4px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 13px;
+            line-height: 1.3;
+            border: 3px solid transparent;
+            opacity: .72;
+            color: #fff;
+            transition: opacity .15s, border-color .15s, transform .15s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+        }
+        .lc .ar {
+            display: block;
+            font-size: 19px;
+            line-height: 1.5;
+        }
+        .lc.on {
+            opacity: 1;
+            border-color: #fff;
+            transform: translateY(-4px);
+        }
+
+        /* Kontrol Sentuh Bawah */
+        #ctl {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        #ctl button {
+            pointer-events: auto;
+            flex: 1;
+            max-width: 180px;
+            min-height: 60px;
+            font-size: 28px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, .28);
+            background: var(--panel);
+            color: var(--fg);
+            cursor: pointer;
+            transition: transform .1s ease, background .15s ease;
+        }
+        #ctl button:active {
+            transform: scale(0.95);
+            background: rgba(37, 99, 235, .55);
+        }
+
+        button:focus-visible {
+            outline: 3px solid var(--acc);
+            outline-offset: 2px;
+        }
+
+        /* Overlay Menu & Feedback */
+        .ov {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(4, 7, 18, .62);
+            z-index: 20;
+        }
+        .ov.on {
+            display: flex;
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 22px;
+            padding: 22px 22px 20px;
+            max-width: 430px;
+            width: 100%;
+            text-align: center;
+            line-height: 1.5;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .card h1 {
+            margin: 0 0 6px;
+            font-size: 28px;
+            letter-spacing: -0.01em;
+        }
+        .card p {
+            margin: 6px 0;
+            color: var(--mut);
+            font-size: 14px;
+        }
+        .section-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--acc);
+            margin: 14px 0 6px;
+        }
+        .chars, .gfx-row {
+            display: flex;
+            gap: 10px;
+            margin: 0 0 8px;
+        }
+        .char-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border-radius: 14px;
+            border: 2px solid rgba(255, 255, 255, .18);
+            background: rgba(255, 255, 255, .06);
+            color: var(--fg);
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: border-color .15s, background .15s, transform .1s;
+        }
+        .char-btn:active {
+            transform: scale(0.97);
+        }
+        .char-btn .ico {
+            font-size: 26px;
+            line-height: 1.1;
+        }
+        .char-btn.active {
+            border-color: var(--acc);
+            background: rgba(251, 191, 36, .2);
+            color: #fff;
+        }
+        .gfx-btn {
+            flex: 1;
+            padding: 9px 8px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, .16);
+            background: rgba(255, 255, 255, .06);
+            color: var(--mut);
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: border-color .15s, background .15s, color .15s;
+        }
+        .gfx-btn.active {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, .2);
+            color: #fff;
+        }
+        .card label {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            margin: 12px 0;
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--fg);
+        }
+        .go {
+            margin-top: 8px;
+            width: 100%;
+            font-size: 17px;
+            font-weight: 800;
+            padding: 13px 28px;
+            border-radius: 14px;
+            border: 0;
+            background: var(--acc);
+            color: #1b1300;
+            cursor: pointer;
+            transition: transform .1s, filter .15s;
+        }
+        .go:hover {
+            filter: brightness(1.06);
+        }
+        .go:active {
+            transform: scale(0.97);
+        }
+        #fb {
+            align-items: flex-end;
+            background: none;
+            pointer-events: none;
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+        }
+        #fb .card {
+            pointer-events: auto;
+            text-align: left;
+            max-width: 440px;
+        }
+        #fbh {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        #fbc {
+            font-size: 15px;
+            margin-bottom: 4px;
+            color: var(--fg);
+        }
+        #fbw {
+            color: var(--mut);
+            font-size: 14px;
+            margin: 6px 0 12px;
+        }
+        #recap { text-align: left; margin-top: 8px; }
+        .miss {
+            border: 1px solid rgba(251, 113, 133, .45);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .miss .ar.kal { direction: rtl; text-align: right; font-size: 22px; line-height: 1.8; }
+        .miss mark, #fbs mark { background: var(--acc); color: #1b1300; border-radius: 6px; padding: 0 6px; }
+        #fbs { direction: rtl; text-align: right; font-size: 22px; line-height: 1.8; }
+        @media (max-width: 440px) {
+            #q { top: calc(env(safe-area-inset-top, 0px) + 92px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Container Canvas 3D Three.js -->
+    <div id="c"></div>
+
+    <!-- HUD Atas -->
+    <div id="hud">
+        <div class="hud-group">
+            <span class="hud-pill" id="sc">Skor 0</span>
+            <span class="hud-pill" id="st">Beruntun 0</span>
+        </div>
+        <span class="hud-pill" id="phase-ind">☀️ Siang</span>
+        <div class="hud-group">
+            <span class="hud-pill" id="lv" aria-label="Nyawa">♥♥♥</span>
+            <button id="mute-btn" type="button" aria-label="Matikan atau nyalakan suara">🔊</button>
+        </div>
+    </div>
+
+    <!-- Kartu Soal -->
+    <div id="q" style="visibility:hidden">
+        <div id="qt"></div>
+        <div id="qs" class="ar"></div>
+    </div>
+
+    <!-- Legenda 3 Jalur -->
+    <div id="lg"></div>
+
+    <!-- Kontrol Sentuh Bawah -->
+    <div id="ctl">
+        <button id="bl" type="button" aria-label="Pindah ke jalur kiri">◀</button>
+        <button id="br" type="button" aria-label="Pindah ke jalur kanan">▶</button>
+    </div>
+
+    <!-- Panel Feedback -->
+    <div id="fb" class="ov" role="status" aria-live="polite">
+        <div class="card">
+            <div id="fbh"></div>
+            <div id="fbc"></div>
+            <div id="fbs" class="ar"></div>
+            <p id="fbw"></p>
+            <button class="go" id="fbn" type="button">Lanjut</button>
+        </div>
+    </div>
+
+    <!-- Menu Awal & Layar Akhir -->
+    <div id="menu" class="ov on">
+        <div class="card">
+            <h1>Gerbang I’rab</h1>
+            <p>Geser pelari ke gerbang jawaban yang benar sebelum gerbang melewatimu. Gunakan panah kiri/kanan, A/D, angka 1/2/3, geser layar, atau tombol bawah.</p>
+
+            <div class="section-label">Pilih Karakter Santri</div>
+            <div class="chars" role="radiogroup" aria-label="Pilih karakter santri">
+                <button type="button" class="char-btn active" data-char="putra" role="radio" aria-checked="true">
+                    <span class="ico">🧔🏻‍♂️</span>
+                    <span>Santri Laki-laki</span>
+                </button>
+                <button type="button" class="char-btn" data-char="putri" role="radio" aria-checked="false">
+                    <span class="ico">🧕🏻</span>
+                    <span>Santri Perempuan</span>
+                </button>
+            </div>
+
+            <div class="section-label">Kualitas Visual</div>
+            <div class="gfx-row" role="radiogroup" aria-label="Pilih kualitas visual">
+                <button type="button" class="gfx-btn" data-gfx="low" role="radio" aria-checked="false">Low-Poly (Ringan)</button>
+                <button type="button" class="gfx-btn active" data-gfx="high" role="radio" aria-checked="true">Tinggi (Modern &amp; Cahaya)</button>
+            </div>
+
+            <p id="end" style="color:var(--fg);font-weight:700;margin-top:10px;"></p>
+            <p id="best-info" style="color:var(--acc);font-weight:700;font-size:13px;"></p>
+            <div id="recap"></div>
+
+            <div class="section-label">Mulai dari Level</div>
+            <div class="gfx-row" role="radiogroup" aria-label="Pilih level awal">
+                <button type="button" class="gfx-btn lvl-btn" data-lvl="1" role="radio">1 · Jenis Kata</button>
+                <button type="button" class="gfx-btn lvl-btn" data-lvl="2" role="radio">2 · Kedudukan</button>
+                <button type="button" class="gfx-btn lvl-btn" data-lvl="3" role="radio">3 · I’rab</button>
+            </div>
+            <p>Level naik setiap 6 jawaban benar. Soal yang salah akan diulang.</p>
+
+            <label>
+                <input type="checkbox" id="chill">
+                Mode santai (gerbang datang lebih lambat)
+            </label>
+            <label>
+                <input type="checkbox" id="gundul">
+                Mode mahir (kalimat tanpa harakat)
+            </label>
+
+            <button class="go" id="start" type="button">Mulai</button>
+        </div>
+    </div>
+
+    <!-- Three.js r128 dari CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            // Helper DOM & penyimpanan aman
+            const $ = (s) => document.querySelector(s);
+            const shuf = (a) => {
+                const arr = [...a];
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            };
+            const storeGet = (k, fallback) => {
+                try {
+                    const v = localStorage.getItem(k);
+                    return v === null ? fallback : v;
+                } catch (e) {
+                    return fallback;
+                }
+            };
+            const storeSet = (k, v) => {
+                try {
+                    localStorage.setItem(k, String(v));
+                } catch (e) {}
+            };
+
+            // ---- Bank Soal Bahasa Arab (Jenis Kata & Kedudukan I'rab) ----
+            const J = {
+                isim: ['Isim', 'اسْمٌ'],
+                fiil: ['Fi’il', 'فِعْلٌ'],
+                harf: ['Harf', 'حَرْفٌ']
+            };
+            const K = {
+                mubtada: ['Mubtada’', 'مُبْتَدَأٌ', 'm'],
+                khabar: ['Khabar', 'خَبَرٌ', 'k'],
+                fail: ['Fa’il', 'فَاعِلٌ'],
+                maful: ['Maf’ul Bih', 'مَفْعُولٌ بِهِ'],
+                majrur: ['Majrur bil Harf', 'مَجْرُورٌ بِالْحَرْفِ'],
+                mudhaf: ['Mudhaf Ilaih', 'مُضَافٌ إِلَيْهِ'],
+                naat: ['Na’at', 'نَعْتٌ'],
+                isminna: ['Isim Inna', 'اسْمُ إِنَّ', 'm'],
+                khabarinna: ['Khabar Inna', 'خَبَرُ إِنَّ', 'k']
+            };
+
+            // 12 kalimat Arab beragam dengan harakat lengkap
+            const S = [
+                {
+                    w: ['ذَهَبَ', 'زَيْدٌ', 'إِلَى', 'الْمَسْجِدِ'],
+                    t: [
+                        [0, 'fiil', null, 'ذَهَبَ menunjukkan pekerjaan di masa lampau, sehingga termasuk fi’il madhi.'],
+                        [1, 'isim', 'fail', 'زَيْدٌ adalah pelaku perbuatan “pergi”, berkedudukan sebagai fa’il (marfu’).'],
+                        [2, 'harf', null, 'إِلَى adalah huruf jar yang tidak memiliki makna sempurna tanpa kata lain.'],
+                        [3, 'isim', 'majrur', 'الْمَسْجِدِ jatuh setelah huruf jar إِلَى, maka menjadi majrur bil harf.']
+                    ]
+                },
+                {
+                    w: ['كَتَبَ', 'الطَّالِبُ', 'الدَّرْسَ'],
+                    t: [
+                        [0, 'fiil', null, 'كَتَبَ adalah kata kerja lampau (fi’il madhi) yang berarti “telah menulis”.'],
+                        [1, 'isim', 'fail', 'الطَّالِبُ adalah pelaku pekerjaan menulis, maka berkedudukan sebagai fa’il.'],
+                        [2, 'isim', 'maful', 'الدَّرْسَ adalah objek yang ditulis, sehingga menjadi maf’ul bih (manshub).']
+                    ]
+                },
+                {
+                    w: ['الْعِلْمُ', 'نُورٌ'],
+                    t: [
+                        [0, 'isim', 'mubtada', 'الْعِلْمُ mengawali jumlah ismiyah, maka berkedudukan sebagai mubtada’.'],
+                        [1, 'isim', 'khabar', 'نُورٌ menjelaskan keadaan mubtada’, maka berkedudukan sebagai khabar.']
+                    ]
+                },
+                {
+                    w: ['إِنَّ', 'اللَّهَ', 'غَفُورٌ'],
+                    t: [
+                        [0, 'harf', null, 'إِنَّ adalah huruf taukid/nasikh yang memasuki jumlah ismiyah.'],
+                        [1, 'isim', 'isminna', 'اللَّهَ berharakat fathah (manshub) setelah إِنَّ, sehingga menjadi isim inna.'],
+                        [2, 'isim', 'khabarinna', 'غَفُورٌ berharakat dhammah (marfu’) menjelaskan isim inna, jadi khabar inna.']
+                    ]
+                },
+                {
+                    w: ['قَرَأَ', 'الْوَلَدُ', 'كِتَابَ', 'اللَّهِ'],
+                    t: [
+                        [0, 'fiil', null, 'قَرَأَ adalah fi’il madhi (kata kerja lampau) yang berarti “telah membaca”.'],
+                        [1, 'isim', 'fail', 'الْوَلَدُ pelaku “membaca”, sehingga berkedudukan sebagai fa’il.'],
+                        [2, 'isim', 'maful', 'كِتَابَ objek yang dibaca, sehingga menjadi maf’ul bih (manshub).'],
+                        [3, 'isim', 'mudhaf', 'اللَّهِ bersandar pada kata كِتَابَ, sehingga menjadi mudhaf ilaih (majrur).']
+                    ]
+                },
+                {
+                    w: ['جَاءَ', 'رَجُلٌ', 'عَالِمٌ'],
+                    t: [
+                        [0, 'fiil', null, 'جَاءَ menunjukkan pekerjaan lampau “telah datang” (fi’il madhi).'],
+                        [1, 'isim', 'fail', 'رَجُلٌ adalah pelaku “datang”, sehingga berkedudukan sebagai fa’il.'],
+                        [2, 'isim', 'naat', 'عَالِمٌ menyifati رَجُلٌ dan mengikuti harakatnya, sehingga menjadi na’at.']
+                    ]
+                },
+                {
+                    w: ['الْكِتَابُ', 'عَلَى', 'الْمَكْتَبِ'],
+                    t: [
+                        [0, 'isim', 'mubtada', 'الْكِتَابُ berada di awal kalimat sebagai pokok bahasan (mubtada’).'],
+                        [1, 'harf', null, 'عَلَى adalah huruf jar yang berarti “di atas”.'],
+                        [2, 'isim', 'majrur', 'الْمَكْتَبِ berharakat kasrah karena didahului huruf jar عَلَى (majrur bil harf).']
+                    ]
+                },
+                {
+                    w: ['شَرِبَ', 'الطِّفْلُ', 'الْمَاءَ'],
+                    t: [
+                        [0, 'fiil', null, 'شَرِبَ adalah fi’il madhi yang berarti “telah minum”.'],
+                        [1, 'isim', 'fail', 'الطِّفْلُ pelaku yang minum, berkedudukan sebagai fa’il.'],
+                        [2, 'isim', 'maful', 'الْمَاءَ objek yang diminum, berkedudukan sebagai maf’ul bih.']
+                    ]
+                },
+                {
+                    w: ['السَّمَاءُ', 'صَافِيَةٌ'],
+                    t: [
+                        [0, 'isim', 'mubtada', 'السَّمَاءُ adalah isim di awal kalimat (mubtada’).'],
+                        [1, 'isim', 'khabar', 'صَافِيَةٌ melengkapi makna mubtada’, sehingga menjadi khabar.']
+                    ]
+                },
+                {
+                    w: ['بَابُ', 'الْمَسْجِدِ', 'مَفْتُوحٌ'],
+                    t: [
+                        [0, 'isim', 'mubtada', 'بَابُ mengawali jumlah ismiyah, berkedudukan sebagai mubtada’.'],
+                        [1, 'isim', 'mudhaf', 'الْمَسْجِدِ menyandarkan makna pada بَابُ, sehingga menjadi mudhaf ilaih (majrur).'],
+                        [2, 'isim', 'khabar', 'مَفْتُوحٌ menjelaskan keadaan pintu, sehingga menjadi khabar.']
+                    ]
+                },
+                {
+                    w: ['إِنَّ', 'الْعِلْمَ', 'مُفِيدٌ'],
+                    t: [
+                        [0, 'harf', null, 'إِنَّ adalah huruf yang menashabkan isim dan merafa’kan khabar.'],
+                        [1, 'isim', 'isminna', 'الْعِلْمَ manshub setelah إِنَّ, sehingga berkedudukan sebagai isim inna.'],
+                        [2, 'isim', 'khabarinna', 'مُفِيدٌ marfu’ sebagai keterangan dari isim inna (khabar inna).']
+                    ]
+                },
+                {
+                    w: ['فَتَحَ', 'الْأُسْتَاذُ', 'الْبَابَ', 'الْكَبِيرَ'],
+                    t: [
+                        [0, 'fiil', null, 'فَتَحَ adalah fi’il madhi (kata kerja) yang berarti “telah membuka”.'],
+                        [1, 'isim', 'fail', 'الْأُسْتَاذُ pelaku pekerjaan membuka (fa’il).'],
+                        [2, 'isim', 'maful', 'الْبَابَ objek yang dibuka (maf’ul bih).'],
+                        [3, 'isim', 'naat', 'الْكَبِيرَ menyifati الْبَابَ dan sama-sama manshub (na’at).']
+                    ]
+                }
+            ];
+
+            // ---- Level, pemilihan soal, dan daftar ulangan ----
+            const LEVELS = {
+                1: { name: 'Jenis kata', ask: 'Apa jenis kata yang disorot?' },
+                2: { name: 'Kedudukan', ask: 'Apa kedudukan kata yang disorot?' },
+                3: { name: 'I’rab', ask: 'Apa i’rab kata yang disorot?' }
+            };
+            const PER_LEVEL = 6;
+            // Urutan I harus sama untuk semua soal level 3
+            const I = {
+                rafa: ['Rafa’', 'رَفْعٌ', 'marfu’, tandanya dhammah'],
+                nashab: ['Nashab', 'نَصْبٌ', 'manshub, tandanya fathah'],
+                jar: ['Jar', 'جَرٌّ', 'majrur, tandanya kasrah']
+            };
+            const CASE_OF = {
+                mubtada: 'rafa', khabar: 'rafa', fail: 'rafa', khabarinna: 'rafa',
+                maful: 'nashab', isminna: 'nashab',
+                majrur: 'jar', mudhaf: 'jar'
+            };
+            // Na’at mengikuti i’rab kata yang disifati (dibaca dari harakat akhirnya)
+            function caseOf(s, t) {
+                if (t[2] !== 'naat') return CASE_OF[t[2]];
+                const w = s.w[t[0]];
+                if (/[\u064C\u064F]$/.test(w)) return 'rafa';
+                if (/[\u064B\u064E]$/.test(w)) return 'nashab';
+                return 'jar';
+            }
+
+            const ITEMS = [];
+            S.forEach((s, si) => s.t.forEach((t, ti) => ITEMS.push({ id: `${si}-${ti}`, s, t })));
+            const findItem = (id) => ITEMS.find((x) => x.id === id);
+
+            // Daftar soal yang pernah salah, disimpan antar permainan
+            let missed = [];
+            try {
+                const saved = JSON.parse(storeGet('gi-missed', '[]'));
+                if (Array.isArray(saved)) {
+                    missed = saved.filter((m) => m && LEVELS[m.level] && findItem(m.id));
+                }
+            } catch (e) {}
+            const saveMissed = () => storeSet('gi-missed', JSON.stringify(missed.map((m) => ({ id: m.id, level: m.level }))));
+
+            let asked = 0;
+            let recent = [];
+
+            function pickItem(level) {
+                let pool = level === 1 ? ITEMS : ITEMS.filter((x) => x.t[2]);
+                if (level === 3) {
+                    // Pilih i’rab dulu agar Rafa’, Nashab, dan Jar muncul seimbang
+                    const c = shuf(Object.keys(I))[0];
+                    pool = pool.filter((x) => caseOf(x.s, x.t) === c);
+                }
+                const fresh = pool.filter((x) => !recent.includes(x.id));
+                return shuf(fresh.length ? fresh : pool)[0];
+            }
+
+            function buildOpts(level, s, t) {
+                if (level === 1) {
+                    return shuf(Object.keys(J).map((k) => ({ l: J[k][0], a: J[k][1], ok: k === t[1] })));
+                }
+                if (level === 2) {
+                    const g = K[t[2]][2] || t[2];
+                    const distractors = shuf(Object.keys(K).filter((k) => (K[k][2] || k) !== g)).slice(0, 2);
+                    return shuf([t[2], ...distractors].map((k) => ({ l: K[k][0], a: K[k][1], ok: k === t[2] })));
+                }
+                const right = caseOf(s, t);
+                return Object.keys(I).map((k) => ({ l: I[k][0], a: I[k][1], ok: k === right }));
+            }
+
+            function makeQ(currentLevel) {
+                asked++;
+                const review = missed.find((m) => m.level <= currentLevel && m.due <= asked && m.id !== recent[0]);
+                const level = review ? review.level : currentLevel;
+                const item = review ? findItem(review.id) : pickItem(level);
+                recent = [item.id, ...recent].slice(0, 6);
+                const { s, t, id } = item;
+                return { id, s, t, level, review: Boolean(review), opts: buildOpts(level, s, t) };
+            }
+
+            function recordResult(q, ok) {
+                const i = missed.findIndex((m) => m.id === q.id && m.level === q.level);
+                if (i >= 0) missed.splice(i, 1);
+                // Salah: antre lagi, muncul kembali setelah beberapa soal
+                if (!ok) missed.push({ id: q.id, level: q.level, due: asked + 3 });
+                saveMissed();
+            }
+
+            const stripHarakat = (w) => w.replace(/[\u064B-\u0652\u0670]/g, '');
+            const sentenceHTML = (q, bare) => q.s.w
+                .map((w, i) => {
+                    const x = bare ? stripHarakat(w) : w;
+                    return i === q.t[0] ? `<mark>${x}</mark>` : `<span>${x}</span>`;
+                })
+                .join(' ');
+            function explain(q) {
+                if (q.level !== 3) return q.t[3];
+                const info = I[caseOf(q.s, q.t)];
+                return `${q.t[3]} Jadi i’rabnya ${info[0]} (${info[2]}).`;
+            }
+
+            // ---- Audio Web Audio API (Aman dengan Fallback & Mute) ----
+            let audioCtx = null;
+            let isMuted = storeGet('gi-muted', '0') === '1';
+
+            function syncMuteBtn() {
+                const btn = $('#mute-btn');
+                if (btn) btn.textContent = isMuted ? '🔇' : '🔊';
+            }
+            syncMuteBtn();
+
+            $('#mute-btn').addEventListener('click', () => {
+                isMuted = !isMuted;
+                storeSet('gi-muted', isMuted ? '1' : '0');
+                syncMuteBtn();
+            });
+
+            function playTone(freq, type, dur, vol = 0.09, delay = 0) {
+                if (isMuted) return;
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    if (!audioCtx) audioCtx = new AC();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                    g.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+                    g.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+                    osc.connect(g);
+                    g.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + delay);
+                    osc.stop(audioCtx.currentTime + delay + dur + 0.04);
+                } catch (e) {}
+            }
+            const sfxMove = () => playTone(320, 'sine', 0.07, 0.05);
+            const sfxOk = () => {
+                playTone(523.25, 'sine', 0.14, 0.1, 0);
+                playTone(659.25, 'sine', 0.18, 0.1, 0.07);
+                playTone(783.99, 'triangle', 0.28, 0.09, 0.14);
+            };
+            const sfxBad = () => {
+                playTone(210, 'sawtooth', 0.2, 0.07, 0);
+                playTone(165, 'sawtooth', 0.28, 0.07, 0.11);
+            };
+            const sfxPhase = () => {
+                playTone(440, 'triangle', 0.2, 0.08, 0);
+                playTone(554.37, 'triangle', 0.3, 0.08, 0.12);
+            };
+
+            // ---- Inisialisasi Three.js ----
+            const LX = [-3.2, 0, 3.2];
+            const COL = ['#2563eb', '#d97706', '#7c3aed']; // Biru, Kuning/Oranye, Ungu
+
+            const container = $('#c');
+            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x5da9e9);
+            scene.fog = new THREE.Fog(0xbde0fe, 42, 108);
+
+            const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 220);
+            camera.position.set(0, 5.2, 9.4);
+            camera.lookAt(0, 1.3, -12);
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x9c8266, 0.95);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff7e6, 1.15);
+            dirLight.position.set(8, 18, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 2;
+            dirLight.shadow.camera.far = 85;
+            dirLight.shadow.camera.left = -16;
+            dirLight.shadow.camera.right = 16;
+            dirLight.shadow.camera.top = 20;
+            dirLight.shadow.camera.bottom = -20;
+            scene.add(dirLight);
+
+            function handleResize() {
+                const w = window.innerWidth || 1;
+                const h = window.innerHeight || 1;
+                renderer.setSize(w, h);
+                camera.aspect = w / h;
+                camera.fov = w < h ? 72 : 58;
+                camera.updateProjectionMatrix();
+            }
+            window.addEventListener('resize', handleResize);
+            handleResize();
+
+            // ---- Tema Siklus Waktu Berdasarkan Skor ----
+            const THEMES = {
+                day: {
+                    label: '☀️ Siang',
+                    sky: new THREE.Color(0x5da9e9),
+                    fog: new THREE.Color(0xbde0fe),
+                    ground: new THREE.Color(0xe6ccb2),
+                    hemiSky: new THREE.Color(0xffffff),
+                    hemiGnd: new THREE.Color(0x9c8266),
+                    dirColor: new THREE.Color(0xfff7e6),
+                    dirInt: 1.15,
+                    hemiInt: 0.95,
+                    sunY: 22,
+                    moonY: -22,
+                    starOpacity: 0.0,
+                    cloudOpacity: 0.85
+                },
+                sunset: {
+                    label: '🌇 Senja',
+                    sky: new THREE.Color(0xc8553d),
+                    fog: new THREE.Color(0xf28f5b),
+                    ground: new THREE.Color(0xb87352),
+                    hemiSky: new THREE.Color(0xffb4a2),
+                    hemiGnd: new THREE.Color(0x5c3d5e),
+                    dirColor: new THREE.Color(0xffb703),
+                    dirInt: 0.95,
+                    hemiInt: 0.78,
+                    sunY: 6.5,
+                    moonY: -12,
+                    starOpacity: 0.25,
+                    cloudOpacity: 0.55
+                },
+                night: {
+                    label: '🌙 Malam',
+                    sky: new THREE.Color(0x0a0f24),
+                    fog: new THREE.Color(0x111936),
+                    ground: new THREE.Color(0x161b33),
+                    hemiSky: new THREE.Color(0x8899e8),
+                    hemiGnd: new THREE.Color(0x14182e),
+                    dirColor: new THREE.Color(0xc7d2fe),
+                    dirInt: 0.62,
+                    hemiInt: 0.65,
+                    sunY: -22,
+                    moonY: 20,
+                    starOpacity: 0.95,
+                    cloudOpacity: 0.0
+                }
+            };
+
+            let currentThemeKey = 'day';
+            function getTargetThemeKey(s) {
+                if (s >= 100) return 'night';
+                if (s >= 50) return 'sunset';
+                return 'day';
+            }
+
+            // ---- Lingkungan: Tanah & Jalan ----
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0xe6ccb2, roughness: 0.92, metalness: 0.04 });
+            const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.set(0, -0.05, -75);
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            function makeRoadTexture(isHigh) {
+                const cv = document.createElement('canvas');
+                cv.width = 256;
+                cv.height = 512;
+                const x = cv.getContext('2d');
+                if (isHigh) {
+                    // Lintasan marmer putih dengan garis emas & tepi hijau zamrud
+                    x.fillStyle = '#f8fafc';
+                    x.fillRect(0, 0, 256, 512);
+                    x.strokeStyle = 'rgba(15, 23, 42, 0.07)';
+                    x.lineWidth = 2;
+                    for (let y = 0; y < 512; y += 64) {
+                        x.beginPath();
+                        x.moveTo(0, y);
+                        x.lineTo(256, y);
+                        x.stroke();
+                    }
+                    x.fillStyle = '#d97706';
+                    [86, 170].forEach((p) => x.fillRect(p - 3, 0, 6, 512));
+                    x.fillStyle = '#0f766e';
+                    x.fillRect(0, 0, 12, 512);
+                    x.fillRect(244, 0, 12, 512);
+                } else {
+                    // Lintasan low-poly gelap sederhana
+                    x.fillStyle = '#141b3a';
+                    x.fillRect(0, 0, 256, 512);
+                    x.fillStyle = '#4b5a99';
+                    [86, 170].forEach((p) => x.fillRect(p - 2, 0, 4, 256));
+                    x.fillStyle = '#8aa0ff';
+                    x.fillRect(0, 0, 8, 512);
+                    x.fillRect(248, 0, 8, 512);
+                }
+                const tex = new THREE.CanvasTexture(cv);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(1, 16);
+                return tex;
+            }
+
+            const roadTexHigh = makeRoadTexture(true);
+            const roadTexLow = makeRoadTexture(false);
+            const roadMat = new THREE.MeshStandardMaterial({ map: roadTexHigh, roughness: 0.45, metalness: 0.08 });
+            const road = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 210), roadMat);
+            road.rotation.x = -Math.PI / 2;
+            road.position.z = -80;
+            road.receiveShadow = true;
+            scene.add(road);
+
+            // ---- Grup Dekorasi Mode Tinggi ----
+            const highGroup = new THREE.Group();
+            scene.add(highGroup);
+
+            const sunMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(5.5, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfde68a, fog: false })
+            );
+            sunMesh.position.set(12, 22, -98);
+            highGroup.add(sunMesh);
+
+            const moonMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(3.8, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xe2e8f0, fog: false })
+            );
+            moonMesh.position.set(-14, -22, -96);
+            highGroup.add(moonMesh);
+
+            const starGeo = new THREE.BufferGeometry();
+            const starCount = 260;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                starPos[i * 3] = (Math.random() - 0.5) * 180;
+                starPos[i * 3 + 1] = 10 + Math.random() * 55;
+                starPos[i * 3 + 2] = -30 - Math.random() * 110;
+            }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.65, transparent: true, opacity: 0.0, fog: false });
+            highGroup.add(new THREE.Points(starGeo, starMat));
+
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, roughness: 1 });
+            const clouds = [];
+            for (let i = 0; i < 8; i++) {
+                const c = new THREE.Group();
+                const p1 = new THREE.Mesh(new THREE.BoxGeometry(6 + Math.random() * 4, 1.4, 2.5), cloudMat);
+                const p2 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.7, 2.2), cloudMat);
+                p2.position.y = 0.9;
+                c.add(p1, p2);
+                c.position.set((Math.random() - 0.5) * 70, 18 + Math.random() * 10, -25 - Math.random() * 75);
+                highGroup.add(c);
+                clouds.push(c);
+            }
+
+            const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            const decorItems = [];
+            function createLantern() {
+                const g = new THREE.Group();
+                const pMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+                const gMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.7 });
+                const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.9), gMat);
+                base.position.y = 0.2;
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 3.2, 8), pMat);
+                shaft.position.y = 1.9;
+                shaft.castShadow = true;
+                const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), lanternMat);
+                bulb.position.y = 3.7;
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.45, 6), gMat);
+                cap.position.y = 4.15;
+                g.add(base, shaft, bulb, cap);
+                return g;
+            }
+            function createPalm() {
+                const g = new THREE.Group();
+                const tMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.9 });
+                const lMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 });
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 4.4, 6), tMat);
+                trunk.position.y = 2.2;
+                trunk.castShadow = true;
+                g.add(trunk);
+                for (let i = 0; i < 5; i++) {
+                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 4), lMat);
+                    const ang = (i / 5) * Math.PI * 2;
+                    leaf.position.set(Math.cos(ang) * 0.8, 4.3, Math.sin(ang) * 0.8);
+                    leaf.rotation.z = Math.PI / 2.2;
+                    leaf.rotation.y = -ang;
+                    leaf.castShadow = true;
+                    g.add(leaf);
+                }
+                return g;
+            }
+            for (let i = 0; i < 10; i++) {
+                const z = 8 - i * 11;
+                [-1, 1].forEach((side) => {
+                    const d = i % 2 === 0 ? createLantern() : createPalm();
+                    d.position.set(side * (7.2 + (i % 2) * 1.1), 0, z);
+                    highGroup.add(d);
+                    decorItems.push(d);
+                });
+            }
+
+            // ---- Pengaturan Kualitas Visual ----
+            let gfxMode = storeGet('gi-gfx', 'high');
+            if (gfxMode !== 'low' && gfxMode !== 'high') gfxMode = 'high';
+
+            function applyGfxMode() {
+                const isHigh = gfxMode === 'high';
+                highGroup.visible = isHigh;
+                renderer.shadowMap.enabled = isHigh;
+                dirLight.castShadow = isHigh;
+                roadMat.map = isHigh ? roadTexHigh : roadTexLow;
+                roadMat.needsUpdate = true;
+                document.querySelectorAll('.gfx-btn[data-gfx]').forEach((btn) => {
+                    const on = btn.dataset.gfx === gfxMode;
+                    btn.classList.toggle('active', on);
+                    btn.setAttribute('aria-checked', String(on));
+                });
+            }
+            applyGfxMode();
+            document.querySelectorAll('.gfx-btn[data-gfx]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    gfxMode = btn.dataset.gfx;
+                    storeSet('gi-gfx', gfxMode);
+                    applyGfxMode();
+                });
+            });
+
+            // ---- Karakter 3D Santri Putra & Putri ----
+            const player = new THREE.Group();
+            const glowMat = new THREE.MeshBasicMaterial({
+                color: 0xfbbf24,
+                transparent: true,
+                opacity: 0.55,
+                side: THREE.DoubleSide
+            });
+            const glowRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 28), glowMat);
+            glowRing.rotation.x = -Math.PI / 2;
+            glowRing.position.y = 0.04;
+            player.add(glowRing);
+            scene.add(player);
+
+            let charParts = {};
+            function buildCharacter(type) {
+                if (charParts.root) {
+                    player.remove(charParts.root);
+                }
+                const root = new THREE.Group();
+                const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c6a5, roughness: 0.7 });
+                const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 });
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    color: type === 'putra' ? 0xf8fafc : 0x0f766e,
+                    roughness: 0.55
+                });
+                const bottomMat = new THREE.MeshStandardMaterial({
+                    color: type === 'putra' ? 0x065f46 : 0x115e59,
+                    roughness: 0.65
+                });
+                const headWrapMat = new THREE.MeshStandardMaterial({
+                    color: type === 'putra' ? 0x111827 : 0xfde68a,
+                    roughness: 0.6
+                });
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.52, 0.52), skinMat);
+                head.position.y = 1.78;
+                head.castShadow = true;
+                root.add(head);
+
+                if (type === 'putra') {
+                    const peci = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.56), headWrapMat);
+                    peci.position.y = 2.12;
+                    root.add(peci);
+                    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.78, 0.42), bodyMat);
+                    torso.position.y = 1.16;
+                    torso.castShadow = true;
+                    root.add(torso);
+                    const sarung = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.48, 0.44), bottomMat);
+                    sarung.position.y = 0.62;
+                    root.add(sarung);
+                } else {
+                    const hijabTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.58, 0.58), headWrapMat);
+                    hijabTop.position.set(0, 1.84, 0.04);
+                    root.add(hijabTop);
+                    const hijabFront = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.62, 0.5), headWrapMat);
+                    hijabFront.position.set(0, 1.35, 0.04);
+                    root.add(hijabFront);
+                    const gamis = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.98, 0.46), bodyMat);
+                    gamis.position.y = 0.84;
+                    gamis.castShadow = true;
+                    root.add(gamis);
+                    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.42, 0.52), bottomMat);
+                    skirt.position.y = 0.42;
+                    root.add(skirt);
+                }
+
+                const armGeo = new THREE.BoxGeometry(0.2, 0.58, 0.2);
+                const armL = new THREE.Group();
+                armL.position.set(-0.48, 1.46, 0);
+                const armLM = new THREE.Mesh(armGeo, bodyMat);
+                armLM.position.y = -0.24;
+                armL.add(armLM);
+
+                const armR = new THREE.Group();
+                armR.position.set(0.48, 1.46, 0);
+                const armRM = new THREE.Mesh(armGeo, bodyMat);
+                armRM.position.y = -0.24;
+                armR.add(armRM);
+                root.add(armL, armR);
+
+                const legGeo = new THREE.BoxGeometry(0.24, 0.42, 0.28);
+                const legL = new THREE.Group();
+                legL.position.set(-0.18, 0.38, 0);
+                const legLM = new THREE.Mesh(legGeo, shoeMat);
+                legLM.position.y = -0.2;
+                legL.add(legLM);
+
+                const legR = new THREE.Group();
+                legR.position.set(0.18, 0.38, 0);
+                const legRM = new THREE.Mesh(legGeo, shoeMat);
+                legRM.position.y = -0.2;
+                legR.add(legRM);
+                root.add(legL, legR);
+
+                player.add(root);
+                charParts = { root, armL, armR, legL, legR };
+            }
+
+            let selectedChar = storeGet('gi-char', 'putra');
+            if (selectedChar !== 'putra' && selectedChar !== 'putri') selectedChar = 'putra';
+            buildCharacter(selectedChar);
+
+            function syncCharButtons() {
+                document.querySelectorAll('.char-btn').forEach((btn) => {
+                    const on = btn.dataset.char === selectedChar;
+                    btn.classList.toggle('active', on);
+                    btn.setAttribute('aria-checked', String(on));
+                });
+            }
+            syncCharButtons();
+            document.querySelectorAll('.char-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    selectedChar = btn.dataset.char;
+                    storeSet('gi-char', selectedChar);
+                    buildCharacter(selectedChar);
+                    syncCharButtons();
+                });
+            });
+
+            // ---- Pembuatan & Dispose Gerbang ----
+            const pillGeo = new THREE.BoxGeometry(0.28, 3.5, 0.28);
+            const beamGeo = new THREE.BoxGeometry(2.9, 0.28, 0.28);
+            const panGeo = new THREE.PlaneGeometry(2.4, 1.5);
+
+            function makeGateLabelTexture(labelId, labelAr, colorHex) {
+                const cv = document.createElement('canvas');
+                cv.width = 512;
+                cv.height = 320;
+                const x = cv.getContext('2d');
+                x.fillStyle = colorHex;
+                x.fillRect(0, 0, 512, 320);
+                x.strokeStyle = '#ffffff';
+                x.lineWidth = 10;
+                x.strokeRect(5, 5, 502, 310);
+                x.fillStyle = '#ffffff';
+                x.textAlign = 'center';
+                x.textBaseline = 'middle';
+
+                let f = 82;
+                do {
+                    x.font = `700 ${f}px system-ui, sans-serif`;
+                    f -= 4;
+                } while (x.measureText(labelId).width > 450 && f > 28);
+                x.fillText(labelId, 256, 100);
+
+                f = 92;
+                do {
+                    x.font = `700 ${f}px "Noto Naskh Arabic", serif`;
+                    f -= 4;
+                } while (x.measureText(labelAr).width > 450 && f > 28);
+                x.fillText(labelAr, 256, 222);
+
+                return new THREE.CanvasTexture(cv);
+            }
+
+            function spawnGates(q) {
+                const g = new THREE.Group();
+                q.opts.forEach((o, i) => {
+                    const m = new THREE.MeshStandardMaterial({
+                        color: COL[i],
+                        emissive: COL[i],
+                        emissiveIntensity: 0.35
+                    });
+                    const gp = new THREE.Group();
+                    [-1.45, 1.45].forEach((dx) => {
+                        const p = new THREE.Mesh(pillGeo, m);
+                        p.position.set(dx, 1.75, 0);
+                        gp.add(p);
+                    });
+                    const b = new THREE.Mesh(beamGeo, m);
+                    b.position.set(0, 3.5, 0);
+                    gp.add(b);
+                    const pn = new THREE.Mesh(
+                        panGeo,
+                        new THREE.MeshBasicMaterial({ map: makeGateLabelTexture(o.l, o.a, COL[i]) })
+                    );
+                    pn.position.set(0, 2.5, 0);
+                    gp.add(pn);
+                    gp.position.x = LX[i];
+                    g.add(gp);
+                });
+                g.position.z = -38;
+                scene.add(g);
+                return g;
+            }
+
+            function disposeGates(g) {
+                if (!g) return;
+                scene.remove(g);
+                g.traverse((o) => {
+                    if (o.material) {
+                        if (Array.isArray(o.material)) {
+                            o.material.forEach((mt) => {
+                                if (mt.map) mt.map.dispose();
+                                mt.dispose();
+                            });
+                        } else {
+                            if (o.material.map) o.material.map.dispose();
+                            o.material.dispose();
+                        }
+                    }
+                });
+            }
+
+            // ---- State & Logika Game ----
+            let state = 'menu'; // 'menu' | 'play' | 'fb'
+            let lane = 1;
+            let lastHighlightedLane = -1;
+            let score = 0;
+            let streak = 0;
+            let lives = 3;
+            let best = parseInt(storeGet('gi-best', '0'), 10) || 0;
+            let currentQ = null;
+            let activeGates = null;
+            let fbTimer = null;
+            let level = 1;
+            let levelCorrect = 0;
+            let mistakes = [];
+            let startLevel = parseInt(storeGet('gi-level', '1'), 10);
+            if (!LEVELS[startLevel]) startLevel = 1;
+
+            function syncLevelButtons() {
+                document.querySelectorAll('.lvl-btn').forEach((btn) => {
+                    const on = Number(btn.dataset.lvl) === startLevel;
+                    btn.classList.toggle('active', on);
+                    btn.setAttribute('aria-checked', String(on));
+                });
+            }
+            syncLevelButtons();
+            document.querySelectorAll('.lvl-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    startLevel = Number(btn.dataset.lvl);
+                    storeSet('gi-level', startLevel);
+                    syncLevelButtons();
+                });
+            });
+            $('#gundul').checked = storeGet('gi-gundul', '0') === '1';
+            $('#gundul').addEventListener('change', (e) => storeSet('gi-gundul', e.target.checked ? '1' : '0'));
+            if (document.fonts) document.fonts.load('700 92px "Noto Naskh Arabic"', 'اسم').catch(() => {});
+            let runTime = 0;
+
+            function updateBestInfo() {
+                $('#best-info').textContent = best > 0 ? `Skor terbaik: ${best}` : '';
+            }
+            updateBestInfo();
+
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                $('#chill').checked = true;
+            }
+
+            function updateHUD() {
+                $('#sc').textContent = 'Skor ' + score;
+                $('#st').textContent = 'Beruntun ' + streak;
+                $('#lv').textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives));
+            }
+
+            function nextQuestion() {
+                clearTimeout(fbTimer);
+                $('#fb').classList.remove('on');
+                if (lives <= 0) {
+                    gameOver();
+                    return;
+                }
+                disposeGates(activeGates);
+                currentQ = makeQ(level);
+                $('#q').style.visibility = 'visible';
+                const progress = level < 3 ? ` (${levelCorrect}/${PER_LEVEL})` : '';
+                const tag = currentQ.review ? '🔁 Ulangan · ' : '';
+                $('#qt').textContent = `${tag}Level ${level}${progress} · ${LEVELS[currentQ.level].ask}`;
+                $('#qs').innerHTML = sentenceHTML(currentQ, $('#gundul').checked);
+                activeGates = spawnGates(currentQ);
+                glowMat.color.setHex(0xfbbf24);
+
+                $('#lg').innerHTML = currentQ.opts
+                    .map((o, i) => `<div class="lc" style="background:${COL[i]}"><span>${o.l}</span><span class="ar">${o.a}</span></div>`)
+                    .join('');
+                $('#lg').style.visibility = 'visible';
+                lastHighlightedLane = -1;
+                state = 'play';
+            }
+
+            function resolveGate() {
+                const chosen = currentQ.opts[lane];
+                const ok = Boolean(chosen && chosen.ok);
+                const right = currentQ.opts.find((x) => x.ok);
+                state = 'fb';
+                disposeGates(activeGates);
+                activeGates = null;
+                $('#lg').style.visibility = 'hidden';
+
+                if (ok) {
+                    streak++;
+                    score += 10 + Math.min(streak, 5) * 2;
+                    glowMat.color.setHex(0x34d399);
+                    sfxOk();
+                } else {
+                    streak = 0;
+                    lives--;
+                    glowMat.color.setHex(0xfb7185);
+                    sfxBad();
+                }
+                recordResult(currentQ, ok);
+                let levelUp = false;
+                if (ok && currentQ.level === level && level < 3) {
+                    levelCorrect++;
+                    if (levelCorrect >= PER_LEVEL) {
+                        level++;
+                        levelCorrect = 0;
+                        levelUp = true;
+                    }
+                }
+                if (!ok) {
+                    mistakes.push({ q: currentQ, chosen: chosen.l, right: right.l });
+                }
+                updateHUD();
+
+                const nextTheme = getTargetThemeKey(score);
+                if (nextTheme !== currentThemeKey) {
+                    currentThemeKey = nextTheme;
+                    $('#phase-ind').textContent = THEMES[currentThemeKey].label;
+                    sfxPhase();
+                }
+
+                $('#fbh').style.color = ok ? 'var(--ok)' : 'var(--bad)';
+                $('#fbh').textContent = levelUp ? `Benar! Naik ke Level ${level}: ${LEVELS[level].name}` : ok ? 'Benar!' : 'Belum tepat';
+                $('#fbc').innerHTML = ok
+                    ? ''
+                    : `Jawaban benar: <b>${right.l}</b> <span class="ar">${right.a}</span>`;
+                $('#fbw').textContent = explain(currentQ);
+                // Setelah dijawab, tampilkan kalimat berharakat lengkap di mode mahir
+                $('#fbs').innerHTML = $('#gundul').checked ? sentenceHTML(currentQ, false) : '';
+                $('#fbn').textContent = lives <= 0 && !ok ? 'Lihat hasil' : 'Lanjut';
+                $('#fb').classList.add('on');
+
+                if (ok && !levelUp) {
+                    fbTimer = setTimeout(nextQuestion, 1500);
+                } else {
+                    $('#fbn').focus();
+                }
+            }
+
+            function gameOver() {
+                state = 'menu';
+                $('#q').style.visibility = 'hidden';
+                $('#lg').style.visibility = 'hidden';
+                if (score > best) {
+                    best = score;
+                    storeSet('gi-best', best);
+                }
+                updateBestInfo();
+                $('#end').textContent = `Skor akhir ${score} · terbaik ${best}`;
+                $('#start').textContent = 'Main lagi';
+                renderRecap();
+                $('#menu').classList.add('on');
+                $('#menu .card').scrollTop = 0;
+            }
+
+            function renderRecap() {
+                const rows = mistakes.map(({ q, chosen, right }) => `
+                    <div class="miss">
+                        <div class="ar kal">${sentenceHTML(q, false)}</div>
+                        <div><b>${LEVELS[q.level].name}</b> · kamu memilih ${chosen}, yang benar <b>${right}</b></div>
+                        <div>${explain(q)}</div>
+                    </div>`).join('');
+                $('#recap').innerHTML = rows
+                    ? `<div class="section-label">Rekap Kesalahan (${mistakes.length})</div>${rows}`
+                    : '';
+            }
+
+            function startGame() {
+                level = startLevel;
+                levelCorrect = 0;
+                mistakes = [];
+                asked = 0;
+                recent = [];
+                // Soal salah dari permainan sebelumnya disebar di awal
+                missed.forEach((m, i) => { m.due = 2 + i * 3; });
+                $('#recap').innerHTML = '';
+                score = 0;
+                streak = 0;
+                lives = 3;
+                lane = 1;
+                currentThemeKey = 'day';
+                $('#phase-ind').textContent = THEMES.day.label;
+                $('#end').textContent = '';
+                updateHUD();
+                $('#menu').classList.remove('on');
+                nextQuestion();
+            }
+
+            function moveLane(dir) {
+                if (state !== 'play') return;
+                const next = Math.max(0, Math.min(2, lane + dir));
+                if (next !== lane) {
+                    lane = next;
+                    sfxMove();
+                }
+            }
+
+            // ---- Event Listener UI & Kontrol ----
+            $('#start').addEventListener('click', startGame);
+            $('#fbn').addEventListener('click', nextQuestion);
+            $('#bl').addEventListener('click', () => moveLane(-1));
+            $('#br').addEventListener('click', () => moveLane(1));
+
+            window.addEventListener('keydown', (e) => {
+                const k = e.key;
+                if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+                    moveLane(-1);
+                } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
+                    moveLane(1);
+                } else if ((k === '1' || k === '2' || k === '3') && state === 'play') {
+                    const target = Number(k) - 1;
+                    if (target !== lane) {
+                        lane = target;
+                        sfxMove();
+                    }
+                } else if ((k === 'Enter' || k === ' ') && state === 'fb') {
+                    e.preventDefault();
+                    nextQuestion();
+                }
+            });
+
+            let touchStartX = null;
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                touchStartX = e.clientX;
+            });
+            renderer.domElement.addEventListener('pointerup', (e) => {
+                if (touchStartX !== null && Math.abs(e.clientX - touchStartX) > 30) {
+                    moveLane(e.clientX > touchStartX ? 1 : -1);
+                }
+                touchStartX = null;
+            });
+
+            // ---- Loop Animasi Utama ----
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(clock.getDelta(), 0.05);
+                const speed = $('#chill').checked ? 3.8 : 6.2;
+
+                if (state === 'play' && activeGates) {
+                    activeGates.position.z += speed * dt;
+                    roadMat.map.offset.y += (speed * dt) / 10;
+                    runTime += dt * speed * 1.9;
+                    if (gfxMode === 'high') {
+                        decorItems.forEach((d) => {
+                            d.position.z += speed * dt;
+                            if (d.position.z > 14) d.position.z -= 110;
+                        });
+                        clouds.forEach((c) => {
+                            c.position.x += dt * 0.6;
+                            if (c.position.x > 45) c.position.x = -45;
+                        });
+                    }
+                    if (activeGates.position.z >= 0.6) {
+                        resolveGate();
+                    }
+                } else {
+                    runTime += dt * 2.2;
+                }
+
+                // Transisi halus warna tema waktu (Siang -> Senja -> Malam)
+                const t = THEMES[currentThemeKey];
+                const lr = Math.min(1, dt * 1.8);
+                scene.background.lerp(t.sky, lr);
+                scene.fog.color.lerp(t.fog, lr);
+                groundMat.color.lerp(t.ground, lr);
+                hemiLight.color.lerp(t.hemiSky, lr);
+                hemiLight.groundColor.lerp(t.hemiGnd, lr);
+                dirLight.color.lerp(t.dirColor, lr);
+                dirLight.intensity += (t.dirInt - dirLight.intensity) * lr;
+                hemiLight.intensity += (t.hemiInt - hemiLight.intensity) * lr;
+                if (gfxMode === 'high') {
+                    sunMesh.position.y += (t.sunY - sunMesh.position.y) * lr;
+                    moonMesh.position.y += (t.moonY - moonMesh.position.y) * lr;
+                    starMat.opacity += (t.starOpacity - starMat.opacity) * lr;
+                    cloudMat.opacity += (t.cloudOpacity - cloudMat.opacity) * lr;
+                }
+
+                // Animasi ayunan tangan & kaki karakter santri
+                if (charParts.root) {
+                    const amp = state === 'play' ? 0.65 : 0.08;
+                    const bob = state === 'play' ? Math.abs(Math.sin(runTime)) * 0.12 : Math.sin(runTime) * 0.04;
+                    charParts.root.position.y = bob;
+                    charParts.legL.rotation.x = Math.sin(runTime) * amp;
+                    charParts.legR.rotation.x = -Math.sin(runTime) * amp;
+                    charParts.armL.rotation.x = -Math.sin(runTime) * amp * 0.8;
+                    charParts.armR.rotation.x = Math.sin(runTime) * amp * 0.8;
+                }
+
+                // Sorot legenda jalur aktif
+                if (lastHighlightedLane !== lane) {
+                    lastHighlightedLane = lane;
+                    document.querySelectorAll('.lc').forEach((el, i) => el.classList.toggle('on', i === lane));
+                }
+
+                // Gerakan horizontal karakter yang halus
+                player.position.x += (LX[lane] - player.position.x) * Math.min(1, dt * 12);
+                player.rotation.z = (player.position.x - LX[lane]) * 0.12;
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        })();
+    </script>
+</body>
+</html>

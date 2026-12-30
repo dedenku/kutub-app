@@ -8,6 +8,7 @@ const navLinks = [
   { path: '/', label: 'Perpustakaan' },
   { path: '/katalog', label: 'Katalog & Harga' },
   { path: '/flashcard', label: 'Flashcard' },
+  { path: '/arcade', label: 'Arcade 3D' },
   { path: '/blog', label: 'Blog' },
   { path: '/panduan-penggunaan', label: 'Panduan' },
   { path: '/tentang-kami', label: 'Tentang Kami' },

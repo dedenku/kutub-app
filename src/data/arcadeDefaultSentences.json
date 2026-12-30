@@ -1,0 +1,3590 @@
+[
+  {
+    "id": "builtin-0",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "ذَهَبَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "زَيْدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "إِلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمَسْجِدِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-1",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "كَتَبَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الطَّالِبُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الدَّرْسَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-2",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "الْعِلْمُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mubtada",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "نُورٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabar",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-3",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "إِنَّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_taukid"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "اللَّهَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_inna",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "غَفُورٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_inna",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-4",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "قَرَأَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْوَلَدُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "كِتَابَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "اللَّهِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-5",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "جَاءَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "رَجُلٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "عَالِمٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_naat",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-6",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "الْكِتَابُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mubtada",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "عَلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمَكْتَبِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-7",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "شَرِبَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الطِّفْلُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمَاءَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-8",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "السَّمَاءُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mubtada",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "صَافِيَةٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabar",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-9",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "بَابُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mubtada",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمَسْجِدِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مَفْتُوحٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabar",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-10",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "إِنَّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_taukid"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْعِلْمَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_inna",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُفِيدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_inna",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-11",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "فَتَحَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْأُسْتَاذُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْبَابَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْكَبِيرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_manshub_naat",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-12",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "كَانَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُعَلِّمُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_kana",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُخْلِصًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_kana",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-13",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "أَصْبَحَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْجَوُّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_kana",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "بَارِدًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_kana",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-14",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَيْسَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْكَسَلُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_kana",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "نَافِعًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_kana",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-15",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "فُتِحَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "بَابُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "naibul_fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمَدْرَسَةِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-16",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "قُرِئَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْقُرْآنُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "naibul_fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "فِي",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الصَّبَاحِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-17",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "يَقْرَأُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_tajarrud",
+                "status": "rafa",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الطَّالِبُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْكِتَابَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-18",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَنْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_nashb"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَنْجَحَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_manshub",
+                "status": "nashab",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْكَسْلَانُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-19",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَمْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jazm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَحْضُرْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_majzum",
+                "status": "jazm",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُسَافِرُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-20",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jazm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "تُهْمِلْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_majzum",
+                "status": "jazm",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "صَلَاتَكَ"
+      }
+    ]
+  },
+  {
+    "id": "builtin-21",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "أُرِيدُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_tajarrud",
+                "status": "rafa",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "أَنْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_nashb"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "أَتَعَلَّمَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_manshub",
+                "status": "nashab",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "النَّحْوَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-22",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "اِقْرَأْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_amr",
+                "bina": "sukun"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْقُرْآنَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "كُلَّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "zharf_zaman",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَوْمٍ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-23",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "جَاءَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الطَّالِبَانِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mutsanna"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُجْتَهِدَانِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_naat",
+                "status": "rafa",
+                "kategori": "mutsanna"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-24",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "رَأَيْتُ"
+      },
+      {
+        "berharakat": "الطَّالِبَيْنِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mutsanna"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "فِي",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْفَصْلِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-25",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "الْمُسْلِمُونَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mubtada",
+                "status": "rafa",
+                "kategori": "jamak_mudzakkar_salim"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُتَّحِدُونَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabar",
+                "status": "rafa",
+                "kategori": "jamak_mudzakkar_salim"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-26",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "أَكْرَمَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "اللَّهُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُؤْمِنِينَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "jamak_mudzakkar_salim"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-27",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "سَلَّمْتُ"
+      },
+      {
+        "berharakat": "عَلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُعَلِّمِينَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "jamak_mudzakkar_salim"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-28",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "رَأَيْتُ"
+      },
+      {
+        "berharakat": "الطَّالِبَاتِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "jamak_muannats_salim"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُجْتَهِدَاتِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_manshub_naat",
+                "status": "nashab",
+                "kategori": "jamak_muannats_salim"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-29",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "حَضَرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "أَبُوكَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "asmaul_khamsah"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مِنَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "السَّفَرِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-30",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "اِحْتَرِمْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_amr",
+                "bina": "sukun"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "أَخَاكَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "asmaul_khamsah"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْأَكْبَرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_manshub_naat",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-31",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "صَلَّيْتُ"
+      },
+      {
+        "berharakat": "فِي",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مَسَاجِدَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "ghairu_munsharif"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "كَثِيرَةٍ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_majrur_naat",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-32",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "سَلَّمَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "زَيْدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "عَلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "عُثْمَانَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "ghairu_munsharif"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-33",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "جَاءَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْفَتَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "maqshur"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "إِلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْقَاضِي",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "manqush"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-34",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "ضَرَبَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُوسَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "maqshur"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْعَصَا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "maqshur"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-35",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "قَرَأْتُ"
+      },
+      {
+        "berharakat": "قِرَاءَةً",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_muthlaq",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "صَحِيحَةً",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_manshub_naat",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-36",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "فَرِحَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "النَّاجِحُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "فَرَحًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_muthlaq",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "شَدِيدًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_manshub_naat",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-37",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "سَافَرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْأَبُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "صَبَاحًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "zharf_zaman",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-38",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "جَلَسَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "التِّلْمِيذُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "أَمَامَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "zharf_makan",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْأُسْتَاذِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-39",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "جَاءَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "زَيْدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "رَاكِبًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "hal",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-40",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "رَجَعَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْجَيْشُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُنْتَصِرًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "hal",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-41",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "اِشْتَرَيْتُ"
+      },
+      {
+        "berharakat": "عِشْرِينَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "jamak_mudzakkar_salim"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "كِتَابًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tamyiz",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-42",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "طَابَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْهَوَاءُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "نَفْسًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tamyiz",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-43",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "قَامَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "زَيْدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "إِجْلَالًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_liahlih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "لِلْعَالِمِ"
+      }
+    ]
+  },
+  {
+    "id": "builtin-44",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "سَارَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الرَّجُلُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "وَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_athaf"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "النِّيلَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_maah",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-45",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "حَضَرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الطُّلَّابُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "jamak_taksir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "إِلَّا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_istitsna"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "خَالِدًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mustatsna",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-46",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "يَا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_nida"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "طَالِبَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "munada",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْعِلْمِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "اِجْتَهِدْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_amr",
+                "bina": "sukun"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-47",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "حَضَرَ"
+      },
+      {
+        "berharakat": "زَيْدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "وَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_athaf"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "عَمْرٌو",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_athaf",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-48",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "قَرَأْتُ"
+      },
+      {
+        "berharakat": "الْفِقْهَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "وَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_athaf"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "التَّفْسِيرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_manshub_athaf",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-49",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "سَلَّمْتُ"
+      },
+      {
+        "berharakat": "عَلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "خَالِدٍ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "وَ"
+      },
+      {
+        "berharakat": "سَعِيدٍ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_majrur_athaf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-50",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "جَاءَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْإِمَامُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "عَلِيٌّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_badal",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-51",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "حَضَرَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْقَوْمُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "كُلُّهُمْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_taukid",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-52",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَعَلَّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_taukid"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْفَرَجَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_inna",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "قَرِيبٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_inna",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-53",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "كَأَنَّ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "fath",
+                "subJenis": "harf_taukid"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "زَيْدًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_inna",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "أَسَدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_inna",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-54",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "هُوَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_mabni",
+                "bina": "fath",
+                "subJenis": "dhamir_munfashil"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "طَالِبٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabar",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُجْتَهِدٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_naat",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-55",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "هَذَا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_mabni",
+                "bina": "sukun",
+                "subJenis": "ism_isyarah"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْكِتَابُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_marfu_badal",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "جَمِيلٌ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabar",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-56",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "يَسْتَغْفِرُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_tajarrud",
+                "status": "rafa",
+                "kategori": "shahih_akhir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُؤْمِنُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "رَبَّهُ"
+      }
+    ]
+  },
+  {
+    "id": "builtin-57",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَنْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_nashb"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَسْعَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_manshub",
+                "status": "nashab",
+                "kategori": "mutal_alif"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْعَاقِلُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "لِلشَّرِّ"
+      }
+    ]
+  },
+  {
+    "id": "builtin-58",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَمْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jazm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَدْعُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_majzum",
+                "status": "jazm",
+                "kategori": "mutal_waw_ya"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمُسْلِمُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "غَيْرَ"
+      },
+      {
+        "berharakat": "اللَّهِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mudhaf_ilaih",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-59",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "الطُّلَّابُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "mubtada",
+                "status": "rafa",
+                "kategori": "jamak_taksir"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَكْتُبُونَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_tajarrud",
+                "status": "rafa",
+                "kategori": "afalul_khamsah"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الدَّرْسَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-60",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "لَمْ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jazm"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "يَذْهَبُوا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_mudhari_murab",
+                "kedudukan": "mudhari_majzum",
+                "status": "jazm",
+                "kategori": "afalul_khamsah"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "إِلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "السُّوقِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-61",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "صَارَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْمَاءُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "ismu_kana",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "ثَلْجًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "khabaru_kana",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-62",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "نَظَرْتُ"
+      },
+      {
+        "berharakat": "إِلَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "harf",
+                "bina": "sukun",
+                "subJenis": "harf_jar"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْوَرْدَةِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "majrur_bil_harf",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْحَمْرَاءِ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "tabi_majrur_naat",
+                "status": "jar",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-63",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "كَلَّمَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "اللَّهُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "مُوسَى",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_bih",
+                "status": "nashab",
+                "kategori": "maqshur"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "تَكْلِيمًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "maful_muthlaq",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "builtin-64",
+    "isActive": true,
+    "words": [
+      {
+        "berharakat": "خُلِقَ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "fiil_madhi",
+                "bina": "fath"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "الْإِنْسَانُ",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "naibul_fail",
+                "status": "rafa",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "berharakat": "ضَعِيفًا",
+        "erab_data": {
+          "wujuh": [
+            {
+              "id": "w1",
+              "pilihan": {
+                "jenis": "isim_murab",
+                "kedudukan": "hal",
+                "status": "nashab",
+                "kategori": "mufrad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
