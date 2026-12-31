@@ -47,10 +47,15 @@ const storeSet = (key, val) => {
 };
 
 const PHASE_LABELS = {
+  morning: '🌅 Pagi',
   day: '☀️ Siang',
-  sunset: '🌇 Senja',
+  sunset: '🌇 Sore',
   night: '🌙 Malam',
+  dawn: '🌌 Shubuh',
 };
+
+const THEME_CYCLE = ['morning', 'day', 'sunset', 'night', 'dawn'];
+const QUESTIONS_PER_PHASE = 10;
 
 const NON_JOINING_ARABIC = /[\u0621-\u0625\u0627\u0629\u062F-\u0632\u0648\u0649\u0671-\u0673\u0675-\u0677]/;
 const ARABIC_DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/;
@@ -150,10 +155,9 @@ const renderTargetWordContent = (displayWord, targetSegment, isGundul = false) =
   );
 };
 
-const getThemeKeyForScore = (s) => {
-  if (s >= 100) return 'night';
-  if (s >= 50) return 'sunset';
-  return 'day';
+const getThemeKeyForQuestion = (qNum) => {
+  const idx = Math.floor(Math.max(0, qNum - 1) / QUESTIONS_PER_PHASE) % THEME_CYCLE.length;
+  return THEME_CYCLE[idx];
 };
 
 const GerbangIrabGame = ({
@@ -207,6 +211,7 @@ const GerbangIrabGame = ({
   const [best, setBest] = useState(() => parseInt(storeGet('gi-best', '0'), 10) || 0);
   const [level, setLevel] = useState(1);
   const [levelCorrect, setLevelCorrect] = useState(0);
+  const [questionNumber, setQuestionNumber] = useState(0);
   const [currentQ, setCurrentQ] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [quickToast, setQuickToast] = useState(null);
@@ -271,8 +276,8 @@ const GerbangIrabGame = ({
     });
   };
 
-  const themeKey = useMemo(() => getThemeKeyForScore(score), [score]);
-  const prevThemeRef = useRef('day');
+  const themeKey = useMemo(() => getThemeKeyForQuestion(questionNumber), [questionNumber]);
+  const prevThemeRef = useRef('morning');
   useEffect(() => {
     if (gameState === 'play' && themeKey !== prevThemeRef.current) {
       prevThemeRef.current = themeKey;
@@ -298,6 +303,7 @@ const GerbangIrabGame = ({
       }
 
       askedRef.current += 1;
+      setQuestionNumber(askedRef.current);
       const q = pickGerbangQuestion(pool, targetLevel, {
         recentIds: recentRef.current,
         missedQueue: missedRef.current,
@@ -322,9 +328,10 @@ const GerbangIrabGame = ({
     if (fbTimerRef.current) clearTimeout(fbTimerRef.current);
     const effStart = activeLevels[0] || 1;
     askedRef.current = 0;
+    setQuestionNumber(0);
     recentRef.current = [];
     missedRef.current = [];
-    prevThemeRef.current = 'day';
+    prevThemeRef.current = 'morning';
     setLevel(effStart);
     setLevelCorrect(0);
     setMistakes([]);

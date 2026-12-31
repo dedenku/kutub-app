@@ -5,6 +5,20 @@ const LX = [-3.2, 0, 3.2];
 const COL = ['#2563eb', '#d97706', '#7c3aed'];
 
 const THEMES = {
+  morning: {
+    sky: 0x7ec8e3,
+    fog: 0xdbeafe,
+    ground: 0xead6bd,
+    hemiSky: 0xfff7ed,
+    hemiGnd: 0xa88f74,
+    dirColor: 0xffedd5,
+    dirInt: 1.0,
+    hemiInt: 0.9,
+    sunY: 11,
+    moonY: -22,
+    starOpacity: 0.0,
+    cloudOpacity: 0.78,
+  },
   day: {
     sky: 0x5da9e9,
     fog: 0xbde0fe,
@@ -46,6 +60,20 @@ const THEMES = {
     moonY: 20,
     starOpacity: 0.95,
     cloudOpacity: 0.0,
+  },
+  dawn: {
+    sky: 0x312e81,
+    fog: 0x818cf8,
+    ground: 0x37306b,
+    hemiSky: 0xc4b5fd,
+    hemiGnd: 0x312e59,
+    dirColor: 0xfde68a,
+    dirInt: 0.75,
+    hemiInt: 0.72,
+    sunY: 1.5,
+    moonY: 8,
+    starOpacity: 0.45,
+    cloudOpacity: 0.3,
   },
 };
 
