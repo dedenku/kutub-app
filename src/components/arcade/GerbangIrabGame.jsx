@@ -507,135 +507,139 @@ const GerbangIrabGame = ({
         onSwipeLane={moveLane}
       />
 
-      {/* HUD Atas */}
-      <div className="fixed top-0 left-0 right-0 z-20 px-3 pt-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          {onExit && (
+      {/* Wrapper Atas: HUD + Kartu Soal + Mini Banner (mengalir vertikal agar tidak pernah saling menimpa) */}
+      <div className="fixed top-0 inset-x-0 z-20 px-2.5 sm:px-3 pt-2 sm:pt-2.5 flex flex-col items-center gap-2 pointer-events-none">
+        {/* HUD Atas */}
+        <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                className="px-2 sm:px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground hover:bg-muted transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                title="Keluar dari Arcade"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
+            )}
+            <span className="px-2 sm:px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground shadow-sm inline-flex items-center gap-1 sm:gap-1.5">
+              <Trophy className="w-3.5 h-3.5 text-amber-500" />
+              <span>
+                <span className="hidden sm:inline">Skor </span>
+                {score}
+              </span>
+            </span>
+            <span className="px-2 sm:px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground shadow-sm inline-flex items-center gap-1">
+              <Flame className="w-3.5 h-3.5 text-orange-500" />
+              <span>{streak}</span>
+            </span>
+          </div>
+
+          <span className="hidden md:inline-flex px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground shadow-sm">
+            {PHASE_LABELS[themeKey]}
+          </span>
+
+          <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+            <span
+              className="px-2 sm:px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold shadow-sm inline-flex items-center gap-0.5 sm:gap-1"
+              aria-label={`Nyawa tersisa ${lives}`}
+            >
+              {[0, 1, 2].map((i) => (
+                <Heart
+                  key={i}
+                  className={`w-3.5 h-3.5 ${i < lives ? 'text-rose-500 fill-rose-500' : 'text-muted-foreground/40'}`}
+                />
+              ))}
+            </span>
             <button
               type="button"
-              onClick={onExit}
-              className="px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground hover:bg-muted transition shadow-sm flex items-center gap-1.5 cursor-pointer"
-              title="Keluar dari Arcade"
+              onClick={() => {
+                const next = !skipFeedback;
+                setSkipFeedback(next);
+                storeSet('gi-skip-fb', next ? '1' : '0');
+              }}
+              aria-label={skipFeedback ? 'Nonaktifkan mode lari terus' : 'Aktifkan mode lari terus (lewati penjelasan)'}
+              title={skipFeedback ? 'Mode Lari Terus: AKTIF (klik untuk matikan)' : 'Mode Lari Terus: NONAKTIF (lewati jeda penjelasan)'}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-full backdrop-blur-md border text-[11px] font-bold transition shadow-sm cursor-pointer inline-flex items-center gap-1 ${
+                skipFeedback
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-card/90 border-border text-foreground hover:bg-muted'
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Keluar</span>
+              <FastForward className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Lari Terus</span>
             </button>
-          )}
-          <span className="px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground shadow-sm inline-flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-amber-500" />
-            <span>Skor {score}</span>
-          </span>
-          <span className="px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground shadow-sm inline-flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-orange-500" />
-            <span>{streak}</span>
-          </span>
-        </div>
-
-        <span className="hidden md:inline-flex px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold text-foreground shadow-sm">
-          {PHASE_LABELS[themeKey]}
-        </span>
-
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          <span
-            className="px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-md border border-border text-xs font-bold shadow-sm inline-flex items-center gap-1"
-            aria-label={`Nyawa tersisa ${lives}`}
-          >
-            {[0, 1, 2].map((i) => (
-              <Heart
-                key={i}
-                className={`w-3.5 h-3.5 ${i < lives ? 'text-rose-500 fill-rose-500' : 'text-muted-foreground/40'}`}
-              />
-            ))}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !skipFeedback;
-              setSkipFeedback(next);
-              storeSet('gi-skip-fb', next ? '1' : '0');
-            }}
-            aria-label={skipFeedback ? 'Nonaktifkan mode lari terus' : 'Aktifkan mode lari terus (lewati penjelasan)'}
-            title={skipFeedback ? 'Mode Lari Terus: AKTIF (klik untuk matikan)' : 'Mode Lari Terus: NONAKTIF (lewati jeda penjelasan)'}
-            className={`px-2.5 py-1.5 rounded-full backdrop-blur-md border text-[11px] font-bold transition shadow-sm cursor-pointer inline-flex items-center gap-1 ${
-              skipFeedback
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-card/90 border-border text-foreground hover:bg-muted'
-            }`}
-          >
-            <FastForward className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Lari Terus</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !isMuted;
-              setIsMuted(next);
-              storeSet('gi-muted', next ? '1' : '0');
-            }}
-            aria-label={isMuted ? 'Nyalakan suara' : 'Matikan suara'}
-            className="p-2 rounded-full bg-card/90 backdrop-blur-md border border-border text-foreground hover:bg-muted transition shadow-sm cursor-pointer"
-          >
-            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Kartu Soal Aktif */}
-      {gameState !== 'menu' && currentQ && (
-        <div className="fixed top-14 sm:top-14 left-1/2 -translate-x-1/2 z-10 w-[min(600px,calc(100%-1.5rem))] bg-card/95 backdrop-blur-md border border-border rounded-2xl px-4 py-2.5 shadow-xl text-center pointer-events-none">
-          <p className="text-[11px] font-bold text-muted-foreground mb-1">
-            {currentQ.review ? '🔁 Ulangan · ' : ''}
-            Level {currentQ.level}
-            {activeLevels.indexOf(level) >= 0 && activeLevels.indexOf(level) < activeLevels.length - 1
-              ? ` (${levelCorrect}/${PER_LEVEL})`
-              : ''}
-            {' · '}
-            {GERBANG_LEVELS[currentQ.level]?.ask}
-          </p>
-          <div
-            className="font-arabic text-2xl sm:text-3xl leading-[2.1] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-slate-900 dark:text-slate-50"
-            dir="rtl"
-          >
-            {currentQ.words.map((w, idx) => {
-              const display = gundulMode ? stripGerbangHarakat(w) : w;
-              if (idx !== currentQ.targetIdx) {
-                return <span key={idx}>{display}</span>;
-              }
-              const segMatched = currentQ.isSegmented && currentQ.targetSegment
-                ? splitArabicSegment(display, currentQ.targetSegment, gundulMode)
-                : null;
-              return (
-                <mark
-                  key={idx}
-                  className="bg-amber-400 text-amber-950 font-bold rounded-xl px-2.5 py-0.5 shadow-xs"
-                >
-                  {segMatched
-                    ? renderTargetWordContent(display, currentQ.targetSegment, gundulMode)
-                    : display}
-                </mark>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isMuted;
+                setIsMuted(next);
+                storeSet('gi-muted', next ? '1' : '0');
+              }}
+              aria-label={isMuted ? 'Nyalakan suara' : 'Matikan suara'}
+              className="p-1.5 sm:p-2 rounded-full bg-card/90 backdrop-blur-md border border-border text-foreground hover:bg-muted transition shadow-sm cursor-pointer"
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
           </div>
-          {currentQ.isSegmented &&
-            currentQ.targetSegment &&
-            !splitArabicSegment(
-              gundulMode ? stripGerbangHarakat(currentQ.words[currentQ.targetIdx]) : currentQ.words[currentQ.targetIdx],
-              currentQ.targetSegment,
-              gundulMode
-            ) && (
-              <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                <span>Fokus segmen:</span>
-                <span className="font-arabic text-base leading-none" dir="rtl">
-                  «{gundulMode ? stripGerbangHarakat(currentQ.targetSegment) : currentQ.targetSegment}»
-                </span>
-              </div>
-            )}
         </div>
-      )}
 
-      {/* Mini Banner Umpan Balik Non-Blocking (Saat Mode Lari Terus Aktif) */}
-      {gameState === 'play' && quickToast && (
-        <div className="fixed top-44 sm:top-44 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+        {/* Kartu Soal Aktif */}
+        {gameState !== 'menu' && currentQ && (
+          <div className="w-[min(600px,100%)] bg-card/95 backdrop-blur-md border border-border rounded-2xl px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-xl text-center">
+            <p className="text-[11px] font-bold text-muted-foreground mb-1">
+              {currentQ.review ? '🔁 Ulangan · ' : ''}
+              Level {currentQ.level}
+              {activeLevels.indexOf(level) >= 0 && activeLevels.indexOf(level) < activeLevels.length - 1
+                ? ` (${levelCorrect}/${PER_LEVEL})`
+                : ''}
+              {' · '}
+              {GERBANG_LEVELS[currentQ.level]?.ask}
+            </p>
+            <div
+              className="font-arabic text-2xl sm:text-3xl leading-[2.1] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-slate-900 dark:text-slate-50"
+              dir="rtl"
+            >
+              {currentQ.words.map((w, idx) => {
+                const display = gundulMode ? stripGerbangHarakat(w) : w;
+                if (idx !== currentQ.targetIdx) {
+                  return <span key={idx}>{display}</span>;
+                }
+                const segMatched = currentQ.isSegmented && currentQ.targetSegment
+                  ? splitArabicSegment(display, currentQ.targetSegment, gundulMode)
+                  : null;
+                return (
+                  <mark
+                    key={idx}
+                    className="bg-amber-400 text-amber-950 font-bold rounded-xl px-2.5 py-0.5 shadow-xs"
+                  >
+                    {segMatched
+                      ? renderTargetWordContent(display, currentQ.targetSegment, gundulMode)
+                      : display}
+                  </mark>
+                );
+              })}
+            </div>
+            {currentQ.isSegmented &&
+              currentQ.targetSegment &&
+              !splitArabicSegment(
+                gundulMode ? stripGerbangHarakat(currentQ.words[currentQ.targetIdx]) : currentQ.words[currentQ.targetIdx],
+                currentQ.targetSegment,
+                gundulMode
+              ) && (
+                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                  <span>Fokus segmen:</span>
+                  <span className="font-arabic text-base leading-none" dir="rtl">
+                    «{gundulMode ? stripGerbangHarakat(currentQ.targetSegment) : currentQ.targetSegment}»
+                  </span>
+                </div>
+              )}
+          </div>
+        )}
+
+        {/* Mini Banner Umpan Balik Non-Blocking (Saat Mode Lari Terus Aktif) */}
+        {gameState === 'play' && quickToast && (
           <div
             className={`px-4 py-1.5 rounded-full text-xs font-extrabold shadow-lg border backdrop-blur-md animate-in fade-in zoom-in-95 ${
               quickToast.ok
@@ -645,8 +649,8 @@ const GerbangIrabGame = ({
           >
             {quickToast.text}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Legenda 3 Gerbang */}
       {gameState === 'play' && currentQ && (
