@@ -401,6 +401,27 @@ const BookPage = ({ setSliderState }) => {
     const [arcadeLaunchConfig, setArcadeLaunchConfig] = useState(null); // null | { scope, enabledLevels }
     const [titleLanguageMode, setTitleLanguageMode] = useLocalStorage('kutub_titleLanguageMode', 'latin');
 
+    const arcadePool = useMemo(() => {
+        if (!arcadeLaunchConfig || !allChapters || allChapters.length === 0) return [];
+        const targetChapter = activeChapter || allChapters[0];
+        if (arcadeLaunchConfig.scope === 'book') {
+            return buildGerbangPoolFromBook(allChapters, {
+                bookSlug: activeBookSlug,
+                bookFeatures: currentBook?.features,
+                canAccessChapter: (ch) => {
+                    if (!ch || ch.isRumuzLogat) return false;
+                    if (isAdmin || isPro || hasBookAccess(activeBookSlug)) return true;
+                    return Boolean(ch.isFree);
+                },
+            });
+        }
+        return buildGerbangPoolFromLesson(targetChapter, {
+            bookSlug: activeBookSlug,
+            chapterSlug: targetChapter?.slug || targetChapter?.id || targetChapter?.title,
+            bookFeatures: currentBook?.features,
+        });
+    }, [arcadeLaunchConfig, allChapters, activeChapter, activeBookSlug, currentBook?.features, isAdmin, isPro, hasBookAccess]);
+
     const [globalFocusId, setGlobalFocusId] = useState(null);
 
     // Tutup pop-up ikon flashcard saat pindah kitab atau klik di luar area kata
@@ -657,27 +678,6 @@ const BookPage = ({ setSliderState }) => {
     if (!allChapters || allChapters.length === 0) {
         return <LessonSkeleton />;
     }
-
-    const arcadePool = useMemo(() => {
-        if (!arcadeLaunchConfig || !allChapters || allChapters.length === 0) return [];
-        const targetChapter = activeChapter || allChapters[0];
-        if (arcadeLaunchConfig.scope === 'book') {
-            return buildGerbangPoolFromBook(allChapters, {
-                bookSlug: activeBookSlug,
-                bookFeatures: currentBook?.features,
-                canAccessChapter: (ch) => {
-                    if (!ch || ch.isRumuzLogat) return false;
-                    if (isAdmin || isPro || hasBookAccess(activeBookSlug)) return true;
-                    return Boolean(ch.isFree);
-                },
-            });
-        }
-        return buildGerbangPoolFromLesson(targetChapter, {
-            bookSlug: activeBookSlug,
-            chapterSlug: targetChapter?.slug || targetChapter?.id || targetChapter?.title,
-            bookFeatures: currentBook?.features,
-        });
-    }, [arcadeLaunchConfig, allChapters, activeChapter, activeBookSlug, currentBook?.features, isAdmin, isPro, hasBookAccess]);
 
     if (arcadeLaunchConfig && allChapters && allChapters.length > 0) {
         const targetChapter = activeChapter || allChapters[0];
