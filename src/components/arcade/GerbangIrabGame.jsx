@@ -162,6 +162,7 @@ const getThemeKeyForQuestion = (qNum) => {
 
 const GerbangIrabGame = ({
   pool = [],
+  gameMode = 'irab', // 'irab' | 'tasykil'
   title = "Gerbang I'rab",
   subtitle = 'Geser pelari ke gerbang jawaban yang benar sebelum terlewati.',
   scopeSelector = null,
@@ -169,6 +170,7 @@ const GerbangIrabGame = ({
   onExit = null,
 }) => {
   const { addFlashcard, isWordInFlashcards } = useContext(AppContext);
+  const isTasykil = gameMode === 'tasykil';
 
   const availableLevels = useMemo(() => getAvailableGerbangLevels(pool), [pool]);
 
@@ -217,14 +219,25 @@ const GerbangIrabGame = ({
   const [quickToast, setQuickToast] = useState(null);
   const [mistakes, setMistakes] = useState([]);
   const [hasPlayed, setHasPlayed] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
 
   const askedRef = useRef(0);
+  const seqRef = useRef(0);
   const recentRef = useRef([]);
   const missedRef = useRef([]);
   const fbTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
   const laneRef = useRef(lane);
   const stateRef = useRef(gameState);
+  const maxLaneRef = useRef(2);
+
+  useEffect(() => {
+    const optsLen = Array.isArray(currentQ?.opts) ? currentQ.opts.length : 3;
+    maxLaneRef.current = Math.max(0, optsLen - 1);
+    if (lane > maxLaneRef.current) {
+      setLane(maxLaneRef.current);
+    }
+  }, [currentQ, lane]);
 
   useEffect(() => {
     laneRef.current = lane;
@@ -296,9 +309,29 @@ const GerbangIrabGame = ({
     (targetLevel, currentLives) => {
       if (fbTimerRef.current) clearTimeout(fbTimerRef.current);
       if (currentLives <= 0) {
+        setIsCompleted(false);
         setGameState('menu');
         setCurrentQ(null);
         setFeedback(null);
+        return;
+      }
+
+      if (isTasykil) {
+        const nextIdx = seqRef.current;
+        if (nextIdx >= pool.length) {
+          setIsCompleted(true);
+          setGameState('menu');
+          setCurrentQ(null);
+          setFeedback(null);
+          return;
+        }
+        const q = pool[nextIdx];
+        seqRef.current = nextIdx + 1;
+        askedRef.current = nextIdx + 1;
+        setQuestionNumber(askedRef.current);
+        setCurrentQ(q);
+        setFeedback(null);
+        setGameState('play');
         return;
       }
 
@@ -320,7 +353,7 @@ const GerbangIrabGame = ({
       setFeedback(null);
       setGameState('play');
     },
-    [pool]
+    [pool, isTasykil]
   );
 
   const handleStartGame = () => {
@@ -328,7 +361,9 @@ const GerbangIrabGame = ({
     if (fbTimerRef.current) clearTimeout(fbTimerRef.current);
     const effStart = activeLevels[0] || 1;
     askedRef.current = 0;
+    seqRef.current = 0;
     setQuestionNumber(0);
+    setIsCompleted(false);
     recentRef.current = [];
     missedRef.current = [];
     prevThemeRef.current = 'morning';
@@ -338,7 +373,7 @@ const GerbangIrabGame = ({
     setScore(0);
     setStreak(0);
     setLives(3);
-    setLane(1);
+    setLane(isTasykil && pool[0]?.opts?.length === 2 ? 0 : 1);
     setHasPlayed(true);
     spawnNextQuestion(effStart, 3);
   };
@@ -350,17 +385,21 @@ const GerbangIrabGame = ({
     const ok = Boolean(chosen && chosen.ok);
     const right = currentQ.opts.find((x) => x.ok) || currentQ.opts[0];
 
-    // Update antrean soal salah untuk spaced repetition
-    missedRef.current = missedRef.current.filter((m) => !(m.id === currentQ.id && m.level === currentQ.level));
-    if (!ok) {
-      missedRef.current.push({ id: currentQ.id, level: currentQ.level, due: askedRef.current + 3 });
+    if (!isTasykil) {
+      // Update antrean soal salah untuk spaced repetition
+      missedRef.current = missedRef.current.filter((m) => !(m.id === currentQ.id && m.level === currentQ.level));
+      if (!ok) {
+        missedRef.current.push({ id: currentQ.id, level: currentQ.level, due: askedRef.current + 3 });
+      }
     }
 
     // Catat ke riwayat belajar jika soal berasal dari bab kitab
     if (currentQ.pointer?.wordText) {
       recordQuizAnswers([
         {
-          type: currentQ.level === 1 ? 'jenis' : currentQ.level === 2 ? 'kedudukan' : 'status',
+          type: isTasykil
+            ? 'tasykil'
+            : (currentQ.level === 1 ? 'jenis' : currentQ.level === 2 ? 'kedudukan' : 'status'),
           normalizedWord: stripGerbangHarakat(currentQ.pointer.wordText),
           isCorrect: ok,
         },
@@ -378,21 +417,23 @@ const GerbangIrabGame = ({
       nextStreak += 1;
       nextScore += 10 + Math.min(nextStreak, 5) * 2;
       sfxOk(isMuted);
-      const curIdx = activeLevels.indexOf(level);
-      const nextActiveLvl = curIdx >= 0 && curIdx + 1 < activeLevels.length ? activeLevels[curIdx + 1] : null;
-      if (currentQ.level === level && nextActiveLvl) {
-        nextLevelCorrect += 1;
-        if (nextLevelCorrect >= PER_LEVEL) {
-          nextLevel = nextActiveLvl;
-          nextLevelCorrect = 0;
-          levelUp = true;
+      if (!isTasykil) {
+        const curIdx = activeLevels.indexOf(level);
+        const nextActiveLvl = curIdx >= 0 && curIdx + 1 < activeLevels.length ? activeLevels[curIdx + 1] : null;
+        if (currentQ.level === level && nextActiveLvl) {
+          nextLevelCorrect += 1;
+          if (nextLevelCorrect >= PER_LEVEL) {
+            nextLevel = nextActiveLvl;
+            nextLevelCorrect = 0;
+            levelUp = true;
+          }
         }
       }
     } else {
       nextStreak = 0;
       nextLives = Math.max(0, lives - 1);
       sfxBad(isMuted);
-      setMistakes((prev) => [...prev, { q: currentQ, chosen: chosen?.l || '-', right }]);
+      setMistakes((prev) => [...prev, { q: currentQ, chosen: chosen?.l || chosen?.a || '-', right }]);
     }
 
     setScore(nextScore);
@@ -416,7 +457,7 @@ const GerbangIrabGame = ({
           ? `Naik Level ${nextLevel}: ${GERBANG_LEVELS[nextLevel]?.name}`
           : ok
             ? `Benar! +${earned}`
-            : `Kurang tepat · Benar: ${right?.l || '-'}`,
+            : `Kurang tepat · Benar: ${right?.l || right?.a || '-'}`,
       });
       toastTimerRef.current = setTimeout(() => setQuickToast(null), 1400);
       spawnNextQuestion(nextLevel, nextLives);
@@ -437,12 +478,12 @@ const GerbangIrabGame = ({
         spawnNextQuestion(nextLevel, nextLives);
       }, 1500);
     }
-  }, [currentQ, score, streak, lives, level, levelCorrect, isMuted, activeLevels, best, skipFeedback, spawnNextQuestion]);
+  }, [currentQ, isTasykil, score, streak, lives, level, levelCorrect, isMuted, activeLevels, best, skipFeedback, spawnNextQuestion]);
 
   const moveLane = useCallback((dir) => {
     if (stateRef.current !== 'play') return;
     setLane((prev) => {
-      const next = Math.max(0, Math.min(2, prev + dir));
+      const next = Math.max(0, Math.min(maxLaneRef.current, prev + dir));
       if (next !== prev) sfxMove(isMuted);
       return next;
     });
@@ -450,9 +491,10 @@ const GerbangIrabGame = ({
 
   const setExactLane = useCallback((target) => {
     if (stateRef.current !== 'play') return;
+    const clamped = Math.max(0, Math.min(maxLaneRef.current, target));
     setLane((prev) => {
-      if (target !== prev) sfxMove(isMuted);
-      return target;
+      if (clamped !== prev) sfxMove(isMuted);
+      return clamped;
     });
   }, [isMuted]);
 
@@ -589,19 +631,54 @@ const GerbangIrabGame = ({
         {gameState !== 'menu' && currentQ && (
           <div className="w-[min(600px,100%)] bg-card/95 backdrop-blur-md border border-border rounded-2xl px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-xl text-center">
             <p className="text-[11px] font-bold text-muted-foreground mb-1">
-              {currentQ.review ? '🔁 Ulangan · ' : ''}
-              Level {currentQ.level}
-              {activeLevels.indexOf(level) >= 0 && activeLevels.indexOf(level) < activeLevels.length - 1
-                ? ` (${levelCorrect}/${PER_LEVEL})`
-                : ''}
-              {' · '}
-              {GERBANG_LEVELS[currentQ.level]?.ask}
+              {isTasykil ? (
+                <>
+                  Soal {questionNumber}/{pool.length}
+                  {currentQ.chapterTitle ? ` · ${currentQ.chapterTitle}` : ''}
+                  {' · Tebak harakat kata yang disorot'}
+                </>
+              ) : (
+                <>
+                  {currentQ.review ? '🔁 Ulangan · ' : ''}
+                  Level {currentQ.level}
+                  {activeLevels.indexOf(level) >= 0 && activeLevels.indexOf(level) < activeLevels.length - 1
+                    ? ` (${levelCorrect}/${PER_LEVEL})`
+                    : ''}
+                  {' · '}
+                  {GERBANG_LEVELS[currentQ.level]?.ask}
+                </>
+              )}
             </p>
             <div
               className="font-arabic text-2xl sm:text-3xl leading-[2.1] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-slate-900 dark:text-slate-50"
               dir="rtl"
             >
               {currentQ.words.map((w, idx) => {
+                if (isTasykil) {
+                  const display =
+                    idx < currentQ.targetIdx
+                      ? (currentQ.wordsBerharakat?.[idx] || w)
+                      : (currentQ.wordsGundul?.[idx] || stripGerbangHarakat(w));
+                  if (idx === currentQ.targetIdx) {
+                    return (
+                      <mark
+                        key={idx}
+                        className="bg-amber-400 text-amber-950 font-bold rounded-xl px-2.5 py-0.5 shadow-xs"
+                      >
+                        {display}
+                      </mark>
+                    );
+                  }
+                  return (
+                    <span
+                      key={idx}
+                      className={idx < currentQ.targetIdx ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}
+                    >
+                      {display}
+                    </span>
+                  );
+                }
+
                 const display = gundulMode ? stripGerbangHarakat(w) : w;
                 if (idx !== currentQ.targetIdx) {
                   return <span key={idx}>{display}</span>;
@@ -669,8 +746,14 @@ const GerbangIrabGame = ({
                     : 'border-transparent opacity-80 hover:opacity-95'
                 }`}
               >
-                <span className="block text-[11px] sm:text-xs leading-tight truncate">{opt.l}</span>
-                <span className="block font-arabic text-base sm:text-lg leading-snug">{opt.a}</span>
+                {opt.l ? (
+                  <>
+                    <span className="block text-[11px] sm:text-xs leading-tight truncate">{opt.l}</span>
+                    <span className="block font-arabic text-base sm:text-lg leading-snug">{opt.a}</span>
+                  </>
+                ) : (
+                  <span className="block font-arabic text-xl sm:text-2xl leading-snug py-1">{opt.a}</span>
+                )}
               </button>
             );
           })}
@@ -721,18 +804,25 @@ const GerbangIrabGame = ({
 
             {!feedback.ok && feedback.right && (
               <p className="text-xs sm:text-sm font-semibold text-foreground">
-                Jawaban benar: <strong className="text-primary">{feedback.right.l}</strong>{' '}
-                <span className="font-arabic text-base">{feedback.right.a}</span>
+                Jawaban benar:{' '}
+                {feedback.right.l ? (
+                  <>
+                    <strong className="text-primary">{feedback.right.l}</strong>{' '}
+                    <span className="font-arabic text-base">{feedback.right.a}</span>
+                  </>
+                ) : (
+                  <span className="font-arabic text-xl font-bold text-primary">{feedback.right.a}</span>
+                )}
               </p>
             )}
 
-            {(gundulMode || feedback.q.isSegmented) && (
+            {(isTasykil || gundulMode || feedback.q.isSegmented) && (
               <div className="p-3 rounded-2xl bg-muted/70 dark:bg-slate-800/90 border border-border space-y-1.5">
                 <div
                   className="font-arabic text-xl sm:text-2xl leading-[2.1] flex flex-wrap items-center justify-start gap-x-2.5 gap-y-1 text-slate-900 dark:text-slate-50"
                   dir="rtl"
                 >
-                  {feedback.q.words.map((w, idx) =>
+                  {(feedback.q.wordsBerharakat || feedback.q.words).map((w, idx) =>
                     idx === feedback.q.targetIdx ? (
                       <mark
                         key={idx}
@@ -777,7 +867,7 @@ const GerbangIrabGame = ({
               onClick={() => spawnNextQuestion(feedback.nextLevel, lives)}
               className="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm transition cursor-pointer"
             >
-              {lives <= 0 && !feedback.ok ? 'Lihat Hasil' : 'Lanjut'}
+              {(lives <= 0 && !feedback.ok) || (isTasykil && seqRef.current >= pool.length) ? 'Lihat Hasil' : 'Lanjut'}
             </button>
           </div>
         </div>
@@ -791,7 +881,7 @@ const GerbangIrabGame = ({
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold mb-1">
                   <Sparkles className="w-3 h-3" />
-                  <span>Arcade 3D Nahwu</span>
+                  <span>{isTasykil ? 'Arcade 3D Tasykil' : 'Arcade 3D Nahwu'}</span>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-foreground">{title}</h1>
                 <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
@@ -811,6 +901,11 @@ const GerbangIrabGame = ({
 
             {hasPlayed && (
               <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/25 text-center space-y-1">
+                {isTasykil && isCompleted && (
+                  <p className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                    🎉 Khatam! Semua {pool.length} soal tasykil selesai.
+                  </p>
+                )}
                 <div className="text-sm font-extrabold text-foreground">
                   Skor Akhir: <span className="text-primary">{score}</span> · Terbaik: {best}
                 </div>
@@ -843,7 +938,7 @@ const GerbangIrabGame = ({
                           className="font-arabic text-lg leading-[2.1] flex flex-wrap items-center justify-start gap-x-2 gap-y-1 text-slate-900 dark:text-slate-50"
                           dir="rtl"
                         >
-                          {m.q.words.map((w, wIdx) =>
+                          {(m.q.wordsBerharakat || m.q.words).map((w, wIdx) =>
                             wIdx === m.q.targetIdx ? (
                               <mark key={wIdx} className="bg-amber-400 text-amber-950 rounded-lg px-2 py-0.5 font-bold">
                                 {m.q.isSegmented && m.q.targetSegment
@@ -856,9 +951,20 @@ const GerbangIrabGame = ({
                           )}
                         </div>
                         <p className="text-foreground">
-                          <strong>{GERBANG_LEVELS[m.q.level]?.name}</strong> · Anda memilih{' '}
-                          <span className="text-rose-600 dark:text-rose-400 font-semibold">{m.chosen}</span>, yang benar{' '}
-                          <strong className="text-emerald-600 dark:text-emerald-400">{m.right?.l}</strong>
+                          {isTasykil ? (
+                            <>
+                              <strong>Tasykil</strong>
+                              {m.q.chapterTitle ? ` (${m.q.chapterTitle})` : ''} · Anda memilih{' '}
+                              <span className="font-arabic text-sm text-rose-600 dark:text-rose-400 font-semibold">{m.chosen}</span>, yang benar{' '}
+                              <strong className="font-arabic text-sm text-emerald-600 dark:text-emerald-400">{m.right?.a}</strong>
+                            </>
+                          ) : (
+                            <>
+                              <strong>{GERBANG_LEVELS[m.q.level]?.name}</strong> · Anda memilih{' '}
+                              <span className="text-rose-600 dark:text-rose-400 font-semibold">{m.chosen}</span>, yang benar{' '}
+                              <strong className="text-emerald-600 dark:text-emerald-400">{m.right?.l}</strong>
+                            </>
+                          )}
                         </p>
                         {m.q.explanation && <p className="text-muted-foreground text-[11px]">{m.q.explanation}</p>}
                         {fcId && addFlashcard && (
@@ -945,43 +1051,45 @@ const GerbangIrabGame = ({
               </button>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary block">
-                  Fokus Tipe Soal
-                </span>
-                <span className="text-[10px] font-semibold text-muted-foreground">
-                  {activeLevels.length === 1
-                    ? 'Fokus 1 tipe soal'
-                    : activeLevels.length === 2
-                      ? '2 tipe (bertahap)'
-                      : 'Semua 3 tipe (bertahap)'}
-                </span>
+            {!isTasykil && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-primary block">
+                    Fokus Tipe Soal
+                  </span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">
+                    {activeLevels.length === 1
+                      ? 'Fokus 1 tipe soal'
+                      : activeLevels.length === 2
+                        ? '2 tipe (bertahap)'
+                        : 'Semua 3 tipe (bertahap)'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[1, 2, 3].map((lvl) => {
+                    const enabled = availableLevels[lvl];
+                    const selected = activeLevels.includes(lvl);
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        disabled={!enabled}
+                        onClick={() => handleToggleType(lvl)}
+                        className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition ${
+                          !enabled
+                            ? 'opacity-40 cursor-not-allowed bg-muted border-border text-muted-foreground'
+                            : selected
+                              ? 'bg-primary/10 border-primary text-primary cursor-pointer'
+                              : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
+                        }`}
+                      >
+                        {lvl} · {GERBANG_LEVELS[lvl].name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {[1, 2, 3].map((lvl) => {
-                  const enabled = availableLevels[lvl];
-                  const selected = activeLevels.includes(lvl);
-                  return (
-                    <button
-                      key={lvl}
-                      type="button"
-                      disabled={!enabled}
-                      onClick={() => handleToggleType(lvl)}
-                      className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition ${
-                        !enabled
-                          ? 'opacity-40 cursor-not-allowed bg-muted border-border text-muted-foreground'
-                          : selected
-                            ? 'bg-primary/10 border-primary text-primary cursor-pointer'
-                            : 'bg-background border-border text-muted-foreground hover:bg-muted/40 cursor-pointer'
-                      }`}
-                    >
-                      {lvl} · {GERBANG_LEVELS[lvl].name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            )}
 
             {/* Opsi Tambahan */}
             <div className="flex flex-col gap-2 text-xs">
@@ -994,18 +1102,20 @@ const GerbangIrabGame = ({
                 />
                 <span>Mode santai (gerbang lebih lambat)</span>
               </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={gundulMode}
-                  onChange={(e) => {
-                    setGundulMode(e.target.checked);
-                    storeSet('gi-gundul', e.target.checked ? '1' : '0');
-                  }}
-                  className="w-4 h-4 accent-primary rounded cursor-pointer"
-                />
-                <span>Mode mahir (kalimat gundul tanpa harakat)</span>
-              </label>
+              {!isTasykil && (
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={gundulMode}
+                    onChange={(e) => {
+                      setGundulMode(e.target.checked);
+                      storeSet('gi-gundul', e.target.checked ? '1' : '0');
+                    }}
+                    className="w-4 h-4 accent-primary rounded cursor-pointer"
+                  />
+                  <span>Mode mahir (kalimat gundul tanpa harakat)</span>
+                </label>
+              )}
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"

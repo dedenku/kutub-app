@@ -132,6 +132,17 @@ function makeGateLabelTexture(labelId, labelAr, colorHex) {
   x.shadowOffsetX = 0;
   x.shadowOffsetY = 2;
 
+  const hasLatin = Boolean(labelId && String(labelId).trim());
+  if (!hasLatin) {
+    let f = 124;
+    do {
+      x.font = `700 ${f}px "Noto Naskh Arabic", serif`;
+      f -= 4;
+    } while (x.measureText(labelAr).width > 450 && f > 36);
+    x.fillText(labelAr, 256, 162);
+    return new THREE.CanvasTexture(cv);
+  }
+
   let f = 78;
   do {
     x.font = `700 ${f}px system-ui, sans-serif`;
@@ -260,13 +271,14 @@ const GerbangIrabCanvas = ({
   onSwipeLane,
 }) => {
   const containerRef = useRef(null);
-  const stateRef = useRef({ gameState, lane, chillMode, themeKey, gfxMode, charType, glowColorHex });
+  const optsCount = Array.isArray(question?.opts) ? question.opts.length : 3;
+  const stateRef = useRef({ gameState, lane, chillMode, themeKey, gfxMode, charType, glowColorHex, optsCount });
   const callbacksRef = useRef({ onGateReach, onSwipeLane });
   const threeRef = useRef(null);
 
   useEffect(() => {
-    stateRef.current = { gameState, lane, chillMode, themeKey, gfxMode, charType, glowColorHex };
-  }, [gameState, lane, chillMode, themeKey, gfxMode, charType, glowColorHex]);
+    stateRef.current = { gameState, lane, chillMode, themeKey, gfxMode, charType, glowColorHex, optsCount };
+  }, [gameState, lane, chillMode, themeKey, gfxMode, charType, glowColorHex, optsCount]);
 
   useEffect(() => {
     callbacksRef.current = { onGateReach, onSwipeLane };
@@ -540,8 +552,10 @@ const GerbangIrabCanvas = ({
         ctx.charParts.armR.rotation.x = Math.sin(runTime) * amp * 0.8;
       }
 
-      player.position.x += (LX[curLane] - player.position.x) * Math.min(1, dt * 12);
-      player.rotation.z = (player.position.x - LX[curLane]) * 0.12;
+      const curOptsCount = stateRef.current.optsCount || 3;
+      const targetX = curOptsCount === 2 ? (curLane === 0 ? -1.8 : 1.8) : (LX[curLane] ?? 0);
+      player.position.x += (targetX - player.position.x) * Math.min(1, dt * 12);
+      player.rotation.z = (player.position.x - targetX) * 0.12;
 
       renderer.render(scene, camera);
     };
@@ -617,6 +631,7 @@ const GerbangIrabCanvas = ({
 
     if (!question || !Array.isArray(question.opts)) return;
 
+    const lanePositions = question.opts.length === 2 ? [-1.8, 1.8] : LX;
     const g = new THREE.Group();
     question.opts.forEach((o, i) => {
       const m = new THREE.MeshStandardMaterial({
@@ -639,7 +654,7 @@ const GerbangIrabCanvas = ({
       );
       pn.position.set(0, 2.5, 0);
       gp.add(pn);
-      gp.position.x = LX[i];
+      gp.position.x = lanePositions[i] ?? LX[i];
       g.add(gp);
     });
     g.position.z = -38;

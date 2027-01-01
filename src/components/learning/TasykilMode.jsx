@@ -5,22 +5,6 @@ import ConfirmationModal from '../ui/ConfirmationModal';
 import { resolveWordIrabDisplay } from '../../utils/erabExcelUtils';
 import { ChevronLeft, ChevronRight, Flame, RotateCcw, CheckCircle2, XCircle, ArrowRight, Bookmark, ArrowUp } from 'lucide-react';
 
-const normalizeTasykilOptions = (options) => {
-    if (!options) return [];
-    if (Array.isArray(options)) {
-        return options.flatMap(item => {
-            if (typeof item === 'string') {
-                return item.split(/[,،;\u060C]/).map(s => s.trim()).filter(Boolean);
-            }
-            return item;
-        }).filter(Boolean);
-    }
-    if (typeof options === 'string') {
-        return options.split(/[,،;\u060C]/).map(s => s.trim()).filter(Boolean);
-    }
-    return [];
-};
-
 /**
  * Hapus format simbol logat internal dari teks Arab agar tidak tampil sebagai teks mentah
  * di mode Tasykil yang merender teks langsung sebagai string (bukan via komponen Word.jsx).
@@ -36,6 +20,40 @@ const stripEmbeddedSimbolLogat = (text) => {
         // Hapus format kurung siku dengan titik dua: [simbol:posisi]
         .replace(/\[[^\]:]+:[^\]]+\]/g, '')
         .trim();
+};
+
+const normalizeOptionText = (val) => {
+    const str = typeof val === 'string'
+        ? val
+        : (val?.text || val?.option || String(val || ''));
+    return stripEmbeddedSimbolLogat(str).trim().normalize('NFC');
+};
+
+/**
+ * Menormalkan opsi pengecoh tasykil dan membuang item yang sama persis
+ * dengan teks berharakat (jawaban benar) agar tidak muncul opsi ganda.
+ */
+const normalizeTasykilOptions = (options, correctText = '') => {
+    if (!options) return [];
+    const rawList = Array.isArray(options)
+        ? options.flatMap(item => (typeof item === 'string' ? item.split(/[,،;\u060C]/) : [item]))
+        : typeof options === 'string'
+            ? options.split(/[,،;\u060C]/)
+            : [];
+
+    const normalizedCorrect = normalizeOptionText(correctText);
+    const seen = new Set();
+    const result = [];
+
+    for (const item of rawList) {
+        const cleaned = normalizeOptionText(item);
+        if (!cleaned) continue;
+        if (normalizedCorrect && cleaned === normalizedCorrect) continue;
+        if (seen.has(cleaned)) continue;
+        seen.add(cleaned);
+        result.push(cleaned);
+    }
+    return result;
 };
 
 const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded: isEmbeddedProp }) => {
@@ -202,7 +220,7 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                     return;
                 }
 
-                const options = normalizeTasykilOptions(wordData.tasykil_options);
+                const options = normalizeTasykilOptions(wordData.tasykil_options, wordData.berharakat);
                 if (options.length > 0) {
                     currentWords.push({
                         ...wordData,
@@ -315,14 +333,13 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
         const wordData = lessonData.textData[pIdx]?.[wIdx];
         if (!wordData) return [];
 
-        const options = normalizeTasykilOptions(wordData.tasykil_options);
+        const options = normalizeTasykilOptions(wordData.tasykil_options, wordData.berharakat);
         if (options.length === 0) return [];
 
         const targetResult = results[popoverTargetId];
-        const correctAnswer = stripEmbeddedSimbolLogat(wordData.berharakat);
-        const extraSelected = targetResult?.selectedOption ? [targetResult.selectedOption] : [];
+        const correctAnswer = normalizeOptionText(wordData.berharakat);
+        const extraSelected = targetResult?.selectedOption ? [normalizeOptionText(targetResult.selectedOption)] : [];
         const allOptions = Array.from(new Set([correctAnswer, ...options, ...extraSelected]))
-            .map(opt => (typeof opt === 'string' ? opt.trim() : (opt?.text || opt?.option || String(opt || ''))))
             .filter(Boolean);
 
         // Simple deterministic shuffle per word so option positions stay stable across clicks
@@ -444,8 +461,8 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
         const currentTargetWord = allQuizWords.find(w => w.id === popoverTargetId) || interactiveWords.find(w => w.id === popoverTargetId) || activeWord;
         if (!currentTargetWord) return;
 
-        const correctAnswer = stripEmbeddedSimbolLogat(currentTargetWord.berharakat || '');
-        const isCorrect = (selectedOption || '').trim() === correctAnswer.trim();
+        const correctAnswer = normalizeOptionText(currentTargetWord.berharakat || '');
+        const isCorrect = normalizeOptionText(selectedOption || '') === correctAnswer;
 
         if (isCorrect) {
             playCorrect();
@@ -930,7 +947,7 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                                         }
 
                                     const wordId = `${pIndex}-${wIndex}`;
-                                    const wordOptions = normalizeTasykilOptions(wordData.tasykil_options);
+                                    const wordOptions = normalizeTasykilOptions(wordData.tasykil_options, wordData.berharakat);
                                     const isQuizWord = wordOptions.length > 0;
 
                                     if (wordData.isNewLine && !isQuizWord) {
@@ -1050,7 +1067,7 @@ const TasykilMode = ({ lessonData, bookData, setSliderState, onExit, isEmbedded:
                                                             /* Tampilan Evaluasi Setelah Dijawab: ukuran font sama dengan teks aslinya */
                                                             <div className="flex flex-col gap-2 min-w-[5em]">
                                                                 {currentOptions.map((option, idx) => {
-                                                                    const isCorrect = option === stripEmbeddedSimbolLogat(wordData.berharakat);
+                                                                    const isCorrect = normalizeOptionText(option) === normalizeOptionText(wordData.berharakat);
                                                                     const isUserSelection = option === wordResult.selectedOption;
                                                                     const isUserWrongSelection = isUserSelection && !isCorrect;
 

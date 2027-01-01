@@ -29,6 +29,7 @@ const Tutorial = React.lazy(() => import('../components/ui/Tutorial'));
 const Quiz = React.lazy(() => import('../components/learning/Quiz'));
 const GerbangIrabGame = React.lazy(() => import('../components/arcade/GerbangIrabGame'));
 import { buildGerbangPoolFromLesson, buildGerbangPoolFromBook } from '../utils/gerbangIrabAdapter';
+import { buildTasykilArcadePoolFromLesson, buildTasykilArcadePoolFromBook } from '../utils/tasykilArcadeAdapter';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdBanner from '../components/ui/AdBanner';
 const RumuzLogatTable = React.lazy(() => import('../components/rumuz/RumuzLogatTable'));
@@ -404,20 +405,40 @@ const BookPage = ({ setSliderState }) => {
     const arcadePool = useMemo(() => {
         if (!arcadeLaunchConfig || !allChapters || allChapters.length === 0) return [];
         const targetChapter = activeChapter || allChapters[0];
+        const targetChapterSlug = targetChapter?.slug || targetChapter?.id || targetChapter?.title;
+        const canAccess = (ch) => {
+            if (!ch || ch.isRumuzLogat) return false;
+            if (isAdmin || isPro || hasBookAccess(activeBookSlug)) return true;
+            return Boolean(ch.isFree);
+        };
+
+        if (arcadeLaunchConfig.mode === 'tasykil') {
+            if (arcadeLaunchConfig.scope === 'book' || arcadeLaunchConfig.scope === 'from_chapter') {
+                return buildTasykilArcadePoolFromBook(allChapters, {
+                    bookSlug: activeBookSlug,
+                    bookFeatures: currentBook?.features,
+                    startChapterSlug: arcadeLaunchConfig.scope === 'from_chapter' ? targetChapterSlug : null,
+                    canAccessChapter: canAccess,
+                });
+            }
+            return buildTasykilArcadePoolFromLesson(targetChapter, {
+                bookSlug: activeBookSlug,
+                chapterSlug: targetChapterSlug,
+                chapterTitle: targetChapter?.title || '',
+                bookFeatures: currentBook?.features,
+            });
+        }
+
         if (arcadeLaunchConfig.scope === 'book') {
             return buildGerbangPoolFromBook(allChapters, {
                 bookSlug: activeBookSlug,
                 bookFeatures: currentBook?.features,
-                canAccessChapter: (ch) => {
-                    if (!ch || ch.isRumuzLogat) return false;
-                    if (isAdmin || isPro || hasBookAccess(activeBookSlug)) return true;
-                    return Boolean(ch.isFree);
-                },
+                canAccessChapter: canAccess,
             });
         }
         return buildGerbangPoolFromLesson(targetChapter, {
             bookSlug: activeBookSlug,
-            chapterSlug: targetChapter?.slug || targetChapter?.id || targetChapter?.title,
+            chapterSlug: targetChapterSlug,
             bookFeatures: currentBook?.features,
         });
     }, [arcadeLaunchConfig, allChapters, activeChapter, activeBookSlug, currentBook?.features, isAdmin, isPro, hasBookAccess]);
@@ -681,12 +702,23 @@ const BookPage = ({ setSliderState }) => {
 
     if (arcadeLaunchConfig && allChapters && allChapters.length > 0) {
         const targetChapter = activeChapter || allChapters[0];
+        const isTasykilArcade = arcadeLaunchConfig.mode === 'tasykil';
+        const scopeLabel = arcadeLaunchConfig.scope === 'book'
+            ? 'Seluruh Kitab'
+            : arcadeLaunchConfig.scope === 'from_chapter'
+                ? `${targetChapter?.title || 'Bab Ini'} → Akhir`
+                : (targetChapter?.title || 'Bab Ini');
         return (
-            <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Gerbang I&apos;rab 3D...</div>}>
+            <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground animate-pulse font-medium">Memuat Gerbang {isTasykilArcade ? 'Tasykil' : "I'rab"} 3D...</div>}>
                 <GerbangIrabGame
                     pool={arcadePool}
-                    title={arcadeLaunchConfig.scope === 'book' ? "Gerbang I'rab — Seluruh Kitab" : `Gerbang I'rab — ${targetChapter?.title || 'Bab Ini'}`}
-                    subtitle={arcadeLaunchConfig.scope === 'book' ? 'Soal gabungan dari seluruh bab yang dapat diakses pada kitab ini.' : "Soal diambil langsung dari kata berdata i'rab pada bab ini."}
+                    gameMode={isTasykilArcade ? 'tasykil' : 'irab'}
+                    title={`${isTasykilArcade ? 'Gerbang Tasykil' : "Gerbang I'rab"} — ${scopeLabel}`}
+                    subtitle={isTasykilArcade
+                        ? 'Pilih harakat yang tepat secara berurutan mengikuti teks bacaan.'
+                        : (arcadeLaunchConfig.scope === 'book'
+                            ? 'Soal gabungan dari seluruh bab yang dapat diakses pada kitab ini.'
+                            : "Soal diambil langsung dari kata berdata i'rab pada bab ini.")}
                     initialEnabledLevels={arcadeLaunchConfig.enabledLevels}
                     onExit={() => setArcadeLaunchConfig(null)}
                 />

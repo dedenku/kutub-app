@@ -10,6 +10,7 @@ import { AppContext } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { canUseFlashcardForBook } from '../../utils/flashcardAccess';
 import { countErabWordsInLesson, MIN_ERAB_QUIZ_WORDS } from '../../utils/erabQuizGenerator';
+import { countTasykilQuizWordsInLesson } from '../../utils/tasykilArcadeAdapter';
 
 const ARABIC_FONTS = [
   { id: '"Noto Naskh Arabic", serif', name: 'Naskh', label: 'Standar' },
@@ -47,6 +48,7 @@ const LearningToolbar = ({
   const [internalAdvancedOpen, setInternalAdvancedOpen] = useState(false);
   const [arcadeScope, setArcadeScope] = useState('chapter'); // 'chapter' | 'book'
   const [arcadeTypes, setArcadeTypes] = useState([1, 2, 3]); // fokus 1, 2, atau 3 tipe soal
+  const [tasykilArcadeScope, setTasykilArcadeScope] = useState('chapter'); // 'chapter' | 'from_chapter' | 'book'
 
   const activeBookSlug = bookData?.slug || lessonData?.bookSlug || '';
   const canUseFlashcard = canUseFlashcardForBook(activeBookSlug, { user, isAdmin, isPro, userPurchases });
@@ -153,6 +155,12 @@ const LearningToolbar = ({
     return Array.isArray(allChapters) && allChapters.some((ch) => countErabWordsInLesson(ch) >= MIN_ERAB_QUIZ_WORDS);
   }, [isQuizEnabled, allowArcadeQuiz, features.irab, onStartArcade, rawErabWordCount, allChapters]);
 
+  const canUseTasykilArcade = useMemo(() => {
+    if (!isTasykilEnabled || !allowArcadeQuiz || !onStartArcade) return false;
+    if (countTasykilQuizWordsInLesson(lessonData) > 0) return true;
+    return Array.isArray(allChapters) && allChapters.some((ch) => countTasykilQuizWordsInLesson(ch) > 0);
+  }, [isTasykilEnabled, allowArcadeQuiz, onStartArcade, lessonData, allChapters]);
+
   const handleToggleArcadeType = (lvl) => {
     setArcadeTypes((prev) => {
       if (prev.includes(lvl)) {
@@ -231,7 +239,7 @@ const LearningToolbar = ({
     }
   };
 
-  const hasPractice = hasTasykilData || hasQuizData || canUseArcade;
+  const hasPractice = hasTasykilData || hasQuizData || canUseArcade || canUseTasykilArcade;
 
   return (
     <div className="flex flex-col gap-3 w-full text-foreground select-none no-scrollbar">
@@ -761,11 +769,8 @@ const LearningToolbar = ({
       ) : (
         /* TAB 2: LATIHAN & UJIAN */
         <div className="flex flex-col gap-3 animate-in fade-in duration-200">
-          {hasTasykilData && (
-            <div
-              onClick={() => onStartTasykil && onStartTasykil()}
-              className="p-4 rounded-2xl bg-primary/5 hover:bg-primary/10 border border-primary/20 shadow-xs flex flex-col gap-3 cursor-pointer transition-all"
-            >
+          {(hasTasykilData || canUseTasykilArcade) && (
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 shadow-xs flex flex-col gap-3 transition-all">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-arabic text-lg font-bold shadow-sm">
                   شَ
@@ -775,16 +780,58 @@ const LearningToolbar = ({
                   <p className="text-[11px] text-muted-foreground">Tebak harakat akhir kata gundul</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onStartTasykil) onStartTasykil();
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
-              >
-                <span>Mulai Latihan Tasykil</span>
-              </button>
+              {hasTasykilData && (
+                <button
+                  type="button"
+                  onClick={() => onStartTasykil && onStartTasykil()}
+                  className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                >
+                  <span>Mulai Latihan Tasykil</span>
+                </button>
+              )}
+
+              {canUseTasykilArcade && (
+                <div className="pt-2.5 border-t border-primary/15 space-y-2">
+                  {hasFullBookArcade && (
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-background border border-border text-[10px] font-bold">
+                      {[
+                        { id: 'chapter', label: 'Bab Ini' },
+                        { id: 'from_chapter', label: 'Bab → Akhir' },
+                        { id: 'book', label: 'Semua Bab' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setTasykilArcadeScope(opt.id)}
+                          className={`py-1.5 px-1 rounded-lg transition cursor-pointer truncate ${
+                            tasykilArcadeScope === opt.id
+                              ? 'bg-primary text-primary-foreground shadow-2xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onStartArcade({ mode: 'tasykil', scope: tasykilArcadeScope })}
+                    className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
+                  >
+                    <Gamepad2 className="w-3.5 h-3.5" />
+                    <span>
+                      Mode Arcade 3D ({
+                        tasykilArcadeScope === 'book'
+                          ? 'Seluruh Kitab'
+                          : tasykilArcadeScope === 'from_chapter'
+                            ? 'Bab Ini → Akhir'
+                            : 'Bab Ini'
+                      })
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -890,7 +937,7 @@ const LearningToolbar = ({
 
               <button
                 type="button"
-                onClick={() => onStartArcade({ scope: arcadeScope, enabledLevels: arcadeTypes })}
+                onClick={() => onStartArcade({ mode: 'erab', scope: arcadeScope, enabledLevels: arcadeTypes })}
                 className="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
               >
                 <Gamepad2 className="w-3.5 h-3.5" />
